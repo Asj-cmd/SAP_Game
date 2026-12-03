@@ -1641,6 +1641,9 @@ func _advance_one_tick() -> void:
 		commands.append_array(player.drain(drawn, drawn.tick))
 	if _rematch_asked:
 		_rematch_asked = false
+		# PT6-1: Random members are drawn again for every match, not once a session.
+		link.redraw_members()
+		_follow_seat()
 		commands.append(MatchCommand.rematch(drawn.tick))
 	# Handed over whole. Bots, remote players and this one all end up in one
 	# list with no marker and no precedence - which is exactly the guarantee

@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 129
+const EXPECTED_CHECKS: int = 140
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_host_loss()
 	_test_lobby_state()
 	_test_member_choice()
+	_test_random_is_fair()
 	_test_player_names()
 
 	var ran: int = _passed + _failed
@@ -390,6 +391,127 @@ func _test_member_choice() -> void:
 	var back: LobbyEvent = started.admit("p1", 21, "P1", 500, 0)
 	_check("member/a rejoin keeps the member", back.seat.slot, 1)
 	_check("member/and the pick", back.seat.chosen, true)
+
+# ---- 8b. Random is fair (PT6-1) ----
+
+## The fair band per family size (DECISIONS.md, PT6-1): 4 members 20-30 % of
+## 400 draws, 3 members 26.7-40 %, 2 members 40-60 %.
+const FAIR_BAND: Dictionary = {4: [80, 120], 3: [107, 160], 2: [160, 240]}
+const DRAWS: int = 400
+
+## Counts per slot are each in the band for `size` members.
+func _in_band(counts: Dictionary, size: int) -> bool:
+	var band: Array = FAIR_BAND[size]
+	for slot: int in size:
+		var n: int = counts.get(slot, 0)
+		if n < band[0] or n > band[1]:
+			return false
+	return counts.size() == size
+
+## Fills every open seat with a filler bot, as the host's bot fill does.
+func _fill_bots(lobby: Lobby) -> void:
+	var open: Array[int] = []
+	for seat: LobbySeat in lobby.seats:
+		if seat.is_open():
+			open.append(seat.actor_id)
+	lobby.note_fill(open, "")
+
+## 400 draws per case, each case deterministic (seeded), so a band miss is a
+## real bias and never a flake. "start": a fresh lobby and generator per draw,
+## seeded 1..400, as each solo game or hosted lobby does. "rematch": one lobby
+## and one generator through 400 rematches, as one session of "Play again" does
+## (before PT6-1 a rematch never drew again: the same member 400 times).
+func _test_random_is_fair() -> void:
+	# One player on Random, at every size: each member about as often.
+	for size: int in [2, 3, 4]:
+		var counts: Dictionary = {}
+		for seed_value: int in range(1, DRAWS + 1):
+			var lobby: Lobby = _sized(size, true)
+			lobby.admit("p1", 0, "P1", 0)
+			var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+			rng.seed = seed_value
+			lobby.resolve_random(rng)
+			lobby.begin()
+			var slot: int = lobby.seat_of("p1").slot
+			counts[slot] = counts.get(slot, 0) + 1
+		_check("random/start %dv%d: each member in band %s (%s)" % [size, size, FAIR_BAND[size], counts],
+			_in_band(counts, size), true)
+
+	# Two players on Random in one family (p1 and p3 on team_a): each in band,
+	# never on one seat.
+	var first: Dictionary = {}
+	var second: Dictionary = {}
+	var shared: int = 0
+	for seed_value: int in range(1, DRAWS + 1):
+		var lobby: Lobby = _sized(4, true)
+		for identity: String in ["p1", "p2", "p3"]:
+			lobby.admit(identity, 0, identity.to_upper(), 0)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = seed_value
+		lobby.resolve_random(rng)
+		var a: LobbySeat = lobby.seat_of("p1")
+		var b: LobbySeat = lobby.seat_of("p3")
+		if a == b or a.team != &"team_a" or b.team != &"team_a":
+			shared += 1
+		first[a.slot] = first.get(a.slot, 0) + 1
+		second[b.slot] = second.get(b.slot, 0) + 1
+	_check("random/two on one family: never one seat", shared, 0)
+	_check("random/two on one family: first in band (%s)" % first, _in_band(first, 4), true)
+	_check("random/two on one family: second in band (%s)" % second, _in_band(second, 4), true)
+
+	# One session of rematches, solo with bots: every rematch is a new draw, the
+	# player stays the family's one human and the bots refill the rest.
+	var session: Lobby = _sized(4, true)
+	session.admit("p1", 0, "P1", 0)
+	var draws: RandomNumberGenerator = RandomNumberGenerator.new()
+	draws.seed = 20261202
+	session.resolve_random(draws)
+	session.begin()
+	_fill_bots(session)
+	var by_rematch: Dictionary = {}
+	var broken: int = 0
+	for rematch: int in DRAWS:
+		session.redraw_random(draws)
+		_fill_bots(session)
+		var humans: int = 0
+		var bots: int = 0
+		for seat: LobbySeat in session.seats:
+			humans += 1 if seat.occupancy == LobbySeat.Occupancy.HUMAN else 0
+			bots += 1 if seat.occupancy == LobbySeat.Occupancy.BOT else 0
+		var mine: LobbySeat = session.seat_of("p1")
+		if humans != 1 or bots != 7 or mine == null or mine.team != &"team_a":
+			broken += 1
+			continue
+		by_rematch[mine.slot] = by_rematch.get(mine.slot, 0) + 1
+	_check("random/rematches: one human, seven bots, every time", broken, 0)
+	_check("random/rematches: each member in band (%s)" % by_rematch, _in_band(by_rematch, 4), true)
+
+	# A rematch never moves a picked member or a seat held for an absent player,
+	# and only draws between matches (never while gathering).
+	var kept: Lobby = _sized(4, true)
+	kept.admit("p1", 11, "P1", 0)
+	kept.admit("p2", 12, "P2", 0)
+	kept.admit("p3", 13, "P3", 0, 2)
+	kept.admit("p5", 15, "P5", 0)
+	var rng_kept: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng_kept.seed = 7
+	kept.redraw_random(rng_kept)
+	_check("random/no rematch draw while gathering", _where(kept, "p1"), "0")
+	kept.resolve_random(rng_kept)
+	kept.begin()
+	var held_slot: int = kept.seat_of("p5").slot
+	kept.note_absence(15, 100)
+	kept.advance(100 + GRACE)
+	var moved_pick: int = 0
+	var moved_held: int = 0
+	for rematch: int in 50:
+		kept.redraw_random(rng_kept)
+		_fill_bots(kept)
+		moved_pick += 0 if _where(kept, "p3") == "2!" else 1
+		var held: LobbySeat = kept.seat_of("p5")
+		moved_held += 0 if held != null and held.slot == held_slot and held.is_being_held() else 1
+	_check("random/a rematch keeps a picked member", moved_pick, 0)
+	_check("random/a rematch keeps a seat held for an absent player", moved_held, 0)
 
 # ---- 9. player names (PT5-1) ----
 

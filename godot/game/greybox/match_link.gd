@@ -492,12 +492,24 @@ func request_member(slot: int) -> void:
 func start_from_lobby() -> void:
 	if role == Role.GUEST or lobby == null:
 		return
+	lobby.resolve_random(_member_draws())
+	_after_seats_moved()
+	lobby.begin()
+
+## A rematch (PT6-1): Random players draw their members again before it starts,
+## so each match of a session is its own draw. Host and solo only; a guest whose
+## body moved is re-seated by TAG_SEAT, and the bot fill follows, as at Start.
+func redraw_members() -> void:
+	if role == Role.GUEST or lobby == null or lobby.phase != Lobby.Phase.IN_MATCH:
+		return
+	lobby.redraw_random(_member_draws())
+	_after_seats_moved()
+
+func _member_draws() -> RandomNumberGenerator:
 	if _member_rng == null:
 		_member_rng = RandomNumberGenerator.new()
 		_member_rng.randomize()
-	lobby.resolve_random(_member_rng)
-	_after_seats_moved()
-	lobby.begin()
+	return _member_rng
 
 ## After players moved between seats: who holds which body follows the lobby.
 ## Bots let go of every seat a person now holds, the peer table is rebuilt, the

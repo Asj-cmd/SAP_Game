@@ -223,8 +223,19 @@ func choose(identity: String, slot: int) -> String:
 ## members are never drawn. Places nobody draws keep their bot or stay empty
 ## for the bot fill that follows.
 func resolve_random(rng: RandomNumberGenerator) -> void:
-	if phase != Phase.GATHERING:
-		return
+	if phase == Phase.GATHERING:
+		_draw_random(rng)
+
+## Before each rematch (PT6-1): Random players draw again, by the same rule as at
+## Start, so "Play again" does not keep the member the first match drew. Without
+## it a whole session played through rematches had ONE draw (the user always
+## got the mom). Only players who are here draw; a seat a bot holds for an absent
+## player, or a player whose connection hiccupped, stays where it is.
+func redraw_random(rng: RandomNumberGenerator) -> void:
+	if phase == Phase.IN_MATCH:
+		_draw_random(rng)
+
+func _draw_random(rng: RandomNumberGenerator) -> void:
 	var teams: Array[StringName] = []
 	for seat: LobbySeat in seats:
 		if not teams.has(seat.team):
@@ -234,7 +245,7 @@ func resolve_random(rng: RandomNumberGenerator) -> void:
 		var places: Array[LobbySeat] = []
 		for slot: int in offered_slots(team_id):
 			var seat: LobbySeat = seat_at(team_id, slot)
-			if seat.is_persons() and seat.chosen:
+			if seat.is_persons() and (seat.chosen or not seat.is_played()):
 				continue
 			places.append(seat)
 			if seat.is_persons():
