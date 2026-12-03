@@ -61,7 +61,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   content data. Keep the vent crawl working under both rules. Update D9, the controls help and
   `HOW_TO_PLAY.md`. Table-driven test of both rules (seize allowed or not, crouch allowed or not while
   carrying, noticed distance) and the net smoke test. No frames.
-- [ ] **PT6-6 Rules clarity.** Add a **"Where you can be caught"** paragraph to `HOW_TO_PLAY.md`: you can
+- [x] **PT6-6 Rules clarity.** *(Done 2026-12-03: `godot/content/rules.txt` is the one source, shown by a new pause-menu Rules page and copied into `HOW_TO_PLAY.md`. The shelter is described as the code runs it: every cash room, 5 s from entering, carrying does not end it, re-entering starts a fresh 5 s; it only ever protects a raider. Both cash rooms now have the beige carpet (the study was blue-grey). Keys 1/2 (variant switch) are debug-only. No frames. See PROGRESS.md.)* Add a **"Where you can be caught"** paragraph to `HOW_TO_PLAY.md`: you can
   only be seized on the other family's side of the fence; your own house and yard are safe. Check
   exactly what the cash room's timed protection (`safe_duration_seconds` 5) does today and who it
   applies to (read the sim code and its tests), and describe it truthfully. Say that **both cash rooms

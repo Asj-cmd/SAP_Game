@@ -2,6 +2,26 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-03 — PT6-6 Rules clarity
+- **What the code does** (read in `CaptureSystem`, `GreyBoxLevel._apply_variant`, cross-checked with the `capture_system_test` "B/..." cases). The brief's facts were all right.
+  - A seizure needs captor AND target standing on the captor's own ground (any of its rooms or its yard, up to the fence). Not in a jail, within reach, no wall between at chest height.
+  - The shelter is variant B, which every game starts with, in every CASH_ROOM (study + bedroom, both upstairs, both houses). It lasts 5 s from entering and carrying does not end it. Re-entering starts a fresh 5 s; being seized clears it.
+  - A target must stand on the captor's ground, so the shelter only ever protects a raider in the other family's cash room.
+  - Nobody can be seized in a jail, so a rescuer is safe inside the pen.
+  - Cash counts for a family while it rests in either of its cash rooms.
+- **One source:** `godot/content/rules.txt` (headings "Where you can be caught" and "Cash rooms", including "Both cash rooms have the same rules"). It is read at runtime by a new **Rules** button in the pause menu (between Resume and Settings): a card with the text in a 640 px wrapped scroll box and a Back button, `# ` lines as headings. It is added to the export `include_filter`. `HOW_TO_PLAY.md` has a "Where you can be caught" section with the same text and a line saying the file is what the game shows.
+- **Floors:** the study was `carpet_green`, which is blue-grey (the "bare blue floor"); now both cash rooms use `carpet_beige` (REVIEW). Nothing else draws the two differently: the minimap gives both the same vault mark, and both are lit as interior-lamp kinds. The furniture differs by room (bed vs desk, a safe in each); dressing is PT6-13.
+- **Surprise fixed:** keys 1 / 2 in a solo match restarted it as variant A (no timer, ends on pickup) even in the exe. They are now debug-build only (logged, not a rule change).
+- Also: `godot/PLAYTEST.md` said "your own vault" (now "either of your cash rooms", with the pickup and re-entry facts). The menu's How to play no longer says "free them before the timer runs out" (they walk out when it runs out) and points at Esc → Rules.
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins; symmetry 190/190.
+  - Bot match 3v3: team_b, 213 s, stalls 21 s, deterministic. 1v1: team_b, stalls 5 s.
+  - Tick budget: 1v1 0; 3v3 2 of 600; 4v4 8 (not gated).
+  - net_smoke 1636 ticks agree.
+  - Render counters: approach 416 draws, railing 365, kitchen 330 (all within limits).
+- No frames, per the diet. Nobody has seen the Rules card yet: its height (460 px scroll) was chosen from the font sizes, not looked at.
+- Left: nothing on PT6-6.
+
 ## 2026-12-03 — PT6-5 Crouch rule setting
 - **The rule is sim data.** `GameModeDef.crouch_rule` is SNEAK (the default) or LOW_CATCH. It is set on the match's copy of the mode, which every world on a machine shares (SimWorld keeps the reference).
   - Solo and host: the value comes from the player's setting, Settings → Match → "Crouch rule" ("Sneak" / "Low catch"), saved as `[match] crouch_rule`. `--crouch-rule=` overrides it.
