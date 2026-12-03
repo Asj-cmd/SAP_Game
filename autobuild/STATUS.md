@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 14 ended (exit 0, new commits)
 - Task: PT6-11
 - Model: opus
 - Session: 14
-- Usage: 5-hour 24%, weekly 40%
-- Last commit: Brief: PT6-11, PT6-12, PT6-13
-- Updated: 2026-12-03T22:58:26.245Z (Thu, Dec 3, 5:58 PM, New York)
+- Usage: 5-hour 73%, weekly 44%
+- Last commit: PT6-11: funny end sequence (squalor then luxury, caption groups) and results REDO
+- Updated: 2026-12-03T23:31:24.994Z (Thu, Dec 3, 6:31 PM, New York)
