@@ -574,7 +574,9 @@ func _team_counter(kind: StringName) -> String:
 func _regulation_ticks(mode: GameModeDef) -> int:
 	var rounds: int = 2 * mode.rounds_to_win - 1
 	var per_round: float = mode.pre_round_seconds + mode.round_seconds + mode.round_end_seconds
-	return SimWorld.seconds_to_ticks(float(rounds) * per_round) + 1
+	# Raid 1's longer lineup countdown (PT6-9), once.
+	var first_extra: float = maxf(0.0, mode.first_pre_round_seconds - mode.pre_round_seconds)
+	return SimWorld.seconds_to_ticks(float(rounds) * per_round + first_extra) + 1
 
 func _per_team(world: SimWorld, rounds: bool) -> String:
 	var parts: PackedStringArray = PackedStringArray()

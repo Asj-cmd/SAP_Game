@@ -28,6 +28,11 @@ extends Resource
 ## is never carried into the next one.
 @export var capture_escalation_seconds: float = 0.0
 @export var pre_round_seconds: float = 3.0
+## The countdown before the FIRST raid of a feud (PT6-9): the longer lineup that
+## shows both families. 0 means the same as `pre_round_seconds`. Used while no
+## raid of the match has been won yet (a drawn raid 1 replays with it too); every
+## later raid counts down `pre_round_seconds` (MatchFlowSystem.countdown_seconds).
+@export var first_pre_round_seconds: float = 0.0
 @export var round_end_seconds: float = 3.0
 
 ## What crouching does to being caught (PT6-5, REVIEW). Two versions, so both can

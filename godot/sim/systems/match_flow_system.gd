@@ -68,7 +68,7 @@ func _begin_match(world: SimWorld) -> void:
 func _start_round(world: SimWorld) -> void:
 	world.round_winner = &""
 	_reset_entities(world)
-	_enter(world, SimWorld.MatchPhase.COUNTDOWN, _ticks(world, _pre_round_seconds(world)))
+	_enter(world, SimWorld.MatchPhase.COUNTDOWN, _ticks(world, countdown_seconds(world)))
 
 func _tick_countdown(world: SimWorld) -> void:
 	world.phase_ticks_remaining -= 1
@@ -217,8 +217,21 @@ func _score_to_win(world: SimWorld) -> int:
 func _round_seconds(world: SimWorld) -> float:
 	return world.mode.round_seconds if world.mode != null else 0.0
 
-func _pre_round_seconds(world: SimWorld) -> float:
-	return world.mode.pre_round_seconds if world.mode != null else 0.0
+## How long the countdown of the raid `world` is in (or about to start) lasts
+## (PT6-9): the mode's `first_pre_round_seconds` for raid 1 while nobody has won a
+## raid yet (the start of a feud, a rematch, and a drawn raid 1 replayed), else
+## `pre_round_seconds`. Static so presentation times the lineup by the same rule.
+static func countdown_seconds(world: SimWorld) -> float:
+	if world.mode == null:
+		return 0.0
+	var first: float = world.mode.first_pre_round_seconds
+	if first > 0.0 and world.round_number <= 1:
+		var won: int = 0
+		for team_id: StringName in world.round_wins:
+			won += world.round_wins[team_id]
+		if won == 0:
+			return first
+	return world.mode.pre_round_seconds
 
 func _round_end_seconds(world: SimWorld) -> float:
 	return world.mode.round_end_seconds if world.mode != null else 0.0

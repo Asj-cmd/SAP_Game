@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-03 PT6-9 (part, unfinished):** the sim part is done but untested: `GameModeDef.first_pre_round_seconds`, 6.0 in all four `house_*.tres`; `MatchFlowSystem.countdown_seconds` (raid 1 while no raid is won); bot_match regulation +3 s; perf_probe now skips the countdown by phase. Still to do: scoring_flow_test cases; LobbyState v5 `title_seed` (the world seed is fixed at 20260802, so titles need a host-drawn seed); `lineup_titles.cfg` + loader/pick in `FamilyLineup` + parse cases in family_names_test; the shots; a procedural gesture in FigureAnimator; frames; verify. Brief fact wrong: the two rows are at opposite corners of the lot (A south-west, B north-east, each 150 from its own house wall), so one wide shot cannot show both rows. Plan: a high overhead shot (~70 m), then the two close shots; bodies face the fence (±x), and the close camera sits 45° round toward that facing.
+
 ## 2026-12-03 — PT6-8 Replace the minimap
 - **No corner map.** `TeamTellOverlay.map_shown(playing, held)`: the map is drawn only in a match and only while the map key (Tab) is held. The Tab map itself is unchanged.
 - **Family strip** (`MatchHud.strip_states` / `strip_icon_at`, confirmed world only). It sits under each end of the cash bar, below the round pips. There is one icon per seated member in seat order, reading outward from the bar's ends.

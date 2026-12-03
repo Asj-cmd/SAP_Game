@@ -54,7 +54,8 @@ func _split(level: GreyBoxLevel) -> void:
 	crew.fill_lobby(world, [], world.actor_ids().size())
 	print("actors       %d, of them bots %d" % [world.actor_ids().size(), crew.actor_ids().size()])
 	world.step([MatchCommand.start()])
-	for i: int in 90:
+	# Through the countdown (raid 1's is longer since PT6-9): measured from play.
+	while world.match_phase == SimWorld.MatchPhase.COUNTDOWN:
 		world.step(crew.drain(world, world.tick))
 
 	var think: int = 0
@@ -98,7 +99,7 @@ func _split(level: GreyBoxLevel) -> void:
 	# costs when the only thing happening is gravity and eight idle bodies.
 	var quiet: SimWorld = _world(level, level.collision, level.surface)
 	quiet.step([MatchCommand.start()])
-	for i: int in 90:
+	while quiet.match_phase == SimWorld.MatchPhase.COUNTDOWN:
 		quiet.step([])
 	var started: int = Time.get_ticks_usec()
 	for i: int in TICKS:
@@ -127,7 +128,7 @@ func _blocker_slope(level: GreyBoxLevel) -> void:
 		var crew: BotCrew = BotCrew.create(level.bot_profile, NavGraph.of(world.surface), 11)
 		crew.fill_lobby(world, [], world.actor_ids().size())
 		world.step([MatchCommand.start()])
-		for i: int in 90:
+		while world.match_phase == SimWorld.MatchPhase.COUNTDOWN:
 			world.step(crew.drain(world, world.tick))
 		var started: int = Time.get_ticks_usec()
 		for i: int in TICKS:
