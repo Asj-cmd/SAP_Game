@@ -90,7 +90,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   random each match (the host's pick sent to all, or seeded from the match seed so every machine shows
   the same). The marker triangles stay hidden (PT6-2 b). **Frames allowed: one set at the end, at most
   one redo.**
-- [ ] **PT6-10 Results as a funny receipt.** Replace the bland stats screen with a receipt: per player
+- [x] **PT6-10 Results as a funny receipt.** *(Done 2026-12-03: `MatchTally` diffs the confirmed world (took / stashed / busted / freed / metres; a rescue goes to the nearest teammate in the jail); awards from `content/awards.cfg` (one per player, priority order, `runner_up` for the count awards); `ResultsPanel` is a cream till receipt. `match_status_test` 117 -> 130. Frames in `autobuild/frames/pt6_10/`, one redo used. See PROGRESS.md.)* Replace the bland stats screen with a receipt: per player
   cash stolen, times caught, rescues, distance walked; family totals; one award each, such as "Sticky
   Fingers" or "Jailbird" (award names and rules in a content file). Track from sim events without
   changing the sim (presentation-side counters, the same on every machine). Table test of the award

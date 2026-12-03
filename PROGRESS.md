@@ -2,7 +2,43 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-03, PT6-10, cut off by usage wrap-up):** MatchTally + awards.cfg + receipt ResultsPanel + words + tests (match_status 117 -> 130) are written and imported, but NOT yet run: next session runs `tests/match_status_test.gd`, ratchets `autobuild/test_baseline.json` to 130, captures the receipt (3v3 + 4v4) into `autobuild/frames/pt6_10/`, runs the full verify, logs DECISIONS (award rules REVIEW, receipt look REVIEW, rescuer = nearest teammate in jail because guests never see CaptureEvent), updates HOW_TO_PLAY.md (awards.cfg), ticks PT6-10 and deletes its BRIEF section.
+## 2026-12-03 — PT6-10 Results as a funny receipt
+- **Counting** (`MatchTally`, `game/greybox/match_tally.gd`): fed the confirmed world every frame from `greybox_main`, reset when a feud starts, kept through MATCH_END. Nothing is added to the sim, snapshot or network, so every machine prints the same receipt.
+  - Per player it counts took, stashed, busted, freed and metres.
+  - A rescue is credited to the nearest free teammate standing in that jail. The brief allowed the sim's `CaptureEvent.rescuer` if the game side could see it; a guest never sees the host's events, so the rescuer rule is used instead.
+  - A timeout credits nobody. A move longer than 40 per tick (at least 100) counts as a teleport and is not walked.
+- **Awards**: `godot/content/awards.cfg`, with a built-in copy in `MatchTally.BUILT_IN`.
+  - The set: Sticky Fingers, Bank Run, Good Samaritan, Jailbird, Untouchable, Mall Walker, Couch Potato, Homebody, and Present as the fallback. Homebody was added to the brief's list.
+  - Picked in priority order, one per player, none twice, ties by seat order.
+  - **Redo:** the four count awards carry `runner_up = yes`: if the leader already has an award, the best player without one gets it (still at least `min`). The metres awards stay leader-only, so Couch Potato never lands on someone who walked far.
+- **Receipt** (`results_panel.gd`):
+  - Cream paper 540 px wide with torn edges, charcoal ink, tabular digits from the body font.
+  - A store line, then "<NAME> WINS THE FEUD" over a band in the winners' colour.
+  - One block per family: name in its colour and raids won, then one line per player ("Dad - Player (you)") with five number columns and the award under it, then the family total and a dashed rule.
+  - "THANK YOU FOR RAIDING", the small print and a made-up barcode, with the Another raid / Back to the street buttons below the paper.
+  - The receipt's words are in `words.cfg` (`receipt_*`). Trigger, signals and music rule are unchanged.
+- **Debug:** the playtest pilot now takes a `results` shot after its first Enter skips the end sequence.
+- **Tests:** `match_status_test` 117 -> 130, pin ratcheted.
+  - Award table: clear winners, ties by seat order, a floor not met, runner-up for counts only, all zero.
+  - Shipped file = built-in set; odd file parsing; a missing file gives the built-in set.
+  - Tally: a seize teleport is not walked, a timeout is not a rescue, a let-out credits the nearest teammate in the jail, and a stolen bundle dropped at home counts as stashed.
+- **Frames** (1600×900, `autobuild/frames/pt6_10/`):
+  - `results_3v3.png` (pilot, a whole solo 3v3 feud, orange won 2-1): the receipt is centred, nothing cut off.
+    - "ORANGE FAMILY WINS THE FEUD" over a terracotta band.
+    - Green: Dad - Player (you) 2/0/6/1/584 m Couch Potato; Mom 6/1/7/6/916 Sticky Fingers; Daughter 4/3/6/5/1081 Bank Run; total 12/4/19/12/2581.
+    - Orange: Dad 3/2/3/0/1175 Present; Mom 3/2/4/3/1040 Present; Daughter 5/2/4/2/1220 Mall Walker; total 11/6/11/5/3435.
+    - Two "PRESENT"s: the green mom led both freed and busted but already had Sticky Fingers, so Good Samaritan and Jailbird went to nobody. That looked wrong, so the redo was spent on it.
+  - `results_3v3_redo.png` (pilot again; it uses the menu's saved 3v3, not `--team-size`):
+    - Green: Dad 8/5/8/6 Sticky Fingers; Mom - Player (you) 6/1/11/2 Jailbird; Daughter 8/3/10/9 Bank Run (runner-up, the dad had it).
+    - Orange: Mom 6/2/6/7 Good Samaritan (runner-up); Dad and Daughter Present.
+    - Both metres awards went to nobody, because their leaders (orange mom 1603 m, green mom least at 1141) already held one. Left as it is: no more redos.
+  - `results_4v4.png` (`--capture-screen=results` at raid 2 of a 4v4, the winner forced to green by the capture flag): eight player lines, eight awards, both totals, footer, barcode and buttons all on screen (paper y 82-818 of 900).
+    - The idle local dad, 0 everywhere, gets Couch Potato. Orange mom (took 1, never busted) gets Untouchable. Only the orange daughter is Present.
+  - The HUD (cash bar, family strips) stays visible above the receipt's shade, and "[F1] debug HUD" shows because this is a debug run.
+- **Full verify, run once: healthy.** Every suite at its pin (match_status 130); symmetry 190/190; bot match 3v3 team_b 216 s, stalls 21 s, deterministic; 1v1 team_b 255 s, stalls 5 s; tick budget 1v1 0, 3v3 1 of 600, 4v4 12 (not gated); net_smoke 1625 ticks agree; render approach 416 draws, railing 365, kitchen 330.
+- **Left:**
+  - One or two "Present" per full match are still common. More awards, or `runner_up` on Mall Walker, would cut that (a data change in awards.cfg).
+  - The pilot's "pick up again" / "grab" step failed in both runs: it was jailed before reaching the bundle. That is the pilot's own scripting, not this task.
 
 ## 2026-12-03 — PT6-9 Longer lineup
 - **6 s before raid 1.** `GameModeDef.first_pre_round_seconds` is 6.0 in all four modes, read by `MatchFlowSystem.countdown_seconds`.
