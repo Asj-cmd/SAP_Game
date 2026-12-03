@@ -17,11 +17,19 @@ extends Control
 ## their lots, vault and jail icons, loose cash; bodies on the other floor faded.
 ## D3 option (b) `tell.minimap` now means "teammates only": enemies are hidden.
 ## Holding the map key (Tab) shows the same map big in the middle.
+##
+## PT6-8: the small always-on card is gone (the user found it useless). The map
+## is drawn only while the map key is held (`map_shown`). Instead, faint
+## chevrons at the screen edge point at what needs you (`arrow_targets`): a
+## jailed teammate, or an opponent carrying your family's cash away. They show
+## only for a target off screen or behind the camera.
 
-## One drawn body: feet position, drawn height, team, whether it is yours, the
-## family member it is drawn as ("dad", "younger_girl" ...; "" if none) and the
-## yaw it is drawn facing (atan2(x, z): 0 faces world +z).
+## One drawn body: its entity id (0 for a capture stand-in), feet position,
+## drawn height, team, whether it is yours, the family member it is drawn as
+## ("dad", "younger_girl" ...; "" if none) and the yaw it is drawn facing
+## (atan2(x, z): 0 faces world +z).
 class Body:
+	var id: int = 0
 	var feet: Vector3 = Vector3.ZERO
 	var height: float = 180.0
 	var team: StringName = &""
@@ -54,6 +62,11 @@ const MAP_HEADER: float = 20.0
 ## A body on the other floor: faded and smaller, so it is not taken for one on yours.
 const OTHER_FLOOR_ALPHA: float = 0.35
 const OTHER_FLOOR_SCALE: float = 0.7
+## PT6-8 edge arrows: 18 px chevrons, faint, 40 px in from the screen edge.
+## REVIEW.
+const ARROW_SIZE: float = 18.0
+const ARROW_ALPHA: float = 0.45
+const ARROW_MARGIN: float = 40.0
 
 var camera: Camera3D = null
 var own_team: StringName = &""
@@ -70,8 +83,11 @@ var marks_hidden: bool = false
 ## Bundles at rest or in flight (not carried), sim positions; GreyBoxMain sets
 ## them from the confirmed world each frame (PT5-2).
 var loose_cash: Array[Vector3] = []
-## The big map while the map key is held (PT5-2).
+## The map key is held (PT5-2): the map is drawn, big, only then (PT6-8).
 var big: bool = false
+## Entity ids the edge arrows point at (PT6-8, `arrow_targets`); GreyBoxMain
+## sets them from the confirmed world each frame.
+var arrow_ids: Array[int] = []
 ## Family display names by team, for the lots (PT5-2).
 var names: Dictionary[StringName, String] = {}
 ## What the map shows (MinimapOutline, built once per level). North-up and fixed
@@ -111,8 +127,92 @@ func _draw() -> void:
 		return
 	if tell.marker and not marks_hidden:
 		_draw_marks()
-	if in_match and _outline != null and _outline.lot.size != Vector2.ZERO:
+	if in_match and not marks_hidden:
+		_draw_arrows()
+	if map_shown(in_match, big) and _outline != null and _outline.lot.size != Vector2.ZERO:
 		_draw_map()
+
+## Whether the map is drawn this frame (PT6-8): only in a match and only while
+## the map key is held. There is no always-on corner map any more.
+static func map_shown(playing: bool, held: bool) -> bool:
+	return playing and held
+
+## Who the edge arrows point at (PT6-8), from the confirmed world and this
+## machine's actor `mine`: every jailed teammate, and every free opponent
+## carrying a bundle that belongs to your family. Nobody else: not an
+## opponent carrying their own cash back, not your own family's carriers, not
+## yourself. Entity id order.
+static func arrow_targets(world: SimWorld, mine: int) -> Array[int]:
+	var targets: Array[int] = []
+	var me: SimEntity = world.get_entity(mine)
+	if me == null or not me.is_actor():
+		return targets
+	for entity_id: int in world.actor_ids():
+		if entity_id == mine:
+			continue
+		var other: SimEntity = world.get_entity(entity_id)
+		if other.team == me.team:
+			if other.is_captured:
+				targets.append(entity_id)
+		elif other.is_carrying() and not other.is_captured:
+			var bundle: SimEntity = world.get_entity(other.carrying_id)
+			if bundle != null and bundle.team == me.team:
+				targets.append(entity_id)
+	return targets
+
+## A faint chevron at the screen edge for each arrow target that is off screen
+## or behind the camera, in the target's family colour (a jailed teammate: your
+## own colour; a thief: theirs), pointing toward it.
+func _draw_arrows() -> void:
+	if camera == null or arrow_ids.is_empty():
+		return
+	var middle: Vector2 = size * 0.5
+	var inner: Rect2 = Rect2(Vector2(ARROW_MARGIN, ARROW_MARGIN), size - Vector2(ARROW_MARGIN, ARROW_MARGIN) * 2.0)
+	if inner.size.x <= 0.0 or inner.size.y <= 0.0:
+		return
+	for body: Body in bodies:
+		if body.id == 0 or not arrow_ids.has(body.id):
+			continue
+		var chest: Vector3 = body.feet + Vector3(0.0, body.height * 0.6, 0.0)
+		var direction: Vector2 = Vector2.ZERO
+		if camera.is_position_behind(chest):
+			# Behind: point the way it lies sideways from the view, and down.
+			var local: Vector3 = camera.global_transform.affine_inverse() * chest
+			direction = Vector2(local.x, absf(local.x) * 0.25 + 1.0).normalized()
+		else:
+			var at: Vector2 = camera.unproject_position(chest)
+			if inner.has_point(at):
+				continue
+			direction = (at - middle).normalized()
+		if direction == Vector2.ZERO:
+			continue
+		var spot: Vector2 = edge_point(middle, direction, inner)
+		_chevron(spot, direction, Color(colours.get(body.team, Color.WHITE), ARROW_ALPHA))
+
+## Where a ray from `from` along `direction` leaves `rect` (from inside it).
+static func edge_point(from: Vector2, direction: Vector2, rect: Rect2) -> Vector2:
+	var reach: float = INF
+	if direction.x > 0.0001:
+		reach = minf(reach, (rect.end.x - from.x) / direction.x)
+	elif direction.x < -0.0001:
+		reach = minf(reach, (rect.position.x - from.x) / direction.x)
+	if direction.y > 0.0001:
+		reach = minf(reach, (rect.end.y - from.y) / direction.y)
+	elif direction.y < -0.0001:
+		reach = minf(reach, (rect.position.y - from.y) / direction.y)
+	if reach == INF:
+		return from
+	return from + direction * reach
+
+## An open chevron (">"), `ARROW_SIZE` long, tip at `tip` pointing along
+## `direction`, with a dark rim so it reads on lawn and sky alike.
+func _chevron(tip: Vector2, direction: Vector2, colour: Color) -> void:
+	var side: Vector2 = Vector2(-direction.y, direction.x)
+	var back: Vector2 = tip - direction * ARROW_SIZE * 0.7
+	var points: PackedVector2Array = PackedVector2Array([
+		back + side * ARROW_SIZE * 0.55, tip, back - side * ARROW_SIZE * 0.55])
+	draw_polyline(points, Color(UiTheme.CHARCOAL, colour.a * 0.8), 7.0, true)
+	draw_polyline(points, colour, 4.0, true)
 
 ## The map card's rect on a `viewport`-sized screen (PT5-2): small top-right,
 ## or centred and big while the map key is held. Height is a share of the

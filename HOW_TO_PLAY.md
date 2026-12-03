@@ -58,16 +58,27 @@ online game (the host's choice is sent to every player; a guest's own setting is
 counts from the next game you start from the main menu (not a "Play again" rematch). It is saved in `settings.cfg`, section `[match]`,
 `crouch_rule = "sneak"` or `"low_catch"`.
 
-## The map
+## Who is where: the family strip, edge arrows and the map
 
-In a match the map sits top right: both lots seen from above with north up, the fence and its gate,
-each house in its family's colour with the family name on its lawn, a safe icon for each vault and a
-barred square for each jail. Small green dots are cash lying loose; a vault whose room holds cash
-shows a green slot. It shows only the floor you are on ("Ground" or "Upstairs", top left of the
-map). Anyone on the other floor is drawn faded and smaller. Your own pointer has a dark ring round it.
-**Hold Tab** for the same map, big, in the middle of the screen. Tab can be changed in Settings
-("Big map (hold)") like the other keys. The team-tell option "minimap" now means "teammates only": with
-it on, the map hides the other family.
+There is no map in the corner any more. Instead:
+
+- **The family strip.** Under each end of the cash bar there is one small icon per member of that
+  family, in seat order: dad a square, mom a diamond, son a triangle, daughter a circle, in the
+  family's colour. A small banknote over an icon means that member is **carrying cash**. A faded
+  icon with a number under it means that member is **in jail**, with the seconds left. Your own icon
+  has a cream outline.
+- **Edge arrows.** A small, faint arrow at the edge of the screen appears only when something needs
+  you: it points at a **teammate in jail** (in your family's colour), or at an **opponent carrying
+  your family's cash away** (in their colour). It shows only while that person is off screen or
+  behind you; it goes away when you can see them.
+- **Hold Tab** for the map, big, in the middle of the screen: both lots seen from above with north
+  up, the fence and its gate, each house in its family's colour with the family name on its lawn, a
+  safe icon for each vault and a barred square for each jail. Small green dots are cash lying loose;
+  a vault whose room holds cash shows a green slot. It shows only the floor you are on ("Ground" or
+  "Upstairs"); anyone on the other floor is drawn faded and smaller. Your own pointer has a dark ring
+  round it. Tab can be changed in Settings ("Big map (hold)") like the other keys. The team-tell
+  option "minimap" now means "teammates only" on this map: with it on, the map hides the other
+  family.
 
 ## Changing the family names
 

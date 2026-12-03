@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 100
+const EXPECTED_CHECKS: int = 117
 
 var _passed: int = 0
 var _failed: int = 0
@@ -27,6 +27,8 @@ func _initialize() -> void:
 	_test_map_pointers()
 	_test_player_labels()
 	_test_minimap()
+	_test_family_strip()
+	_test_edge_arrows()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -203,6 +205,111 @@ func _test_minimap() -> void:
 					zone.bounds.size.z).has_point(spot))
 		_count(yard and not outline.houses[i].has_point(spot), "%s name at %s (house %s)"
 			% [outline.house_teams[i], spot, outline.houses[i]])
+
+## A body for the PT6-8 cases: an actor of `team` in seat `slot`.
+func _actor(world: SimWorld, team: StringName, slot: int) -> SimEntity:
+	var entity: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.ACTOR)
+	entity.team = team
+	entity.slot = slot
+	return world.add_entity(entity)
+
+## A bundle belonging to `team`, carried by `carrier`.
+func _carry(world: SimWorld, carrier: SimEntity, team: StringName) -> void:
+	var bundle: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.CARRIABLE)
+	bundle.team = team
+	world.add_entity(bundle)
+	bundle.carried_by = carrier.id
+	carrier.carrying_id = bundle.id
+
+func _jail(entity: SimEntity, seconds: float) -> void:
+	entity.is_captured = true
+	entity.capture_ticks_remaining = SimWorld.seconds_to_ticks(seconds)
+
+## PT6-8: the family strip under the cash bar. One icon per seated member in
+## seat order, free / carrying / jailed with whole seconds left, your own marked.
+func _test_family_strip() -> void:
+	print("=== Family strip ===")
+	var theme: ArtTheme = ArtTheme.current()
+	# 2v2: seats added out of order; the mom carries the other family's cash; on
+	# the other side the dad is jailed with 12 s left.
+	var duo: SimWorld = SimWorld.new(1)
+	var a_mom: SimEntity = _actor(duo, &"team_a", 1)
+	var a_dad: SimEntity = _actor(duo, &"team_a", 0)
+	var b_dad: SimEntity = _actor(duo, &"team_b", 0)
+	_actor(duo, &"team_b", 1)
+	_carry(duo, a_mom, &"team_b")
+	_jail(b_dad, 12.0)
+	# 4v4: the daughter carries her own family's cash home (still CARRYING), the
+	# son is jailed with 0.4 s left (shown as 1), the other dad jailed 30 s.
+	var four: SimWorld = SimWorld.new(1)
+	var squad: Array[SimEntity] = []
+	for slot: int in 4:
+		squad.append(_actor(four, &"team_a", slot))
+	var rivals: Array[SimEntity] = []
+	for slot: int in 4:
+		rivals.append(_actor(four, &"team_b", slot))
+	_carry(four, squad[2], &"team_a")
+	_jail(squad[3], 0.4)
+	_jail(rivals[0], 30.0)
+	_carry(four, rivals[1], &"team_a")
+	# world, team, mine, expected [member, state, seconds, mine] per icon
+	var cases: Array[Array] = [
+		["2v2 team_a", duo, &"team_a", a_dad.id,
+			[[&"dad", &"free", 0, true], [&"mom", &"carrying", 0, false]]],
+		["2v2 team_b", duo, &"team_b", a_dad.id,
+			[[&"dad", &"jailed", 12, false], [&"mom", &"free", 0, false]]],
+		["4v4 team_a", four, &"team_a", squad[1].id,
+			[[&"dad", &"free", 0, false], [&"mom", &"free", 0, true],
+			[&"elder_girl", &"carrying", 0, false], [&"younger_boy", &"jailed", 1, false]]],
+		["4v4 team_b", four, &"team_b", squad[1].id,
+			[[&"dad", &"jailed", 30, false], [&"mom", &"carrying", 0, false],
+			[&"elder_girl", &"free", 0, false], [&"younger_boy", &"free", 0, false]]],
+	]
+	for row: Array in cases:
+		var got: Array = []
+		for entry: Dictionary in MatchHud.strip_states(row[1], row[2], row[3], theme, false):
+			got.append([entry[&"member"], entry[&"state"], entry[&"seconds_left"], entry[&"mine"]])
+		_count(str(got) == str(row[4]), "strip %s: expected %s, got %s" % [row[0], row[4], got])
+	# The strip sits under the bar, mirrored, and the headline starts below it.
+	var bar: Rect2 = Rect2(422.0, 22.0, 1075.0, 28.0)
+	var left: Vector2 = MatchHud.strip_icon_at(bar, 0, true)
+	var right: Vector2 = MatchHud.strip_icon_at(bar, 0, false)
+	_count(is_equal_approx(left.x - bar.position.x, bar.end.x - right.x) and left.y > bar.end.y + 68.0
+		and MatchHud.top_block_bottom() > left.y + MatchHud.STRIP_RADIUS + MatchHud.STRIP_SECONDS_SIZE,
+		"strip icons at %s / %s, top block ends %s" % [left, right, MatchHud.top_block_bottom()])
+
+## PT6-8: who the edge arrows point at, and that the map is only drawn while
+## the map key is held.
+func _test_edge_arrows() -> void:
+	print("=== Edge arrows ===")
+	var world: SimWorld = SimWorld.new(1)
+	var me: SimEntity = _actor(world, &"team_a", 0)
+	var mate: SimEntity = _actor(world, &"team_a", 1)
+	var their: SimEntity = _actor(world, &"team_b", 0)
+	var other: SimEntity = _actor(world, &"team_b", 1)
+	# case, setup, expected targets
+	var cases: Array[Array] = [
+		["nothing happening", func() -> void: pass, []],
+		["a teammate jailed", func() -> void: _jail(mate, 10.0), [mate.id]],
+		["an opponent carrying our cash", func() -> void: _carry(world, their, &"team_a"), [their.id]],
+		["an opponent carrying their own cash", func() -> void: _carry(world, other, &"team_b"), []],
+		["our own carrier", func() -> void: _carry(world, mate, &"team_b"), []],
+		["me jailed (no arrow at myself)", func() -> void: _jail(me, 10.0), []],
+		["a jailed opponent with our cash dropped", func() -> void:
+			_carry(world, their, &"team_a")
+			_jail(their, 10.0), []],
+	]
+	for row: Array in cases:
+		for each: SimEntity in [me, mate, their, other]:
+			each.is_captured = false
+			each.carrying_id = SimEntity.NO_ENTITY
+		(row[1] as Callable).call()
+		var got: Array[int] = TeamTellOverlay.arrow_targets(world, me.id)
+		_count(str(got) == str(row[2]), "arrows, %s: expected %s, got %s" % [row[0], row[2], got])
+	_count(TeamTellOverlay.arrow_targets(world, SimEntity.NO_ENTITY).is_empty(), "arrows with no local body")
+	# playing, held, map drawn
+	for row: Array in [[true, false, false], [true, true, true], [false, true, false], [false, false, false]]:
+		_count(TeamTellOverlay.map_shown(row[0], row[1]) == row[2], "map_shown(%s, %s) != %s" % row)
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:

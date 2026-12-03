@@ -2073,6 +2073,8 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 	# PT6-2: the lineup and the end sequence show their own camera, but the marks
 	# would be placed through the chase camera (still turning with the mouse).
 	_tell_overlay.marks_hidden = _lineup.active or (_end != null and _end.running)
+	# PT6-8: edge arrows toward a jailed teammate or a thief with our cash.
+	_tell_overlay.arrow_ids = TeamTellOverlay.arrow_targets(truth, mine)
 	var bodies: Array[TeamTellOverlay.Body] = []
 	var theme: ArtTheme = ArtTheme.current()
 	var kid_swap: bool = TeamTell.current().kid_swap
@@ -2082,6 +2084,7 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 			continue
 		var view: MeshInstance3D = _actor_views[entity_id]
 		var body: TeamTellOverlay.Body = TeamTellOverlay.Body.new()
+		body.id = entity_id
 		body.feet = view.position - Vector3(0.0, _view_heights.get(entity_id, ACTOR_HEIGHT) * 0.5, 0.0)
 		body.height = _figure_heights.get(entity_id, ACTOR_HEIGHT)
 		body.team = entity.team

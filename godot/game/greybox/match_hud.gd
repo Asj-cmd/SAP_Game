@@ -20,6 +20,19 @@ const NOTE_SIZE: Vector2 = Vector2(36.0, 22.0)
 const NOTE_GAP: float = 10.0
 const BUMP_SECONDS: float = 0.2
 const BUMP_SCALE: float = 0.15
+## PT6-8 family strip: one icon per member under each half of the bar, in seat
+## order reading outward (the left family from the bar's left end, the right
+## family from its right end, as the round pips do). REVIEW.
+const STRIP_GAP: float = 4.0  # under the "YOU" / pips row
+const STRIP_RADIUS: float = 7.0  # ~14 px icons
+const STRIP_STEP: float = 26.0  # icon to icon (14 px + gaps, room for the badge)
+const STRIP_JAILED_ALPHA: float = 0.35
+const STRIP_SECONDS_SIZE: int = 13
+const STRIP_BADGE: Vector2 = Vector2(16.0, 10.0)
+## An icon's state (strip_states).
+const FREE: StringName = &"free"
+const CARRYING: StringName = &"carrying"
+const JAILED: StringName = &"jailed"
 
 var _left_colour: Color = Color.TRANSPARENT
 var _right_colour: Color = Color.TRANSPARENT
@@ -53,6 +66,8 @@ var _bar_frame: StyleBoxFlat = null
 var _plate_box: StyleBoxFlat = null
 var _plate_late: StyleBoxFlat = null
 var _chip_urgent: StyleBoxFlat = null
+var _left_strip: Array[Dictionary] = []
+var _right_strip: Array[Dictionary] = []
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -186,6 +201,10 @@ func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: Local
 	_right_count.text = "%d" % second_score
 	_left_you.text = "YOU" if mine != null and mine.team == first.id else ""
 	_right_you.text = "YOU" if mine != null and mine.team == second.id else ""
+	var mine_id: int = mine.id if mine != null else SimEntity.NO_ENTITY
+	var kid_swap: bool = TeamTell.current().kid_swap
+	_left_strip = strip_states(world, first.id, mine_id, ArtTheme.current(), kid_swap)
+	_right_strip = strip_states(world, second.id, mine_id, ArtTheme.current(), kid_swap)
 
 	_clock.text = MatchStatus.clock_text(world)
 	var seconds_left: int = ceili(SimWorld.ticks_to_seconds(world.phase_ticks_remaining))
@@ -227,6 +246,41 @@ static func bar_layout(first_score: int, second_score: int, first_id: StringName
 		&"right": theme.family_colour(second_id),
 	}
 
+## The family strip for `team_id` (PT6-8), read from the confirmed world: one
+## entry per seated member in seat order, {id, member (the drawn member id, kid
+## swap honoured), state (FREE / CARRYING / JAILED), seconds_left (whole seconds
+## of jail left, 0 unless jailed), mine}.
+static func strip_states(world: SimWorld, team_id: StringName, mine_id: int, theme: ArtTheme,
+		kid_swap: bool) -> Array[Dictionary]:
+	var members: Array[SimEntity] = []
+	for entity_id: int in world.actor_ids():
+		var entity: SimEntity = world.get_entity(entity_id)
+		if entity.team == team_id:
+			members.append(entity)
+	members.sort_custom(func(a: SimEntity, b: SimEntity) -> bool:
+		return a.slot < b.slot if a.slot != b.slot else a.id < b.id)
+	var states: Array[Dictionary] = []
+	for entity: SimEntity in members:
+		var member: FamilyMember = theme.member_for(entity.team, entity.slot, kid_swap) \
+			if theme != null else null
+		var state: StringName = FREE
+		var seconds: int = 0
+		if entity.is_captured:
+			state = JAILED
+			seconds = maxi(ceili(SimWorld.ticks_to_seconds(entity.capture_ticks_remaining)), 0)
+		elif entity.is_carrying():
+			state = CARRYING
+		states.append({&"id": entity.id, &"member": member.id if member != null else &"",
+			&"state": state, &"seconds_left": seconds, &"mine": entity.id == mine_id})
+	return states
+
+## The centre of icon `index` of a strip under a bar at `bar` (PT6-8): the left
+## family reads from the bar's left end rightward, the right family mirrored.
+static func strip_icon_at(bar: Rect2, index: int, left: bool) -> Vector2:
+	var y: float = bar.end.y + 4.0 + 40.0 + 24.0 + STRIP_GAP + STRIP_BADGE.y + STRIP_RADIUS
+	var along: float = STRIP_RADIUS + 2.0 + index * STRIP_STEP
+	return Vector2(bar.position.x + along if left else bar.end.x - along, y)
+
 func _set_chip(icon: Texture2D, text: String, urgent: bool) -> void:
 	_chip_icon.texture = icon
 	_chip_icon.visible = icon != null
@@ -243,13 +297,16 @@ func _centre(control: Control, top: float) -> void:
 	control.reset_size()
 	control.position = Vector2((size.x - control.size.x) * 0.5, top)
 
-## The lowest pixel row the top block reaches (PT6-2): the "YOU" line under the
-## family names, which ends below the clock plate's "FIRST TO N". Mirrors the
-## layout in `refresh`; anything placed under the bar starts below this.
+## The lowest pixel row the top block reaches (PT6-2): since PT6-8 the family
+## strip's jail seconds, under the "YOU" line, which ends below the clock
+## plate's "FIRST TO N". Mirrors the layout in `refresh` / `strip_icon_at`;
+## anything placed under the bar starts below this.
 static func top_block_bottom() -> float:
 	var goal_end: float = BAR_TOP + BAR_HEIGHT * 0.5 + PLATE_SIZE.y * 0.5 + 4.0 + 4.0 + 22.0
 	var you_end: float = BAR_TOP + BAR_HEIGHT + 4.0 + 40.0 + 24.0
-	return maxf(goal_end, you_end)
+	var strip_end: float = you_end + STRIP_GAP + STRIP_BADGE.y + STRIP_RADIUS * 2.0 + 2.0 \
+		+ STRIP_SECONDS_SIZE + 2.0
+	return maxf(goal_end, maxf(you_end, strip_end))
 
 static func _place(control: Control, at: Vector2, extent: Vector2) -> void:
 	control.position = at
@@ -298,6 +355,57 @@ func _draw() -> void:
 		_pip(Vector2(_bar_rect.position.x + PIP_RADIUS + i * PIP_RADIUS * 3.0, dot_y), i < _wins.x, first_colour)
 		_pip(Vector2(_bar_rect.end.x - PIP_RADIUS - i * PIP_RADIUS * 3.0, dot_y), i < _wins.y, second_colour)
 	draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
+	for i: int in _left_strip.size():
+		_strip_icon(strip_icon_at(_bar_rect, i, true), _left_strip[i], first_colour)
+	for i: int in _right_strip.size():
+		_strip_icon(strip_icon_at(_bar_rect, i, false), _right_strip[i], second_colour)
+
+## One family-strip icon (PT6-8): the member's map shape, upright, in the family
+## colour. Carrying: a banknote badge over it. Jailed: faded, with the whole
+## seconds left under it. Your own: the map pointer's cream outline.
+func _strip_icon(at: Vector2, entry: Dictionary, colour: Color) -> void:
+	var jailed: bool = entry[&"state"] == JAILED
+	var alpha: float = STRIP_JAILED_ALPHA if jailed else 1.0
+	var mine: bool = entry[&"mine"]
+	var shape: Dictionary = TeamTellOverlay.pointer(entry[&"member"], false, 0.0, Vector2(0.0, 1.0))
+	var grow: float = STRIP_RADIUS / float(shape[&"radius"])
+	var fill: Color = Color(colour, alpha)
+	var edge: Color = Color(UiTheme.CREAM, alpha) if mine else Color(UiTheme.CHARCOAL, 0.9 * alpha)
+	var edge_width: float = 2.5 if mine else 1.5
+	var points: PackedVector2Array = shape[&"points"]
+	if mine:
+		draw_circle(at, STRIP_RADIUS * 1.75, Color(UiTheme.CHARCOAL, 0.75 * alpha))
+	if points.is_empty():
+		draw_circle(at, STRIP_RADIUS + edge_width, edge)
+		draw_circle(at, STRIP_RADIUS, fill)
+	else:
+		# The map shapes sit about their centroid except the triangle, which is
+		# drawn about its apex/back midpoint; centre it in its box here.
+		var placed: PackedVector2Array = PackedVector2Array()
+		var low: Vector2 = Vector2(INF, INF)
+		var high: Vector2 = Vector2(-INF, -INF)
+		for point: Vector2 in points:
+			low = low.min(point * grow)
+			high = high.max(point * grow)
+		var shift: Vector2 = -(low + high) * 0.5
+		for point: Vector2 in points:
+			placed.append(at + point * grow + shift)
+		draw_colored_polygon(placed, fill)
+		placed.append(placed[0])
+		draw_polyline(placed, edge, edge_width, true)
+	if entry[&"state"] == CARRYING and _note != null:
+		var badge: Rect2 = Rect2(at + Vector2(-STRIP_BADGE.x * 0.5, -STRIP_RADIUS - STRIP_BADGE.y - 1.0),
+			STRIP_BADGE)
+		draw_rect(badge.grow(1.0), UiTheme.CHARCOAL)
+		draw_texture_rect(_note, badge, false)
+	if jailed:
+		var text: String = "%d" % int(entry[&"seconds_left"])
+		var font: Font = UiTheme.body_bold()
+		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, STRIP_SECONDS_SIZE).x
+		var baseline: Vector2 = at + Vector2(-width * 0.5, STRIP_RADIUS + 2.0 + STRIP_SECONDS_SIZE)
+		draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, STRIP_SECONDS_SIZE,
+			3, Color(UiTheme.CHARCOAL, 0.8))
+		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, STRIP_SECONDS_SIZE, UiTheme.CREAM)
 
 func _pip(at: Vector2, won: bool, colour: Color) -> void:
 	draw_circle(at, PIP_RADIUS + 2.0, UiTheme.CHARCOAL)
