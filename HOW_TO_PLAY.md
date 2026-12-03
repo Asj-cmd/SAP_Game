@@ -163,6 +163,28 @@ The Settings screen, the main menu and the lobby keep their standard words. The 
 from the lobby boxes (see above), not from this file, and the rules page from
 `godot/content/rules.txt`.
 
+## The results receipt and its awards
+
+When a feud ends, the results come as a till receipt: for every player, the bundles they **took**
+from the other house, the bundles they **stashed** at home, how often they got **busted**, how many
+teammates they **freed** and how many **metres** they walked, then a total per family. Every machine
+prints the same numbers. A freed teammate is credited to the nearest teammate standing in that jail
+when the door opened (a sentence that simply runs out credits nobody).
+
+Each player gets one award, printed under their line. The awards come from
+`godot/content/awards.cfg`:
+
+- One `[section]` per award, tried top to bottom: the order is the priority, and nobody gets two.
+- `name` is printed in capitals, `line` is the dry line under it.
+- `stat` is one of `stolen`, `stashed`, `caught`, `rescues`, `metres`.
+- `rule` is `most` (the leader, at least `min`, default 1), `least`, `zero` (optionally also needing
+  `and_min` of `and_stat`), or `fallback` (everyone left over).
+- Ties go to the first player in seat order. A broken or missing file uses the built-in set (the
+  same as the shipped file). The comments at the top of the file say the same.
+- The receipt's other words (the store line, "THANK YOU FOR RAIDING", the column heads) are in
+  `words.cfg` under the `receipt_` keys.
+- Save, restart the game (rebuild the exe with `node autobuild/build.mjs`).
+
 ## Changing the jail sound
 
 The sound a player hears when they are caught and sent to jail is **one file**:

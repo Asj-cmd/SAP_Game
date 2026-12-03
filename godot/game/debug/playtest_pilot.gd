@@ -469,6 +469,9 @@ func _step_rematch() -> void:
 	await _key_tap(KEY_ENTER)
 	await _wait(0.4)
 	if _phase() == SimWorld.MatchPhase.MATCH_END:
+		# The results receipt (PT6-10), once its opening fade is done.
+		await _wait(0.6)
+		await _shot("results")
 		await _key_tap(KEY_ENTER)
 	var restarted: bool = await _until(_restarted, 5.0)
 	var wins: int = 0
