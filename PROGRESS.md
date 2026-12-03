@@ -2,7 +2,43 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-> **PT6-3 unfinished (2026-12-02, cut off by usage wrap-up):** `--frame-log=15` (`game/debug/frame_log.gd`) works in debug and in the rebuilt exe. BEFORE: debug lineup worst 261 ms (first frame, renderer), play worst 130 + 110 ms at play+0.2 s (bots: every bot walks its first whole distance flood on the first live tick), 32 ms at play start (renderer), land.ogg load 7 ms. Release: lineup 452 ms, play 81 + 64 ms (bots), 50 ms at play start. Written, NOT yet run or tested: countdown flood warm (`BotDirector._warm_distances`, FLOOD_SLOT, one bot per tick), `RenderWarmup` (chase view drawn off screen 0.6 s into the lineup), `GameAudio.warm()` (threaded loads). Left: run the after measurements (debug + `node autobuild/build.mjs` then exe), decide whether a first-decision stagger is still needed (ROUTE_SLOT already spreads route searches), DECISIONS lines, full verify, tick.
+## 2026-12-03 — PT6-3 Start-of-match hitch
+- **Instrument** (last session): `--frame-log=N` (`game/debug/frame_log.gd`). From the moment the lineup is first on screen, it records every real frame (wall clock between `frame_post_draw`s) for N s. Each frame is tagged with what ran in it: sim ticks split into bots and step, render, lineup, cameras, warm, hud, first-time sound loads, and the seat viewport's GPU/CPU time. It prints the 15 worst frames and the counts over 33 and 50 ms, separately for the lineup and the first 10 s of play, then quits. It works in the exe: `CashGrab.exe -- --solo --frame-log=15`. Not a gate.
+- **Before** (solo 3v3, last session):
+
+  | Build | Lineup worst | First 10 s of play |
+  |---|---|---|
+  | Debug | 261 ms | 130 + 110 ms at play+0.2 s; 32 ms at play start |
+  | Exported | 452 ms | 81 + 64 ms; 50 ms at play start |
+
+  Causes:
+  - **The bots** were the play hitch. On the first live tick, every bot walked its first distance table whole (a bot with no table cannot decide). That was 5–7 floods of 12–20 ms each, all in one tick.
+  - **The renderer**: the frame at play start (the chase view's first draw) and the first lineup frame.
+  - land.ogg loading on first use: 7 ms.
+- **Fixes** (written last session, measured and checked this one):
+  1. **Bots** walk that same table during the countdown, while everyone stands at their spawn. Each tick, one bot (the `FLOOD_SLOT` claim, in crew order) walks `flood_stances_per_tick` stances (`BotDirector._warm_distances`). It is host-only and deterministic. I added no first-decision stagger. The PT4-8 `ROUTE_SLOT` already allows one route search per tick, and after the fix the worst play frames are single searches of 24–28 ms.
+  2. **Sounds**: `GameAudio.warm()` requests every match sound with `load_threaded_request` as soon as the lineup is up.
+  3. **Chase view**: `RenderWarmup` draws the chase camera's view once, 0.6 s into the lineup, into a hidden 320×180 SubViewport that shares the World3D, then frees it.
+- A new `class_name` needs a headless `--import` before the game can run: the first run failed to parse `RenderWarmup` until I ran one.
+- **After** (one run per build):
+
+  | Build | Lineup worst | First 10 s of play |
+  |---|---|---|
+  | Debug | 277.7 ms (over 50 ms: 3) | 807 frames, median 11.0 ms, **worst 36.7 ms**, over 33 ms: 2, **over 50 ms: 0** |
+  | Exported (rebuilt, 121.6 MB) | 232.7 ms (over 50 ms: 2) | 854 frames, median 11.0 ms, **worst 31.6 ms**, over 33 ms: 0, **over 50 ms: 0** |
+
+  - The worst play frames in both builds are now the bots' first route searches, one per tick: 23–28 ms of bot time at play+0.07 to +0.21 s.
+  - Play start itself costs 27 ms (debug) and 21 ms (exported), down from 32 and 50.
+  - The off-screen chase-view draw costs 25–27 ms, at lineup 0.6 s.
+- **Debug vs exported:** the bot cost is the same in both builds. The renderer's first frames were worse in the exported build before the fix (452 vs 261 ms on the first lineup frame, 50 vs 32 ms at play start). After it, both builds look alike.
+- **What is left:** the first 0.2–0.45 s of the lineup still has 2–3 frames over 50 ms in both builds. The first frame is 230–280 ms and carries almost no game tags, so it is the renderer's or driver's first draw of the match world, right after the menu. It falls under the static lineup picture, which is the loading screen, and before play, so the target (play) is met. The lineup still lasts 3 s; PT6-9 makes it 6 s.
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins; symmetry 190/190.
+  - Bot match 3v3: team_b, 213 s, 2 rounds, 23 captures, stalls 21 s, deterministic. 1v1: team_b, stalls 5 s. Same as PT6-2: walking the table earlier does not change what the bots do.
+  - Tick budget: 1v1 0 over; 3v3 2 of 600; 4v4 8 (not gated).
+  - net_smoke 1634 ticks agree; render counters OK.
+- No frames, per the diet.
+
 
 ## 2026-12-02 — PT6-2 Small bugs from the screenshots
 - **(a) Jail spots (sim).** `CaptureSystem.holding_spots`: up to 4 spots per pen on its lowest floor, at least `jail_spot_spacing` 70 apart (new `TuningDef` field, REVIEW), picked one at a time nearest the pen's middle. Spot 1 is the old single spot. A new prisoner takes the lowest spot that no held body stands on. Freed spots stay empty and nobody shuffles up. If a pen has fewer spots than prisoners, the spots are reused from the first and nothing crashes; the real pens give 4 each. Ties: toward the world's middle (as before), then by which side of the pen-to-middle line a spot is on. That is a cross product, which keeps its sign under the half turn between the houses; node index would not. Position was already sim state, so there is no snapshot change.

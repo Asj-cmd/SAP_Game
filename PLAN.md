@@ -38,7 +38,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   cursor during the lineup: hide them during the lineup. (c) The round-end banner sits over the figures:
   move it clear of them (above the figures' heads in screen space, or to the top third). No frames:
   check (b) and (c) by what the code draws and when.
-- [ ] **PT6-3 Start-of-match hitch.** The user sees stutter at the start of a match. Load and warm
+- [x] **PT6-3 Start-of-match hitch.** *(Done 2026-12-03: `--frame-log=N` measures real frames. The play hitch was every bot walking its first distance table on the first live tick; the bots now walk it during the countdown, one per tick. Sounds load in the background and the chase view is drawn off screen during the lineup. First 10 s of play, worst frame: debug 130 -> 37 ms, exported 81 -> 32 ms, 0 frames over 50 ms in either. See PROGRESS.md.)* The user sees stutter at the start of a match. Load and warm
   everything in the background during the lineup (it lasts 6 s after PT6-9; 3 s until then), as
   multiplayer games do: materials and shaders (draw each once off-screen), meshes, audio streams, bot
   route caches. Spread bot planning across ticks so no single tick plans every bot. Measure **real frame
