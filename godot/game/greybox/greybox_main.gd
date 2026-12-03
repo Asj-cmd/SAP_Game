@@ -318,6 +318,10 @@ func _ready() -> void:
 	# Hashes this end of a two-process session for autobuild/net_smoke.mjs (debug).
 	if NetSmoke.requested(OS.get_cmdline_user_args()):
 		add_child(NetSmoke.new(self))
+	# Real frame times from the lineup on, then quits (PT6-3, debug).
+	_frame_log = FrameLog.requested(OS.get_cmdline_user_args())
+	if _frame_log != null:
+		add_child(_frame_log)
 	if _wants_menu():
 		_show_menu_backdrop(true)
 		_menu.open()
@@ -527,6 +531,8 @@ func _tear_down() -> void:
 	_match_hud.visible = false
 	_headline.visible = false
 	_lineup.hide(null)
+	_warmup.cancel()
+	_lineup_seconds = 0.0
 	_stop_end_sequence()
 	_end_done = false
 	_end_saw_play = false
@@ -1341,10 +1347,13 @@ func _process(delta: float) -> void:
 
 	_accumulator += delta
 	var steps: int = 0
+	var stamp: int = FrameLog.now()
 	while _accumulator >= SimWorld.SECONDS_PER_TICK and steps < MAX_STEPS_PER_FRAME:
 		_accumulator -= SimWorld.SECONDS_PER_TICK
 		steps += 1
 		_advance_one_tick()
+	if steps > 0:
+		FrameLog.add("ticks x%d" % steps, stamp)
 	if steps == MAX_STEPS_PER_FRAME:
 		# Dropped time rather than chased it. A visible skip beats a frame that
 		# takes longer to simulate than it took to arrive.
@@ -1352,11 +1361,28 @@ func _process(delta: float) -> void:
 
 	_advance_remote_clock(delta)
 	_draw_paths()
+	stamp = FrameLog.now()
 	_render(_accumulator / SimWorld.SECONDS_PER_TICK, delta)
+	FrameLog.add("render", stamp)
+	stamp = FrameLog.now()
+	var was_lineup: bool = _lineup.active
 	_update_lineup()
+	FrameLog.add("lineup", stamp)
+	if _frame_log != null:
+		if _lineup.active:
+			_frame_log.begin(_cameras[0].rig.get_parent() as Viewport)
+		elif was_lineup:
+			_frame_log.play_started()
+	stamp = FrameLog.now()
 	_update_end_sequence(delta)
 	_track_cameras(delta)
+	FrameLog.add("cameras", stamp)
+	stamp = FrameLog.now()
+	_warm_during_lineup(delta)
+	FrameLog.add("warm", stamp)
+	stamp = FrameLog.now()
 	_update_hud()
+	FrameLog.add("hud", stamp)
 
 ## The round-start lineup (PT4-2, FamilyLineup): while the confirmed world counts
 ## down, seat 0 looks at its own family's row through the lineup camera, every
@@ -1364,6 +1390,31 @@ func _process(delta: float) -> void:
 ## only, never in a capture. Drawn only: the countdown is the sim's own.
 var _lineup: FamilyLineup = FamilyLineup.new()
 var _capture_requested: bool = false
+## `--frame-log=N` (PT6-3), else null.
+var _frame_log: FrameLog = null
+## Start-of-match warm-up (PT6-3): seconds the lineup has been up, and the
+## off-screen draw of the chase view.
+var _lineup_seconds: float = 0.0
+var _warmup: RenderWarmup = RenderWarmup.new()
+## The chase view is drawn off screen this far into the lineup: after the
+## lineup's own first frames have compiled what IT shows, well before play.
+const WARM_CHASE_AT: float = 0.6
+
+## The lineup is the loading screen (PT6-3): the sounds a match plays are loaded
+## in the background as soon as it is up, and the chase camera's view is drawn
+## once off screen before play starts (RenderWarmup). The bots walk their first
+## distance tables in the same countdown (BotDirector._warm_distances).
+func _warm_during_lineup(delta: float) -> void:
+	_warmup.update()
+	if not _lineup.active:
+		_lineup_seconds = 0.0
+		return
+	if _lineup_seconds == 0.0:
+		audio.warm()
+	_lineup_seconds += delta
+	if _lineup_seconds >= WARM_CHASE_AT and not _warmup.done and not _cameras.is_empty():
+		_warmup.start(self, get_world_3d(), _cameras[0].camera)
+		FrameLog.mark("warm_chase_view")
 
 func _update_lineup() -> void:
 	var truth: SimWorld = link.outcome_world()

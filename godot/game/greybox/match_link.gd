@@ -236,8 +236,12 @@ func advance(local_commands: Array[SimCommand]) -> void:
 	match role:
 		Role.LOCAL:
 			var batch: Array[SimCommand] = local_commands.duplicate()
+			var stamp: int = FrameLog.now()
 			batch.append_array(crew.drain(_authoritative, _authoritative.tick))
+			FrameLog.add("bots", stamp)
+			stamp = FrameLog.now()
 			_authoritative.step(batch)
+			FrameLog.add("step", stamp)
 		Role.HOST:
 			_advance_host(local_commands)
 		Role.GUEST:
@@ -257,8 +261,12 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 			not_yet.append(command)
 	_held = not_yet
 
+	var stamp: int = FrameLog.now()
 	batch.append_array(crew.drain(_authoritative, _authoritative.tick))
+	FrameLog.add("bots", stamp)
+	stamp = FrameLog.now()
 	_authoritative.step(batch)
+	FrameLog.add("step", stamp)
 
 	for event: LobbyEvent in lobby.advance(_authoritative.tick):
 		if event.kind == LobbyEvent.Kind.TAKEOVER_DUE:

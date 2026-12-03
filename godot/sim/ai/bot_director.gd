@@ -39,6 +39,8 @@ var _rng: SimRandom = null
 ## The key in the crew's claim table that says a route search has already run
 ## this tick (see _plan). Task keys are "kind:target:zone", so it cannot clash.
 const ROUTE_SLOT: String = "#route"
+## The same for the countdown's distance-table walk (see _warm_distances).
+const FLOOD_SLOT: String = "#flood"
 
 var _task: BotTask = null
 var _route: PackedVector3Array = PackedVector3Array()
@@ -122,7 +124,10 @@ func drain(world: SimWorld, tick: int, claims: Dictionary[String, int]) -> Array
 		return commands
 
 	# Nothing to say while play is stopped; the commands would be discarded.
+	# The countdown is used to walk the distance table, though (PT6-3).
 	if not world.is_live():
+		if world.match_phase == SimWorld.MatchPhase.COUNTDOWN and not me.is_captured:
+			_warm_distances(me, claims)
 		return commands
 
 	# Intent is latched - an unchanged heading is not re-sent, because emitting
@@ -170,6 +175,31 @@ func _refresh_distances(me: SimEntity) -> void:
 			return
 	var budget: int = profile.flood_stances_per_tick if _has_hops else 0
 	if not _pending_hops.advance(budget):
+		return
+	_hops = _pending_hops.hops()
+	_hops_measured_at = _pending_hops.origin_point
+	_has_hops = true
+	_pending_hops = null
+
+## The countdown's share of the distance table (PT6-3): while everyone stands
+## at their spawn, the table for that spot is walked flood_stances_per_tick at a
+## time, by one bot per tick (FLOOD_SLOT, in crew order), so it is ready when
+## play starts. Before this every bot walked its first table whole on the first
+## live tick: 5-7 floods of 12-20 ms in one tick, the 80-130 ms hitch the frame
+## log measured just after the lineup. The table is the same one the first live
+## tick would have walked (same spot, same graph); only when it is walked moves.
+func _warm_distances(me: SimEntity, claims: Dictionary[String, int]) -> void:
+	if claims.has(FLOOD_SLOT):
+		return
+	if _pending_hops == null:
+		var refresh: float = profile.distance_refresh
+		if _has_hops and me.position.distance_squared_to(_hops_measured_at) <= refresh * refresh:
+			return
+		_pending_hops = nav.start_hops(nav.node_at(me.position), me.position)
+		if _pending_hops == null:
+			return
+	claims[FLOOD_SLOT] = actor_id
+	if not _pending_hops.advance(maxi(1, profile.flood_stances_per_tick)):
 		return
 	_hops = _pending_hops.hops()
 	_hops_measured_at = _pending_hops.origin_point

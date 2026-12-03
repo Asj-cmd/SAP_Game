@@ -272,10 +272,23 @@ func _pick(event: StringName) -> AudioStream:
 		return _streams[path]
 	if not ResourceLoader.exists(path):
 		return null
+	var stamp: int = FrameLog.now()
 	var stream: AudioStream = load(path) as AudioStream
+	FrameLog.add("load " + path.get_file(), stamp)
 	if stream != null:
 		_streams[path] = stream
 	return stream
+
+## Starts loading every event's files in the background (PT6-3: during the lineup),
+## so the first footstep of a match is not a load. `_pick` picks them up; a load()
+## of a file still on its way waits for that load.
+func warm() -> void:
+	for event: StringName in EVENTS:
+		var row: Dictionary = EVENTS[event]
+		for file: String in row["files"]:
+			var path: String = String(row.get("path", SFX_DIR + file + ".ogg"))
+			if not _streams.has(path) and ResourceLoader.exists(path):
+				ResourceLoader.load_threaded_request(path)
 
 func _bus_of(event: StringName) -> StringName:
 	var row: Dictionary = EVENTS.get(event, {})
