@@ -1764,8 +1764,13 @@ func _rosters() -> Dictionary:
 ## from end_captions.cfg; the results panel opens when it ends or is skipped.
 ## A drawn match, a dedicated host, the debug split and joining a match that had
 ## already ended go straight to the results. Drawn only: the sim is untouched.
-## How far out in front of a family's spawn row its set's middle is.
-const END_SET_OUT: float = 200.0
+## Where a family's set stands: in its BACK yard (the front lawn is only 350
+## deep, the street railings right behind it), from the middle of its spawn row
+## (house-local (675, -150)): END_YARD_SIDE along the row toward the house's
+## east end and END_YARD_BACK behind the house, i.e. house-local (1650, 2600),
+## 510 off the back wall and clear of the back stair and the yard props.
+const END_YARD_SIDE: float = 975.0
+const END_YARD_BACK: float = 2750.0
 ## Sunglasses: eye level above the head bone, and the band (height, either side
 ## of the midline) searched for the front of the face, as shares of the body's
 ## rest height; the head's width for the glasses' size. REVIEW by eye.
@@ -1855,8 +1860,9 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		_set_paused(false)
 	audio.match_end_jingle(winner, own_team)
 
-## Where a family's end set goes: {centre (feet), out (the way out of its
-## house)}, from all four spawn markers so the set sits the same at any size.
+## Where a family's end set goes: {centre (feet), out (from the house's back wall
+## into the back yard, toward the camera)}, from all four spawn markers so the
+## set sits the same at any team size.
 func _end_frame(team: TeamDef) -> Dictionary:
 	var feet: Array[Vector3] = []
 	for slot: int in 4:
@@ -1867,7 +1873,9 @@ func _end_frame(team: TeamDef) -> Dictionary:
 	if not team.cash_points.is_empty():
 		indoors /= float(team.cash_points.size())
 	var framed: Array[Vector3] = FamilyLineup.frame(feet, indoors, 0.0)
-	return {"centre": framed[0] + framed[1] * END_SET_OUT, "out": framed[1]}
+	var front: Vector3 = framed[1]
+	var side: Vector3 = front.cross(Vector3.UP).normalized()
+	return {"centre": framed[0] + side * END_YARD_SIDE - front * END_YARD_BACK, "out": -front}
 
 ## The cash bundle as one mesh (its parts' transforms and dressed materials baked
 ## in) for the end sets' piles and rain; null without the model.
@@ -1926,13 +1934,14 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		"shot": shot, "heading": heading, "phase": slot * 0.37, "skeleton": skeleton,
 		"bundle": null, "extras": [] as Array[Dictionary]}
 	_end_cast.append(cast)
+	# The role's prop around it (box, tub, lounger); the lounger's figure lies on
+	# it, with no contact shadow at its (now raised) feet.
+	var placed: Transform3D = made.dress_role(role, holder.global_transform, height)
+	if placed != holder.global_transform:
+		holder.global_transform = placed
+		_shadow_extras.erase(holder)
 	if skeleton == null:
 		return
-	if role == &"sit_box" or role == &"lounge" or role == &"tub":
-		var pelvis: int = skeleton.find_bone("pelvis")
-		if pelvis >= 0:
-			made.seat_under(role, skeleton.global_transform * skeleton.get_bone_global_pose(pelvis).origin,
-				face, height)
 	if shot == 1:
 		_end_attach_glasses(cast)
 	if role == &"sip":
@@ -2017,7 +2026,7 @@ func _animate_end_cast() -> void:
 			&"shiver":
 				holder.rotation = Vector3(0.018 * sin(t * 37.0 + phase * 5.0),
 					heading + 0.05 * sin(t * 47.0 + phase * 3.0) + 0.02 * sin(t * 83.0), 0.0)
-			&"sit_box":
+			&"box":
 				holder.rotation = Vector3(0.0, heading + 0.035 * sin(t * 43.0 + phase), 0.0)
 		var skeleton: Skeleton3D = cast["skeleton"]
 		if skeleton == null:

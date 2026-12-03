@@ -18,12 +18,12 @@ extends Node3D
 enum Kind { SQUALOR, LUXURY }
 
 ## What each family member does, by slot (slot % 4), per set.
-const SQUALOR_ROLES: Array[StringName] = [&"sit_box", &"shiver", &"sip", &"shiver"]
+const SQUALOR_ROLES: Array[StringName] = [&"box", &"shiver", &"sip", &"shiver"]
 const LUXURY_ROLES: Array[StringName] = [&"dance", &"cash_overhead", &"lounge", &"tub"]
 ## Where each slot stands in the set's frame (x, z) and which way it faces.
-const SQUALOR_SPOTS: Array[Vector2] = [Vector2(-120, 0), Vector2(70, -10), Vector2(300, -10), Vector2(-300, 20)]
+const SQUALOR_SPOTS: Array[Vector2] = [Vector2(-110, 0), Vector2(70, -10), Vector2(280, -10), Vector2(-270, 20)]
 const SQUALOR_FACES: Array[Vector2] = [Vector2(0.25, 1), Vector2(0.45, 1), Vector2(-0.35, 1), Vector2(0.15, 1)]
-const LUXURY_SPOTS: Array[Vector2] = [Vector2(-90, 0), Vector2(130, -10), Vector2(-370, 30), Vector2(390, 20)]
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(-80, 0), Vector2(120, -10), Vector2(-330, 30), Vector2(350, 20)]
 const LUXURY_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.1, 1), Vector2(0.35, 1), Vector2(-0.35, 1)]
 
 ## Colours (albedo, roughness, metallic).
@@ -51,9 +51,16 @@ const FLAME_COLOURS: Array[Color] = [Color(1.0, 0.42, 0.08), Color(1.0, 0.62, 0.
 	Color(1.0, 0.82, 0.3), Color(0.98, 0.5, 0.1)]
 const SMOKE_COLOUR: Color = Color(0.45, 0.44, 0.43, 0.38)
 
+## The gold tub's rim (a winner stands in it), the loungers' cushion top, and how
+## far the back of a body lies above the cushion when it lies on it (share of
+## its height: the feet's line to the back of the heels and hips).
+const LUXURY_TUB_RIM: float = 52.0
+const LOUNGER_SEAT: float = 38.0
+const LIE_BACK_SHARE: float = 0.075
+
 ## The cash rain: how many bundles, over what box (set frame), how fast.
 const RAIN_COUNT: int = 54
-const RAIN_HALF_X: float = 560.0
+const RAIN_HALF_X: float = 480.0
 const RAIN_Z: Vector2 = Vector2(-160.0, 380.0)
 const RAIN_TOP: float = 720.0
 const RAIN_SPEED: float = 170.0
@@ -65,7 +72,7 @@ var spots: Array[Dictionary] = []
 var _materials: Dictionary[StringName, StandardMaterial3D] = {}
 var _tools: Dictionary[StringName, SurfaceTool] = {}
 var _flames: Array[MeshInstance3D] = []
-var _smoke: MeshInstance3D = null
+var _smoke: Array[MeshInstance3D] = []
 var _rain: MultiMeshInstance3D = null
 var _rain_seeds: Array[Vector4] = []
 var _rain_axes: Array[Vector3] = []
@@ -109,8 +116,8 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 ## The clip a role plays.
 static func clip_for(role: StringName) -> StringName:
 	match role:
-		&"sit_box", &"lounge", &"tub":
-			return &"sit"
+		&"box":
+			return &"crouch_idle"
 		&"sip":
 			return &"interact"
 		&"dance":
@@ -119,23 +126,28 @@ static func clip_for(role: StringName) -> StringName:
 			return &"carry_idle"
 	return &"idle"
 
-## Builds what a sitting member sits on, fitted under its pelvis (world point,
-## posed): a cardboard box, a lounger or the gold tub. `face` is the way it faces
-## (world), `height` its drawn height.
-func seat_under(role: StringName, pelvis: Vector3, face: Vector3, height: float) -> void:
-	var local: Vector3 = to_local(pelvis)
-	var f: Vector3 = (transform.basis.inverse() * face).normalized()
-	var yaw: float = atan2(f.x, f.z)
-	var seat_top: float = maxf(local.y - height * 0.075, 12.0)
-	var at: Transform3D = Transform3D(Basis(Vector3.UP, yaw), Vector3(local.x, 0.0, local.z))
+## Builds what a member's role needs around it and returns where its figure
+## goes (world): an open cardboard box to crouch in, a gold tub to stand in, a
+## flat lounger to lie on stiff as a board (the figure turned onto its back,
+## head toward the far end, seen side-on). `stand` is where it would stand,
+## `height` its drawn height. Any other role: `stand` unchanged.
+func dress_role(role: StringName, stand: Transform3D, height: float) -> Transform3D:
+	var local: Transform3D = transform.affine_inverse() * stand
+	var placed: Transform3D = stand
 	match role:
-		&"sit_box":
-			_carton(at * Transform3D(Basis(), Vector3(0.0, 0.0, -6.0)), Vector3(56.0, seat_top, 46.0), 0.0)
-		&"lounge":
-			_lounger(at * Transform3D(Basis(), Vector3(0.0, 0.0, -20.0)), seat_top)
+		&"box":
+			_open_carton(local, Vector3(86.0, height * 0.42, 78.0))
 		&"tub":
-			_tub(at * Transform3D(Basis(), Vector3(0.0, 0.0, 18.0)), seat_top + height * 0.16)
+			_tub(Transform3D(local.basis, local.origin + local.basis.z * 6.0), LUXURY_TUB_RIM)
+		&"lounge":
+			var bed: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), local.origin)
+			var length: float = height + 30.0
+			_lounger(bed, LOUNGER_SEAT, length, 0.0)
+			var feet: Transform3D = bed * Transform3D(Basis(),
+				Vector3(0.0, LOUNGER_SEAT + height * LIE_BACK_SHARE, length * 0.5 - 14.0))
+			placed = transform * feet * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-90.0)), Vector3.ZERO)
 	_finish()
+	return placed
 
 ## Moves the fire, smoke and cash rain to `t` seconds into the sequence.
 func advance(t: float) -> void:
@@ -146,11 +158,11 @@ func advance(t: float) -> void:
 			+ 0.12 * sin(t * (23.0 + i * 3.1) + i)
 		flame.scale = Vector3(1.0 + 0.12 * sin(t * 17.0 + i), flicker, 1.0 + 0.1 * cos(t * 13.0 + i))
 		flame.position = base + Vector3(2.0 * sin(t * 9.0 + i * 2.0), 0.0, 2.0 * cos(t * 7.0 + i))
-	if _smoke != null:
-		var cycle: float = fmod(t * 0.55, 1.0)
-		_smoke.position = _smoke.get_meta(&"base") + Vector3(8.0 * sin(t * 1.3), cycle * 120.0, 0.0)
-		_smoke.scale = Vector3.ONE * (0.7 + cycle * 0.9)
-		_smoke.transparency = clampf(cycle * 1.1, 0.0, 1.0)
+	for cloud: MeshInstance3D in _smoke:
+		var cycle: float = fmod(t * 0.5 + float(cloud.get_meta(&"phase")), 1.0)
+		cloud.position = cloud.get_meta(&"base") + Vector3(10.0 * sin(t * 1.3 + cycle * 3.0), cycle * 110.0, 0.0)
+		cloud.scale = Vector3.ONE * (0.6 + cycle * 1.1)
+		cloud.transparency = clampf(cycle * 1.1, 0.0, 1.0)
 	if _rain != null:
 		var height: float = RAIN_TOP
 		for i: int in _rain_seeds.size():
@@ -215,27 +227,33 @@ func _squalor() -> void:
 		flame.set_meta(&"base", base)
 		add_child(flame)
 		_flames.append(flame)
-	_smoke = MeshInstance3D.new()
-	var puff: QuadMesh = QuadMesh.new()
-	puff.size = Vector2(70.0, 80.0)
-	_smoke.mesh = puff
+	# Two soft grey puffs rising over it, out of step.
+	var puff: SphereMesh = SphereMesh.new()
+	puff.radius = 16.0
+	puff.height = 28.0
+	puff.radial_segments = 12
+	puff.rings = 6
 	var smoke: StandardMaterial3D = StandardMaterial3D.new()
-	smoke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smoke.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	smoke.albedo_color = SMOKE_COLOUR
-	_smoke.material_override = smoke
-	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_smoke.set_meta(&"base", bin_at + Vector3(0.0, 150.0, 0.0))
-	_smoke.position = _smoke.get_meta(&"base")
-	add_child(_smoke)
+	smoke.roughness = 1.0
+	for i: int in 2:
+		var cloud: MeshInstance3D = MeshInstance3D.new()
+		cloud.mesh = puff
+		cloud.material_override = smoke
+		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cloud.set_meta(&"base", bin_at + Vector3(0.0, 115.0, 0.0))
+		cloud.set_meta(&"phase", i * 0.5)
+		cloud.position = cloud.get_meta(&"base")
+		add_child(cloud)
+		_smoke.append(cloud)
 
 	# The shopping cart, far left, angled, a box and a blanket in it.
-	_cart(Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-480.0, 0.0, 40.0)))
+	_cart(Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-430.0, 0.0, 40.0)))
 	# Cardboard boxes stacked on the right.
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(450.0, 0.0, -50.0)), Vector3(70.0, 55.0, 60.0), 0.0)
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(455.0, 55.0, -48.0)), Vector3(52.0, 42.0, 46.0), 0.0)
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(520.0, 0.0, 40.0)), Vector3(46.0, 36.0, 40.0), 1.0)
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(410.0, 0.0, -50.0)), Vector3(70.0, 55.0, 60.0), 0.0)
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(415.0, 55.0, -48.0)), Vector3(52.0, 42.0, 46.0), 0.0)
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(450.0, 0.0, 50.0)), Vector3(46.0, 36.0, 40.0), 1.0)
 	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-30.0)), Vector3(-200.0, 0.0, -110.0)), Vector3(60.0, 48.0, 50.0), 1.0)
 	# Noodle cups on the lawn.
 	for at: Vector2 in [Vector2(-50, 70), Vector2(-170, 85), Vector2(245, 30), Vector2(10, 120),
@@ -243,7 +261,7 @@ func _squalor() -> void:
 		_cup(Transform3D(Basis(), Vector3(at.x, 0.0, at.y)))
 	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(120.0, 7.0, 140.0)))
 	# FOR SALE on a post in the lawn, behind the family, facing out.
-	_sign(Vector3(-210.0, 0.0, -230.0))
+	_sign(Vector3(-250.0, 0.0, -230.0))
 
 func _luxury() -> void:
 	# The pool: a low box, stone rim, blue water just under the rim.
@@ -257,7 +275,7 @@ func _luxury() -> void:
 	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3((size.x + edge) * 0.5, rim * 0.5, 0)))
 	_box(&"water", Vector3(size.x, rim - 4.0, size.y), Transform3D(Basis(), pool + Vector3(0, (rim - 4.0) * 0.5, 0)))
 	# The second (empty) lounger, at the far left, cash on it.
-	var spare: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(18.0)), Vector3(-540.0, 0.0, 20.0))
+	var spare: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(18.0)), Vector3(-470.0, 0.0, -90.0))
 	_lounger(spare, 40.0)
 	_pile(spare * Transform3D(Basis(), Vector3(0.0, 41.0, 10.0)), 2, 2)
 	# Piles of cash: a big one between the dancer and the tub, two smaller.
@@ -296,6 +314,23 @@ func _carton(at: Transform3D, size: Vector3, open: float) -> void:
 				flap * Transform3D(Basis(), Vector3(side * size.x * 0.24, 0.0, 0.0)))
 	else:
 		_box(&"tape", Vector3(size.x * 0.14, 0.6, size.z + 0.4), at * Transform3D(Basis(), Vector3(0.0, size.y + 0.3, 0.0)))
+
+## An open cardboard box with no top, `size` big, its floor centre at `at`, the
+## two side flaps folded out: something to crouch in.
+func _open_carton(at: Transform3D, size: Vector3) -> void:
+	var wall: float = 1.6
+	_box(&"cardboard", Vector3(size.x, wall, size.z), at * Transform3D(Basis(), Vector3(0.0, wall * 0.5, 0.0)))
+	for side: float in [-1.0, 1.0]:
+		_box(&"cardboard", Vector3(wall, size.y, size.z),
+			at * Transform3D(Basis(), Vector3(side * (size.x - wall) * 0.5, size.y * 0.5, 0.0)))
+		_box(&"cardboard", Vector3(size.x, size.y, wall),
+			at * Transform3D(Basis(), Vector3(0.0, size.y * 0.5, side * (size.z - wall) * 0.5)))
+		var hinge: Transform3D = at * Transform3D(Basis(), Vector3(side * size.x * 0.5, size.y, 0.0))
+		var flap: Transform3D = hinge * Transform3D(Basis(Vector3.BACK, side * deg_to_rad(35.0)), Vector3.ZERO)
+		_box(&"cardboard", Vector3(size.x * 0.45, 1.2, size.z * 0.96),
+			flap * Transform3D(Basis(), Vector3(side * size.x * 0.225, 0.0, 0.0)))
+	_box(&"tape", Vector3(size.x * 0.6, 3.0, wall + 0.4),
+		at * Transform3D(Basis(), Vector3(0.0, size.y * 0.55, (size.z - wall) * 0.5)))
 
 ## An instant-noodle cup, base centre at `at`.
 func _cup(at: Transform3D) -> void:
@@ -347,17 +382,17 @@ func _cart(at: Transform3D) -> void:
 
 ## FOR SALE on a post, its foot at `foot`, the board facing +Z.
 func _sign(foot: Vector3) -> void:
-	_box(&"wood", Vector3(7.0, 150.0, 7.0), Transform3D(Basis(), foot + Vector3(0.0, 75.0, 0.0)))
-	_box(&"wood", Vector3(86.0, 6.0, 6.0), Transform3D(Basis(), foot + Vector3(38.0, 144.0, 0.0)))
-	var board: Vector3 = foot + Vector3(42.0, 110.0, 4.0)
-	_box(&"red", Vector3(80.0, 52.0, 2.0), Transform3D(Basis(), board))
-	_box(&"white", Vector3(72.0, 44.0, 2.4), Transform3D(Basis(), board + Vector3(0.0, 0.0, 0.4)))
+	_box(&"wood", Vector3(8.0, 180.0, 8.0), Transform3D(Basis(), foot + Vector3(0.0, 90.0, 0.0)))
+	_box(&"wood", Vector3(132.0, 7.0, 7.0), Transform3D(Basis(), foot + Vector3(62.0, 174.0, 0.0)))
+	var board: Vector3 = foot + Vector3(66.0, 128.0, 4.0)
+	_box(&"red", Vector3(124.0, 74.0, 2.0), Transform3D(Basis(), board))
+	_box(&"white", Vector3(114.0, 64.0, 2.4), Transform3D(Basis(), board + Vector3(0.0, 0.0, 0.4)))
 	for side: float in [-1.0, 1.0]:
-		_box(&"chrome", Vector3(0.8, 9.0, 0.8), Transform3D(Basis(), foot + Vector3(42.0 + side * 30.0, 138.0, 4.0)))
+		_box(&"chrome", Vector3(0.8, 10.0, 0.8), Transform3D(Basis(), foot + Vector3(66.0 + side * 50.0, 168.0, 4.0)))
 	var words: Label3D = Label3D.new()
 	words.text = _for_sale
-	words.font_size = 64
-	words.pixel_size = 0.16
+	words.font_size = 110
+	words.pixel_size = 0.17
 	words.outline_size = 0
 	words.modulate = COLOURS[&"red"][0]
 	if _font != null:
@@ -366,18 +401,20 @@ func _sign(foot: Vector3) -> void:
 	words.double_sided = false
 	add_child(words)
 
-## A sun lounger, its centre at `at` (foot end toward +Z), cushion top at `seat`.
-func _lounger(at: Transform3D, seat: float) -> void:
+## A sun lounger, its centre at `at` (foot end toward +Z), cushion top at `seat`,
+## `l` long, its back raised `back_degrees` (0: flat, no raised back).
+func _lounger(at: Transform3D, seat: float, l: float = 150.0, back_degrees: float = 60.0) -> void:
 	var w: float = 66.0
-	var l: float = 150.0
 	_box(&"teak", Vector3(w, 6.0, l), at * Transform3D(Basis(), Vector3(0.0, seat - 10.0, 0.0)))
 	_box(&"cushion", Vector3(w - 6.0, 6.0, l - 6.0), at * Transform3D(Basis(), Vector3(0.0, seat - 3.0, 0.0)))
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			_box(&"teak", Vector3(5.0, seat - 10.0, 5.0), at * Transform3D(Basis(), Vector3(sx * (w * 0.5 - 4.0), (seat - 10.0) * 0.5, sz * (l * 0.5 - 6.0))))
-	# The raised back, behind the sitter (toward -Z), tipped back.
+	if back_degrees <= 0.0:
+		return
+	# The raised back at the head end (toward -Z), tipped back.
 	var hinge: Transform3D = at * Transform3D(Basis(), Vector3(0.0, seat - 3.0, -l * 0.5))
-	var back: Transform3D = hinge * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-60.0)), Vector3.ZERO)
+	var back: Transform3D = hinge * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-back_degrees)), Vector3.ZERO)
 	_box(&"teak", Vector3(w, 5.0, 80.0), back * Transform3D(Basis(), Vector3(0.0, 0.0, -40.0)))
 	_box(&"cushion", Vector3(w - 6.0, 6.0, 76.0), back * Transform3D(Basis(), Vector3(0.0, 4.0, -40.0)))
 

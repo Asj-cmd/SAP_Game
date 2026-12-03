@@ -96,18 +96,20 @@ const LOSER_CAPTION_AT: float = 2.0
 const SKIP_AFTER: float = 0.5
 ## Shot 1, the push-in: from FAR to NEAR out in front of the losers' row,
 ## drifting DRIFT along it, at EYE, looking at LOOK above their feet.
-const SQUALOR_FAR: float = 840.0
-const SQUALOR_NEAR: float = 660.0
-const SQUALOR_DRIFT: float = 70.0
-const SQUALOR_EYE: float = 175.0
-const SQUALOR_LOOK: float = 90.0
-## Shot 2, the arc: ARC_DEGREES centred on the way out of the winners' house,
+## (The back yard is 1280 deep from the wall; the set's middle is 510 off it, so
+## the camera stays under ~700 out to keep inside the lot's railings.)
+const SQUALOR_FAR: float = 650.0
+const SQUALOR_NEAR: float = 540.0
+const SQUALOR_DRIFT: float = 50.0
+const SQUALOR_EYE: float = 170.0
+const SQUALOR_LOOK: float = 85.0
+## Shot 2, the arc: LUXURY_ARC degrees centred on the set's out direction,
 ## RADIUS from a point AHEAD in front of their row, at EYE, looking at LOOK.
 const LUXURY_ARC: float = 50.0
-const LUXURY_RADIUS: float = 900.0
-const LUXURY_AHEAD: float = 110.0
-const LUXURY_EYE: float = 250.0
-const LUXURY_LOOK: float = 120.0
+const LUXURY_RADIUS: float = 600.0
+const LUXURY_AHEAD: float = 40.0
+const LUXURY_EYE: float = 240.0
+const LUXURY_LOOK: float = 105.0
 const FOV: float = 50.0
 const TITLE_SIZE: int = 50
 const SMALL_SIZE: int = 30

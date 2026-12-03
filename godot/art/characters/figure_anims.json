@@ -94,11 +94,6 @@
     "loop": false,
     "stride_speed": 0.0
   },
-  "sit": {
-    "length": 1.667,
-    "loop": true,
-    "stride_speed": 0.0
-  },
   "sprint": {
     "length": 0.667,
     "loop": true,
