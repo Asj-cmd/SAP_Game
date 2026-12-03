@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- 2026-12-03 — PT6-7 not started (usage wrap-up after reading the brief): no code written; next session starts PT6-7 from the BRIEF. Note: `export_presets.cfg` include_filter lists cfg files one by one, so add `content/words.cfg` there.
+
 ## 2026-12-03 — PT6-6 Rules clarity
 - **What the code does** (read in `CaptureSystem`, `GreyBoxLevel._apply_variant`, cross-checked with the `capture_system_test` "B/..." cases). The brief's facts were all right.
   - A seizure needs captor AND target standing on the captor's own ground (any of its rooms or its yard, up to the fence). Not in a jail, within reach, no wall between at chest height.
