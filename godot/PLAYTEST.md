@@ -162,9 +162,12 @@ the upstairs landing.
 and the rules pick. Seizing needs an intruder on ground you own; freeing needs a
 held team-mate within reach; no position satisfies both.
 
-**You cannot seize someone in your own vault for the first 5 seconds after they
-enter it** - that is the safe room, and it is deliberate. Nor in your own
-jail. Anywhere else on your own side is fair game.
+**You cannot seize someone in either of your cash rooms (the study and the
+bedroom, upstairs) for the first 5 seconds after they enter it** - that is the
+safe room, and it is deliberate. Picking up cash does not end it; stepping out
+and back in starts a fresh 5 seconds. Nor in your own jail. Anywhere else on
+your own side is fair game. Both cash rooms have the same rules. The full text
+is in the pause menu (Esc → Rules), read from `godot/content/rules.txt`.
 
 **Crouching depends on the host's "Crouch rule"** (Settings → Match; the host's
 choice is used for everyone). **Sneak**, the default: crouched, you are noticed by

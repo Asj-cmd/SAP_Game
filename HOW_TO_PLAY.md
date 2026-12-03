@@ -3,6 +3,33 @@
 This page collects the settings you can change by editing a plain text file. The full playtest
 guide (two people over the internet) is `godot/PLAYTEST.md`.
 
+## Where you can be caught
+
+The game shows these rules in the pause menu (Esc → **Rules**). It reads them from one file,
+`godot/content/rules.txt`: edit that file to change what the game shows (a line starting `# ` is a
+heading, a blank line starts a new paragraph; rebuild the exe after). The text below is the same.
+
+You can only be caught on the other family's side of the fence: in their house or their yard, up to
+the boundary fence. Your own house and yard are safe. Nobody can catch you there.
+
+To catch you, a member of the other family has to be on their own side too, within arm's reach, with
+no wall between you. You go straight to their jail. A team-mate frees you by reaching you there, or you
+walk out when your time is up.
+
+Nobody can be caught inside a jail. A team-mate who gets into the other family's jail to free you is
+safe while they are in it, but not on the way there.
+
+If the host picked the "Low catch" crouch rule, a crouched player can only be caught by someone who is
+crouched too.
+
+**Cash rooms.** Each house has two cash rooms upstairs: the study and the bedroom. Both cash rooms have
+the same rules, in both houses. Cash counts for a family while it lies in either of that family's cash
+rooms.
+
+When you walk into the other family's cash room, nobody can catch you for 5 seconds. Picking up cash
+does not end it. After 5 seconds you can be caught in there like anywhere else on their side. Step out
+of the room and back in, and you get a fresh 5 seconds. Being caught ends it.
+
 ## Your name
 
 Type it once in the **Your name** box at the top of the main menu. It is saved (in the game's

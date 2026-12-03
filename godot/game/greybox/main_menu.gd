@@ -315,7 +315,8 @@ func _build_howto() -> VBoxContainer:
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rules.text = "Steal cash from the other family's house and bring it home.\n" \
 		+ "Seize intruders on your own side; they go to jail.\n" \
-		+ "Free jailed teammates before the timer runs out."
+		+ "Free jailed teammates by reaching them; otherwise they walk out when their time is up.\n" \
+		+ "In a match, Esc → Rules says exactly where you can be caught."
 	panel.add_child(rules)
 	panel.add_child(HSeparator.new())
 	var controls: Label = Label.new()

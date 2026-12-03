@@ -3145,11 +3145,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_1:
 			# Switching variant rebuilds the session. Only a local match can do
 			# that - a host would be re-opening a port it already holds, and a
-			# guest has no say over the rules.
-			if link.role == MatchLink.Role.LOCAL:
+			# guest has no say over the rules. Debug builds only (PT6-6): in the
+			# exe a stray 1 would restart the match under rules the Rules page
+			# does not describe.
+			if link.role == MatchLink.Role.LOCAL and OS.is_debug_build():
 				_reset(GreyBoxLevel.SafeVariant.A)
 		KEY_2:
-			if link.role == MatchLink.Role.LOCAL:
+			if link.role == MatchLink.Role.LOCAL and OS.is_debug_build():
 				_reset(GreyBoxLevel.SafeVariant.B)
 		KEY_F2:
 			# Debug only. The real game is online - one player, one camera, one

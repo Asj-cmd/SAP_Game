@@ -583,7 +583,7 @@ floors = Dictionary[StringName, StandardMaterial3D]({
 &"jail": SubResource("floor_concrete"),
 &"landing_a": SubResource("carpet_grey"),
 &"landing_b": SubResource("carpet_grey"),
-&"study": SubResource("carpet_green"),
+&"study": SubResource("carpet_beige"),
 &"bedroom": SubResource("carpet_beige"),
 &"yard": SubResource("lawn"),
 &"lot": SubResource("path")
