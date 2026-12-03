@@ -1099,6 +1099,15 @@ func _start(variant: GreyBoxLevel.SafeVariant) -> void:
 	var role: MatchLink.Role = _role
 	var backend: String = _backend
 
+	# PT6-5: the crouch rule is the player's setting in a solo or hosted game
+	# (`--crouch-rule=sneak|low_catch` wins, for tools); a guest takes the host's
+	# from the lobby state (MatchLink._receive_lobby). Every world built below
+	# shares this mode, so stamping it once covers them all.
+	if role != MatchLink.Role.GUEST:
+		var rule_arg: String = _argument("--crouch-rule=", "")
+		level.mode.crouch_rule = PlayerSettings.crouch_rule_named(rule_arg) if rule_arg != "" \
+			else PlayerSettings.current().crouch_rule
+
 	# A guest needs three worlds: what the host confirmed, what it is guessing,
 	# and somewhere to decode snapshots into before trusting them.
 	var worlds: Array[SimWorld] = []
@@ -2169,8 +2178,11 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 				_fb_air = 0
 			else:
 				_fb_air += 1
+		# Sneaking (PT6-5): a crouched body's footsteps are silent.
+		var silent: bool = motion.stance == SimEntity.Stance.CROUCHED \
+			and GameModeDef.rule_of(truth.mode) == GameModeDef.CrouchRule.SNEAK
 		audio.body(entity_id, motion.position, motion.is_grounded,
-			not entity.is_captured and motion.velocity.length() > 1.0, entity_id == mine)
+			not entity.is_captured and motion.velocity.length() > 1.0, entity_id == mine, silent)
 		animator.update(motion, entity.is_carrying(), entity.is_captured, move_speed, delta,
 			level.tuning.crouch_speed_scale)
 	for victim: int in seized:
@@ -2235,12 +2247,18 @@ func _spot_carriers(truth: SimWorld, mine: int) -> void:
 			if since >= 0 and since < cooldown:
 				continue
 		var spotter: int = SimEntity.NO_ENTITY
+		# Sneaking (PT6-5): a crouched carrier is noticed only within the
+		# notice distance, the same number the bots use.
+		var noticed_within: float = SPOTTED_DISTANCE
+		if carrier.stance == SimEntity.Stance.CROUCHED \
+				and GameModeDef.rule_of(truth.mode) == GameModeDef.CrouchRule.SNEAK:
+			noticed_within = minf(SPOTTED_DISTANCE, level.tuning.sneak_notice_distance)
 		for other_id: int in actors:
 			var other: SimEntity = truth.get_entity(other_id)
 			if other == null or other.team != bundle.team or other.is_captured:
 				continue
 			var gap: Vector3 = other.position - carrier.position
-			if absf(gap.y) < SPOTTED_HEIGHT and Vector2(gap.x, gap.z).length() <= SPOTTED_DISTANCE:
+			if absf(gap.y) < SPOTTED_HEIGHT and Vector2(gap.x, gap.z).length() <= noticed_within:
 				spotter = other_id
 				break
 		if spotter == SimEntity.NO_ENTITY:

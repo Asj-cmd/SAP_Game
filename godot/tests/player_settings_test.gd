@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 66
+const EXPECTED_CHECKS: int = 72
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -158,6 +158,36 @@ func _test_hints() -> void:
 	read.load_from(TEST_PATH)
 	_check("hints round trip", read.hints, true)
 	_check("first round done round trip", read.first_round_done, true)
+	_test_crouch_rule()
+
+# PT6-5: Settings "Crouch rule", saved by name under [match]; a missing key or
+# an unknown name reads as Sneak.
+func _test_crouch_rule() -> void:
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var files: Array[Array] = [
+		["no file", null, sneak],
+		["old file without the key", "[firstrun]\nhints=true\n", sneak],
+		["low catch saved", "[match]\ncrouch_rule=\"low_catch\"\n", low],
+		["sneak saved", "[match]\ncrouch_rule=\"sneak\"\n", sneak],
+		["an unknown name", "[match]\ncrouch_rule=\"tiptoe\"\n", sneak],
+	]
+	for case: Array in files:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("crouch rule, %s" % case[0], int(settings.crouch_rule), case[2])
+	_remove()
+	var written: PlayerSettings = PlayerSettings.new()
+	written.crouch_rule = GameModeDef.CrouchRule.LOW_CATCH
+	written.save_to(TEST_PATH)
+	var read: PlayerSettings = PlayerSettings.new()
+	read.load_from(TEST_PATH)
+	_check("crouch rule round trip", int(read.crouch_rule), low)
 
 func _remove() -> void:
 	if FileAccess.file_exists(TEST_PATH):

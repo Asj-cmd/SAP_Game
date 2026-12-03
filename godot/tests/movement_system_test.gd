@@ -613,6 +613,82 @@ func _test_stance() -> void:
 		blocked.step([MoveCommand.move(walker.id, Vector3(1, 0, 0))] as Array[SimCommand])
 	_check("stance/standing is stopped by the low gap", walker.position.x < 200.0, true)
 
+	_test_crouch_rule()
+
+func _hand_cash(world: SimWorld, holder: SimEntity) -> void:
+	var cash: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.CARRIABLE)
+	cash.position = holder.position
+	world.add_entity(cash)
+	cash.carried_by = holder.id
+	holder.carrying_id = cash.id
+
+## The crouch rule (PT6-5). Under LOW_CATCH a carrier's crouch request is
+## refused, but a carrier already crouched under the lid stays crouched until it
+## is clear (never stood up into the ceiling). Under SNEAK, and for anyone not
+## carrying, crouch works as before, so the crawl gap stays open to them.
+func _test_crouch_rule() -> void:
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var cases: Array[Dictionary] = [
+		{"name": "sneak: carrier crouches", "rule": sneak, "carrying": true,
+		 "expect": SimEntity.Stance.CROUCHED},
+		{"name": "low: carrier's crouch refused", "rule": low, "carrying": true,
+		 "expect": SimEntity.Stance.STANDING},
+		{"name": "low: empty-handed crouches", "rule": low, "carrying": false,
+		 "expect": SimEntity.Stance.CROUCHED},
+		{"name": "low: crouched, then handed cash, stands in the open", "rule": low, "carrying": false,
+		 "hand_after": true, "expect": SimEntity.Stance.STANDING},
+	]
+	for case: Dictionary in cases:
+		var world: SimWorld = _verb_world()
+		world.mode.crouch_rule = int(case["rule"]) as GameModeDef.CrouchRule
+		var actor: SimEntity = _add_actor(world, Vector3(50, FLOOR + VERB_RADIUS, 100))
+		_settle(world)
+		if case["carrying"]:
+			_hand_cash(world, actor)
+		_step(world, [StanceCommand.crouch(actor.id)] as Array[SimCommand])
+		if case.get("hand_after", false):
+			_check("crouch rule/%s (crouched first)" % case["name"], actor.stance,
+				SimEntity.Stance.CROUCHED)
+			_hand_cash(world, actor)
+			_step(world)
+		_check("crouch rule/%s" % case["name"], actor.stance, case["expect"])
+
+	# Under the lid when the cash arrives: still crouched (no room to stand), and
+	# standing once crawled out, with the crouch key held all the way.
+	var under: SimWorld = _verb_world()
+	under.mode.crouch_rule = GameModeDef.CrouchRule.LOW_CATCH
+	var crawler: SimEntity = _add_actor(under, Vector3(150, FLOOR + VERB_RADIUS, 100))
+	_settle(under)
+	under.step([StanceCommand.crouch(crawler.id)] as Array[SimCommand])
+	for i: int in 40:
+		if crawler.position.x >= 206.0:
+			break
+		under.step([MoveCommand.move(crawler.id, Vector3(1, 0, 0))] as Array[SimCommand])
+	under.step([MoveCommand.move(crawler.id, Vector3.ZERO)] as Array[SimCommand])
+	_check("crouch rule/low: crawler reached the lid",
+		crawler.position.x > 200.0 and crawler.position.x < 220.0, true)
+	_hand_cash(under, crawler)
+	_step(under)
+	_check("crouch rule/low: carrier under the lid stays crouched",
+		crawler.stance, SimEntity.Stance.CROUCHED)
+	for i: int in 40:
+		under.step([MoveCommand.move(crawler.id, Vector3(1, 0, 0))] as Array[SimCommand])
+	_check("crouch rule/low: carrier stands once clear of the lid",
+		crawler.position.x > 230.0 and crawler.stance == SimEntity.Stance.STANDING, true)
+
+	# A standing carrier cannot get under the lid under LOW_CATCH.
+	var refused: SimWorld = _verb_world()
+	refused.mode.crouch_rule = GameModeDef.CrouchRule.LOW_CATCH
+	var runner: SimEntity = _add_actor(refused, Vector3(150, FLOOR + VERB_RADIUS, 100))
+	_settle(refused)
+	_hand_cash(refused, runner)
+	for i: int in 40:
+		refused.step([
+			StanceCommand.crouch(runner.id), MoveCommand.move(runner.id, Vector3(1, 0, 0)),
+		] as Array[SimCommand])
+	_check("crouch rule/low: carrier is stopped by the low gap", runner.position.x < 200.0, true)
+
 ## Jump is an impulse, spent once, and only from the ground.
 func _test_jump() -> void:
 	var world: SimWorld = _verb_world()

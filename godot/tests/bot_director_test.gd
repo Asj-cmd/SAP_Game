@@ -13,7 +13,7 @@ extends SceneTree
 ##   3. Filling a lobby is FAIR. A bot may never be the reason one side is
 ##      bigger, and declining to add one is a legitimate outcome.
 
-const EXPECTED_CHECKS: int = 54
+const EXPECTED_CHECKS: int = 63
 
 const RADIUS: float = 10.0
 const FLOOR_TOP: float = 10.0
@@ -468,6 +468,17 @@ func _test_pursuit() -> void:
 			"loot": "", "mine": true, "mate": -1.0, "alert": 50.0, "want": BotTask.Kind.DEPOSIT},
 		{"name": "a carrier banks when the near body is on their ground", "me": 290.0, "other": 330.0,
 			"loot": "", "mine": true, "mate": -1.0, "alert": -1.0, "want": BotTask.Kind.DEPOSIT},
+		# PT6-5, the crouch rule: the thief 100 away is crouched. `notice` is the
+		# sneak notice distance for the case.
+		{"name": "sneak: a crouched thief beyond notice goes unseen", "me": 150.0, "other": 250.0,
+			"loot": "team_a", "mine": false, "mate": 170.0, "alert": 1.0, "crouch": true,
+			"rule": GameModeDef.CrouchRule.SNEAK, "notice": 60.0, "want": BotTask.Kind.RESCUE},
+		{"name": "sneak: a crouched thief within notice is chased", "me": 150.0, "other": 250.0,
+			"loot": "team_a", "mine": false, "mate": 170.0, "alert": 1.0, "crouch": true,
+			"rule": GameModeDef.CrouchRule.SNEAK, "notice": 150.0, "want": BotTask.Kind.DEFEND},
+		{"name": "low catch: a crouched thief is seen at any distance", "me": 150.0, "other": 250.0,
+			"loot": "team_a", "mine": false, "mate": 170.0, "alert": 1.0, "crouch": true,
+			"rule": GameModeDef.CrouchRule.LOW_CATCH, "notice": 60.0, "want": BotTask.Kind.DEFEND},
 	]
 	for case: Dictionary in cases:
 		_check("pursuit/%s" % case["name"], _pursuit_choice(case), case["want"])
@@ -497,6 +508,33 @@ func _test_pursuit() -> void:
 		var ahead: float = director._lead_point(me, runner, lead["speed"]).x - runner.position.x
 		_check("pursuit/lead: %s (%.1f ahead)" % [lead["name"], ahead],
 			ahead >= lead["least"] and ahead <= lead["most"], true)
+
+	_test_noticing()
+
+## Who a bot notices at all (PT6-5), at the shipped notice distance (300): a
+## standing body always; a crouched one under SNEAK only within it (across the
+## floor, height ignored); under LOW_CATCH always.
+func _test_noticing() -> void:
+	var world: SimWorld = _world()
+	var me: SimEntity = world.get_entity(world.actor_ids()[0])
+	var other: SimEntity = world.get_entity(world.actor_ids()[1])
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var cases: Array[Dictionary] = [
+		{"name": "sneak: standing at 400", "rule": sneak, "crouch": false, "gap": 400.0, "want": true},
+		{"name": "sneak: crouched at 400", "rule": sneak, "crouch": true, "gap": 400.0, "want": false},
+		{"name": "sneak: crouched at 250", "rule": sneak, "crouch": true, "gap": 250.0, "want": true},
+		{"name": "sneak: crouched at 250, a storey up", "rule": sneak, "crouch": true, "gap": 250.0,
+			"rise": 300.0, "want": true},
+		{"name": "low catch: crouched at 400", "rule": low, "crouch": true, "gap": 400.0, "want": true},
+		{"name": "low catch: standing at 400", "rule": low, "crouch": false, "gap": 400.0, "want": true},
+	]
+	for case: Dictionary in cases:
+		world.mode.crouch_rule = int(case["rule"]) as GameModeDef.CrouchRule
+		me.position = Vector3(0, 0, 0)
+		other.position = Vector3(case["gap"], case.get("rise", 0.0), 0)
+		other.stance = SimEntity.Stance.CROUCHED if case["crouch"] else SimEntity.Stance.STANDING
+		_check("notice/%s" % case["name"], BotDirector.notices(world, me, other), case["want"])
 
 func _pursuit_choice(case: Dictionary) -> BotTask.Kind:
 	var world: SimWorld = _world(2)
@@ -528,6 +566,10 @@ func _pursuit_choice(case: Dictionary) -> BotTask.Kind:
 		world.add_entity(held)
 		me.carrying_id = held.id
 		held.carried_by = me.id
+	if case.get("crouch", false):
+		other.stance = SimEntity.Stance.CROUCHED
+	world.mode.crouch_rule = int(case.get("rule", GameModeDef.CrouchRule.SNEAK)) as GameModeDef.CrouchRule
+	world.tuning.sneak_notice_distance = case.get("notice", world.tuning.sneak_notice_distance)
 	var profile: BotProfileDef = _profile()
 	if case["alert"] >= 0.0:
 		profile.alert_radius = case["alert"]

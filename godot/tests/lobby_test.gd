@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 140
+const EXPECTED_CHECKS: int = 147
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -237,13 +237,24 @@ func _test_lobby_state() -> void:
 		_check("lobby state/request %d round trip" % wanted,
 			LobbyState.decode(LobbyState.request(wanted).encode()).wanted, wanted)
 
+	# The host's crouch rule (PT6-5, version 4): carried on the host's copy; a
+	# guest's own frames say 0 (the host ignores it).
+	for rule: int in [GameModeDef.CrouchRule.SNEAK, GameModeDef.CrouchRule.LOW_CATCH]:
+		_check("lobby state/crouch rule %d round trip" % rule,
+			LobbyState.decode(LobbyState.of_lobby(lobby, names, rule).encode()).crouch_rule, rule)
+	_check("lobby state/the host's copy defaults to Sneak",
+		LobbyState.decode(LobbyState.of_lobby(lobby, names).encode()).crouch_rule,
+		GameModeDef.CrouchRule.SNEAK)
+	_check("lobby state/a guest frame carries no rule",
+		LobbyState.decode(LobbyState.request(1, "Sam").encode()).crouch_rule, 0)
+
 	# A hand-built body with dirty names: the decoder cleans what a peer sent.
 	var dirty: PackedByteArray = PackedByteArray([LobbyState.VERSION])
 	for text: String in ["Sm1th 2000", "   "]:
 		var raw: PackedByteArray = text.to_utf8_buffer()
 		dirty.append(raw.size())
 		dirty.append_array(raw)
-	dirty.append_array(PackedByteArray([255, 0, 0, 0]))
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
 	var v: int = LobbyState.VERSION
@@ -258,20 +269,24 @@ func _test_lobby_state() -> void:
 		["version 1 (names only)", PackedByteArray([1, 0, 0])],
 		# PT5-1: a version-2 body (no player name) is refused, not half-read.
 		["version 2 (no player name)", PackedByteArray([2, 0, 0, 255, 0, 0])],
-		["wrong version", PackedByteArray([v + 1, 0, 0, 255, 0, 0, 0])],
+		# PT6-5: a version-3 body (no crouch rule) is refused too.
+		["version 3 (no crouch rule)", PackedByteArray([3, 0, 0, 255, 0, 0, 0])],
+		["wrong version", PackedByteArray([v + 1, 0, 0, 255, 0, 0, 0, 0])],
 		["version zero", PackedByteArray([0, 0, 0])],
 		["length past the end", PackedByteArray([v, 5, 65, 66])],
 		["second name missing", PackedByteArray([v, 1, 65])],
 		["no request byte", PackedByteArray([v, 0, 0])],
-		["request out of range", PackedByteArray([v, 0, 0, 9, 0, 0, 0])],
+		["request out of range", PackedByteArray([v, 0, 0, 9, 0, 0, 0, 0])],
 		["no player name", PackedByteArray([v, 0, 0, 255, 0])],
 		["player name longer than allowed", long_player],
-		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0])],
-		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 9])],
-		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 1, 0, 0])],
-		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 1, 2, 0, 1, 0, 0])],
-		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 1, 0, 0, 3, 0, 0])],
-		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 7])],
+		["no crouch rule byte", PackedByteArray([v, 0, 0, 255, 0, 0])],
+		["crouch rule out of range", PackedByteArray([v, 0, 0, 255, 0, 0, 2, 0])],
+		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0])],
+		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 9])],
+		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 1, 0, 0])],
+		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
+		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
+		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
 	]

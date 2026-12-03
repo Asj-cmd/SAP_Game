@@ -282,6 +282,10 @@ func _candidates(world: SimWorld, me: SimEntity) -> Array[BotTask]:
 			continue
 
 		if other.team != me.team and not other.is_captured:
+			# Sneaking (PT6-5): a crouched opponent goes unnoticed beyond the
+			# notice distance, thief or not.
+			if not notices(world, me, other):
+				continue
 			# An intruder is only seizable on ground we own that is not a pen -
 			# the same condition CaptureSystem enforces. Proposing it anywhere
 			# else would have the bot charge across the map to bounce off a rule.
@@ -303,6 +307,20 @@ func _candidates(world: SimWorld, me: SimEntity) -> Array[BotTask]:
 			nav.zone_point(world, world.zones[zone_id], me.position), zone_id
 		))
 	return tasks
+
+## Does a bot at `me` notice opponent `other` at all (PT6-5)? Always, except
+## under the SNEAK crouch rule, where a CROUCHED body is noticed only within
+## TuningDef.sneak_notice_distance across the floor. Under LOW_CATCH a crouched
+## body is seen as usual (the rule there is about who may seize it). Static and
+## public for the table test.
+static func notices(world: SimWorld, me: SimEntity, other: SimEntity) -> bool:
+	if other.stance != SimEntity.Stance.CROUCHED:
+		return true
+	if GameModeDef.rule_of(world.mode) != GameModeDef.CrouchRule.SNEAK or world.tuning == null:
+		return true
+	var reach: float = world.tuning.sneak_notice_distance
+	return Vector2(other.position.x - me.position.x, other.position.z - me.position.z) \
+		.length_squared() <= reach * reach
 
 ## What this task's particular target adds to its kind's value (PT4-8).
 ##

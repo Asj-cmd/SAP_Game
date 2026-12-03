@@ -132,6 +132,24 @@ func _init() -> void:
 	hints_box.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_hints(on))
 	_row(right, "Hints", hints_box)
 
+	# PT6-5: what crouching does, for solo and hosted games (a guest plays the
+	# host's). Applies from the next match.
+	right.add_child(_heading("Match"))
+	var crouch_box: OptionButton = OptionButton.new()
+	crouch_box.add_item("Sneak")
+	crouch_box.add_item("Low catch")
+	crouch_box.select(int(settings.crouch_rule))
+	crouch_box.item_selected.connect(func(i: int) -> void:
+		PlayerSettings.current().set_crouch_rule(i as GameModeDef.CrouchRule))
+	_row(right, "Crouch rule", crouch_box)
+	var crouch_note: Label = Label.new()
+	crouch_note.text = "Sneak: crouched, you are noticed only up close and your steps are silent.\n" \
+		+ "Low catch: only a crouched defender can catch a crouched player; no crouching with cash."
+	crouch_note.theme_type_variation = UiTheme.NOTE
+	crouch_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	crouch_note.custom_minimum_size = Vector2(320.0, 0.0)
+	right.add_child(crouch_note)
+
 	add_child(HSeparator.new())
 	var back: Button = Button.new()
 	back.text = "Back"

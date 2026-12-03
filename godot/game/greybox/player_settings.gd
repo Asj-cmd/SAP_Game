@@ -47,6 +47,11 @@ var first_round_done: bool = false
 ## The name this player typed on the main menu (PT5-1), cleaned by
 ## `LobbyState.clean_player`; "" until they type one (shown as "Player").
 var player_name: String = ""
+## Settings "Crouch rule" (PT6-5): what this player's solo games and hosted games
+## use (`GameModeDef.CrouchRule`). A guest plays the host's rule. Saved by name as
+## `[match] crouch_rule`, one of CROUCH_RULE_NAMES; anything else reads as Sneak.
+const CROUCH_RULE_NAMES: Array[String] = ["sneak", "low_catch"]
+var crouch_rule: GameModeDef.CrouchRule = GameModeDef.CrouchRule.SNEAK
 
 ## Graphics presets (P7-2). `shadow_size` -1 = the theme's own size, 0 = sun shadow
 ## off; `scale` is the 3D render scale. MSAA stays off in every preset (D6).
@@ -107,6 +112,15 @@ func shown_name() -> String:
 func set_hints(on: bool) -> void:
 	hints = on
 	save()
+
+func set_crouch_rule(rule: GameModeDef.CrouchRule) -> void:
+	crouch_rule = rule
+	save()
+
+## The saved name read back as a rule; an unknown or missing name is Sneak.
+static func crouch_rule_named(text: String) -> GameModeDef.CrouchRule:
+	var index: int = CROUCH_RULE_NAMES.find(text)
+	return index as GameModeDef.CrouchRule if index >= 0 else GameModeDef.CrouchRule.SNEAK
 
 ## Remembers that the player's first round ever has ended (saved once).
 func mark_first_round_done() -> void:
@@ -229,6 +243,8 @@ func load_from(path: String) -> bool:
 	hints = bool(file.get_value("firstrun", "hints", hints))
 	first_round_done = bool(file.get_value("firstrun", "first_round_done", first_round_done))
 	player_name = LobbyState.clean_player(str(file.get_value("player", "name", player_name)))
+	crouch_rule = crouch_rule_named(str(file.get_value("match", "crouch_rule",
+		CROUCH_RULE_NAMES[crouch_rule])))
 	var q: String = str(file.get_value("video", "quality", quality))
 	quality = q if QUALITY.has(q) else "high"
 	fullscreen = bool(file.get_value("video", "fullscreen", fullscreen))
@@ -256,6 +272,7 @@ func save_to(path: String) -> void:
 	file.set_value("firstrun", "hints", hints)
 	file.set_value("firstrun", "first_round_done", first_round_done)
 	file.set_value("player", "name", player_name)
+	file.set_value("match", "crouch_rule", CROUCH_RULE_NAMES[crouch_rule])
 	file.set_value("video", "quality", quality)
 	file.set_value("video", "fullscreen", fullscreen)
 	file.set_value("video", "vsync", vsync)

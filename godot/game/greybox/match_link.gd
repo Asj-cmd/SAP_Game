@@ -475,7 +475,12 @@ func publish_lobby(notice_for: int = 0, notice: String = "") -> void:
 func lobby_view() -> LobbyState:
 	if role == Role.GUEST:
 		return _lobby_heard
-	return LobbyState.of_lobby(lobby, FamilyNames.typed_all())
+	return LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule())
+
+## The crouch rule this machine's match plays (PT6-5): on the host and solo the
+## player's setting, stamped on at launch; on a guest the host's, from the lobby.
+func crouch_rule() -> int:
+	return int(_level.mode.crouch_rule) if _level != null and _level.mode != null else 0
 
 ## This machine's player asks to play member `slot` of their family, or
 ## `Lobby.RANDOM` (PT4-3). On the host it is decided at once (a refusal lands in
@@ -593,6 +598,11 @@ func _receive_lobby(peer: int, body: PackedByteArray) -> void:
 				return
 			for team_id: StringName in state.names:
 				FamilyNames.set_typed(team_id, state.names[team_id])
+			# PT6-5: the host's crouch rule, into the mode every world of this
+			# machine shares (SimWorld keeps the reference). The host sends it on
+			# join and on reconnect, before this guest's first live tick.
+			if _level != null and _level.mode != null:
+				_level.mode.crouch_rule = state.crouch_rule as GameModeDef.CrouchRule
 			_lobby_heard = state
 			# Only the copy sent back to this player carries a notice; the
 			# plain broadcasts that follow do not clear it (a new request does).

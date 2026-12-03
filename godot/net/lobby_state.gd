@@ -17,17 +17,24 @@ extends RefCounted
 ## A guest that has only its name to say sends `wanted` = PLAYER_ONLY (on
 ## connecting), so the host neither changes a family name nor a member.
 ##
-## Layout, version 3: one version byte; for team_a and team_b in that order one
+## Version 4 (PT6-5): the host's crouch rule (`GameModeDef.CrouchRule`) as one
+## byte after `player`. Only the host's copy means anything; a guest writes it
+## into its match's mode before play. A guest's own frames carry 0, ignored.
+##
+## Layout, version 4: one version byte; for team_a and team_b in that order one
 ## length byte and that many bytes of UTF-8; `wanted` as one byte (255 = no
 ## request, 254 = Random, 253 = only the player's name, else the slot); `notice`
-## as a length byte and UTF-8; `player` as a length byte and UTF-8; a seat count
+## as a length byte and UTF-8; `player` as a length byte and UTF-8; the crouch
+## rule as one byte (0 or 1); a seat count
 ## byte, then per seat: team index (0 = team_a, 1 = team_b), slot,
 ## occupant (`Occupant`), chosen (0 or 1), and the player's name as a length
 ## byte and UTF-8. Everything off the wire is untrusted: a body that is short,
 ## long, of another version, out of range or not UTF-8 decodes to null and is
 ## ignored, and every text that does decode is cleaned before anyone sees it.
 
-const VERSION: int = 3
+const VERSION: int = 4
+## The largest crouch rule on the wire (GameModeDef.CrouchRule.LOW_CATCH).
+const MAX_CROUCH_RULE: int = 1
 const TEAMS: Array[StringName] = [&"team_a", &"team_b"]
 ## Longest typed name, in characters.
 const MAX_TYPED: int = 16
@@ -84,6 +91,8 @@ var wanted: int = NO_REQUEST
 var notice: String = ""
 ## The sender's typed player name (guest to host); "" on the host's copy.
 var player: String = ""
+## The host's crouch rule (PT6-5), as `GameModeDef.CrouchRule`'s value.
+var crouch_rule: int = 0
 var seats: Array[Seat] = []
 
 static func of_names(typed: Dictionary[StringName, String], typed_player: String = "") -> LobbyState:
@@ -104,8 +113,10 @@ static func introduce(typed_player: String) -> LobbyState:
 	return request(PLAYER_ONLY, typed_player)
 
 ## The lobby as everyone sees it: the names and every seat, from the host's copy.
-static func of_lobby(lobby: Lobby, typed: Dictionary[StringName, String]) -> LobbyState:
+static func of_lobby(lobby: Lobby, typed: Dictionary[StringName, String],
+		rule: int = 0) -> LobbyState:
 	var state: LobbyState = of_names(typed)
+	state.crouch_rule = rule
 	if lobby == null:
 		return state
 	for seat: LobbySeat in lobby.seats:
@@ -139,6 +150,7 @@ func encode() -> PackedByteArray:
 		body.append(clampi(wanted, 0, MAX_SLOT))
 	_put_text(body, clean_text(notice, MAX_NOTICE))
 	_put_text(body, clean_player(player))
+	body.append(clampi(crouch_rule, 0, MAX_CROUCH_RULE))
 	var count: int = mini(seats.size(), MAX_SEATS)
 	body.append(count)
 	for i: int in count:
@@ -183,6 +195,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	if typed_player == null:
 		return null
 	state.player = clean_player(String(typed_player))
+	if at[0] >= body.size() or body[at[0]] > MAX_CROUCH_RULE:
+		return null
+	state.crouch_rule = body[at[0]]
+	at[0] += 1
 	if at[0] >= body.size():
 		return null
 	var count: int = body[at[0]]

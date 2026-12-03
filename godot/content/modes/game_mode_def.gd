@@ -30,6 +30,23 @@ extends Resource
 @export var pre_round_seconds: float = 3.0
 @export var round_end_seconds: float = 3.0
 
+## What crouching does to being caught (PT6-5, REVIEW). Two versions, so both can
+## be played:
+## SNEAK: a crouched body is noticed by bots (and the spotted startle) only within
+## TuningDef.sneak_notice_distance, and its footsteps are silent.
+## LOW_CATCH: a crouched body can only be seized by a captor who is crouched too,
+## and a body carrying cash cannot crouch (one already crouched under something
+## stands as soon as there is room).
+## Not authored per mode file: the host's setting is stamped onto the match's copy
+## (GreyBoxLevel.build_mode duplicates the file) and sent to every guest in the
+## lobby state, so every machine's sim reads the same rule from here.
+enum CrouchRule { SNEAK, LOW_CATCH }
+@export var crouch_rule: CrouchRule = CrouchRule.SNEAK
+
+## The rule for a world with or without a mode: no mode is the default, SNEAK.
+static func rule_of(mode: GameModeDef) -> CrouchRule:
+	return mode.crouch_rule if mode != null else CrouchRule.SNEAK
+
 ## Bundles a team must hold to win a round. Both sides start holding
 ## `cash_per_team`, so a target of 2N-1 means winning the exchange by two.
 func score_to_win() -> int:

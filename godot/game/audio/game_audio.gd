@@ -200,7 +200,9 @@ func play_flat(event: StringName) -> void:
 
 ## Called once per body per frame with where it is and whether it is walking on the floor.
 ## One step per STEP_DISTANCE travelled; landing after more than a few frames in the air.
-func body(entity_id: int, position: Vector3, grounded: bool, walking: bool, own: bool) -> void:
+## `silent` (PT6-5, the SNEAK crouch rule): the steps are counted but not played.
+func body(entity_id: int, position: Vector3, grounded: bool, walking: bool, own: bool,
+		silent: bool = false) -> void:
 	var last: Vector3 = _step_last.get(entity_id, position)
 	_step_last[entity_id] = position
 	var moved: float = Vector2(position.x - last.x, position.z - last.z).length()
@@ -210,7 +212,8 @@ func body(entity_id: int, position: Vector3, grounded: bool, walking: bool, own:
 		var travelled: float = _step_travel.get(entity_id, 0.0) + moved
 		if travelled >= STEP_DISTANCE:
 			travelled = fmod(travelled, STEP_DISTANCE)
-			play(&"step", position, own)
+			if not silent:
+				play(&"step", position, own)
 		_step_travel[entity_id] = travelled
 	if grounded:
 		if _air_frames.get(entity_id, 0) > 8 and walking:

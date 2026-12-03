@@ -328,9 +328,13 @@ func _build_howto() -> VBoxContainer:
 		if panel.is_visible_in_tree():
 			var s: PlayerSettings = PlayerSettings.current()
 			var k: Callable = func(a: StringName) -> String: return OS.get_keycode_string(s.key_for(a))
-			controls.text = "%s%s%s%s move · Mouse look · %s jump · %s crouch (hold)\nLeft mouse grab or drop · Right mouse throw · %s seize or free · Esc menu" % [
+			# PT6-5: what crouching does depends on Settings "Crouch rule".
+			var crouching: String = "Crouched, you are noticed only up close and your steps are silent." \
+				if s.crouch_rule == GameModeDef.CrouchRule.SNEAK \
+				else "Only a crouched defender can catch a crouched player; you cannot crouch with cash."
+			controls.text = "%s%s%s%s move · Mouse look · %s jump · %s crouch (hold)\nLeft mouse grab or drop · Right mouse throw · %s seize or free · Esc menu\nCrouch rule (Settings): %s" % [
 				k.call(&"forward"), k.call(&"left"), k.call(&"back"), k.call(&"right"),
-				k.call(&"jump"), k.call(&"crouch"), k.call(&"seize")])
+				k.call(&"jump"), k.call(&"crouch"), k.call(&"seize"), crouching])
 	return panel
 
 ## The credits text is a build-time copy of the root CREDITS.md. `#` heading

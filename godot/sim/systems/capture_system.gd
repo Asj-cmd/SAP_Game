@@ -81,6 +81,8 @@ func _try_capture(world: SimWorld, command: CaptureCommand) -> void:
 	# same zone", which also forbade the doorway seizure above.
 	if _reach_blocked(world, captor.position, target.position):
 		return
+	if not may_seize_stance(world.mode, captor, target):
+		return
 	# The safe room's whole purpose. The grant is refreshed first: commands are
 	# resolved before per-tick updates, so an actor that reached the room this
 	# tick would otherwise stand unprotected for one tick after arriving.
@@ -89,6 +91,17 @@ func _try_capture(world: SimWorld, command: CaptureCommand) -> void:
 		return
 
 	_seize(world, captor, target)
+
+## The crouch rule's part in a seizure (PT6-5). Under LOW_CATCH a crouched
+## target is out of reach of a standing captor; a crouched captor seizes either.
+## Under SNEAK stance never matters here. The ACTUAL stance, not the intent: a
+## body that asked to stand under a counter is still crouched.
+static func may_seize_stance(mode: GameModeDef, captor: SimEntity, target: SimEntity) -> bool:
+	if GameModeDef.rule_of(mode) != GameModeDef.CrouchRule.LOW_CATCH:
+		return true
+	if target.stance != SimEntity.Stance.CROUCHED:
+		return true
+	return captor.stance == SimEntity.Stance.CROUCHED
 
 ## Where a team is entitled to seize intruders: ground its own team owns.
 ##

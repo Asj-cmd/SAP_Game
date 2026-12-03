@@ -175,6 +175,10 @@ func crouch_speed() -> float:
 @export var pickup_range: float = 144.0
 @export var capture_range: float = 164.0
 @export var rescue_range: float = 164.0
+## Under the SNEAK crouch rule (PT6-5, REVIEW): how near, across the floor, a
+## crouched body must be before a bot takes it as a target or the spotted
+## startle fires. Half the spotted distance (600) a standing carrier is noticed at.
+@export var sneak_notice_distance: float = 300.0
 
 @export_group("Holding pen")
 ## How far apart, centre to centre, prisoners in one pen are put (PT6-2). The

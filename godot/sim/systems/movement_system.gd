@@ -448,6 +448,18 @@ func _apply_displacement(world: SimWorld, actor: SimEntity, delta: Vector3) -> b
 			moved = true
 	return moved
 
+## Whether the actor's crouch request counts this tick (PT6-5). Under the
+## LOW_CATCH crouch rule a body carrying cash may not crouch: its request reads
+## as "stand", so one already crouched (it picked the cash up crouched, or under
+## a counter) stands by the ordinary headroom rule below - as soon as there is
+## room, never up into a ceiling. Under SNEAK the request is the answer.
+static func wants_crouch(mode: GameModeDef, actor: SimEntity) -> bool:
+	if not actor.crouch_intent:
+		return false
+	if GameModeDef.rule_of(mode) == GameModeDef.CrouchRule.LOW_CATCH and actor.is_carrying():
+		return false
+	return true
+
 ## Decides whether the actor is crouched this tick.
 ##
 ## Two separate questions, and conflating them is the bug this is shaped to
@@ -460,7 +472,7 @@ func _apply_displacement(world: SimWorld, actor: SimEntity, delta: Vector3) -> b
 ## counter and nothing happens until you have crawled out, which is what makes
 ## a crawl space a commitment rather than a corridor.
 func _resolve_stance(world: SimWorld, actor: SimEntity) -> void:
-	if actor.crouch_intent:
+	if wants_crouch(world.mode, actor):
 		if actor.stance != SimEntity.Stance.CROUCHED:
 			# Feet stay where they are and the centre drops, mirroring the way
 			# standing raises it. Without this the body would keep a standing

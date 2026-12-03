@@ -196,6 +196,40 @@ func _test_capture_conditions() -> void:
 	_check("capture/announces the dropped carriable",
 		_has_event(events, CaptureEvent.KIND_CARRIABLE_RELEASED), true)
 
+	_test_crouch_rule()
+
+## The crouch rule (PT6-5): under LOW_CATCH a crouched target needs a crouched
+## captor; under SNEAK (the default, and a world with no mode) stance never
+## matters to a seizure.
+func _test_crouch_rule() -> void:
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var up: SimEntity.Stance = SimEntity.Stance.STANDING
+	var down: SimEntity.Stance = SimEntity.Stance.CROUCHED
+	var cases: Array[Dictionary] = [
+		{"name": "sneak: standing seizes standing", "rule": sneak, "captor": up, "target": up, "expect": true},
+		{"name": "sneak: standing seizes crouched", "rule": sneak, "captor": up, "target": down, "expect": true},
+		{"name": "sneak: crouched seizes standing", "rule": sneak, "captor": down, "target": up, "expect": true},
+		{"name": "sneak: crouched seizes crouched", "rule": sneak, "captor": down, "target": down, "expect": true},
+		{"name": "low: standing seizes standing", "rule": low, "captor": up, "target": up, "expect": true},
+		{"name": "low: standing cannot seize crouched", "rule": low, "captor": up, "target": down, "expect": false},
+		{"name": "low: crouched seizes standing", "rule": low, "captor": down, "target": up, "expect": true},
+		{"name": "low: crouched seizes crouched", "rule": low, "captor": down, "target": down, "expect": true},
+		{"name": "no mode: standing seizes crouched", "rule": -1, "captor": up, "target": down, "expect": true},
+	]
+	for case: Dictionary in cases:
+		var world: SimWorld = _build_world(VARIANT_NONE)
+		if int(case["rule"]) < 0:
+			world.mode = null
+		else:
+			world.mode.crouch_rule = int(case["rule"]) as GameModeDef.CrouchRule
+		var captor: SimEntity = _add_actor(world, &"team_a", Vector3(50, 50, 50))
+		var target: SimEntity = _add_actor(world, &"team_b", Vector3(60, 50, 50))
+		captor.stance = case["captor"]
+		target.stance = case["target"]
+		_run(world, [CaptureCommand.capture(captor.id, target.id)])
+		_check("crouch rule/%s" % case["name"], target.is_captured, case["expect"])
+
 ## The territory line (P3-8): a strip of five zones with real walls, x only.
 ##   0..100 house_a | 100..200 yard_a | 200..300 yard_b | 300..400 house_b
 ##   400..500 pen_a (team_a's jail, holding team_b's prisoners)
