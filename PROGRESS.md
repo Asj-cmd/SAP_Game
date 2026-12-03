@@ -2,6 +2,24 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-02 — PT6-1 Random pick
+- **What the cause was.** The draw at Start is fair, and it always was. I traced the solo path (menu `_chosen_member` → `_on_solo` → `seat_local(..., RANDOM)` → `_begin_match` → `start_from_lobby` → `Lobby.resolve_random(_member_rng)` → `_after_seats_moved` → `_follow_seat`), and every step passes Random through correctly. A throwaway probe (deleted afterwards) ran that real `MatchLink.local` path 40 times per size: 2v2 21/19, 3v3 14/14/12, 4v4 11/7/12/10. The fault is the **rematch**. "Play again" on the results card and Enter at MATCH_END (`greybox_main.gd` `_ask_rematch` / `_advance_one_tick`) only send `MatchCommand.rematch` to the sim. The lobby is already `IN_MATCH` by then, and `resolve_random` returned at once outside GATHERING (`net/lobby.gd`, old line 226). So a whole session had ONE draw, and a player who keeps pressing Play again keeps the member the first match drew. For the user, that was the mom. Nothing in the code favours mom (slot 1) in particular; it was simply the draw their session got. A fresh solo game from the menu does draw again. Side note: `build/CashGrab.exe` is from 2026-11-17, before PT4-3, so the user's playtest build came from somewhere else.
+- **Fix.** `Lobby.redraw_random(rng)` runs the same draw (`_draw_random`, shared with `resolve_random`) in `IN_MATCH`. `MatchLink.redraw_members()` calls it plus `_after_seats_moved` (bots let go and refill, and a guest whose body moved gets a fresh TAG_SEAT, as at Start). `_advance_one_tick` calls it and then `_follow_seat()`, right before it appends the rematch command. Picked members never move. A seat a bot holds for an absent player, or a player whose connection hiccupped, is neither drawn nor drawn into (new `is_played()` condition, the same at Start). The generator is still the host's own, never the sim's.
+- **Tests** (`lobby_test` 129 → 140, pin ratcheted; 400 draws per case, all seeded):
+  - Start, one player on Random: 2v2 198/202, 3v3 126/143/131, 4v4 95/111/103/91.
+  - Two Random players on one family: 95/111/103/91 and 103/105/86/106, never on one seat.
+  - One session of 400 rematches with bots: 113/86/90/111, with one human and seven bots every time.
+  - A rematch keeps a picked member and a held seat (50 rematches), and does nothing while gathering.
+  - Band (DECISIONS): 4 members 80–120, 3 members 107–160, 2 members 160–240.
+  - **On the old behaviour** (redraw turned into a no-op), the rematch case put the player on slot 2 all 400 times and failed. The start cases passed on the old code too, because the start draw was never the bug.
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins (lobby_test 140); symmetry 190/190.
+  - Bot match 3v3: team_b, 282 s, stalls 38 s, deterministic. 1v1: team_b, stalls 5 s.
+  - Tick budget: 1v1 0 over; 3v3 3 of 600; 4v4 12 (not gated).
+  - net_smoke 1635 ticks agree; render counters OK.
+- Not checked: a guest being re-seated at a rematch over a real network (net_smoke seats nobody on Random across a rematch). The path is the PT4-3 TAG_SEAT one, and a mid-match bot attach is desync-safe by design (`BotCrew.take_over`).
+- Left: nothing on PT6-1.
+
 > **No open task left in PLAN.md (2026-11-19, after PT4-8 was ticked):** every task is `[x]`, `[B]` or `[-]`. The planner needs to write new tasks. The 3v3 tick budget is green again (2 of 600), so later verifies are not held back by it.
 
 ## 2026-11-19 (night) — PT4-8 Bots catch thieves: tick cost fixed, ticked

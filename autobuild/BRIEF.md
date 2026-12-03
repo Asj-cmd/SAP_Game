@@ -2,60 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT6-1 — Random pick
-
-**Approach**
-1. Trace the solo path end to end by reading the code, before writing anything:
-   `main_menu.gd` `_chosen_member()` (index 0 = "Random" → `Lobby.RANDOM` = -1) → `greybox_main.gd`
-   `_on_solo` → `_launch` → `link.seat_local(name, _wanted_member)` (line ~1123) → `Lobby.admit(..., wanted)`
-   → `_begin_match` → `MatchLink.start_from_lobby()` → `Lobby.resolve_random(_member_rng)` →
-   `_after_seats_moved()` → `_follow_seat()`.
-2. Suspects, in the order to check them: (a) `admit` ignores or misuses `wanted`, or sets `chosen = true`
-   for a Random player, so `resolve_random` skips them; (b) bots already sit on the family when
-   `resolve_random` runs (in solo, is the bot fill before or after it? any `is_persons()` bot seat would
-   become a "drawer" and shuffle with the human); (c) the body moves in the lobby but the camera / local
-   actor keeps the old actor id, or the draw happens and is then undone by a second `_after_seats_moved`
-   or a rematch path where `phase != GATHERING` so nothing is drawn; (d) the menu saves the last
-   resolved member as the "kept" choice; (e) slot→member words (`FamilyLineup.slot_words`) disagree with
-   the actor's real member, so "mom" is shown for what is really slot 0. Mom = slot 1, so "always the
-   second seat" is a strong hint (e.g. the human is admitted to slot 0, cleared, and lands on the next
-   place every time because `places` loses an entry before the draw).
-3. Write the table test FIRST in `godot/tests/lobby_test.gd` so it fails on the bug: build a 4-member
-   lobby (team size 4, both families), seat one human on Random through the same calls the game makes
-   (`admit` with `Lobby.RANDOM`, then the bot fill if the game does it before the draw, then
-   `resolve_random`), 400 times, each with a fresh `RandomNumberGenerator` seeded `1..400` (deterministic,
-   no flake), and count which slot the human ends on. Second case: two humans on one family, both Random,
-   400 seeded draws, check each human's spread and that they never share a slot. Third: 2v2 and 3v3
-   offer only their own members.
-4. Fix the cause at its source (lobby or match_link, whichever it is). If the cause is in `game/`
-   (camera/actor follow), fix it there and keep the test at the lobby/link level.
-5. Ratchet `lobby_test`'s pin in `autobuild/test_baseline.json`.
-
-**Already decided**
-- Fair band: each member 20 %–30 % of 400 draws (80–120) with 4 members; for 3 members 26.7 %–40 %
-  (≈107–160); for 2 members 40 %–60 %. Log the band in `DECISIONS.md` (plain log line, not REVIEW).
-- The RNG stays the host's own `_member_rng` (never the sim's); randomize once per link is fine unless it
-  is the cause.
-- Say in `PROGRESS.md` exactly what the cause was (file, line, why it always gave mom).
-
-**Files likely touched**
-- `godot/net/lobby.gd` (`admit`, `resolve_random`, `_next_open_seat`)
-- `godot/game/greybox/match_link.gd` (`seat_local`, `start_from_lobby`, `_after_seats_moved`)
-- `godot/game/greybox/greybox_main.gd` (`_begin_match`, `_follow_seat`) — only if the cause is there
-- `godot/game/greybox/main_menu.gd` — only if the saved choice is the cause
-- `godot/tests/lobby_test.gd`, `autobuild/test_baseline.json`
-
-**Done means**
-- The new `lobby_test` cases fail on the old code (say so) and pass after the fix; every member in band.
-- Full `node autobuild/verify.mjs` run ONCE at the end, just before committing: `VERIFY: healthy`
-  (all suites at their pins, symmetry, bot match, tick budget, network).
-
-**Do NOT**
-- No repeated game launches, probes or sweeps to "see" the distribution; the table test is the instrument.
-- Do not move the draw into the sim or use the match seed; do not change the lobby message format
-  unless the cause demands it (then keep net smoke green).
-- No other lobby features, no menu restyling, no bot work.
-
 ## PT6-2 — Small bugs from the screenshots
 
 **Approach**

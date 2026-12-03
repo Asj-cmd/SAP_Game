@@ -27,7 +27,7 @@ PT6-10, PT6-11, PT6-12, PT6-13 and PT6-14 may capture them, one set at the end a
 end. Words a player sees come from `godot/content/words.cfg` once PT6-7 is done; the family display
 names still come only from the lobby / `family_names.cfg` (PT3-3).
 
-- [ ] **PT6-1 Random pick.** The user always gets the mom when choosing Random (PT4-3). Add a table
+- [x] **PT6-1 Random pick.** *(Done 2026-12-02: the draw at Start was fair; "Play again" / Enter rematched with the lobby already `IN_MATCH`, so a session had ONE draw and the same member every match. Random players now draw again before every rematch (`Lobby.redraw_random`). `lobby_test` 129 -> 140, 400 seeded draws per case, all in band. See PROGRESS.md.)* The user always gets the mom when choosing Random (PT4-3). Add a table
   test that draws 400 solo Random picks (and a lobby case with two humans on one family) and checks
   each member comes up about equally (each within a fair band, say 20 to 30 % of four members; log the
   band). Find and fix the cause (a fixed seed, a seed reused every match, an order that always puts mom
