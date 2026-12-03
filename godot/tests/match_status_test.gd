@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 117
+const EXPECTED_CHECKS: int = 130
 
 var _passed: int = 0
 var _failed: int = 0
@@ -29,6 +29,8 @@ func _initialize() -> void:
 	_test_minimap()
 	_test_family_strip()
 	_test_edge_arrows()
+	_test_awards()
+	_test_tally()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -310,6 +312,134 @@ func _test_edge_arrows() -> void:
 	# playing, held, map drawn
 	for row: Array in [[true, false, false], [true, true, true], [false, true, false], [false, false, false]]:
 		_count(TeamTellOverlay.map_shown(row[0], row[1]) == row[2], "map_shown(%s, %s) != %s" % row)
+
+## PT6-10: who gets which award on the receipt. Players 1-4 in seat order.
+func _test_awards() -> void:
+	print("=== Receipt awards ===")
+	var list: Array[Dictionary] = MatchTally.parse_awards("")
+	var seats: Array[int] = [1, 2, 3, 4]
+	# stats per player: [stolen, stashed, caught, rescues, metres]
+	var cases: Array[Array] = [
+		["clear winners", [[3, 0, 0, 0, 300], [0, 2, 1, 0, 200], [0, 0, 0, 2, 100], [0, 0, 4, 0, 50]],
+			[&"sticky_fingers", &"bank_run", &"good_samaritan", &"jailbird"]],
+		# Ties go to seat order; a tied award whose first player has one passes on.
+		["ties go to seat order", [[2, 0, 1, 0, 10], [2, 0, 1, 0, 20], [0, 0, 1, 0, 40], [0, 0, 1, 0, 30]],
+			[&"sticky_fingers", &"jailbird", &"mall_walker", &"homebody"]],
+		["a floor not met (nobody stole, stashed or freed)", [[0, 0, 0, 0, 500], [0, 0, 1, 0, 20],
+			[0, 0, 0, 0, 120], [0, 0, 0, 0, 120]],
+			[&"mall_walker", &"jailbird", &"homebody", &"present"]],
+		["nobody twice; never to a runner-up", [[5, 3, 0, 2, 900], [1, 1, 0, 0, 400], [0, 0, 2, 0, 300],
+			[0, 0, 0, 0, 10]],
+			[&"sticky_fingers", &"untouchable", &"jailbird", &"couch_potato"]],
+		["all zero: everyone still gets one", [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
+			[&"couch_potato", &"homebody", &"present", &"present"]],
+	]
+	for row: Array in cases:
+		var stats: Dictionary = {}
+		for i: int in seats.size():
+			var values: Array = row[1][i]
+			var entry: Dictionary = {}
+			for s: int in MatchTally.STATS.size():
+				entry[MatchTally.STATS[s]] = values[s]
+			stats[seats[i]] = entry
+		var picked: Dictionary = MatchTally.pick_awards(list, seats, stats)
+		var got: Array = []
+		for seat: int in seats:
+			got.append(picked[seat][&"id"])
+		_count(str(got) == str(row[2]), "awards, %s: expected %s, got %s" % [row[0], row[2], got])
+	# The file: missing -> the built-in set; the shipped file is that same set; an
+	# award with an unknown rule or stat is left out; no fallback -> one is added.
+	var built: Array = []
+	for award: Dictionary in MatchTally.BUILT_IN:
+		built.append(award[&"id"])
+	var parsed: Array = []
+	for award: Dictionary in MatchTally.parse_awards(FileAccess.get_file_as_string(MatchTally.AWARDS_PATH)):
+		parsed.append([award[&"id"], award.get(&"name", ""), award.get(&"line", "") != ""])
+	var shipped_ids: Array = parsed.map(func(each: Array) -> StringName: return each[0])
+	_count(str(shipped_ids) == str(built) and parsed.all(func(each: Array) -> bool: return each[2]),
+		"shipped awards.cfg %s != built-in %s" % [parsed, built])
+	_count(MatchTally.parse_awards("").size() == MatchTally.BUILT_IN.size(), "missing file != built-in")
+	var odd: Array[Dictionary] = MatchTally.parse_awards(
+		"# test\n[a]\nname = A\nstat = stolen\nrule = sometimes\n[b]\nname = B\nstat = shoes\nrule = most\n"
+		+ "[c]\n name = Cee \n stat = CAUGHT\nrule = most\nmin = 2\n")
+	_count(odd.size() == 2 and odd[0][&"id"] == &"c" and odd[0][&"stat"] == &"caught" and odd[0][&"min"] == 2
+		and odd[0][&"name"] == "Cee" and odd[1][&"rule"] == &"fallback",
+		"odd file parsed to %s" % [odd])
+
+## PT6-10: the counters, diffed from the confirmed world. A seize teleport is
+## not walked; a timeout is not a rescue; a let-out inside the jail credits the
+## nearest teammate there; a stolen bundle dropped in our cash room is stashed.
+func _test_tally() -> void:
+	print("=== Receipt tally ===")
+	var world: SimWorld = SimWorld.new(1)
+	var jail: ZoneDef = ZoneDef.new()
+	jail.id = &"jail_b"
+	jail.role = ZoneDef.Role.JAIL
+	jail.owner_team = &"team_b"
+	jail.bounds = AABB(Vector3(5000, -100, 0), Vector3(1000, 1000, 1000))
+	var vault: ZoneDef = ZoneDef.new()
+	vault.id = &"cash_a"
+	vault.role = ZoneDef.Role.CASH_ROOM
+	vault.owner_team = &"team_a"
+	vault.bounds = AABB(Vector3(-2000, -100, 0), Vector3(1000, 1000, 1000))
+	world.configure(null, null, [jail, vault] as Array[ZoneDef], [] as Array[TeamDef])
+	var dad: SimEntity = _actor(world, &"team_a", 0)
+	var mom: SimEntity = _actor(world, &"team_a", 1)
+	var son: SimEntity = _actor(world, &"team_a", 2)
+	var rival: SimEntity = _actor(world, &"team_b", 0)
+	var bundle: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.CARRIABLE)
+	bundle.team = &"team_b"
+	world.add_entity(bundle)
+	for each: SimEntity in [dad, mom, son, rival]:
+		each.position = Vector3(0, 0, 500)
+	world.match_phase = SimWorld.MatchPhase.PLAYING
+	var tally: MatchTally = MatchTally.new()
+	var step: Callable = func(change: Callable) -> void:
+		change.call()
+		world.tick += 1
+		tally.observe(world)
+	tally.observe(world)
+	# The dad walks 18 a tick for 10 ticks (1.8 m), then is seized: teleported to jail.
+	for i: int in 10:
+		step.call(func() -> void: dad.position.x += 18.0)
+	step.call(func() -> void:
+		dad.position = Vector3(5500, 0, 500)
+		_jail(dad, 10.0))
+	# The son is jailed too, and later his time runs out (a timeout).
+	step.call(func() -> void:
+		son.position = Vector3(5600, 0, 500)
+		_jail(son, 0.1))
+	step.call(func() -> void: son.capture_ticks_remaining = 1)
+	step.call(func() -> void: son.is_captured = false)
+	# The mom walks into the jail (a teleport-sized move in one look is not walked)
+	# and lets the dad out early.
+	step.call(func() -> void: mom.position = Vector3(5450, 0, 500))
+	step.call(func() -> void: dad.is_captured = false)
+	# The mom lifts the rival's bundle, and the dad lifts it after her (both thefts);
+	# he drops it in our cash room: his stash.
+	step.call(func() -> void:
+		mom.carrying_id = bundle.id
+		bundle.carried_by = mom.id)
+	step.call(func() -> void:
+		mom.carrying_id = SimEntity.NO_ENTITY
+		dad.carrying_id = bundle.id
+		bundle.carried_by = dad.id)
+	step.call(func() -> void:
+		dad.carrying_id = SimEntity.NO_ENTITY
+		bundle.carried_by = SimEntity.NO_ENTITY
+		bundle.position = Vector3(-1500, 0, 500))
+	# entity, expected [stolen, stashed, caught, rescues, metres]
+	for row: Array in [[dad, [1, 1, 1, 0, 2]], [mom, [1, 0, 0, 1, 0]], [son, [0, 0, 1, 0, 0]],
+			[rival, [0, 0, 0, 0, 0]]]:
+		var counted: Dictionary = tally.stats_of((row[0] as SimEntity).id)
+		var got: Array = MatchTally.STATS.map(func(stat: StringName) -> int: return counted[stat])
+		_count(str(got) == str(row[1]), "tally %s:%d: expected %s, got %s"
+			% [(row[0] as SimEntity).team, (row[0] as SimEntity).slot, row[1], got])
+	# A rematch (MATCH_END -> COUNTDOWN) starts the tally again.
+	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.MATCH_END)
+	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
+	_count(tally.stats_of(dad.id)[&"caught"] == 0 and tally.stats_of(dad.id)[&"metres"] == 0,
+		"tally after a rematch: %s" % [tally.stats_of(dad.id)])
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:

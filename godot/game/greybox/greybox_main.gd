@@ -245,6 +245,8 @@ var _team_size: int = GreyBoxLevel.DEFAULT_TEAM_SIZE
 var _menu: MainMenu = null
 var _pause: PauseMenu = null
 var _results: ResultsPanel = null
+## Per-player counts for the results receipt (PT6-10), from the confirmed world.
+var _tally: MatchTally = MatchTally.new()
 ## The match end sequence (PT2-7), between MATCH_END and the results panel.
 var _end: EndSequence = null
 ## The sequence has run (or was skipped, or is not wanted) for this match end:
@@ -781,7 +783,7 @@ func _pose_screen(screen: String) -> void:
 		"results":
 			if world != null and level != null:
 				_screen_hold = true
-				_results.show_for(world, level, true, level.teams[0].id, _rosters())
+				_results.show_for(world, level, true, level.teams[0].id, _rosters(), _tally)
 		"end":
 			# The end sequence (PT2-7) over a mid-match world, from this seat's
 			# view: `--capture-end-view=win` (default) makes its family the winner,
@@ -2189,6 +2191,7 @@ func _render(alpha: float, delta: float) -> void:
 	var own_body: SimEntity = truth.get_entity(mine) if mine != SimEntity.NO_ENTITY else null
 	audio.match_state(truth, own_body.team if own_body != null else &"")
 	_feedback_scores(truth)
+	_tally.observe(truth)
 	_animate(drawn, truth, mine, remote, delta)
 	_hold_carried(truth)
 	_show_reach(mine)
@@ -3211,7 +3214,7 @@ func _update_hud() -> void:
 	elif ended and not _end_done:
 		ended = false
 	if ended:
-		_results.show_for(truth, level, link.role != MatchLink.Role.GUEST, &"", _rosters())
+		_results.show_for(truth, level, link.role != MatchLink.Role.GUEST, &"", _rosters(), _tally)
 		if _pause.is_open():
 			_set_paused(false)
 		_headline.visible = false  # the panel says it; the text stays for the pilot

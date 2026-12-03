@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-03, PT6-10, cut off by usage wrap-up):** MatchTally + awards.cfg + receipt ResultsPanel + words + tests (match_status 117 -> 130) are written and imported, but NOT yet run: next session runs `tests/match_status_test.gd`, ratchets `autobuild/test_baseline.json` to 130, captures the receipt (3v3 + 4v4) into `autobuild/frames/pt6_10/`, runs the full verify, logs DECISIONS (award rules REVIEW, receipt look REVIEW, rescuer = nearest teammate in jail because guests never see CaptureEvent), updates HOW_TO_PLAY.md (awards.cfg), ticks PT6-10 and deletes its BRIEF section.
+
 ## 2026-12-03 — PT6-9 Longer lineup
 - **6 s before raid 1.** `GameModeDef.first_pre_round_seconds` is 6.0 in all four modes, read by `MatchFlowSystem.countdown_seconds`.
   - It applies while no raid of the feud has been won: raid 1, a drawn raid 1 replayed, and a rematch's raid 1. Later raids keep 3 s.
