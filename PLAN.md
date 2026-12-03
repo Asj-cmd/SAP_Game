@@ -17,6 +17,117 @@ roughly 60% of your turn budget.
   look at the frame, conventions), `godot/DESIGN_DIRECTION.md` (settled design — do not reopen
   without new evidence).
 
+## Playtest 6 (user, 2026-12-02): do these first, in this order
+
+Written from the user's fifth playtest and their answers to the follow-up questions. Order: PT6-1 to
+PT6-14 as listed. Planner and workers are Opus; no task is tagged with a worker model. **Each task is
+checked as written: never tick a task the user would still see broken.** Frames: only PT6-8, PT6-9,
+PT6-10, PT6-11, PT6-12, PT6-13 and PT6-14 may capture them, one set at the end and at most one redo
+(`PROMPT.md`); every other task is checked by tests and numbers, with the full `verify.mjs` once at the
+end. Words a player sees come from `godot/content/words.cfg` once PT6-7 is done; the family display
+names still come only from the lobby / `family_names.cfg` (PT3-3).
+
+- [ ] **PT6-1 Random pick.** The user always gets the mom when choosing Random (PT4-3). Add a table
+  test that draws 400 solo Random picks (and a lobby case with two humans on one family) and checks
+  each member comes up about equally (each within a fair band, say 20 to 30 % of four members; log the
+  band). Find and fix the cause (a fixed seed, a seed reused every match, an order that always puts mom
+  first, a modulo bias...), and say in `PROGRESS.md` what it was. No frames.
+- [ ] **PT6-2 Small bugs from the screenshots.** (a) Jailed bodies overlap at one spot in the jail pen:
+  give each jailed member its own spot (mirrored for both jails, inside the pen's walls, deterministic in
+  the sim; table test for 1 to 4 prisoners). (b) The green teammate marker triangles follow the mouse
+  cursor during the lineup: hide them during the lineup. (c) The round-end banner sits over the figures:
+  move it clear of them (above the figures' heads in screen space, or to the top third). No frames:
+  check (b) and (c) by what the code draws and when.
+- [ ] **PT6-3 Start-of-match hitch.** The user sees stutter at the start of a match. Load and warm
+  everything in the background during the lineup (it lasts 6 s after PT6-9; 3 s until then), as
+  multiplayer games do: materials and shaders (draw each once off-screen), meshes, audio streams, bot
+  route caches. Spread bot planning across ticks so no single tick plans every bot. Measure **real frame
+  times** (not sim ticks) for the first 15 s after the lineup starts, in a debug run and in the exported
+  build (`build/CashGrab.exe`), and list the biggest spikes and what caused each. Target: no frame over
+  50 ms in the first 10 s of play on this PC (GT 730M). Say in `PROGRESS.md` how much of the hitch was
+  only the debug build. No frames.
+- [ ] **PT6-4 Hints switch.** The "Step N of 5..." banner at the top centre moves under a new Settings
+  switch **"Hints"**, default **off**, kept for first-time players later. The bottom controls line shows
+  only in the user's first round ever (remembered in the settings file), or when Hints is on. Table test
+  for when each shows. No frames.
+- [ ] **PT6-5 Crouch rule setting.** A Settings option **"Crouch rule"**, so both versions can be
+  tested:
+  - **"Sneak"** (default): a crouched player is noticed by defenders and bots at half the current
+    "spotted" distance (PT2-2), and their footsteps are silent.
+  - **"Low catch"**: a crouched player can only be seized by a defender who is also crouched; a player
+    carrying cash cannot crouch.
+  The host's choice is used for the match and sent to every player (lobby message, like the family
+  names); solo uses the player's own setting. Bots follow the active rule. Deterministic, the numbers in
+  content data. Keep the vent crawl working under both rules. Update D9, the controls help and
+  `HOW_TO_PLAY.md`. Table-driven test of both rules (seize allowed or not, crouch allowed or not while
+  carrying, noticed distance) and the net smoke test. No frames.
+- [ ] **PT6-6 Rules clarity.** Add a **"Where you can be caught"** paragraph to `HOW_TO_PLAY.md`: you can
+  only be seized on the other family's side of the fence; your own house and yard are safe. Check
+  exactly what the cash room's timed protection (`safe_duration_seconds` 5) does today and who it
+  applies to (read the sim code and its tests), and describe it truthfully. Say that **both cash rooms
+  have the same rules**: today one has a coloured floor and the other does not, which is visual only;
+  make the two look alike (PT6-13 dresses them richer later; here only remove the mismatch). Add a
+  **Rules** page to the pause menu with the same text (one source, not two copies). No frames.
+- [ ] **PT6-7 Context words.** Put the in-game words in one easy-to-edit file,
+  `godot/content/words.cfg` (key = text, comments allowed, missing keys fall back to the standard word;
+  how to edit it in `HOW_TO_PLAY.md`). Replace the standard words while playing: Round -> Raid, Match ->
+  Feud, Banked -> Stashed, Caught -> Busted, "was freed" -> "busted out", Play again -> Another raid,
+  Main menu -> Back to the street, Resume -> Back to it, "FIRST TO 7" -> "FIRST TO 7 BUNDLES", and the
+  countdown reads "RAID 1" and so on. The planner may improve the words (say which in the brief). The
+  Settings screen keeps standard wording. Table test of the loader (fallbacks, comments, spaces) and a
+  search showing no replaced word is still typed into the UI code. No frames.
+- [ ] **PT6-8 Replace the minimap.** The user found the minimap useless and its icons confusing. Remove
+  the always-on map (PT5-2). Add (a) a **family strip** under each side of the cash bar: four member
+  icons per family showing free / carrying cash / jailed with the time left; (b) **small, faint
+  screen-edge arrows**, shown only when a teammate is jailed or your own family's cash is being carried
+  away; (c) **hold Tab** for the full-floor map (the existing one, PT5-2). Presentation only. Table test
+  for the strip states and when an arrow shows. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT6-9 Longer lineup.** 6 s (was 3). Both families visible, facing each other across the fence,
+  with the camera cutting between them. Each member plays an idle gesture and shows a one-line title from
+  a content file (`godot/content/lineup_titles.cfg`). Titles are **dry adult humour, not cringe lines**,
+  for example: Dad "Calls it 'my thermostat'", Mom "Has the HOA president on speed dial", Son "Has never
+  closed a cupboard", Daughter "Will tell your secrets for $5". **At least 8 per member**, picked at
+  random each match (the host's pick sent to all, or seeded from the match seed so every machine shows
+  the same). The marker triangles stay hidden (PT6-2 b). **Frames allowed: one set at the end, at most
+  one redo.**
+- [ ] **PT6-10 Results as a funny receipt.** Replace the bland stats screen with a receipt: per player
+  cash stolen, times caught, rescues, distance walked; family totals; one award each, such as "Sticky
+  Fingers" or "Jailbird" (award names and rules in a content file). Track from sim events without
+  changing the sim (presentation-side counters, the same on every machine). Table test of the award
+  picks. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT6-11 Funny end sequence.** Replaces the PT2-7 one (a short pan by a house with one caption).
+  About 10 s, any key skips. First 4 s: the **losing family in squalor** (shopping cart, cardboard boxes,
+  a bin fire, instant noodles, a for-sale sign on their house). Then 6 s: the **winning family in
+  luxury** (pool lounge, sunglasses, piles and a rain of cash bundles, a gold bathtub). The characters
+  animate (fidgeting, sipping, dancing, shivering), not a frozen pan. **Captions** come from a content
+  file in four groups, **close win, easy win, close loss, big loss**, chosen by the final score margin
+  (the margins in the file), **at least 10 per group**, picked at random; the losers' view shows the
+  winners' caption and then their own. **No typed mottos.** Props are CC0 or built from primitives,
+  logged in `ASSETS.md`. Update D2: a cash rain is allowed in this sequence only. Presentation only.
+  **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT6-12 Characters.** They look bland. Add an outline shader (within the P1-1 budgets) and one
+  funny accessory per member: dad glasses and a mustache; mom an apron; son a backwards cap or headband;
+  daughter a backpack. Same accessories in both families, elder and younger variants following the same
+  idea. **Mom's hair:** replace the tall column (it looks like an ice cream) with a short, layered "speak
+  to the manager" bob: blunt bangs, a spiky stacked back and blond highlights. Plain painted shapes in the
+  figure material as in P2-6, colours in the theme. Judge at close, 20 m and 40 m. **Frames allowed: one
+  lineup at the end, at most one redo.**
+- [ ] **PT6-13 House dressing 2.** The rooms look empty. Add wall art, curtains, rugs, plants, shelves and
+  clutter in every room (CC0, logged in `ASSETS.md`; art never feeds collision or the sim), and give both
+  cash rooms the same distinct, richer look, each in its family's colour (one is a bare blue floor today).
+  Mirrored between the houses. Stay inside the P1-1 budgets (the full verify gates them). **Frames
+  allowed: one set at the end, at most one redo.**
+- [ ] **PT6-14 Title screen redo.** The main menu is one crowded form. Make it a title screen with four
+  large buttons: primary, cash-green **"Start a raid"** (solo vs bots), **"Start a feud"** (host), **"Join
+  a feud"** and **"Settings"**, plus Credits, How to play and Quit as small links at the bottom. Words come
+  from `words.cfg` (PT6-7). Your name, family names, Play as and team size move to a **setup screen** that
+  opens after Start a raid or Start a feud, with one big Go button. Both families idle on their lawns in
+  the orbit view, facing each other across the fence (reuse the lineup poses). Warmer late-afternoon
+  light and a soft vignette on the menu backdrop, slow clouds, and an occasional car on the street. A
+  banknote or gold finish on the logo letters. **Hide the "[F1] debug HUD" label on the menu and
+  everywhere in the exported game** (it stays in debug runs). **Frames allowed: one set at the end
+  (title, setup, settings, how to play, credits), at most one redo.**
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
@@ -649,6 +760,8 @@ deferred.
 
 - Trial of simple hand-drawn faces (our own dot eyes and line mouth) as a switchable setting; it
   would change D2.
+- Underground basement jail (the user's idea from playtest 5; later, not v1).
+- Family-typed end-sequence mottos (players type a motto shown in the end sequence; PT6-11 uses captions from a file instead).
 - The user may supply their own recorded "fahhh" for the jail sound: it replaces
   `godot/content/sfx/jailed.ogg` (PT2-4) and is logged in `ASSETS.md` as the user's own recording.
 - A swear-word filter for family names before strangers can play together on Steam (PT3-3: today
