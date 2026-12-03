@@ -63,6 +63,10 @@ var colours: Dictionary[StringName, Color] = {}
 ## True only while a match is being played on this machine (GreyBoxMain sets it
 ## every frame): never on the menu, in the lobby or under the results (PT4-4).
 var in_match: bool = false
+## True while a cut-away camera has the screen (the round-start lineup, the end
+## sequence): no teammate marks then (PT6-2). They were drawn over the lineup
+## from the chase camera's frame, which still turns with the mouse.
+var marks_hidden: bool = false
 ## Bundles at rest or in flight (not carried), sim positions; GreyBoxMain sets
 ## them from the confirmed world each frame (PT5-2).
 var loose_cash: Array[Vector3] = []
@@ -105,7 +109,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if tell == null:
 		return
-	if tell.marker:
+	if tell.marker and not marks_hidden:
 		_draw_marks()
 	if in_match and _outline != null and _outline.lot.size != Vector2.ZERO:
 		_draw_map()

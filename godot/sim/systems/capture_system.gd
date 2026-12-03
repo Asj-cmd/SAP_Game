@@ -139,7 +139,7 @@ func _seize(world: SimWorld, captor: SimEntity, target: SimEntity) -> void:
 
 	var jail: ZoneDef = _jail_for(world, target.team)
 	if jail != null:
-		target.position = _holding_spot(world, jail)
+		target.position = _free_holding_spot(world, jail, target.id)
 		target.zone_id = jail.id
 
 	world.emit(CaptureEvent.captured(
@@ -304,7 +304,129 @@ func _capture_hold_ticks(world: SimWorld, target: SimEntity) -> int:
 		return SimWorld.seconds_to_ticks(world.tuning.capture_hold_seconds)
 	return 0
 
-## Where in the pen a prisoner is put: on the FLOOR of it.
+## A squad at the largest size (4v4): the most prisoners one pen ever holds.
+const MAX_HOLDING_SPOTS: int = 4
+
+## Where a new prisoner goes (PT6-2): the lowest-numbered holding spot no
+## other prisoner in this pen is standing on. Freed prisoners leave their spot
+## empty and nobody shuffles up, so a body never jumps while it is held. A held
+## body does not move, so the spot it holds is the one nearest its position
+## (across the floor: a jailed player may still jump in place).
+##
+## Should the pen have fewer spots than prisoners, the spots are used again
+## from the first rather than failing.
+func _free_holding_spot(world: SimWorld, jail: ZoneDef, newcomer_id: int) -> Vector3:
+	var spots: Array[Vector3] = holding_spots(world, jail)
+	var held: Array[bool] = []
+	held.resize(spots.size())
+	held.fill(false)
+	var prisoners: int = 0
+	for entity_id: int in world.sorted_entity_ids():
+		var entity: SimEntity = world.entities[entity_id]
+		if entity_id == newcomer_id or not entity.is_actor() or not entity.is_captured:
+			continue
+		if not jail.contains_point(entity.position):
+			continue
+		prisoners += 1
+		var nearest: int = -1
+		var nearest_reach: float = INF
+		for i: int in spots.size():
+			var reach: float = Vector2(entity.position.x - spots[i].x,
+				entity.position.z - spots[i].z).length_squared()
+			if reach < nearest_reach:
+				nearest = i
+				nearest_reach = reach
+		if nearest >= 0:
+			held[nearest] = true
+	for i: int in spots.size():
+		if not held[i]:
+			return spots[i]
+	return spots[prisoners % spots.size()]
+
+## The pen's holding spots, in the order they are handed out: up to
+## MAX_HOLDING_SPOTS standing places on the pen's lowest floor, each at least
+## TuningDef.jail_spot_spacing from every other. Taken greedily nearest the
+## pen's middle first, ties broken toward the middle of the world (as in
+## `_holding_spot`) and then by the side of the line to it, so the two houses'
+## pens hand out mirrored spots in the same order.
+##
+## The first spot is exactly `_holding_spot`'s. Public for the tests; derived
+## from static level data only, so every machine gets the same list.
+##
+## Cached per pen: the walkable surface has tens of thousands of stances, and
+## scanning it for every spot on every seizure put 3v3 over its tick budget.
+## One scan picks out the pen's own stances; the spots are chosen from those.
+func holding_spots(world: SimWorld, jail: ZoneDef) -> Array[Vector3]:
+	if _spots_surface != world.surface or _spots_tuning != world.tuning:
+		_spots_cache.clear()
+		_spots_surface = world.surface
+		_spots_tuning = world.tuning
+	if _spots_cache.has(jail.id):
+		var kept: Array[Vector3] = []
+		kept.assign(_spots_cache[jail.id])
+		return kept
+	var spots: Array[Vector3] = _choose_holding_spots(world, jail)
+	_spots_cache[jail.id] = spots
+	return spots
+
+var _spots_cache: Dictionary[StringName, Array] = {}
+var _spots_surface: WalkableSurface = null
+var _spots_tuning: TuningDef = null
+
+func _choose_holding_spots(world: SimWorld, jail: ZoneDef) -> Array[Vector3]:
+	var pen: PackedInt32Array = _pen_nodes(world, jail)
+	var first: Vector3 = _holding_spot(world, jail, pen)
+	var spots: Array[Vector3] = [first]
+	if pen.is_empty():
+		return spots
+	var spacing: float = world.tuning.jail_spot_spacing if world.tuning != null else 0.0
+	if spacing <= 0.0:
+		return spots
+	var spacing_squared: float = spacing * spacing
+	var centre: Vector3 = jail.bounds.get_center()
+	var middle: Vector3 = world.collision.bounds.get_center() if world.collision != null \
+		else Vector3.ZERO
+	while spots.size() < MAX_HOLDING_SPOTS:
+		var best: int = -1
+		var best_reach: float = INF
+		var best_middle: float = INF
+		var best_turn: float = -INF
+		for node: int in pen:
+			var stance: Vector3 = world.surface.nodes[node]
+			# The pen's floor: the height of the first spot, which is the lowest.
+			if absf(stance.y - first.y) > 0.01:
+				continue
+			var reach: float = Vector2(stance.x - centre.x, stance.z - centre.z).length_squared()
+			if reach > best_reach:
+				continue
+			var to_middle: float = Vector2(stance.x - middle.x, stance.z - middle.z).length_squared()
+			if reach == best_reach and to_middle > best_middle:
+				continue
+			# Two places mirrored about the line from the pen to the world's
+			# middle tie on both. Which side of that line a place is on survives
+			# the half turn between the houses (both arms turn, so the cross
+			# product keeps its sign); node index would not.
+			var turn: float = (stance.x - centre.x) * (middle.z - centre.z) \
+				- (stance.z - centre.z) * (middle.x - centre.x)
+			if reach == best_reach and to_middle == best_middle and turn <= best_turn:
+				continue
+			var apart: bool = true
+			for kept: Vector3 in spots:
+				if Vector2(stance.x - kept.x, stance.z - kept.z).length_squared() < spacing_squared:
+					apart = false
+					break
+			if not apart:
+				continue
+			best = node
+			best_reach = reach
+			best_middle = to_middle
+			best_turn = turn
+		if best < 0:
+			break
+		spots.append(world.surface.nodes[best])
+	return spots
+
+## Where in the pen the first prisoner is put: on the FLOOR of it.
 ##
 ## It used to be `jail.bounds.get_center()`, and a zone is a VOLUME - a room's
 ## centre is halfway up the room. A held actor does not fall, because being held
@@ -315,9 +437,9 @@ func _capture_hold_ticks(world: SimWorld, target: SimEntity) -> int:
 ## floor is - the same question spawn points already ask (§9: derive, never
 ## restate). The volume centre remains the fallback for a fixture with no
 ## surface built.
-func _holding_spot(world: SimWorld, jail: ZoneDef) -> Vector3:
+func _holding_spot(world: SimWorld, jail: ZoneDef, pen: PackedInt32Array) -> Vector3:
 	var centre: Vector3 = jail.bounds.get_center()
-	if world.surface == null or world.surface.is_empty():
+	if pen.is_empty():
 		return centre
 
 	# The LOWEST standing place in the pen, nearest its middle. Not the nearest
@@ -335,10 +457,8 @@ func _holding_spot(world: SimWorld, jail: ZoneDef) -> Vector3:
 	var best_height: float = INF
 	var best_reach: float = INF
 	var best_middle: float = INF
-	for node: int in world.surface.size():
+	for node: int in pen:
 		var stance: Vector3 = world.surface.nodes[node]
-		if not jail.contains_point(stance):
-			continue
 		var reach: float = Vector2(stance.x - centre.x, stance.z - centre.z).length_squared()
 		var to_middle: float = Vector2(stance.x - middle.x, stance.z - middle.z).length_squared()
 		if stance.y > best_height + 0.01:
@@ -351,3 +471,14 @@ func _holding_spot(world: SimWorld, jail: ZoneDef) -> Vector3:
 		best_reach = reach
 		best_middle = to_middle
 	return world.surface.nodes[best] if best >= 0 else centre
+
+## The surface's stances inside the pen, in node order: the one scan of the
+## whole surface a pen ever costs.
+func _pen_nodes(world: SimWorld, jail: ZoneDef) -> PackedInt32Array:
+	var pen: PackedInt32Array = PackedInt32Array()
+	if world.surface == null or world.surface.is_empty():
+		return pen
+	for node: int in world.surface.size():
+		if jail.contains_point(world.surface.nodes[node]):
+			pen.append(node)
+	return pen

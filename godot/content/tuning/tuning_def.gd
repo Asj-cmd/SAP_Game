@@ -176,6 +176,12 @@ func crouch_speed() -> float:
 @export var capture_range: float = 164.0
 @export var rescue_range: float = 164.0
 
+@export_group("Holding pen")
+## How far apart, centre to centre, prisoners in one pen are put (PT6-2). The
+## drawn figure's width plus a gap, not the sim body (actor_radius 20): with
+## every prisoner on one spot the bodies were drawn inside each other.
+@export var jail_spot_spacing: float = 70.0
+
 @export_group("Timers (seconds)")
 @export var respawn_seconds: float = 0.0
 ## How long a captured actor stays held when nobody frees them.

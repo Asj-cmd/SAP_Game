@@ -37,6 +37,10 @@ const CASH_MODEL: String = "res://art/models/cash.glb"
 ## A held bundle is drawn this far above the top of its carrier's head (see
 ## _hold_carried).
 const CARRY_GAP: float = 12.0
+## The round headline's top edge (PT6-2): this share of the screen's height, but
+## never higher than HEADLINE_GAP pixels under the cash bar's block.
+const HEADLINE_TOP_SHARE: float = 0.06
+const HEADLINE_GAP: float = 8.0
 ## Per-team character models, absent until Blender has been run.
 const ACTOR_MODEL: String = "res://art/models/character_%s.glb"
 ## How tall a crouched actor is drawn, as a fraction of standing.
@@ -2006,6 +2010,9 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 	_tell_overlay.big = Input.is_key_pressed(PlayerSettings.current().key_for(&"map")) \
 		and (_pause == null or not _pause.is_open())
 	_tell_overlay.camera = _active_camera()
+	# PT6-2: the lineup and the end sequence show their own camera, but the marks
+	# would be placed through the chase camera (still turning with the mouse).
+	_tell_overlay.marks_hidden = _lineup.active or (_end != null and _end.running)
 	var bodies: Array[TeamTellOverlay.Body] = []
 	var theme: ArtTheme = ArtTheme.current()
 	var kid_swap: bool = TeamTell.current().kid_swap
@@ -2848,7 +2855,7 @@ func _build_hud() -> void:
 	_text_layer.add_child(feedback)
 	_headline = Label.new()
 	_headline.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_headline.offset_top = 180.0
+	_headline.offset_top = MatchHud.top_block_bottom() + HEADLINE_GAP
 	_headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_headline.theme = ui
 	_headline.theme_type_variation = UiTheme.HUD_BIG
@@ -2873,6 +2880,11 @@ func _update_hud() -> void:
 	_status.visible = link.is_ready() and _debug_hud_visible and not sequence
 	_match_hud.visible = link.is_ready() and not _debug_hud_visible and not sequence
 	_headline.visible = link.is_ready() and not sequence
+	# PT6-2: in the top band, just under the cash bar's block, not a fixed 180 px
+	# down (that put a two-line round result over the lineup's heads on a 720p
+	# window). 6 % of the screen's height on a tall screen, never over the bar.
+	_headline.offset_top = maxf(get_viewport().get_visible_rect().size.y * HEADLINE_TOP_SHARE,
+		MatchHud.top_block_bottom() + HEADLINE_GAP)
 	var ended: bool = link.is_ready() and truth.match_phase == SimWorld.MatchPhase.MATCH_END and not _split_screen
 	if sequence:
 		ended = false

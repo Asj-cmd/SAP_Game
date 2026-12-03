@@ -2,56 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT6-2 — Small bugs from the screenshots
-
-**Approach**
-1. (a) Jail spots, in the sim: `godot/sim/systems/capture_system.gd`. Today every prisoner gets the same
-   `_holding_spot(world, jail)` (line ~142). Replace with `_holding_spot(world, jail, index)`: build an
-   ordered list of distinct spots on the pen's lowest floor (same candidate rule as now: surface stances
-   inside the jail zone at the lowest height), sorted by distance to the pen centre, ties toward the
-   world's middle, then node index (the existing turn-invariant tie-break, so both houses mirror).
-   Greedily keep a spot only if it is at least `jail_spot_spacing` from every kept spot; stop at 4.
-2. The index for a new prisoner is the lowest spot index not held by a body currently captured in that
-   jail (loop actors in id order). Freed prisoners leave their spot empty; nobody shuffles.
-3. If the pen yields fewer spots than needed, reuse from the start (never crash) and say so in PROGRESS.
-4. Table test in `godot/tests/capture_system_test.gd`: 1, 2, 3, 4 prisoners in each jail → all spots
-   distinct, pairwise ≥ spacing, inside the jail zone, on its floor, the team_b spots are the half-turn
-   twins of team_a's, same result on a second run; plus one free-then-recapture case (lowest free index).
-5. (b) Markers: in `greybox_main.gd` where `_tell_overlay` is fed (~line 1986–2030), stop drawing team
-   marks while `_lineup.active` is true (e.g. `_tell_overlay.marks_hidden = _lineup.active`, checked at
-   the top of `TeamTellOverlay._draw_marks`). They "follow the mouse" because the chase camera turns
-   with the mouse while the lineup camera shows the frame.
-6. (c) Banner: `_headline` is anchored top-wide at `offset_top = 180` (`greybox_main.gd` ~2846), which
-   lands over the lineup / end figures. Move it into the top band: `offset_top` ≈ 6 % of viewport height,
-   under the cash bar and clear of the map card / family strip area, computed from the viewport (not a
-   fixed 180). Check against the cash bar's bottom so it never overlaps the bar.
-7. Ratchet the `capture_system_test` pin.
-
-**Already decided**
-- `jail_spot_spacing` = 70 (cm, drawn figure width plus a gap; the sim body radius is 20) in content
-  data: add it to `godot/content/tuning/tuning_def.gd` (default 70) rather than a code constant. Log it
-  in `DECISIONS.md` as REVIEW (looks).
-- Spots are sim state only through the prisoner's `position`; no new field, so no snapshot format bump
-  unless you find you need one (then bump and keep net smoke green).
-- Banner position is a plain log line, not REVIEW.
-
-**Files likely touched**
-- `godot/sim/systems/capture_system.gd`, `godot/content/tuning/tuning_def.gd`
-- `godot/tests/capture_system_test.gd`, `autobuild/test_baseline.json`
-- `godot/game/greybox/greybox_main.gd`, `godot/game/greybox/team_tell_overlay.gd`
-
-**Done means**
-- `capture_system_test` new cases pass; symmetry probe still 190/190 (or whatever its full count is).
-- Bot match still deterministic with a winner (moving prisoners can shift rescues; that is fine as long
-  as the gates hold).
-- Full `node autobuild/verify.mjs` ONCE at the end, before committing: `VERIFY: healthy`.
-- (b) and (c) checked by reading what the code draws and when; describe it in PROGRESS. No frames.
-
-**Do NOT**
-- No frames, sheets or probes.
-- Do not change jail length, rescue range, capture rules or the pen's collision/geometry; no re-bake.
-- Do not restyle the markers or the headline beyond moving / hiding them (PT6-8 replaces the map later).
-
 ## PT6-3 — Start-of-match hitch
 
 **Approach**

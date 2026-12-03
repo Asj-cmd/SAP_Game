@@ -491,6 +491,9 @@ mirror-image answer:
    double difference and the entry a quotient: exactly 1, exactly contact.
 3. `CaptureSystem._holding_spot` - the pen's middle falls between four stances;
    index chose a different corner per house. Now nearer the world's middle wins.
+   (PT6-2: the pen now has up to four spots; the later ones also tie on that,
+   and break by which side of the pen-to-middle line they are on, a cross
+   product that survives the half turn.)
 4. `BotDirector._stance_step_toward` - two neighbours equally close to the goal
    went by neighbour order. Now the shorter step wins.
 

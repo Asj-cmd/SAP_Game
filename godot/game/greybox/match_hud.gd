@@ -243,6 +243,14 @@ func _centre(control: Control, top: float) -> void:
 	control.reset_size()
 	control.position = Vector2((size.x - control.size.x) * 0.5, top)
 
+## The lowest pixel row the top block reaches (PT6-2): the "YOU" line under the
+## family names, which ends below the clock plate's "FIRST TO N". Mirrors the
+## layout in `refresh`; anything placed under the bar starts below this.
+static func top_block_bottom() -> float:
+	var goal_end: float = BAR_TOP + BAR_HEIGHT * 0.5 + PLATE_SIZE.y * 0.5 + 4.0 + 4.0 + 22.0
+	var you_end: float = BAR_TOP + BAR_HEIGHT + 4.0 + 40.0 + 24.0
+	return maxf(goal_end, you_end)
+
 static func _place(control: Control, at: Vector2, extent: Vector2) -> void:
 	control.position = at
 	control.size = extent

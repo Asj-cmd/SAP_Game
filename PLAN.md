@@ -32,7 +32,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   each member comes up about equally (each within a fair band, say 20 to 30 % of four members; log the
   band). Find and fix the cause (a fixed seed, a seed reused every match, an order that always puts mom
   first, a modulo bias...), and say in `PROGRESS.md` what it was. No frames.
-- [ ] **PT6-2 Small bugs from the screenshots.** (a) Jailed bodies overlap at one spot in the jail pen:
+- [x] **PT6-2 Small bugs from the screenshots.** *(Done 2026-12-02: up to 4 holding spots per pen, 70 apart (`jail_spot_spacing`), lowest free spot to a new prisoner, mirrored; `capture_system_test` 53 -> 75. Marks hidden under the lineup and end sequence (they were placed through the chase camera). Headline in the top band, under the cash bar block. No frames. See PROGRESS.md.)* (a) Jailed bodies overlap at one spot in the jail pen:
   give each jailed member its own spot (mirrored for both jails, inside the pen's walls, deterministic in
   the sim; table test for 1 to 4 prisoners). (b) The green teammate marker triangles follow the mouse
   cursor during the lineup: hide them during the lineup. (c) The round-end banner sits over the figures:

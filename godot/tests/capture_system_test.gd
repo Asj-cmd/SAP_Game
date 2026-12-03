@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_release_conditions()
 	_test_timeout()
 	_test_escalating_sentences()
+	_test_holding_spots()
 
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -447,3 +448,94 @@ func _test_escalating_sentences() -> void:
 	_run(flat, [CaptureCommand.capture(warden.id, thief.id)] as Array[SimCommand])
 	_check("repeat/with escalation off every sentence is the same",
 		thief.capture_ticks_remaining, SimWorld.seconds_to_ticks(HOLD_SECONDS))
+
+# ---- holding spots (PT6-2) ----
+
+## The real house: both pens, the baked walkable surface and the pen's bars.
+const LOT_CENTRE: Vector2 = Vector2(3640.0, 1860.0)
+
+func _house_world() -> SimWorld:
+	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var world: SimWorld = SimWorld.new(3)
+	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision)
+	world.add_system(CaptureSystem.new())
+	world.match_phase = SimWorld.MatchPhase.PLAYING
+	return world
+
+## Seizes `count` members of `team` one after another, through the seize itself,
+## and returns where each was put, in order.
+func _jail_in_turn(world: SimWorld, team: StringName, count: int) -> Array[Vector3]:
+	var system: CaptureSystem = CaptureSystem.new()
+	var other: StringName = &"team_b" if team == &"team_a" else &"team_a"
+	var captor: SimEntity = _add_actor(world, other, Vector3.ZERO)
+	var placed: Array[Vector3] = []
+	for i: int in count:
+		var prisoner: SimEntity = _add_actor(world, team, Vector3.ZERO)
+		system._seize(world, captor, prisoner)
+		placed.append(prisoner.position)
+	return placed
+
+## One to four prisoners in each pen: every one on its own spot, the spots
+## apart by the tuning's spacing, on the pen's floor and inside its bars, the
+## other house's pen the half-turned twin, the same on a second run; and a freed
+## prisoner's spot is the next one handed out.
+func _test_holding_spots() -> void:
+	var world: SimWorld = _house_world()
+	var spacing: float = world.tuning.jail_spot_spacing
+	var lift: Vector3 = Vector3(0.0, CaptureSystem.REACH_LIFT, 0.0)
+	_check("spots/spacing comes from the tuning", spacing, 70.0)
+	var placed_by_team: Dictionary[StringName, Array] = {}
+	for team: StringName in [&"team_a", &"team_b"] as Array[StringName]:
+		var jail: ZoneDef = CaptureSystem.new()._jail_for(world, team)
+		var spots: Array[Vector3] = CaptureSystem.new().holding_spots(world, jail)
+		_check("spots/%s pen offers a spot per member of a 4v4 squad" % team, spots.size(), 4)
+		for count: int in [1, 2, 3, 4]:
+			var label: String = "spots/%s %d held" % [team, count]
+			var fresh: SimWorld = _house_world()
+			var placed: Array[Vector3] = _jail_in_turn(fresh, team, count)
+			var faults: PackedStringArray = PackedStringArray()
+			for i: int in placed.size():
+				var p: Vector3 = placed[i]
+				if not jail.contains_point(p):
+					faults.append("%d outside the jail" % i)
+				if absf(p.y - placed[0].y) > 0.01:
+					faults.append("%d off the pen's floor" % i)
+				if fresh.collision.blocks_segment(placed[0] + lift, p + lift):
+					faults.append("%d behind the bars" % i)
+				for j: int in range(i + 1, placed.size()):
+					var gap: float = Vector2(p.x - placed[j].x, p.z - placed[j].z).length()
+					if gap < spacing:
+						faults.append("%d-%d only %.0f apart" % [i, j, gap])
+			_check(label, ", ".join(faults), "")
+			_check("%s same on a second run" % label, _jail_in_turn(_house_world(), team, count), placed)
+			if count == 4:
+				placed_by_team[team] = placed
+	# team_a's prisoners are held in house B, team_b's in house A.
+	var unmirrored: PackedStringArray = PackedStringArray()
+	var a: Array = placed_by_team.get(&"team_a", [])
+	var b: Array = placed_by_team.get(&"team_b", [])
+	for i: int in mini(a.size(), b.size()):
+		var pa: Vector3 = a[i]
+		var pb: Vector3 = b[i]
+		var twin: Vector3 = Vector3(2.0 * LOT_CENTRE.x - pa.x, pa.y, 2.0 * LOT_CENTRE.y - pa.z)
+		if not pb.is_equal_approx(twin):
+			unmirrored.append("spot %d: %s vs %s" % [i, pa, pb])
+	_check("spots/the pens are half-turned twins", ", ".join(unmirrored), "")
+
+	# Three held, the second freed, a fourth caught: the freed spot, and nobody moves.
+	var again: SimWorld = _house_world()
+	var system: CaptureSystem = CaptureSystem.new()
+	var guard: SimEntity = _add_actor(again, &"team_a", Vector3.ZERO)
+	var held: Array[SimEntity] = []
+	for i: int in 3:
+		var prisoner: SimEntity = _add_actor(again, &"team_b", Vector3.ZERO)
+		system._seize(again, guard, prisoner)
+		held.append(prisoner)
+	var before: Array[Vector3] = [held[0].position, held[2].position]
+	var freed_at: Vector3 = held[1].position
+	system._free(again, held[1], SimEntity.NO_ENTITY, CaptureEvent.REASON_TIMEOUT)
+	held[1].position = Vector3.ZERO # walked out
+	var late: SimEntity = _add_actor(again, &"team_b", Vector3.ZERO)
+	system._seize(again, guard, late)
+	_check("spots/a freed spot is handed out next", late.position, freed_at)
+	_check("spots/the others stay put", [held[0].position, held[2].position], before)
