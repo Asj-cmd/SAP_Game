@@ -124,6 +124,21 @@ text file, `godot/content/end_titles.cfg`:
   `node autobuild/build.mjs` for the exe to have it). An empty line or a missing file uses the two
   lines above.
 
+## The lineup and its titles
+
+Before the first raid of a feud, both families line up on either side of the main gate for six
+seconds: one wide shot of both, then your family, then the other family. Each member has a short
+title under their name ("Owns a label maker. Uses it."). Later raids show only your family, for
+three seconds. Everyone sees the same titles; a new feud ("Another raid") draws new ones.
+
+The titles come from `godot/content/lineup_titles.cfg`:
+
+- One section per member: `[dad]`, `[mom]`, `[son]` (every boy) and `[daughter]` (every girl).
+- One title per line under its section. Lines starting with `#` are notes.
+- Keep at least 8 per section so a family rarely sees the same line twice. An empty or missing
+  section shows one built-in line.
+- Edit in Notepad, save, restart the game (rebuild the exe with `node autobuild/build.mjs`).
+
 ## Changing the game's words
 
 The words you read while playing come from one text file, `godot/content/words.cfg`. Out of the

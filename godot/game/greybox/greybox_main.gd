@@ -1606,20 +1606,27 @@ func _update_lineup() -> void:
 					by_slot[team.id][slot], staged, ground_lift)
 				_cast_lineup_figure(team.id, slot, foot, facing[team.id])
 
-	# The rows as labelled: role, who plays it, and the title from the lobby seed.
-	var seed: int = link.lineup_seed()
+	# The rows as labelled: role, who plays it, and the title from the lobby seed
+	# (both families in one draw, team order then slot order).
+	var member_ids: Dictionary[StringName, Array] = {}
+	var groups: Array[StringName] = []
+	for team: TeamDef in level.teams:
+		var ids: Array[StringName] = []
+		for slot: int in size:
+			var member: FamilyMember = theme.member_for(team.id, slot, false)
+			ids.append(member.id if member != null else &"player")
+			groups.append(FamilyLineup.title_group(ids[slot]))
+		member_ids[team.id] = ids
+	var all_titles: Array[String] = FamilyLineup.pick_titles(FamilyLineup.titles(), groups,
+		link.lineup_seed())
 	var rows: Dictionary[StringName, Dictionary] = {}
 	for t: int in level.teams.size():
 		var team_id: StringName = level.teams[t].id
 		var ids: Array[StringName] = []
-		var groups: Array[StringName] = []
-		for slot: int in size:
-			var member: FamilyMember = theme.member_for(team_id, slot, false)
-			ids.append(member.id if member != null else &"player")
-			groups.append(FamilyLineup.title_group(ids[slot]))
+		ids.assign(member_ids[team_id])
 		var words: Array[String] = FamilyLineup.role_words(ids)
-		var titled: Array[String] = FamilyLineup.pick_titles(FamilyLineup.titles(), groups,
-			FamilyLineup.family_seed(seed, t))
+		var titled: Array[String] = []
+		titled.assign(all_titles.slice(t * size, (t + 1) * size))
 		var bodies: Array[Dictionary] = []
 		for slot: int in size:
 			var entity: SimEntity = by_slot[team_id][slot]

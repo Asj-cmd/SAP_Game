@@ -112,8 +112,8 @@ func _test_playable() -> void:
 	world.populate_roster()
 
 	world.step([MatchCommand.start()])
-	# Through the countdown (3 s since PT4-2) and into play.
-	for i: int in 150:
+	# Through the countdown (raid 1's is 6 s since PT6-9) and into play.
+	for i: int in SimWorld.seconds_to_ticks(MatchFlowSystem.countdown_seconds(world)) + 60:
 		world.step([])
 	_check("play/reaches the live phase", world.is_live(), true)
 	# The win target is derived from the level, so a vault that lost a cash

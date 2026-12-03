@@ -2,7 +2,49 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**2026-12-03 PT6-9 (part, unfinished):** the sim part is done but untested: `GameModeDef.first_pre_round_seconds`, 6.0 in all four `house_*.tres`; `MatchFlowSystem.countdown_seconds` (raid 1 while no raid is won); bot_match regulation +3 s; perf_probe now skips the countdown by phase. Still to do: scoring_flow_test cases; LobbyState v5 `title_seed` (the world seed is fixed at 20260802, so titles need a host-drawn seed); `lineup_titles.cfg` + loader/pick in `FamilyLineup` + parse cases in family_names_test; the shots; a procedural gesture in FigureAnimator; frames; verify. Brief fact wrong: the two rows are at opposite corners of the lot (A south-west, B north-east, each 150 from its own house wall), so one wide shot cannot show both rows. Plan: a high overhead shot (~70 m), then the two close shots; bodies face the fence (±x), and the close camera sits 45° round toward that facing.
+## 2026-12-03 — PT6-9 Longer lineup
+- **6 s before raid 1.** `GameModeDef.first_pre_round_seconds` is 6.0 in all four modes, read by `MatchFlowSystem.countdown_seconds`.
+  - It applies while no raid of the feud has been won: raid 1, a drawn raid 1 replayed, and a rematch's raid 1. Later raids keep 3 s.
+  - bot_match regulation +3 s. perf_probe and `greybox_level_test` now step through the countdown by its length, not a fixed tick count.
+- **Brief fact wrong, so the bodies are staged.** The spawn rows are on opposite corners of the lot, each on its own front lawn behind its house. No shot could show both rows, let alone facing each other.
+  - Raid 1 therefore shows drawn-only stand-ins (like the end sequence), two rows 450 either side of the fence, centred on the main gate, facing each other. The real bodies are hidden until play.
+  - Play starts with the cut to the chase camera at the real spawn.
+  - Shots (hard cuts):
+    - 0–1.5 s: wide shot along the fence from the local family's end.
+    - 1.5–3.75 s: the local family close (PT4-2's camera, which now stands just over the fence and looks back through the 400-wide gate).
+    - 3.75–6 s: the other family close.
+  - Later raids show the local family at its spawns, as before, now with titles and gestures.
+- **Titles:** `godot/content/lineup_titles.cfg` has `[dad]`, `[mom]`, `[son]` and `[daughter]`, 10 lines each, dry and about household habits. They show as a smaller second line under "<Role> - <name>".
+  - Picked for both families in one draw, with no line twice in the lineup.
+  - The seed is the host's `title_seed`: `LobbyState` v4 -> v5, drawn at Start and before every rematch by the members' generator. The world seed is the same every session, so it could not be used. Export include filter updated.
+- **Gestures**, one per member, one after another by slot while its family is close:
+  - Dad: part of the "interact" clip (a stiff reach forward).
+  - Mom: chin up 16°. Sons: head down 20°. Daughters: head tilt 15°.
+  - The procedural ones turn the Head bone about a world axis; each ends exactly in the held pose.
+- **Debug flag:** `--capture-lineup=t1,t2,...` plus `--lineup-path=`.
+- **Tests:** scoring_flow 44 -> 54 (raid 1 6 s, raid 2 3 s, drawn raid 1 6 s, rematch 6 s, 0 = usual). lobby 147 -> 154 (seed round trips, version 4 refused, cut seed). family_names 71 -> 87 (title parse, picks, shipped file 8+ distinct per section). Pins ratcheted.
+- **Frames** (1600×900, `autobuild/frames/pt6_9/`):
+  - **First set** (solo 3v3; `lineup_1..3` at 0.8 / 2.5 / 5.0 s):
+    - 1: a high shot down the alley between the two houses, the fence running away from the camera. The orange row stands on the left, the green on the right, family names over each, "RAID 1 / 6" at the top. The orange dad stood inside the brick barbecue.
+    - 2: the green family close against house A's side wall and door. "Daughter - Bot / Will tell your secrets for $5", "Mom - Bot / Keeps receipts. All of them.", "Dad - Player (you) / Has opinions about lawn edging", all readable. The dad stood against the picnic table. Mom's head turn could not be seen on the egg head.
+    - 3: the orange family close; the dad was again in the barbecue.
+  - **One redo** (rows 600 -> 450 from the fence; mom chin up, son nod; 4v4 for the widest row and the son; `redo_1..3` at 0.8 / 2.6 / 5.2 s):
+    - 1: both rows of four, clear of the barbecue and the picnic table. The bodies are turned toward the fence, though from this height they read half toward the camera.
+    - 2: Son, Daughter, Mom and Dad - Player (you), each with a title, all readable. The picnic table is behind the dad, not in him. No fence or gate post in view. Mom's chin is slightly up and the daughter's head tilted; the son's nod had barely started.
+    - 3: the orange four, the barbecue behind the dad. Mom's chin is visibly up, the daughter tilted, the son's head a little down.
+    - The headline "RAID 1 / n" sits above the family name, clear of heads. No marker triangles in any frame.
+  - Both daughters drew the same line in the redo, so the picks became one draw for both families. That change was checked by tests only, not seen.
+- **Full verify, run once:**
+  - Everything passed except `greybox_level_test`, which stepped a fixed 150 ticks (3 s countdown) and so never reached play under raid 1's 6 s countdown. That test's loop now steps the countdown's length: 40/40 at its pin.
+  - Full verify was not run again; those numbers are from the run.
+  - Other suites at their pins; symmetry 190/190.
+  - Bot match 3v3: team_b, 216 s, stalls 21 s, deterministic. 1v1: team_b, 255 s, stalls 5 s.
+  - Tick budget: 1v1 0; 3v3 1 of 600; 4v4 11 (not gated).
+  - net_smoke 1626 ticks agree.
+  - Render: approach 416 draws, railing 365, kitchen 330.
+- **Left:**
+  - Gestures are small at close range. Dad's reach reads as arms drifting out.
+  - The wide shot is from the green family's end on every machine. A guest on the orange family sees it from the orange end (it follows the local family).
 
 ## 2026-12-03 — PT6-8 Replace the minimap
 - **No corner map.** `TeamTellOverlay.map_shown(playing, held)`: the map is drawn only in a match and only while the map key (Tab) is held. The Tab map itself is unchanged.

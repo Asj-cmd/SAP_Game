@@ -82,7 +82,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   screen-edge arrows**, shown only when a teammate is jailed or your own family's cash is being carried
   away; (c) **hold Tab** for the full-floor map (the existing one, PT5-2). Presentation only. Table test
   for the strip states and when an arrow shows. **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT6-9 Longer lineup.** 6 s (was 3). Both families visible, facing each other across the fence,
+- [x] **PT6-9 Longer lineup.** *(Done 2026-12-03: raid 1 counts down 6 s (`first_pre_round_seconds`); drawn stand-ins of both families face each other 450 either side of the main gate: wide shot along the fence, own family close, other family close; titles from `content/lineup_titles.cfg` (10 per role) picked from the host's `title_seed` (LobbyState v5); one gesture each (dad reaches, mom chin up, son nods, daughter tilts). Frames in `autobuild/frames/pt6_9/`, one redo used. See PROGRESS.md.)* 6 s (was 3). Both families visible, facing each other across the fence,
   with the camera cutting between them. Each member plays an idle gesture and shows a one-line title from
   a content file (`godot/content/lineup_titles.cfg`). Titles are **dry adult humour, not cringe lines**,
   for example: Dad "Calls it 'my thermostat'", Mom "Has the HOA president on speed dial", Son "Has never

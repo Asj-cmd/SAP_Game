@@ -201,7 +201,9 @@ func _test_titles() -> void:
 		if FamilyLineup.pick_titles(parsed, groups, seed) != first:
 			differs = true
 	_check("titles/other seeds draw other titles", differs, true)
-	_check("titles/families draw apart", FamilyLineup.family_seed(5, 0) != FamilyLineup.family_seed(5, 1), true)
+	var both: Array[String] = FamilyLineup.pick_titles(parsed,
+		[&"dad", &"son", &"dad", &"son"] as Array[StringName], 3)
+	_check("titles/the two families never share a line", both[0] != both[2] and both[1] != both[3], true)
 	# The shipped file: every section has at least 8 lines, none repeated.
 	var shipped: Dictionary[StringName, PackedStringArray] = FamilyLineup.parse_titles(
 		FileAccess.get_file_as_string(FamilyLineup.TITLES_PATH))

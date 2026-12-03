@@ -127,9 +127,10 @@ static func parse_titles(text: String) -> Dictionary[StringName, PackedStringArr
 			found[key] = PackedStringArray([FALLBACK_TITLES[key]])
 	return found
 
-## One title per member of a family, in the order given (`groups`, title_group
-## per member), drawn from `seed` only: the same seed gives the same titles on
-## every machine. No line twice in one family while its section has lines left.
+## One title per member, in the order given (`groups`, title_group per member;
+## both families, one after the other), drawn from `seed` only: the same seed
+## gives the same titles on every machine. No line twice in the lineup while its
+## section has lines left (the first frames had both daughters on one line).
 static func pick_titles(sections: Dictionary[StringName, PackedStringArray],
 		groups: Array[StringName], seed: int) -> Array[String]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -154,11 +155,6 @@ static func pick_titles(sections: Dictionary[StringName, PackedStringArray],
 		used[group] = taken
 		picked.append(lines[index])
 	return picked
-
-## The seed one family's titles are drawn from: the lobby's seed, apart per
-## family so the two families never share a draw.
-static func family_seed(seed: int, team_index: int) -> int:
-	return seed + 1000003 * (team_index + 1)
 
 ## Which of raid 1's shots (PT6-9) is up `elapsed` seconds into its countdown:
 ## 0 the wide shot, 1 the local family, 2 the other family.
