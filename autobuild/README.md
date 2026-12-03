@@ -85,4 +85,5 @@ permission checks; only use it in this throwaway copy, with no secrets in it.
 | `autobuild/verify.mjs` | Tests + bot match + screenshots, with pinned counts that can only tighten |
 | `autobuild/loop.mjs` | The loop |
 | `autobuild/run_tool.mjs` | Runs one `godot/tools/*.gd` script headless, e.g. `node autobuild/run_tool.mjs bot_match --team-size=4` |
+| `autobuild/run_test.mjs` | Runs `godot/tests/<name>_test.gd` suites headless and prints their summary, e.g. `node autobuild/run_test.mjs lobby capture_system` |
 | `autobuild/PROMPT.md` | What every session is told |

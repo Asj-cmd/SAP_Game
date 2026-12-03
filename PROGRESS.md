@@ -2,6 +2,44 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-03 — PT6-5 Crouch rule setting
+- **The rule is sim data.** `GameModeDef.crouch_rule` is SNEAK (the default) or LOW_CATCH. It is set on the match's copy of the mode, which every world on a machine shares (SimWorld keeps the reference).
+  - Solo and host: the value comes from the player's setting, Settings → Match → "Crouch rule" ("Sneak" / "Low catch"), saved as `[match] crouch_rule`. `--crouch-rule=` overrides it.
+  - Guest: the value is the host's, carried in `LobbyState` (version 3 → 4, one byte after the player name). It is written into the mode on join, on reconnect and on every change. The guest's own setting is ignored.
+  - The snapshot format did not change.
+- **Sneak.**
+  - `TuningDef.sneak_notice_distance` is 300 (flat distance).
+  - Bots: `BotDirector.notices` drops a crouched opponent beyond 300 from the candidates, thief or not.
+  - The spotted startle uses 300 instead of 600 for a crouched carrier.
+  - `GameAudio.body(..., silent)` does not play footsteps for a crouched body.
+- **Low catch.**
+  - `CaptureSystem.may_seize_stance`: a crouched target (actual stance) needs a crouched captor.
+  - `MovementSystem.wants_crouch`: a carrier's crouch request reads as "stand". A carrier who is already crouched stands by the existing headroom rule as soon as there is room. Picking cash up while crouched is allowed. A carrier cannot get into a crawl gap; the docs say this is the rule working.
+  - Bots still go after a crouched target. They never crouch, so the seizure lands only once the target stands.
+- **Bot routes and crouching:** bots never use crouch-only gaps. The walkable surface and nav graph have no crouch notion (no `crouch` anywhere in `sim/ai`), so carrier routing needs no change under Low catch.
+- **Docs:**
+  - D9 has a new italic note, plus 5 rows in the DECISIONS log (REVIEW).
+  - `HOW_TO_PLAY.md` has a new "Crouch rule" section; `godot/PLAYTEST.md` has a paragraph and a new feedback question.
+  - The main menu's How to play text now describes the active rule.
+- **Tests (five suites, +31 checks, pins ratcheted):**
+
+  | Suite | Before → after | New cases |
+  |---|---|---|
+  | `capture_system_test` | 75 → 84 | each crouched/standing pair under each rule, plus no mode |
+  | `movement_system_test` | 134 → 143 | carrier crouch refused or allowed; a crouched carrier under the lid stays crouched, then stands once clear; a carrier is stopped by the gap |
+  | `bot_director_test` | 54 → 63 | noticed at 400 / 250 under each rule; a crouched thief ignored or chased in a real decision |
+  | `lobby_test` | 140 → 147 | rule round trip; version 3 and an out-of-range rule refused |
+  | `player_settings_test` | 66 → 72 | no file, old file, unknown name, round trip |
+
+- New `autobuild/run_test.mjs`, which runs single suites through node.
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins; symmetry 190/190.
+  - Bot match 3v3: team_b, 213 s, 23 captures, stalls 21 s, deterministic. 1v1: team_b, stalls 5 s. Both are identical to PT6-4: bots never crouch, so the default (Sneak) changes nothing they do.
+  - Tick budget: 1v1 0 over; 3v3 2 of 600; 4v4 5 (not gated).
+  - net_smoke 1614 ticks agree, so the keyframe did not need the rule; render counters OK.
+- No frames, per the diet. Nobody has played either rule yet, and nothing was heard.
+- Left: nothing on PT6-5. Changing the rule mid-session does not affect a "Play again" rematch; it applies from the next game started from the menu (documented).
+
 ## 2026-12-03 — PT6-4 Hints switch
 - **Settings → Help → "Hints"** (`PlayerSettings.hints`, saved as `[firstrun] hints`), default off. The "Step N of 5" line now shows only with Hints on. It then runs from the start of every match until its five steps are done. If Hints is switched on from the pause menu mid-match, the steps start there.
 - **The bottom controls strip** shows while `[firstrun] first_round_done` is false, or whenever Hints is on. `first_round_done` is set and saved the first time the player's world reaches ROUND_END or MATCH_END, so a player who quits mid-round still sees the strip next time. The old "first 60 s of every match" timer is gone.

@@ -50,7 +50,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   switch **"Hints"**, default **off**, kept for first-time players later. The bottom controls line shows
   only in the user's first round ever (remembered in the settings file), or when Hints is on. Table test
   for when each shows. No frames.
-- [ ] **PT6-5 Crouch rule setting.** A Settings option **"Crouch rule"**, so both versions can be
+- [x] **PT6-5 Crouch rule setting.** *(Done 2026-12-03: `GameModeDef.crouch_rule` stamped from Settings → Match → "Crouch rule" (solo / host) or the host's lobby state (`LobbyState` v4, guest). Sneak: crouched bodies noticed by bots and the spotted startle only within 300 (`BotDirector.notices`), steps silent. Low catch: crouched target needs a crouched captor, a carrier cannot crouch (stands when there is room). Bots never route through crawl gaps. Tests +31 across five suites. See PROGRESS.md.)* A Settings option **"Crouch rule"**, so both versions can be
   tested:
   - **"Sneak"** (default): a crouched player is noticed by defenders and bots at half the current
     "spotted" distance (PT2-2), and their footsteps are silent.

@@ -12,6 +12,25 @@ type. An empty box means "Player". If two players in one game type the same name
 " 2" (then " 3") to the later one. The name shows in the lobby, the round start lineup
 ("Dad - Sam (you)"; bots say "Bot"), the match end, the results card and the debug HUD.
 
+## Crouch rule
+
+Settings → Match → **Crouch rule** decides what crouching (hold Shift) does. There are two versions so
+both can be tried:
+
+- **Sneak** (the default). While you are crouched the other family's bots notice you only within 3 m,
+  and so does the "spotted" alarm when you carry their cash (standing, it is 6 m). Your footsteps are
+  silent. Crouching still makes you slower, and anyone can still catch you if they reach you.
+- **Low catch**. A crouched player can only be caught by a defender who is crouched too. A crouched
+  defender can catch anyone. You cannot crouch while you carry cash: you may pick cash up while
+  crouched, but you stand up as soon as there is room above you. That also means **a player carrying
+  cash cannot crawl through a low gap** (under a counter, through the vent). That is the rule
+  working, not a bug: everyone not carrying can still crawl there.
+
+The rule is set by whoever starts the game: your own setting in a solo game, the host's setting in an
+online game (the host's choice is sent to every player; a guest's own setting is ignored). A change
+counts from the next game you start from the main menu (not a "Play again" rematch). It is saved in `settings.cfg`, section `[match]`,
+`crouch_rule = "sneak"` or `"low_catch"`.
+
 ## The map
 
 In a match the map sits top right: both lots seen from above with north up, the fence and its gate,

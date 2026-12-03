@@ -166,6 +166,13 @@ held team-mate within reach; no position satisfies both.
 enter it** - that is the safe room, and it is deliberate. Nor in your own
 jail. Anywhere else on your own side is fair game.
 
+**Crouching depends on the host's "Crouch rule"** (Settings → Match; the host's
+choice is used for everyone). **Sneak**, the default: crouched, you are noticed by
+bots and the spotted alarm only within 3 m and your steps are silent. **Low
+catch**: a crouched player can only be seized by a crouched defender, and you
+cannot crouch while carrying cash (so a carrier cannot crawl through the vent).
+Details in `HOW_TO_PLAY.md`. Try both and tell us which is more fun.
+
 **Bots fill every empty seat**, and a joining player takes one over from a bot
 (the emptier team gets them first). At 3v3 that is up to six people per match.
 
@@ -180,7 +187,8 @@ it was annoying" is a better report than a theory.
    feel big or cramped?
 3. **Getting caught.** When you were seized, was it fair? Did it look like they
    caught you, or like the game decided they had?
-4. **Anything that felt wrong**, even if you cannot say why. Especially that.
+4. **Crouch rule.** Which felt better, Sneak or Low catch? Did you crouch at all?
+5. **Anything that felt wrong**, even if you cannot say why. Especially that.
 
 Press `F12` when something looks wrong. Screenshots land in
 `%APPDATA%\Godot\app_userdata\Cash Grab\`.
