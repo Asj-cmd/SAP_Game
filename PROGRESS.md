@@ -2,6 +2,55 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-03 — PT6-11 Funny end sequence
+- **REDO items first** (from PT6-10):
+  - `MatchHud.compact` while the receipt is up: no clock plate, raid line, FIRST TO, family strips or chips. The bar, names, counts and pips stay.
+  - `GameFeedback.show_lines(false)` hides the event lines.
+  - The shade behind the paper is 0.62 (was 0.45).
+  - The number columns have a 6 px gap, and the header is "STASH" (words.cfg `receipt_stashed`).
+- **Sequence** (`EndSequence`, rewritten): 10 s, any key skips after 0.5 s. Trigger, results hand-off, jingle and music rule unchanged.
+  - Shot 1 (0–4 s): the losers' set, a push-in from 650 to 540 with a 100 drift.
+  - Shot 2 (4–10 s): the winners' set, a 50° arc at radius 600.
+- **Brief fact wrong: front lawn.** It is 350 deep, with the street railings right behind it. The first frame (`end_squalor.png`, taken before the set) had the camera in the street looking through railings, with the bin and a box on the pavement.
+  - Both sets now stand in each family's **back** yard, middle at house-local (1650, 2600), and the camera stands in the yard looking back at the house.
+  - The same placement from the four spawn markers at any team size, mirrored by construction.
+- **Sets** (`EndSet`, new, `game/greybox/end_set.gd`): built from primitives and merged into one mesh per material; built at start, freed at stop; nothing in LevelDef, collision or the sim.
+  - Squalor: open carton, shopping cart (wire basket, a box and a blanket in it), cardboard boxes, a metal bin with 4 flickering unshaded cones and 2 grey smoke puffs, 7 noodle cups, and a FOR SALE sign (Label3D, words.cfg `end_for_sale`).
+  - Luxury: stone-rimmed pool, two loungers, gold tub, three bundle piles and one on the spare lounger (MultiMesh), and 54 bundles falling and tumbling (one MultiMesh, deterministic, wrapping).
+- **Cast** (drawn-only, real bodies hidden, kid swap respected), clips looped by the sequence clock:
+  - Losers: dad crouches in the carton (crouch_idle, small yaw jitter), mom shivers, slot 2 "sips" (interact loop, a noodle cup on hand_r), slot 3 shivers.
+  - Winners: dad dances (UAL `Dance_Loop`, new `dance` clip in figure_anims.res), mom holds a bundle overhead, slot 2 lies stiff on a flat lounger (idle pose turned onto its back), slot 3 stands in the tub.
+  - Every winner wears sunglasses, placed from the front of the face found in the rest mesh and riding the head bone.
+- **Captions:** `godot/content/end_captions.cfg`, `[close_win]` / `[easy_win]` / `[close_loss]` / `[big_loss]` with 11 each, plus `[margins] close_at_most = 1`. The built-in copy is `EndSequence.BUILT_IN`.
+  - Margin = winner's raids minus loser's. Picked with the host's `title_seed` xor a constant, so no new field.
+  - Winners' view: the loss line over shot 1, the win line over shot 2. Losers' view: the win line small on top, their own large under it from 2 s.
+  - The winners' names run along the bottom in shot 2.
+  - `end_titles.cfg` is left with a RETIRED note, unused. `git rm` was refused by this session's permissions. The export filter swaps it for end_captions.cfg. HOW_TO_PLAY section rewritten.
+- **Tests:** `match_status_test` 130 -> 148, pin ratcheted. Covered: the group per margin (7 cases), the shipped file equals the built-in, at least 10 per group, a missing file, an odd file, close_at_most 0, a same-seed pick with names filled, 20 seeds giving at least 4 lines.
+  - A typed `Dictionary[StringName, PackedStringArray]` const holding literals crashed Godot (signal 11) on comparison, so it is untyped now.
+- **Frames** (1600×900, 3v3, `--capture-screen=end`, `autobuild/frames/pt6_11/`, script `shoot.mjs`). The margin is 0 in a capture (mid-match world), so the captions are the close groups.
+  - First set:
+    - `end_squalor.png`: orange family by their brick back wall, back stair on the left. Cart with a box at the left edge, a readable "FOR SALE" sign, mom (beehive) and daughter standing, the bin fire right of centre, boxes stacked at the right, noodle cups on the lawn. Caption "The Orange Family almost won. The bank was unmoved." in terracotta.
+      - **Wrong:** the dad on his box was tipped over with his legs in the air (the `sit` clip). The smoke was a grey translucent rectangle.
+    - `end_luxury.png`: green dad dancing in sunglasses, mom holding a bundle over her head (glasses visible), piles of cash, bundles in the air all over the frame, two loungers left, the pool's rim and water filling the bottom third. Two-line caption. "Dad - Player (you)   Mom - Bot   Daughter - Bot" at the bottom.
+      - **Wrong:** the daughter on the lounger was also legs-up.
+    - `end_squalor_lose.png` / `end_luxury_lose.png`: the same staging in green / orange. Two captions stacked: the winners' line small in their colour on top, the green loss line large under it. Both read.
+    - `results.png`: no clock, no FIRST TO, no strips, no event line; only the bar, names, 4 / 4 counts and pips above the paper. Headers TOOK STASH BUSTED FREED METRES all separate. The world behind is visibly darker.
+  - **Redo** (`*_redo.png`): `sit` dropped from the clip table and the roles changed; round smoke puffs.
+    - `end_squalor_redo.png`: the dad crouches inside an open carton with its flaps up. Only the top of his head shows over the rim; I read it as "living in a box". Two grey puffs rise over the bin. Caption "One raid short. The Orange Family have downsized to a shopping cart."
+    - `end_luxury_redo.png`: the daughter lies flat and stiff on a white lounger, head toward the middle, seen side-on. Dad dancing, mom with the bundle, rain and piles as before. Caption "The Green Family won on the last raid and bought a jet ski on credit."
+    - `end_luxury_lose_redo.png`: the orange set with the same staging. "The Orange Family won on the last raid…" small on top, "So close. The Green Family are now very close to the bins." large under it.
+    - `results_redo.png`: same as the first.
+- **Full verify, run once: healthy.**
+  - Every suite at its pin (match_status 148). Symmetry 190/190.
+  - Bot 3v3: team_b, 216 s, stalls 21 s, deterministic. 1v1: team_b, 255 s, stalls 5 s.
+  - Tick budget: 1v1 0, 3v3 3 of 600, 4v4 2 (not gated).
+  - net_smoke: 1623 ticks agree. Render: 416 / 365 / 330 draws.
+- **Left:**
+  - Never seen: the tub (slot 3, 4v4 only), the son's noodle cup in his hand, and the bin fire and rain in motion (stills only).
+  - The crouched dad is mostly hidden by the box. Lower the carton (`height * 0.42` in `dress_role`) if he should show more.
+  - The flames are plain cones.
+
 ## 2026-12-03 — PT6-10 Results as a funny receipt
 - **Counting** (`MatchTally`, `game/greybox/match_tally.gd`): fed the confirmed world every frame from `greybox_main`, reset when a feud starts, kept through MATCH_END. Nothing is added to the sim, snapshot or network, so every machine prints the same receipt.
   - Per player it counts took, stashed, busted, freed and metres.

@@ -95,7 +95,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   Fingers" or "Jailbird" (award names and rules in a content file). Track from sim events without
   changing the sim (presentation-side counters, the same on every machine). Table test of the award
   picks. **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT6-11 Funny end sequence.** Replaces the PT2-7 one (a short pan by a house with one caption).
+- [x] **PT6-11 Funny end sequence.** *(Done 2026-12-03: 10 s, two shots in each family's BACK yard (the front lawn is 350 deep): losers in squalor (open carton, cart, boxes, bin fire, noodles, FOR SALE), then winners in luxury (pool, loungers, gold tub, cash piles, 54-bundle rain, sunglasses), dance / shiver / lie-stiff / bundle-overhead roles; captions from `content/end_captions.cfg` (4 groups x 11, `close_at_most = 1`, host's seed). Results REDO: compact HUD, no event lines, darker shade, spaced columns. `match_status_test` 130 -> 148. Frames in `autobuild/frames/pt6_11/`, one redo used. See PROGRESS.md.)* Replaces the PT2-7 one (a short pan by a house with one caption).
   About 10 s, any key skips. First 4 s: the **losing family in squalor** (shopping cart, cardboard boxes,
   a bin fire, instant noodles, a for-sale sign on their house). Then 6 s: the **winning family in
   luxury** (pool lounge, sunglasses, piles and a rain of cash bundles, a gold bathtub). The characters
