@@ -39,13 +39,13 @@ const RULES: Array[StringName] = [&"most", &"least", &"zero", &"fallback"]
 ## as the shipped file.
 const BUILT_IN: Array[Dictionary] = [
 	{&"id": &"sticky_fingers", &"name": "Sticky Fingers", &"line": "Took what wasn't nailed down.",
-		&"stat": &"stolen", &"rule": &"most", &"min": 1},
+		&"stat": &"stolen", &"rule": &"most", &"min": 1, &"runner_up": true},
 	{&"id": &"bank_run", &"name": "Bank Run", &"line": "Made more deposits than the bank.",
-		&"stat": &"stashed", &"rule": &"most", &"min": 1},
+		&"stat": &"stashed", &"rule": &"most", &"min": 1, &"runner_up": true},
 	{&"id": &"good_samaritan", &"name": "Good Samaritan", &"line": "Has a key to every cell.",
-		&"stat": &"rescues", &"rule": &"most", &"min": 1},
+		&"stat": &"rescues", &"rule": &"most", &"min": 1, &"runner_up": true},
 	{&"id": &"jailbird", &"name": "Jailbird", &"line": "Knows the cell by heart.",
-		&"stat": &"caught", &"rule": &"most", &"min": 1},
+		&"stat": &"caught", &"rule": &"most", &"min": 1, &"runner_up": true},
 	{&"id": &"untouchable", &"name": "Untouchable", &"line": "Came, took, was never seen.",
 		&"stat": &"caught", &"rule": &"zero", &"and_stat": &"stolen", &"and_min": 1},
 	{&"id": &"mall_walker", &"name": "Mall Walker", &"line": "Got their steps in.",
@@ -285,6 +285,8 @@ static func parse_awards(text: String) -> Array[Dictionary]:
 				current[key] = StringName(value.to_lower())
 			&"min", &"and_min":
 				current[key] = int(value)
+			&"runner_up":
+				current[key] = value.to_lower() in ["yes", "true", "1"]
 	if not current.is_empty():
 		found.append(current)
 	var usable: Array[Dictionary] = []
@@ -309,7 +311,9 @@ static func parse_awards(text: String) -> Array[Dictionary]:
 ## In priority order, each award goes to one player who has none yet:
 ##   most   the highest value over EVERYONE, if at least `min` (default 1); among
 ##          the players on that value, the first in seat order without an award.
-##          If they all have one, nobody gets it (it never goes to a runner-up).
+##          If they all have one, nobody gets it, unless the award says
+##          `runner_up = yes`: then the best of the players without one (first in
+##          seat order on a tie), still at least `min`.
 ##   least  the lowest value over everyone, the same way.
 ##   zero   the stat is 0, and `and_stat` (if given) is at least `and_min`
 ##          (default 1): the first in seat order with the most `and_stat`.
@@ -338,6 +342,21 @@ static func pick_awards(list: Array[Dictionary], players: Array[int], stats: Dic
 			for player: int in players:
 				if _value(stats, player, stat) == best:
 					candidates.append(player)
+			# `runner_up`: if every leader already has an award, the best of the
+			# players left gets it instead (still at least `min`).
+			if bool(award.get(&"runner_up", false)) and candidates.all(func(p: int) -> bool: return given.has(p)):
+				candidates.clear()
+				var left_best: int = -1 if rule == &"most" else 0x7fffffff
+				for player: int in players:
+					if given.has(player):
+						continue
+					var value: int = _value(stats, player, stat)
+					if (rule == &"most" and value > left_best) or (rule == &"least" and value < left_best):
+						left_best = value
+						candidates.clear()
+						candidates.append(player)
+				if rule == &"most" and left_best < int(award.get(&"min", 1)):
+					candidates.clear()
 		elif rule == &"zero":
 			var also: StringName = award.get(&"and_stat", &"")
 			var floor_value: int = int(award.get(&"and_min", 1))

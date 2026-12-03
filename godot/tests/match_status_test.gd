@@ -328,9 +328,11 @@ func _test_awards() -> void:
 		["a floor not met (nobody stole, stashed or freed)", [[0, 0, 0, 0, 500], [0, 0, 1, 0, 20],
 			[0, 0, 0, 0, 120], [0, 0, 0, 0, 120]],
 			[&"mall_walker", &"jailbird", &"homebody", &"present"]],
-		["nobody twice; never to a runner-up", [[5, 3, 0, 2, 900], [1, 1, 0, 0, 400], [0, 0, 2, 0, 300],
+		# Bank Run passes to the runner-up (runner_up = yes, still at least min 1);
+		# Good Samaritan's runner-up has 0 (under min); Mall Walker never passes on.
+		["nobody twice; runner-up only for counts", [[5, 3, 0, 2, 900], [1, 1, 0, 0, 400], [0, 0, 2, 0, 300],
 			[0, 0, 0, 0, 10]],
-			[&"sticky_fingers", &"untouchable", &"jailbird", &"couch_potato"]],
+			[&"sticky_fingers", &"bank_run", &"jailbird", &"couch_potato"]],
 		["all zero: everyone still gets one", [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
 			[&"couch_potato", &"homebody", &"present", &"present"]],
 	]
@@ -361,8 +363,9 @@ func _test_awards() -> void:
 	_count(MatchTally.parse_awards("").size() == MatchTally.BUILT_IN.size(), "missing file != built-in")
 	var odd: Array[Dictionary] = MatchTally.parse_awards(
 		"# test\n[a]\nname = A\nstat = stolen\nrule = sometimes\n[b]\nname = B\nstat = shoes\nrule = most\n"
-		+ "[c]\n name = Cee \n stat = CAUGHT\nrule = most\nmin = 2\n")
+		+ "[c]\n name = Cee \n stat = CAUGHT\nrule = most\nmin = 2\nrunner_up = Yes\n")
 	_count(odd.size() == 2 and odd[0][&"id"] == &"c" and odd[0][&"stat"] == &"caught" and odd[0][&"min"] == 2
+		and odd[0].get(&"runner_up", false) == true
 		and odd[0][&"name"] == "Cee" and odd[1][&"rule"] == &"fallback",
 		"odd file parsed to %s" % [odd])
 
