@@ -68,6 +68,10 @@ var _plate_late: StyleBoxFlat = null
 var _chip_urgent: StyleBoxFlat = null
 var _left_strip: Array[Dictionary] = []
 var _right_strip: Array[Dictionary] = []
+## PT6-11 REDO: while the results receipt is up only the bar, the names, the
+## counts and the round pips show; no clock plate, raid line, "FIRST TO", family
+## strips or chips (they sat over the paper's top edge).
+var compact: bool = false
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -232,6 +236,14 @@ func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: Local
 					OS.get_keycode_string(PlayerSettings.current().key_for(&"seize")), true)
 	_centre(_chip, size.y - 132.0)
 	_centre(_jail, size.y * 0.3)
+	_clock.visible = not compact
+	_round.visible = not compact
+	_goal.visible = not compact
+	if compact:
+		_chip.visible = false
+		_jail.visible = false
+		_left_strip.clear()
+		_right_strip.clear()
 	queue_redraw()
 
 ## The bar's numbers (PT4-4), the one place `_draw` takes them from: `split` is
@@ -354,7 +366,8 @@ func _draw() -> void:
 	for i: int in _to_win:
 		_pip(Vector2(_bar_rect.position.x + PIP_RADIUS + i * PIP_RADIUS * 3.0, dot_y), i < _wins.x, first_colour)
 		_pip(Vector2(_bar_rect.end.x - PIP_RADIUS - i * PIP_RADIUS * 3.0, dot_y), i < _wins.y, second_colour)
-	draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
+	if not compact:
+		draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
 	# A dark plate behind each strip, so the icons read on sky and lawn alike.
 	for left: bool in [true, false]:
 		var count: int = _left_strip.size() if left else _right_strip.size()

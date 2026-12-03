@@ -88,6 +88,10 @@ const CLIPS: Array[Dictionary] = [
 	{"name": "throw", "src": "Idle_Loop", "still_body": true, "to": 0.9,
 		"arms": [[0.0, "carry"], [0.12, "throw_back"], [0.3, "throw_push"], [0.5, "throw_push"], [0.9, "rest"]]},
 	{"name": "arms_carry", "src": "Idle_Loop", "still": true, "arms": "carry", "arms_only": true},
+	# PT6-11: the end sequence only (winners dance, someone lounges). Never
+	# played in a match.
+	{"name": "dance", "src": "Dance_Loop", "loop": true},
+	{"name": "sit", "src": "Sitting_Idle_Loop", "loop": true},
 ]
 
 var _opts: Dictionary[String, String] = {}

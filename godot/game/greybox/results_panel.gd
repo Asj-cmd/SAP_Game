@@ -45,7 +45,7 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	var shade: ColorRect = UiTheme.shade()
-	shade.color.a = 0.45
+	shade.color.a = 0.62  # PT6-11 REDO: the world behind the paper a little darker (was 0.45)
 	_root.add_child(shade)
 	var centre: CenterContainer = CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -247,7 +247,7 @@ func _add_family(world: SimWorld, team_id: StringName, members: Array[int], line
 		22, true, INK))
 	_blocks.add_child(head)
 	var heads: Array[String] = [
-		Words.say(&"receipt_stolen", "TOOK"), Words.say(&"receipt_stashed", "STASHED"),
+		Words.say(&"receipt_stolen", "TOOK"), Words.say(&"receipt_stashed", "STASH"),
 		Words.say(&"receipt_caught", "BUSTED"), Words.say(&"receipt_rescues", "FREED"),
 		Words.say(&"receipt_metres", "METRES")]
 	_blocks.add_child(_row("", heads, AWARD_SIZE, INK_SOFT, false))
@@ -274,7 +274,8 @@ func _add_family(world: SimWorld, team_id: StringName, members: Array[int], line
 ## A receipt line: a label taking the spare width, then the five number columns.
 func _row(label: String, cells: Array[String], size: int, colour: Color, bold: bool) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
+	# PT6-11 REDO: a gap between the number columns so no two heads touch.
+	row.add_theme_constant_override("separation", 6)
 	var who: Label = _text(label, size, false, colour)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.clip_text = true

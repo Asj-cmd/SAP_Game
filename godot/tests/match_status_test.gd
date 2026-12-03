@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 130
+const EXPECTED_CHECKS: int = 148
 
 var _passed: int = 0
 var _failed: int = 0
@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_edge_arrows()
 	_test_awards()
 	_test_tally()
+	_test_end_captions()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -443,6 +444,59 @@ func _test_tally() -> void:
 	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
 	_count(tally.stats_of(dad.id)[&"caught"] == 0 and tally.stats_of(dad.id)[&"metres"] == 0,
 		"tally after a rematch: %s" % [tally.stats_of(dad.id)])
+
+## PT6-11: the end sequence's captions. The group by the raid margin; the file
+## (the shipped one equals the built-in lines, a missing or empty group falls
+## back, a bad margin keeps the default); the pick is the same for one seed and
+## fills the names.
+func _test_end_captions() -> void:
+	print("=== End captions ===")
+	# won, margin, close_at_most, expected group
+	var groups: Array[Array] = [
+		[true, 1, 1, &"close_win"], [true, 2, 1, &"easy_win"], [false, 1, 1, &"close_loss"],
+		[false, 2, 1, &"big_loss"], [true, 0, 1, &"close_win"], [false, 2, 2, &"close_loss"],
+		[true, 1, 0, &"easy_win"],
+	]
+	for row: Array in groups:
+		var got: StringName = EndSequence.group_for(row[0], row[1], row[2])
+		_count(got == row[3], "caption group won=%s margin %d close<=%d: expected %s, got %s"
+			% [row[0], row[1], row[2], row[3], got])
+	var shipped: Dictionary = EndSequence.parse_captions(FileAccess.get_file_as_string(EndSequence.CAPTIONS_PATH))
+	var same: bool = int(shipped[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST
+	for group: StringName in EndSequence.GROUPS:
+		same = same and shipped[group] == EndSequence.built_in(group)
+	_count(same, "shipped end_captions.cfg differs from EndSequence.BUILT_IN")
+	for group: StringName in EndSequence.GROUPS:
+		var lines: PackedStringArray = EndSequence.built_in(group)
+		_count(lines.size() >= 10, "%s has %d captions, wants at least 10" % [group, lines.size()])
+	var missing: Dictionary = EndSequence.parse_captions("")
+	var fell_back: bool = int(missing[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST
+	for group: StringName in EndSequence.GROUPS:
+		fell_back = fell_back and missing[group] == EndSequence.built_in(group)
+	_count(fell_back, "a missing caption file is not the built-in set")
+	var odd: Dictionary = EndSequence.parse_captions(
+		"[close_win]\n  A {name}  \n# no\n\n[margins]\nclose_at_most = x\n[nope]\nZ\n[big_loss]\n")
+	_count(odd[&"close_win"] == PackedStringArray(["A {name}"])
+		and odd[&"easy_win"] == EndSequence.built_in(&"easy_win")
+		and odd[&"big_loss"] == EndSequence.built_in(&"big_loss")
+		and int(odd[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST, "odd caption file parsed to %s" % [odd])
+	_count(int(EndSequence.parse_captions("[margins]\n close_at_most = 0 \n")[&"close_at_most"]) == 0,
+		"close_at_most = 0 not read")
+	var first: Dictionary = EndSequence.pick_captions(missing, 2, 42, "Green Family", "Orange Family")
+	var again: Dictionary = EndSequence.pick_captions(missing, 2, 42, "Green Family", "Orange Family")
+	_count(first == again and first[&"win_group"] == &"easy_win" and first[&"loss_group"] == &"big_loss",
+		"pick for one seed: %s then %s" % [first, again])
+	var win_template: String = ""
+	for line: String in EndSequence.built_in(&"easy_win"):
+		if line.replace("{name}", "Green Family") == first[&"win"]:
+			win_template = line
+	_count(win_template != "" and not str(first[&"win"]).contains("{name}")
+		and not str(first[&"loss"]).contains("{name}") and str(first[&"win"]).contains("Green Family"),
+		"names not filled: %s" % [first])
+	var seen: Dictionary = {}
+	for seed_value: int in 20:
+		seen[EndSequence.pick_captions(missing, 1, seed_value, "A", "B")[&"win"]] = true
+	_count(seen.size() >= 4, "20 seeds picked only %d different win captions" % seen.size())
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:

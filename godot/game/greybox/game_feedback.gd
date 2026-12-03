@@ -72,6 +72,10 @@ func add_line(text: String) -> void:
 	tween.tween_property(label, "modulate:a", 0.0, LINE_FADE_SECONDS)
 	tween.tween_callback(label.queue_free)
 
+## Hides or shows the event lines (PT6-11: none over the results receipt).
+func show_lines(shown: bool) -> void:
+	_lines.visible = shown
+
 func clear_lines() -> void:
 	for child: Node in _lines.get_children():
 		_lines.remove_child(child)

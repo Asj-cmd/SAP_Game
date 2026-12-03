@@ -1,0 +1,514 @@
+class_name EndSet
+extends Node3D
+## The two sets of the match end sequence (PT6-11), built from primitives at the
+## start of the sequence and freed when it ends. Never in LevelDef, collision or
+## the sim; nothing here is read by a rule.
+##
+## SQUALOR, on the losing family's front lawn: a shopping cart, cardboard boxes,
+## a metal bin with a small fire, instant-noodle cups, a FOR SALE sign.
+## LUXURY, on the winners' front lawn: a pool, two loungers, a gold bathtub,
+## piles of cash bundles and a rain of bundles falling over the family.
+##
+## The set's own frame: origin at the middle of the family's row (at the feet),
+## +Z the way out of their house (toward the camera), +X = UP x out. Every prop is
+## placed in that frame, so the set is the same on both lots (mirrored houses).
+## Static props are merged into one mesh per material; the fire, smoke and the
+## cash rain move in `advance`. Colours are the constants below (one file).
+
+enum Kind { SQUALOR, LUXURY }
+
+## What each family member does, by slot (slot % 4), per set.
+const SQUALOR_ROLES: Array[StringName] = [&"sit_box", &"shiver", &"sip", &"shiver"]
+const LUXURY_ROLES: Array[StringName] = [&"dance", &"cash_overhead", &"lounge", &"tub"]
+## Where each slot stands in the set's frame (x, z) and which way it faces.
+const SQUALOR_SPOTS: Array[Vector2] = [Vector2(-120, 0), Vector2(70, -10), Vector2(300, -10), Vector2(-300, 20)]
+const SQUALOR_FACES: Array[Vector2] = [Vector2(0.25, 1), Vector2(0.45, 1), Vector2(-0.35, 1), Vector2(0.15, 1)]
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(-90, 0), Vector2(130, -10), Vector2(-370, 30), Vector2(390, 20)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.1, 1), Vector2(0.35, 1), Vector2(-0.35, 1)]
+
+## Colours (albedo, roughness, metallic).
+const COLOURS: Dictionary[StringName, Array] = {
+	&"cardboard": [Color(0.62, 0.46, 0.29), 0.9, 0.0],
+	&"tape": [Color(0.76, 0.64, 0.45), 0.6, 0.0],
+	&"chrome": [Color(0.62, 0.63, 0.64), 0.4, 0.6],
+	&"dark": [Color(0.1, 0.1, 0.1), 0.8, 0.0],
+	&"bin": [Color(0.42, 0.43, 0.42), 0.55, 0.5],
+	&"ash": [Color(0.16, 0.14, 0.13), 1.0, 0.0],
+	&"wood": [Color(0.42, 0.3, 0.19), 0.85, 0.0],
+	&"white": [Color(0.94, 0.93, 0.9), 0.6, 0.0],
+	&"red": [Color(0.74, 0.12, 0.1), 0.6, 0.0],
+	&"blanket": [Color(0.33, 0.38, 0.5), 0.95, 0.0],
+	&"noodle": [Color(0.93, 0.83, 0.5), 0.8, 0.0],
+	&"stone": [Color(0.86, 0.83, 0.77), 0.8, 0.0],
+	&"water": [Color(0.22, 0.6, 0.86), 0.08, 0.0],
+	&"teak": [Color(0.55, 0.38, 0.22), 0.7, 0.0],
+	&"cushion": [Color(0.96, 0.95, 0.9), 0.85, 0.0],
+	&"gold": [Color(1.0, 0.8, 0.32), 0.25, 0.65],
+	&"foam": [Color(0.98, 0.98, 0.97), 0.9, 0.0],
+	&"shades": [Color(0.04, 0.04, 0.05), 0.15, 0.2],
+}
+const FLAME_COLOURS: Array[Color] = [Color(1.0, 0.42, 0.08), Color(1.0, 0.62, 0.12),
+	Color(1.0, 0.82, 0.3), Color(0.98, 0.5, 0.1)]
+const SMOKE_COLOUR: Color = Color(0.45, 0.44, 0.43, 0.38)
+
+## The cash rain: how many bundles, over what box (set frame), how fast.
+const RAIN_COUNT: int = 54
+const RAIN_HALF_X: float = 560.0
+const RAIN_Z: Vector2 = Vector2(-160.0, 380.0)
+const RAIN_TOP: float = 720.0
+const RAIN_SPEED: float = 170.0
+
+var kind: Kind = Kind.SQUALOR
+## Per slot (0..3): {at: Vector3 world feet, face: Vector3 world direction, role}.
+var spots: Array[Dictionary] = []
+
+var _materials: Dictionary[StringName, StandardMaterial3D] = {}
+var _tools: Dictionary[StringName, SurfaceTool] = {}
+var _flames: Array[MeshInstance3D] = []
+var _smoke: MeshInstance3D = null
+var _rain: MultiMeshInstance3D = null
+var _rain_seeds: Array[Vector4] = []
+var _rain_axes: Array[Vector3] = []
+var _bundle_mesh: Mesh = null
+var _bundle_material: Material = null
+var _bundle_size: Vector3 = Vector3(20.0, 8.0, 10.0)
+var _font: Font = null
+var _for_sale: String = "FOR SALE"
+
+## A set of `kind` for a family whose row middle (feet) is `centre` and whose way
+## out of the house is `out`. `bundle_mesh` / `bundle_material` draw the cash (may
+## be null: then a plain green box). `font` and `for_sale` dress the sign.
+static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Mesh,
+		bundle_material: Material, font: Font = null, for_sale: String = "FOR SALE") -> EndSet:
+	var made: EndSet = EndSet.new()
+	made.kind = set_kind
+	made.name = "EndSet%s" % ("Squalor" if set_kind == Kind.SQUALOR else "Luxury")
+	var z: Vector3 = Vector3(out.x, 0.0, out.z).normalized()
+	var x: Vector3 = Vector3.UP.cross(z)
+	made.transform = Transform3D(Basis(x, Vector3.UP, z), centre)
+	made._bundle_mesh = bundle_mesh
+	made._bundle_material = bundle_material
+	if bundle_mesh != null:
+		made._bundle_size = bundle_mesh.get_aabb().size
+	made._font = font
+	made._for_sale = for_sale
+	var roles: Array[StringName] = SQUALOR_ROLES if set_kind == Kind.SQUALOR else LUXURY_ROLES
+	var places: Array[Vector2] = SQUALOR_SPOTS if set_kind == Kind.SQUALOR else LUXURY_SPOTS
+	var faces: Array[Vector2] = SQUALOR_FACES if set_kind == Kind.SQUALOR else LUXURY_FACES
+	for i: int in roles.size():
+		var face: Vector3 = made.transform.basis * Vector3(faces[i].x, 0.0, faces[i].y).normalized()
+		made.spots.append({"at": made.transform * Vector3(places[i].x, 0.0, places[i].y),
+			"face": face, "role": roles[i]})
+	if set_kind == Kind.SQUALOR:
+		made._squalor()
+	else:
+		made._luxury()
+	made._finish()
+	return made
+
+## The clip a role plays.
+static func clip_for(role: StringName) -> StringName:
+	match role:
+		&"sit_box", &"lounge", &"tub":
+			return &"sit"
+		&"sip":
+			return &"interact"
+		&"dance":
+			return &"dance"
+		&"cash_overhead":
+			return &"carry_idle"
+	return &"idle"
+
+## Builds what a sitting member sits on, fitted under its pelvis (world point,
+## posed): a cardboard box, a lounger or the gold tub. `face` is the way it faces
+## (world), `height` its drawn height.
+func seat_under(role: StringName, pelvis: Vector3, face: Vector3, height: float) -> void:
+	var local: Vector3 = to_local(pelvis)
+	var f: Vector3 = (transform.basis.inverse() * face).normalized()
+	var yaw: float = atan2(f.x, f.z)
+	var seat_top: float = maxf(local.y - height * 0.075, 12.0)
+	var at: Transform3D = Transform3D(Basis(Vector3.UP, yaw), Vector3(local.x, 0.0, local.z))
+	match role:
+		&"sit_box":
+			_carton(at * Transform3D(Basis(), Vector3(0.0, 0.0, -6.0)), Vector3(56.0, seat_top, 46.0), 0.0)
+		&"lounge":
+			_lounger(at * Transform3D(Basis(), Vector3(0.0, 0.0, -20.0)), seat_top)
+		&"tub":
+			_tub(at * Transform3D(Basis(), Vector3(0.0, 0.0, 18.0)), seat_top + height * 0.16)
+	_finish()
+
+## Moves the fire, smoke and cash rain to `t` seconds into the sequence.
+func advance(t: float) -> void:
+	for i: int in _flames.size():
+		var flame: MeshInstance3D = _flames[i]
+		var base: Vector3 = flame.get_meta(&"base")
+		var flicker: float = 0.72 + 0.22 * sin(t * (11.0 + i * 2.3) + i * 1.9) \
+			+ 0.12 * sin(t * (23.0 + i * 3.1) + i)
+		flame.scale = Vector3(1.0 + 0.12 * sin(t * 17.0 + i), flicker, 1.0 + 0.1 * cos(t * 13.0 + i))
+		flame.position = base + Vector3(2.0 * sin(t * 9.0 + i * 2.0), 0.0, 2.0 * cos(t * 7.0 + i))
+	if _smoke != null:
+		var cycle: float = fmod(t * 0.55, 1.0)
+		_smoke.position = _smoke.get_meta(&"base") + Vector3(8.0 * sin(t * 1.3), cycle * 120.0, 0.0)
+		_smoke.scale = Vector3.ONE * (0.7 + cycle * 0.9)
+		_smoke.transparency = clampf(cycle * 1.1, 0.0, 1.0)
+	if _rain != null:
+		var height: float = RAIN_TOP
+		for i: int in _rain_seeds.size():
+			var drop: Vector4 = _rain_seeds[i]
+			var fall: float = fmod(drop.w * height + t * RAIN_SPEED * (0.8 + 0.4 * drop.z), height)
+			var y: float = height - fall
+			var spin: Basis = Basis(_rain_axes[i], t * (3.0 + 4.0 * drop.z) + drop.w * TAU)
+			_rain.multimesh.set_instance_transform(i, Transform3D(spin, Vector3(drop.x, y, drop.y)))
+
+## Sunglasses for a head (PT6-11, every winner): two dark lenses, a bridge and
+## two arms, sized from `head` (the head's width). Origin between the lenses,
+## lenses facing +Z, arms back along -Z.
+static func sunglasses(head: float) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "Sunglasses"
+	var lens: Vector3 = Vector3(head * 0.36, head * 0.2, head * 0.05)
+	for side: float in [-1.0, 1.0]:
+		made._box(&"shades", lens, Transform3D(Basis(), Vector3(side * head * 0.22, 0.0, 0.0)))
+		made._box(&"shades", Vector3(head * 0.035, head * 0.05, head * 0.62),
+			Transform3D(Basis(), Vector3(side * head * 0.42, head * 0.04, -head * 0.3)))
+	made._box(&"shades", Vector3(head * 0.12, head * 0.04, head * 0.04),
+		Transform3D(Basis(), Vector3(0.0, head * 0.05, 0.0)))
+	made._finish()
+	return made
+
+## An instant-noodle cup (for a hand), base at the origin.
+static func noodle_cup() -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "NoodleCup"
+	made._cup(Transform3D.IDENTITY)
+	made._finish()
+	return made
+
+# ---- the two sets ----
+
+func _squalor() -> void:
+	# The bin with its fire, front right of the row.
+	var bin_at: Vector3 = Vector3(190.0, 0.0, 95.0)
+	_cylinder(&"bin", 30.0, 26.0, 72.0, Transform3D(Basis(), bin_at + Vector3(0.0, 36.0, 0.0)))
+	_cylinder(&"bin", 32.0, 32.0, 4.0, Transform3D(Basis(), bin_at + Vector3(0.0, 71.0, 0.0)))
+	for ring: float in [20.0, 48.0]:
+		_cylinder(&"bin", 30.5, 30.5, 3.0, Transform3D(Basis(), bin_at + Vector3(0.0, ring, 0.0)))
+	_cylinder(&"ash", 28.0, 28.0, 2.0, Transform3D(Basis(), bin_at + Vector3(0.0, 68.0, 0.0)))
+	var heights: Array[float] = [52.0, 40.0, 34.0, 46.0]
+	var offsets: Array[Vector2] = [Vector2(0, 0), Vector2(11, 7), Vector2(-10, 9), Vector2(-4, -11)]
+	for i: int in 4:
+		var flame: MeshInstance3D = MeshInstance3D.new()
+		var cone: CylinderMesh = CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 13.0 - i * 1.5
+		cone.height = heights[i]
+		cone.radial_segments = 7
+		cone.rings = 1
+		flame.mesh = cone
+		var fire: StandardMaterial3D = StandardMaterial3D.new()
+		fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fire.albedo_color = FLAME_COLOURS[i % FLAME_COLOURS.size()]
+		flame.material_override = fire
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var base: Vector3 = bin_at + Vector3(offsets[i].x, 70.0 + heights[i] * 0.5, offsets[i].y)
+		flame.position = base
+		flame.set_meta(&"base", base)
+		add_child(flame)
+		_flames.append(flame)
+	_smoke = MeshInstance3D.new()
+	var puff: QuadMesh = QuadMesh.new()
+	puff.size = Vector2(70.0, 80.0)
+	_smoke.mesh = puff
+	var smoke: StandardMaterial3D = StandardMaterial3D.new()
+	smoke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smoke.albedo_color = SMOKE_COLOUR
+	_smoke.material_override = smoke
+	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_smoke.set_meta(&"base", bin_at + Vector3(0.0, 150.0, 0.0))
+	_smoke.position = _smoke.get_meta(&"base")
+	add_child(_smoke)
+
+	# The shopping cart, far left, angled, a box and a blanket in it.
+	_cart(Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-480.0, 0.0, 40.0)))
+	# Cardboard boxes stacked on the right.
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(450.0, 0.0, -50.0)), Vector3(70.0, 55.0, 60.0), 0.0)
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(455.0, 55.0, -48.0)), Vector3(52.0, 42.0, 46.0), 0.0)
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(520.0, 0.0, 40.0)), Vector3(46.0, 36.0, 40.0), 1.0)
+	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-30.0)), Vector3(-200.0, 0.0, -110.0)), Vector3(60.0, 48.0, 50.0), 1.0)
+	# Noodle cups on the lawn.
+	for at: Vector2 in [Vector2(-50, 70), Vector2(-170, 85), Vector2(245, 30), Vector2(10, 120),
+			Vector2(360, 75), Vector2(-260, 110)]:
+		_cup(Transform3D(Basis(), Vector3(at.x, 0.0, at.y)))
+	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(120.0, 7.0, 140.0)))
+	# FOR SALE on a post in the lawn, behind the family, facing out.
+	_sign(Vector3(-210.0, 0.0, -230.0))
+
+func _luxury() -> void:
+	# The pool: a low box, stone rim, blue water just under the rim.
+	var pool: Vector3 = Vector3(0.0, 0.0, 300.0)
+	var size: Vector2 = Vector2(540.0, 210.0)
+	var rim: float = 22.0
+	var edge: float = 24.0
+	_box(&"stone", Vector3(size.x + edge * 2.0, rim, edge), Transform3D(Basis(), pool + Vector3(0, rim * 0.5, -(size.y + edge) * 0.5)))
+	_box(&"stone", Vector3(size.x + edge * 2.0, rim, edge), Transform3D(Basis(), pool + Vector3(0, rim * 0.5, (size.y + edge) * 0.5)))
+	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3(-(size.x + edge) * 0.5, rim * 0.5, 0)))
+	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3((size.x + edge) * 0.5, rim * 0.5, 0)))
+	_box(&"water", Vector3(size.x, rim - 4.0, size.y), Transform3D(Basis(), pool + Vector3(0, (rim - 4.0) * 0.5, 0)))
+	# The second (empty) lounger, at the far left, cash on it.
+	var spare: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(18.0)), Vector3(-540.0, 0.0, 20.0))
+	_lounger(spare, 40.0)
+	_pile(spare * Transform3D(Basis(), Vector3(0.0, 41.0, 10.0)), 2, 2)
+	# Piles of cash: a big one between the dancer and the tub, two smaller.
+	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), Vector3(250.0, 0.0, -80.0)), 4, 3)
+	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), Vector3(-210.0, 0.0, 110.0)), 3, 2)
+	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), Vector3(40.0, 0.0, 150.0)), 2, 1)
+	# The rain.
+	_rain = MultiMeshInstance3D.new()
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+	many.instance_count = RAIN_COUNT
+	_rain.multimesh = many
+	if _bundle_material != null:
+		_rain.material_override = _bundle_material
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_rain)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 6011
+	for i: int in RAIN_COUNT:
+		_rain_seeds.append(Vector4(rng.randf_range(-RAIN_HALF_X, RAIN_HALF_X),
+			rng.randf_range(RAIN_Z.x, RAIN_Z.y), rng.randf(), rng.randf()))
+		_rain_axes.append(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized())
+	advance(0.0)
+
+# ---- props ----
+
+## A cardboard box `size` big, its base centre at `at`; `open` > 0 lifts flaps.
+func _carton(at: Transform3D, size: Vector3, open: float) -> void:
+	_box(&"cardboard", size, at * Transform3D(Basis(), Vector3(0.0, size.y * 0.5, 0.0)))
+	if open > 0.0:
+		for side: float in [-1.0, 1.0]:
+			var hinge: Transform3D = at * Transform3D(Basis(), Vector3(side * size.x * 0.5, size.y, 0.0))
+			var flap: Transform3D = hinge * Transform3D(Basis(Vector3.BACK, side * deg_to_rad(-55.0)), Vector3.ZERO)
+			_box(&"cardboard", Vector3(size.x * 0.48, 1.2, size.z * 0.96),
+				flap * Transform3D(Basis(), Vector3(side * size.x * 0.24, 0.0, 0.0)))
+	else:
+		_box(&"tape", Vector3(size.x * 0.14, 0.6, size.z + 0.4), at * Transform3D(Basis(), Vector3(0.0, size.y + 0.3, 0.0)))
+
+## An instant-noodle cup, base centre at `at`.
+func _cup(at: Transform3D) -> void:
+	_cylinder(&"white", 5.2, 4.0, 11.0, at * Transform3D(Basis(), Vector3(0.0, 5.5, 0.0)))
+	_cylinder(&"red", 4.9, 4.6, 3.0, at * Transform3D(Basis(), Vector3(0.0, 6.5, 0.0)))
+	_cylinder(&"noodle", 5.0, 5.0, 0.8, at * Transform3D(Basis(), Vector3(0.0, 10.8, 0.0)))
+
+## A shopping cart, its footprint centre at `at`, handle toward -Z.
+func _cart(at: Transform3D) -> void:
+	var rod: float = 2.4
+	var w: float = 56.0
+	var l: float = 90.0
+	var bottom: float = 42.0
+	var top: float = 96.0
+	# The basket's frame: the four top and bottom edges, the four corners.
+	for y: float in [bottom, top]:
+		for side: float in [-1.0, 1.0]:
+			_box(&"chrome", Vector3(rod, rod, l), at * Transform3D(Basis(), Vector3(side * w * 0.5, y, 0.0)))
+			_box(&"chrome", Vector3(w, rod, rod), at * Transform3D(Basis(), Vector3(0.0, y, side * l * 0.5)))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_box(&"chrome", Vector3(rod, top - bottom, rod), at * Transform3D(Basis(), Vector3(sx * w * 0.5, (top + bottom) * 0.5, sz * l * 0.5)))
+	# The mesh: upright wires along the sides and ends, a middle rail.
+	for i: int in range(1, 6):
+		var z: float = -l * 0.5 + l * i / 6.0
+		for side: float in [-1.0, 1.0]:
+			_box(&"chrome", Vector3(1.2, top - bottom, 1.2), at * Transform3D(Basis(), Vector3(side * w * 0.5, (top + bottom) * 0.5, z)))
+	for i: int in range(1, 4):
+		var x: float = -w * 0.5 + w * i / 4.0
+		for side: float in [-1.0, 1.0]:
+			_box(&"chrome", Vector3(1.2, top - bottom, 1.2), at * Transform3D(Basis(), Vector3(x, (top + bottom) * 0.5, side * l * 0.5)))
+	for side: float in [-1.0, 1.0]:
+		_box(&"chrome", Vector3(1.2, 1.2, l), at * Transform3D(Basis(), Vector3(side * w * 0.5, (top + bottom) * 0.5, 0.0)))
+	_box(&"chrome", Vector3(w, 1.2, l), at * Transform3D(Basis(), Vector3(0.0, bottom, 0.0)))
+	# The handle, behind and above the basket.
+	_cylinder(&"red", 2.2, 2.2, w + 6.0, at * Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0)), Vector3(0.0, top + 8.0, -l * 0.5 - 12.0)))
+	for side: float in [-1.0, 1.0]:
+		_box(&"chrome", Vector3(rod, rod, 18.0), at * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(30.0)), Vector3(side * w * 0.5, top + 4.0, -l * 0.5 - 7.0)))
+	# Legs, a base and four castors.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_box(&"chrome", Vector3(rod, bottom - 10.0, rod), at * Transform3D(Basis(), Vector3(sx * (w * 0.5 - 4.0), (bottom + 10.0) * 0.5, sz * (l * 0.5 - 6.0))))
+			_cylinder(&"dark", 6.0, 6.0, 3.5, at * Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0)), Vector3(sx * (w * 0.5 - 4.0), 6.0, sz * (l * 0.5 - 6.0))))
+	for side: float in [-1.0, 1.0]:
+		_box(&"chrome", Vector3(rod, rod, l - 8.0), at * Transform3D(Basis(), Vector3(side * (w * 0.5 - 4.0), 12.0, 0.0)))
+	# What is in it: a box and a rolled blanket.
+	_carton(at * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.0, bottom + 1.0, 14.0)), Vector3(38.0, 34.0, 34.0), 1.0)
+	_cylinder(&"blanket", 13.0, 13.0, 50.0, at * Transform3D(Basis(Vector3.BACK, deg_to_rad(84.0)), Vector3(0.0, bottom + 14.0, -24.0)))
+
+## FOR SALE on a post, its foot at `foot`, the board facing +Z.
+func _sign(foot: Vector3) -> void:
+	_box(&"wood", Vector3(7.0, 150.0, 7.0), Transform3D(Basis(), foot + Vector3(0.0, 75.0, 0.0)))
+	_box(&"wood", Vector3(86.0, 6.0, 6.0), Transform3D(Basis(), foot + Vector3(38.0, 144.0, 0.0)))
+	var board: Vector3 = foot + Vector3(42.0, 110.0, 4.0)
+	_box(&"red", Vector3(80.0, 52.0, 2.0), Transform3D(Basis(), board))
+	_box(&"white", Vector3(72.0, 44.0, 2.4), Transform3D(Basis(), board + Vector3(0.0, 0.0, 0.4)))
+	for side: float in [-1.0, 1.0]:
+		_box(&"chrome", Vector3(0.8, 9.0, 0.8), Transform3D(Basis(), foot + Vector3(42.0 + side * 30.0, 138.0, 4.0)))
+	var words: Label3D = Label3D.new()
+	words.text = _for_sale
+	words.font_size = 64
+	words.pixel_size = 0.16
+	words.outline_size = 0
+	words.modulate = COLOURS[&"red"][0]
+	if _font != null:
+		words.font = _font
+	words.position = board + Vector3(0.0, 0.0, 1.8)
+	words.double_sided = false
+	add_child(words)
+
+## A sun lounger, its centre at `at` (foot end toward +Z), cushion top at `seat`.
+func _lounger(at: Transform3D, seat: float) -> void:
+	var w: float = 66.0
+	var l: float = 150.0
+	_box(&"teak", Vector3(w, 6.0, l), at * Transform3D(Basis(), Vector3(0.0, seat - 10.0, 0.0)))
+	_box(&"cushion", Vector3(w - 6.0, 6.0, l - 6.0), at * Transform3D(Basis(), Vector3(0.0, seat - 3.0, 0.0)))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_box(&"teak", Vector3(5.0, seat - 10.0, 5.0), at * Transform3D(Basis(), Vector3(sx * (w * 0.5 - 4.0), (seat - 10.0) * 0.5, sz * (l * 0.5 - 6.0))))
+	# The raised back, behind the sitter (toward -Z), tipped back.
+	var hinge: Transform3D = at * Transform3D(Basis(), Vector3(0.0, seat - 3.0, -l * 0.5))
+	var back: Transform3D = hinge * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-60.0)), Vector3.ZERO)
+	_box(&"teak", Vector3(w, 5.0, 80.0), back * Transform3D(Basis(), Vector3(0.0, 0.0, -40.0)))
+	_box(&"cushion", Vector3(w - 6.0, 6.0, 76.0), back * Transform3D(Basis(), Vector3(0.0, 4.0, -40.0)))
+
+## The gold bathtub, its centre at `at`, long way along Z, rim at `rim`.
+func _tub(at: Transform3D, rim: float) -> void:
+	var body: Transform3D = at * Transform3D(Basis().scaled(Vector3(1.0, 1.0, 1.9)), Vector3(0.0, rim * 0.5 + 8.0, 0.0))
+	_cylinder_scaled(&"gold", 42.0, 36.0, rim - 16.0, body)
+	_cylinder_scaled(&"gold", 45.0, 45.0, 6.0, at * Transform3D(Basis().scaled(Vector3(1.0, 1.0, 1.85)), Vector3(0.0, rim - 2.0, 0.0)))
+	_cylinder_scaled(&"foam", 40.0, 40.0, 3.0, at * Transform3D(Basis().scaled(Vector3(1.0, 1.0, 1.85)), Vector3(0.0, rim - 1.0, 0.0)))
+	# Bubbles on the foam, and four gold feet.
+	for b: Vector3 in [Vector3(-20, 0, 40), Vector3(18, 0, 52), Vector3(-8, 0, -50), Vector3(24, 0, -30), Vector3(-26, 0, -10)]:
+		_sphere(&"foam", 10.0, at * Transform3D(Basis(), b + Vector3(0.0, rim + 2.0, 0.0)))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_sphere(&"gold", 8.0, at * Transform3D(Basis(), Vector3(sx * 30.0, 6.0, sz * 60.0)))
+
+## A pile of bundles: `base` x `base` on the bottom layer, `layers` high,
+## each layer one smaller, its base centre at `at`.
+func _pile(at: Transform3D, base: int, layers: int) -> void:
+	var size: Vector3 = _bundle_size
+	var count: int = base
+	var y: float = 0.0
+	var placed: Array[Transform3D] = []
+	for layer: int in layers:
+		if count <= 0:
+			break
+		for i: int in count:
+			for j: int in count:
+				var x: float = (i - (count - 1) * 0.5) * size.x * 1.02
+				var z: float = (j - (count - 1) * 0.5) * size.z * 1.04
+				var turn: float = 0.07 * sin(float(i * 7 + j * 3 + layer * 5))
+				placed.append(at * Transform3D(Basis(Vector3.UP, turn), Vector3(x, y, z)))
+		y += size.y
+		count -= 1
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+	many.instance_count = placed.size()
+	var lift: Vector3 = Vector3(0.0, -_bundle_aabb_bottom(), 0.0)
+	for i: int in placed.size():
+		many.set_instance_transform(i, placed[i] * Transform3D(Basis(), lift))
+	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	drawn.multimesh = many
+	if _bundle_material != null:
+		drawn.material_override = _bundle_material
+	add_child(drawn)
+
+func _bundle_aabb_bottom() -> float:
+	return _bundle_mesh.get_aabb().position.y if _bundle_mesh != null else -_bundle_size.y * 0.5
+
+func _plain_bundle() -> Mesh:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = _bundle_size
+	var green: StandardMaterial3D = StandardMaterial3D.new()
+	green.albedo_color = Color(0.45, 0.6, 0.4)
+	box.material = green
+	return box
+
+# ---- merging ----
+
+func _material(key: StringName) -> StandardMaterial3D:
+	if not _materials.has(key):
+		var spec: Array = COLOURS[key]
+		var made: StandardMaterial3D = StandardMaterial3D.new()
+		made.albedo_color = spec[0]
+		made.roughness = spec[1]
+		made.metallic = spec[2]
+		_materials[key] = made
+	return _materials[key]
+
+func _tool(key: StringName) -> SurfaceTool:
+	if not _tools.has(key):
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_tools[key] = tool
+	return _tools[key]
+
+func _box(key: StringName, size: Vector3, at: Transform3D) -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	_tool(key).append_from(box, 0, at)
+
+func _cylinder(key: StringName, top: float, bottom: float, height: float, at: Transform3D) -> void:
+	var tube: CylinderMesh = CylinderMesh.new()
+	tube.top_radius = top
+	tube.bottom_radius = bottom
+	tube.height = height
+	tube.radial_segments = 16
+	tube.rings = 1
+	_tool(key).append_from(tube, 0, at)
+
+## A cylinder squashed by a scale in `at` (the tub's oval): the scale goes into
+## the mesh's radius per axis instead, so the normals stay unit length.
+func _cylinder_scaled(key: StringName, top: float, bottom: float, height: float, at: Transform3D) -> void:
+	var stretch: Vector3 = at.basis.get_scale()
+	var tube: CylinderMesh = CylinderMesh.new()
+	tube.top_radius = top
+	tube.bottom_radius = bottom
+	tube.height = height
+	tube.radial_segments = 20
+	tube.rings = 1
+	var arrays: Array = tube.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i: int in points.size():
+		points[i] = points[i] * stretch
+		normals[i] = (normals[i] / stretch).normalized()
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var squashed: ArrayMesh = ArrayMesh.new()
+	squashed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_tool(key).append_from(squashed, 0, Transform3D(at.basis.orthonormalized(), at.origin))
+
+func _sphere(key: StringName, radius: float, at: Transform3D) -> void:
+	var ball: SphereMesh = SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	ball.radial_segments = 10
+	ball.rings = 5
+	_tool(key).append_from(ball, 0, at)
+
+## Commits every material's merged geometry as one mesh instance each.
+func _finish() -> void:
+	for key: StringName in _tools:
+		var mesh: ArrayMesh = _tools[key].commit()
+		if mesh.get_surface_count() == 0:
+			continue
+		var drawn: MeshInstance3D = MeshInstance3D.new()
+		drawn.mesh = mesh
+		drawn.material_override = _material(key)
+		drawn.name = String(key)
+		add_child(drawn)
+	_tools.clear()

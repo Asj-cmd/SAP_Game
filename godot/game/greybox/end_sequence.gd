@@ -1,44 +1,117 @@
 class_name EndSequence
 extends Node
-## The match end sequence (PT2-7): about five seconds between the match ending
-## and the results panel. A camera swings round the winning family, who stand in
-## a row on their own front lawn holding bundles of cash overhead, stiff, with
-## the losing family standing blank behind them; a big title says who got rich
-## (the winners' view) or who got robbed (the losers' view). Any key or mouse
-## button after SKIP_AFTER ends it early.
+## The match end sequence (PT6-11, replacing PT2-7's single arc): about ten
+## seconds between the match ending and the results panel, in two shots.
+##   0-4 s   the losing family in squalor on their own front lawn (EndSet
+##           SQUALOR): one slow push-in.
+##   4-10 s  the winning family in luxury on theirs (EndSet LUXURY): a slow arc
+##           of at most 60 degrees, bundles raining down.
+## Every machine sees the same shots; only the captions differ by view:
+##   winners' view: the loss caption over shot 1, the win caption over shot 2;
+##   losers' view: the win caption (smaller, top) from 0 s, then their own loss
+##   caption (large, under it) from LOSER_CAPTION_AT, both staying.
+## Any key or mouse button after SKIP_AFTER ends it early.
 ##
 ## Presentation only. The sim's MATCH_END already holds everyone; the bodies in
-## the shot are drawn-only figures GreyBoxMain stands there (the real bodies are
+## the shots are drawn-only figures GreyBoxMain stands there (the real bodies are
 ## hidden while it runs), and nothing here writes to a world or the network.
-## Every machine runs it from its own confirmed world, so nothing travels.
 ##
-## The two lines live in ONE file, `content/end_titles.cfg` (`win=` and `lose=`,
-## `{name}` filled in with the family's display name, upper-cased).
+## Captions live in ONE file, `content/end_captions.cfg`: four groups (close_win,
+## easy_win, close_loss, big_loss), `{name}` = a family's display name, and a
+## [margins] section saying which raid margin still counts as close. Picked with
+## the host's lineup seed (LobbyState.title_seed), so every machine shows the
+## same lines with no new network field.
 
-const TITLES_PATH: String = "res://content/end_titles.cfg"
-## If the file is missing or a line is empty.
-const FALLBACK_TITLES: Dictionary[String, String] = {
-	"win": "THE {name} GOT RICH.",
-	"lose": "THE {name} GOT ROBBED.",
+const CAPTIONS_PATH: String = "res://content/end_captions.cfg"
+const GROUPS: Array[StringName] = [&"close_win", &"easy_win", &"close_loss", &"big_loss"]
+## A margin (winner's raids minus loser's) up to this is close. REVIEW.
+const CLOSE_AT_MOST: int = 1
+## Mixed into the lineup seed so the captions are not drawn in step with the titles.
+const SEED_MIX: int = 0x5E0D11
+## The built-in copy, used for a group the file is missing or leaves empty. The
+## shipped file holds the same lines (a test checks).
+## (Untyped: a typed PackedStringArray value here held plain Arrays and crashed
+## the engine when compared.)
+const BUILT_IN: Dictionary = {
+	&"close_win": [
+		"The {name} won by a bundle. They will mention it at every barbecue.",
+		"Narrowly richer. The {name} have already booked a cruise.",
+		"One raid in it. The {name} are calling it a landslide.",
+		"The {name} won on the last raid and bought a jet ski on credit.",
+		"Close, but the {name} have framed the receipt.",
+		"The {name} scraped it and immediately hired an accountant.",
+		"A narrow win. The {name} have started saying \"summer home\".",
+		"The {name} won. Barely. Loudly.",
+		"Photo finish. The {name} had the photo printed on a towel.",
+		"The {name} won by a nose and are now unbearable at HOA meetings.",
+		"Just enough. The {name} have upgraded to two-ply.",
+	],
+	&"easy_win": [
+		"The {name} took everything, including the doormat.",
+		"A clean sweep. The {name} now call their lawn \"the grounds\".",
+		"The {name} won so easily they got bored halfway.",
+		"The {name} have retired. Their youngest is eleven.",
+		"Total victory. The {name} have hired someone to hold their drinks.",
+		"The {name} did not break a sweat. They paid someone to.",
+		"The {name} bought the street. Then the next street.",
+		"Not close. The {name} have stopped returning calls from relatives.",
+		"The {name} are old money now. Since this afternoon.",
+		"The {name} are thinking of buying a second, smaller family.",
+		"Flawless. The {name} have a butler called Gary.",
+	],
+	&"close_loss": [
+		"The {name} lost by a whisker and the house by a lot more.",
+		"So close. The {name} are now very close to the bins.",
+		"The {name} almost won. The bank was unmoved.",
+		"One raid short. The {name} have downsized to a shopping cart.",
+		"The {name} put up a fight. Then a for-sale sign.",
+		"The {name} lost narrowly and are taking it narrowly well.",
+		"Nearly. The {name} are dining on noodles for the foreseeable.",
+		"The {name} were one bundle away from not living outside.",
+		"A respectable defeat. Unrespectable housing.",
+		"The {name} lost a close one, and the deposit.",
+		"The {name} have started calling the cardboard \"the annex\".",
+	],
+	&"big_loss": [
+		"The {name} lost everything. Even the dog moved out.",
+		"The {name} now live on the lawn of a house they used to own.",
+		"Comprehensive defeat. The {name} are selling the lawn by the metre.",
+		"The {name} have learned instant noodles come in seven flavours.",
+		"Not even close. The {name} heat the family home with one bin.",
+		"The {name} lost so badly the house left first.",
+		"The {name} have joined the shopping cart community.",
+		"Total collapse. The {name} are now a cautionary tale.",
+		"The {name} were robbed blind, then robbed again to be thorough.",
+		"The {name} have a new address: \"the bit by the fence\".",
+		"The {name} have stopped opening their post. They have no letterbox.",
+	],
 }
-## Seconds the sequence lasts, and how long before a key may skip it (so a key
-## still held from play does not skip it unseen). REVIEW.
-const LENGTH: float = 5.0
+
+## Seconds the sequence lasts, when shot 2 starts, when the losers' own caption
+## joins theirs, and how long before a key may skip it (so a key still held
+## from play does not skip it unseen). REVIEW.
+const LENGTH: float = 10.0
+const SPLIT: float = 4.0
+const LOSER_CAPTION_AT: float = 2.0
 const SKIP_AFTER: float = 0.5
-## The camera: an arc of ARC_DEGREES centred on the way out of the house, at
-## this height, looking at a point LOOK above the winners' row. The arc is
-## 150 degrees rather than a full half-turn: at 90 degrees either side the
-## camera looks straight down the row and the bodies hide one another.
-const ARC_DEGREES: float = 150.0
-const RADIUS_MIN: float = 450.0
-## Added to half the row's length, so the end of a long row is never on top of
-## the camera when it swings to that side.
-const RADIUS_MARGIN: float = 280.0
-const EYE: float = 170.0
-const LOOK: float = 120.0
+## Shot 1, the push-in: from FAR to NEAR out in front of the losers' row,
+## drifting DRIFT along it, at EYE, looking at LOOK above their feet.
+const SQUALOR_FAR: float = 840.0
+const SQUALOR_NEAR: float = 660.0
+const SQUALOR_DRIFT: float = 70.0
+const SQUALOR_EYE: float = 175.0
+const SQUALOR_LOOK: float = 90.0
+## Shot 2, the arc: ARC_DEGREES centred on the way out of the winners' house,
+## RADIUS from a point AHEAD in front of their row, at EYE, looking at LOOK.
+const LUXURY_ARC: float = 50.0
+const LUXURY_RADIUS: float = 900.0
+const LUXURY_AHEAD: float = 110.0
+const LUXURY_EYE: float = 250.0
+const LUXURY_LOOK: float = 120.0
 const FOV: float = 50.0
-const TITLE_SIZE: int = 72
-const PLAYERS_SIZE: int = 26
+const TITLE_SIZE: int = 50
+const SMALL_SIZE: int = 30
+const PLAYERS_SIZE: int = 24
 
 var running: bool = false
 ## True once the sequence has run its length or been skipped; GreyBoxMain then
@@ -48,15 +121,18 @@ var elapsed: float = 0.0
 
 var _camera: Camera3D = null
 var _layer: CanvasLayer = null
+var _small: Label = null
 var _title: Label = null
 var _players: Label = null
-var _centre: Vector3 = Vector3.ZERO
-var _out: Vector3 = Vector3.FORWARD
-var _along: Vector3 = Vector3.RIGHT
-var _radius: float = RADIUS_MIN
+var _shots: Array[Dictionary] = []
+var _won_view: bool = true
+var _win_line: String = ""
+var _loss_line: String = ""
+var _win_colour: Color = Color.WHITE
+var _loss_colour: Color = Color.WHITE
 
-static var _titles: Dictionary[String, String] = {}
-static var _titles_loaded: bool = false
+static var _captions: Dictionary = {}
+static var _captions_loaded: bool = false
 
 func _ready() -> void:
 	_layer = CanvasLayer.new()
@@ -67,86 +143,131 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(root)
-	# The title, and under it (PT5-1) the winners by name, stacked so a title
-	# that wraps pushes the names down.
+	# The captions stacked at the top: the small one (the winners', in the
+	# losers' view) over the big one, so a big line that wraps pushes nothing up.
 	var stack: VBoxContainer = VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	stack.offset_left = 60.0
-	stack.offset_right = -60.0
-	stack.offset_top = 90.0
+	stack.offset_left = 80.0
+	stack.offset_right = -80.0
+	stack.offset_top = 60.0
+	stack.add_theme_constant_override("separation", 10)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stack)
-	_title = Label.new()
-	_title.theme = UiTheme.current()
-	_title.theme_type_variation = UiTheme.HUD_BIG
-	_title.add_theme_font_size_override("font_size", TITLE_SIZE)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_small = _caption_label(UiTheme.HUD_BIG, SMALL_SIZE)
+	stack.add_child(_small)
+	_title = _caption_label(UiTheme.HUD_BIG, TITLE_SIZE)
 	stack.add_child(_title)
-	_players = Label.new()
-	_players.theme = UiTheme.current()
-	_players.theme_type_variation = UiTheme.HUD
-	_players.add_theme_font_size_override("font_size", PLAYERS_SIZE)
-	_players.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_players.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_players.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(_players)
+	# PT5-1: the winners by name, along the bottom during their shot.
+	_players = _caption_label(UiTheme.HUD, PLAYERS_SIZE)
+	_players.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_players.offset_top = -70.0
+	_players.offset_bottom = -30.0
+	root.add_child(_players)
 
-## The title a viewer sees: the win line with the winners' name if the viewer's
-## family won, else the lose line with the viewer's own family's name. `names`
-## maps team id -> display name (FamilyNames.name_of). "" for a drawn match or a
-## viewer with no family (no sequence then).
-static func title_for(winner: StringName, viewer_team: StringName,
-		names: Dictionary[StringName, String]) -> String:
-	if winner == &"" or viewer_team == &"":
-		return ""
-	var won: bool = winner == viewer_team
-	var line: String = titles()["win" if won else "lose"]
-	var family: String = names.get(winner if won else viewer_team, "")
-	return line.replace("{name}", family.to_upper())
+func _caption_label(variation: StringName, size: int) -> Label:
+	var made: Label = Label.new()
+	made.theme = UiTheme.current()
+	made.theme_type_variation = variation
+	made.add_theme_font_size_override("font_size", size)
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return made
 
-## The two lines from TITLES_PATH (read once), FALLBACK_TITLES for any missing.
-static func titles() -> Dictionary[String, String]:
-	if not _titles_loaded:
-		_titles_loaded = true
+# ---- captions ----
+
+## Which caption group a family's result falls in: `won` or not, by `margin`
+## (the winner's raids minus the loser's), close when it is at most `close_at_most`.
+static func group_for(won: bool, margin: int, close_at_most: int) -> StringName:
+	var close: bool = margin <= close_at_most
+	if won:
+		return &"close_win" if close else &"easy_win"
+	return &"close_loss" if close else &"big_loss"
+
+## The caption file read once: {group: PackedStringArray, &"close_at_most": int}.
+static func captions() -> Dictionary:
+	if not _captions_loaded:
+		_captions_loaded = true
 		var text: String = ""
-		if FileAccess.file_exists(TITLES_PATH):
-			text = FileAccess.get_file_as_string(TITLES_PATH)
-		_titles = parse_titles(text)
-	return _titles
+		if FileAccess.file_exists(CAPTIONS_PATH):
+			text = FileAccess.get_file_as_string(CAPTIONS_PATH)
+		_captions = parse_captions(text)
+	return _captions
 
-## `win=` / `lose=` lines; `#` comments and blank lines skipped; FALLBACK_TITLES
-## for a key that is missing or empty.
-static func parse_titles(text: String) -> Dictionary[String, String]:
-	var found: Dictionary[String, String] = {}
+## Parses the caption file: `[group]` sections, one caption per line; `#`
+## comments and blank lines skipped; `[margins]` holds `close_at_most = N`. A
+## group missing or empty takes BUILT_IN's lines; a bad margin, CLOSE_AT_MOST.
+static func parse_captions(text: String) -> Dictionary:
+	var lines: Dictionary[StringName, Array] = {}
+	for group: StringName in GROUPS:
+		lines[group] = []
+	var close: int = CLOSE_AT_MOST
+	var section: StringName = &""
 	for raw: String in text.split("\n"):
 		var line: String = raw.strip_edges()
 		if line == "" or line.begins_with("#"):
 			continue
-		var at: int = line.find("=")
-		if at < 0:
+		if line.begins_with("[") and line.ends_with("]"):
+			section = StringName(line.substr(1, line.length() - 2).strip_edges())
 			continue
-		var key: String = line.substr(0, at).strip_edges()
-		var value: String = line.substr(at + 1).strip_edges()
-		if FALLBACK_TITLES.has(key) and value != "":
-			found[key] = value
-	for key: String in FALLBACK_TITLES:
-		if not found.has(key):
-			found[key] = FALLBACK_TITLES[key]
+		if section == &"margins":
+			var at: int = line.find("=")
+			if at > 0 and line.substr(0, at).strip_edges() == "close_at_most":
+				var value: String = line.substr(at + 1).strip_edges()
+				if value.is_valid_int() and int(value) >= 0:
+					close = int(value)
+		elif lines.has(section):
+			lines[section].append(line)
+	var found: Dictionary = {}
+	for group: StringName in GROUPS:
+		found[group] = built_in(group) if lines[group].is_empty() else PackedStringArray(lines[group])
+	found[&"close_at_most"] = close
 	return found
 
-## Starts the sequence: a camera in `viewport` swinging round `centre` (the
-## winners' row middle at their feet; `out` the way out of their house, `along`
-## the row), wide enough for a row `row_length` long; the title in `colour`.
-func begin(viewport: Node, centre: Vector3, out: Vector3, along: Vector3,
-		row_length: float, title: String, colour: Color, players: String = "") -> void:
+## The two captions of a finished feud: {win, loss, win_group, loss_group}, the
+## win line naming `winner_name`, the loss line `loser_name`, each drawn from its
+## group by `seed` (the same seed gives the same lines on every machine).
+static func pick_captions(sections: Dictionary, margin: int, seed_value: int,
+		winner_name: String, loser_name: String) -> Dictionary:
+	var close: int = int(sections.get(&"close_at_most", CLOSE_AT_MOST))
+	var win_group: StringName = group_for(true, margin, close)
+	var loss_group: StringName = group_for(false, margin, close)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value ^ SEED_MIX
+	var wins: PackedStringArray = PackedStringArray(sections.get(win_group, built_in(win_group)))
+	var losses: PackedStringArray = PackedStringArray(sections.get(loss_group, built_in(loss_group)))
+	var win_line: String = wins[rng.randi_range(0, wins.size() - 1)]
+	var loss_line: String = losses[rng.randi_range(0, losses.size() - 1)]
+	return {
+		&"win": win_line.replace("{name}", winner_name),
+		&"loss": loss_line.replace("{name}", loser_name),
+		&"win_group": win_group,
+		&"loss_group": loss_group,
+	}
+
+## BUILT_IN's lines for `group` as a PackedStringArray (the constant's literals
+## are plain Arrays).
+static func built_in(group: StringName) -> PackedStringArray:
+	return PackedStringArray(BUILT_IN[group])
+
+## Which shot is up `at` seconds in: 0 the losers' squalor, 1 the winners' luxury.
+static func shot_at(at: float) -> int:
+	return 0 if at < SPLIT else 1
+
+# ---- running ----
+
+## Starts the sequence in `viewport`. `shots[0]` / `shots[1]` frame the losers'
+## and the winners' sets: {centre (row middle at the feet), out (the way out of
+## the house), side (along the row)}. `won_view` is true on a winner's machine.
+func begin(viewport: Node, shots: Array[Dictionary], won_view: bool, win_line: String,
+		loss_line: String, win_colour: Color, loss_colour: Color, players: String = "") -> void:
+	_shots = shots
+	_won_view = won_view
+	_win_line = win_line
+	_loss_line = loss_line
+	_win_colour = win_colour.lightened(0.15)
+	_loss_colour = loss_colour.lightened(0.15)
 	_players.text = players
-	_players.visible = players != ""
-	_centre = centre
-	_out = out.normalized()
-	_along = along.normalized()
-	_radius = maxf(RADIUS_MIN, row_length * 0.5 + RADIUS_MARGIN)
 	if _camera == null or not is_instance_valid(_camera) or _camera.get_parent() != viewport:
 		if _camera != null and is_instance_valid(_camera):
 			_camera.queue_free()
@@ -155,16 +276,15 @@ func begin(viewport: Node, centre: Vector3, out: Vector3, along: Vector3,
 		_camera.near = ChaseCamera.NEAR_PLANE
 		_camera.far = ChaseCamera.FAR_PLANE
 		viewport.add_child(_camera)
-	_title.text = title
-	_title.add_theme_color_override("font_color", colour.lightened(0.15))
 	_layer.visible = true
 	running = true
 	finished = false
 	elapsed = 0.0
 	_place_camera()
+	_show_captions()
 	_camera.current = true
 
-## One frame on: the camera moves along its arc; `finished` at LENGTH.
+## One frame on: the camera moves; `finished` at LENGTH.
 func advance(delta: float) -> void:
 	if not running:
 		return
@@ -172,8 +292,9 @@ func advance(delta: float) -> void:
 	if elapsed >= LENGTH:
 		finished = true
 	_place_camera()
+	_show_captions()
 
-## Ends it: the title hides and `chase` is the seat's camera again.
+## Ends it: the captions hide and `chase` is the seat's camera again.
 func end(chase: Camera3D) -> void:
 	_layer.visible = false
 	if not running:
@@ -184,15 +305,45 @@ func end(chase: Camera3D) -> void:
 	if chase != null and is_instance_valid(chase):
 		chase.current = true
 
-## Where the camera is `elapsed` seconds in: one even sweep of ARC_DEGREES.
+func _show_captions() -> void:
+	var shot: int = shot_at(elapsed)
+	if _won_view:
+		_small.visible = false
+		_title.visible = true
+		_title.text = _loss_line if shot == 0 else _win_line
+		_title.add_theme_color_override("font_color", _loss_colour if shot == 0 else _win_colour)
+	else:
+		_small.visible = true
+		_small.text = _win_line
+		_small.add_theme_color_override("font_color", _win_colour)
+		_title.visible = elapsed >= LOSER_CAPTION_AT
+		_title.text = _loss_line
+		_title.add_theme_color_override("font_color", _loss_colour)
+	_players.visible = shot == 1 and _players.text != ""
+
+## Where the camera is `elapsed` seconds in.
 func _place_camera() -> void:
-	if _camera == null or not is_instance_valid(_camera):
+	if _camera == null or not is_instance_valid(_camera) or _shots.size() < 2:
 		return
-	var t: float = clampf(elapsed / LENGTH, 0.0, 1.0)
-	var angle: float = deg_to_rad(ARC_DEGREES) * (t - 0.5)
-	var at: Vector3 = _centre + (_out * cos(angle) + _along * sin(angle)) * _radius
-	_camera.global_position = at + Vector3.UP * EYE
-	_camera.look_at(_centre + Vector3.UP * LOOK, Vector3.UP)
+	var shot: int = shot_at(elapsed)
+	var frame: Dictionary = _shots[shot]
+	var centre: Vector3 = frame["centre"]
+	var out: Vector3 = (frame["out"] as Vector3).normalized()
+	var side: Vector3 = (frame["side"] as Vector3).normalized()
+	if shot == 0:
+		var t: float = clampf(elapsed / SPLIT, 0.0, 1.0)
+		var eased: float = t * t * (3.0 - 2.0 * t)
+		var at: Vector3 = centre + out * lerpf(SQUALOR_FAR, SQUALOR_NEAR, eased) \
+			+ side * lerpf(-SQUALOR_DRIFT, SQUALOR_DRIFT, t)
+		_camera.global_position = at + Vector3.UP * SQUALOR_EYE
+		_camera.look_at(centre + Vector3.UP * SQUALOR_LOOK, Vector3.UP)
+	else:
+		var t: float = clampf((elapsed - SPLIT) / (LENGTH - SPLIT), 0.0, 1.0)
+		var angle: float = deg_to_rad(LUXURY_ARC) * (t - 0.5)
+		var middle: Vector3 = centre + out * LUXURY_AHEAD
+		var at: Vector3 = middle + (out * cos(angle) + side * sin(angle)) * LUXURY_RADIUS
+		_camera.global_position = at + Vector3.UP * LUXURY_EYE
+		_camera.look_at(middle + Vector3.UP * LUXURY_LOOK, Vector3.UP)
 
 ## Any key or mouse button skips it after SKIP_AFTER, and is used up here so it
 ## does not also act in the match (Enter would ask for a rematch at once).

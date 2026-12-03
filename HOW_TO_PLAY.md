@@ -111,18 +111,25 @@ If a line is empty, or the file is missing, the game uses "Green Family" and "Or
 defaults are read on each PC from its own file; the typed names are the same on every PC (the
 host's copy wins).
 
-## Changing the match end titles
+## Changing the match end captions
 
-When a match is won, the game shows about five seconds of the winning family holding their cash on
-their front lawn before the results (any key skips it). The big line on screen comes from one small
-text file, `godot/content/end_titles.cfg`:
+When a feud is won, the game shows about ten seconds before the results (any key skips it): first
+the losing family in squalor on their own lawn (a shopping cart, boxes, a bin fire, noodles, a FOR
+SALE sign), then the winning family in luxury on theirs (a pool, loungers, a gold bathtub, cash
+raining down). The captions come from one text file, `godot/content/end_captions.cfg`:
 
-- `win=` is what the winning family sees, `lose=` what the losing family sees.
-- `{name}` is replaced by the family's name in capitals (the typed name, or the default above), for
-  example `THE GREEN FAMILY GOT RICH.`
-- Edit the text after the `=` in Notepad, save, and start the game again (rebuild the exe with
-  `node autobuild/build.mjs` for the exe to have it). An empty line or a missing file uses the two
-  lines above.
+- Four groups: `[close_win]`, `[easy_win]`, `[close_loss]` and `[big_loss]`, one caption per line.
+  One line from the win group and one from the loss group are picked at random each feud (every
+  player sees the same two).
+- `[margins]` says what counts as close: `close_at_most = 1` means a feud won 2-1 is close and 2-0 is
+  easy (for the winners) or big (for the losers).
+- `{name}` is replaced by the family's name (the typed name, or the default above), for example
+  `The Green Family took everything, including the doormat.`
+- The winners see the loss caption over the losers' shot, then their own. The losers see the
+  winners' caption at the top and their own under it.
+- Edit it in Notepad, save, and start the game again (rebuild the exe with `node autobuild/build.mjs`
+  for the exe to have it). A group left empty, or a missing file, uses the game's built-in lines.
+  Lines starting with `#` are comments. The sign's words are `end_for_sale` in `words.cfg`.
 
 ## The lineup and its titles
 

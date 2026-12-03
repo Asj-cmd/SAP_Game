@@ -54,6 +54,11 @@
     "loop": true,
     "stride_speed": 73.5
   },
+  "dance": {
+    "length": 1.0,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "grab": {
     "length": 0.833,
     "loop": false,
@@ -87,6 +92,11 @@
   "jump_start": {
     "length": 0.33,
     "loop": false,
+    "stride_speed": 0.0
+  },
+  "sit": {
+    "length": 1.667,
+    "loop": true,
     "stride_speed": 0.0
   },
   "sprint": {
