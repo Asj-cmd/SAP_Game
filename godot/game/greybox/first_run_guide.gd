@@ -5,6 +5,12 @@ extends Control
 ## mode: it reads the confirmed world for the local actor and never touches the
 ## simulation, the camera or the player's control.
 ##
+## When each shows (PT6-4, `shows`): the step line only with Settings "Hints" on
+## (default off), from the start of every match until its five steps are done; the
+## controls strip in the player's first round ever (until a round has ended on this
+## machine, remembered in the settings file) or whenever Hints is on. F9 hides both
+## for the rest of the match.
+##
 ## Presentation only. Off in capture, pilot and net-smoke runs.
 
 const STEP_TEXTS: Array[String] = [
@@ -24,14 +30,14 @@ const STEP_HELP: Array[String] = [
 const MOVE_GOAL: float = 300.0
 const HELP_AFTER: float = 20.0
 const FINAL_SECONDS: float = 8.0
-const STRIP_SECONDS: float = 60.0
 
 var _line: Label = null
 var _strip: Label = null
 var _active: bool = false
 var _step: int = 0
 var _step_time: float = 0.0
-var _match_time: float = 0.0
+## F9 this match: neither line shows until the next match.
+var _skipped: bool = false
 var _moved: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
 var _have_last: bool = false
@@ -57,15 +63,22 @@ func _label(size: int) -> Label:
 func begin() -> void:
 	_step = 0
 	_step_time = 0.0
-	_match_time = 0.0
 	_moved = 0.0
 	_have_last = false
 	_score_at_step = 0
-	_active = not PlayerSettings.transient() and not PlayerSettings.current().guide_done
+	_skipped = false
+	_active = not PlayerSettings.transient() and PlayerSettings.current().hints
 
 func skip() -> void:
+	_skipped = true
 	if _active:
 		_finish()
+
+## Which lines show (PT6-4), as [step line, controls strip]. `steps_left`: the
+## steps of this match are not all done; `running`: there is a body and the match
+## has not ended.
+static func shows(hints: bool, first_round_done: bool, steps_left: bool, running: bool) -> Array[bool]:
+	return [running and hints and steps_left, running and (hints or not first_round_done)]
 
 func is_active() -> bool:
 	return _active
@@ -86,12 +99,19 @@ func strip_text() -> String:
 
 func refresh(world: SimWorld, mine: SimEntity, delta: float) -> void:
 	var transient: bool = PlayerSettings.transient()
-	var running: bool = mine != null and world.match_phase != SimWorld.MatchPhase.MATCH_END
-	if running:
-		_match_time += delta
-	var show_strip: bool = not transient and running and (_active or _match_time < STRIP_SECONDS)
-	_strip.visible = show_strip
-	_line.visible = _active and running
+	var settings: PlayerSettings = PlayerSettings.current()
+	var ended: bool = world.match_phase == SimWorld.MatchPhase.ROUND_END \
+		or world.match_phase == SimWorld.MatchPhase.MATCH_END
+	if not transient and mine != null and ended:
+		settings.mark_first_round_done()
+	var running: bool = mine != null and world.match_phase != SimWorld.MatchPhase.MATCH_END \
+		and not transient and not _skipped
+	# Hints switched on from the pause menu: the steps start where this match is.
+	if running and settings.hints and not _active and _step < STEP_TEXTS.size():
+		_active = true
+	var show: Array[bool] = shows(settings.hints, settings.first_round_done, _active, running)
+	_line.visible = show[0]
+	_strip.visible = show[1]
 	var width: float = size.x
 	_strip.text = strip_text()
 	_strip.position = Vector2(0.0, size.y - 40.0)

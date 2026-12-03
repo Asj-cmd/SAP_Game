@@ -124,6 +124,14 @@ func _init() -> void:
 		_refresh_keys())
 	right.add_child(reset)
 
+	# PT6-4: the step line and the controls strip in every match (off by default;
+	# the strip still shows in a player's first round ever).
+	right.add_child(_heading("Help"))
+	var hints_box: CheckBox = CheckBox.new()
+	hints_box.button_pressed = settings.hints
+	hints_box.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_hints(on))
+	_row(right, "Hints", hints_box)
+
 	add_child(HSeparator.new())
 	var back: Button = Button.new()
 	back.text = "Back"

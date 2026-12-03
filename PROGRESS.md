@@ -2,6 +2,22 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-03 — PT6-4 Hints switch
+- **Settings → Help → "Hints"** (`PlayerSettings.hints`, saved as `[firstrun] hints`), default off. The "Step N of 5" line now shows only with Hints on. It then runs from the start of every match until its five steps are done. If Hints is switched on from the pause menu mid-match, the steps start there.
+- **The bottom controls strip** shows while `[firstrun] first_round_done` is false, or whenever Hints is on. `first_round_done` is set and saved the first time the player's world reaches ROUND_END or MATCH_END, so a player who quits mid-round still sees the strip next time. The old "first 60 s of every match" timer is gone.
+- **F9** now hides both lines for the rest of the match (before, it only skipped the steps).
+- `guide_done` no longer gates anything, and "How to play" on the menu no longer resets it.
+- Capture, pilot and net-smoke runs still never show either line.
+- The rule is one static function, `FirstRunGuide.shows(hints, first_round_done, steps_left, running)`. `player_settings_test` 44 → 66 (pin ratcheted) tests it with 7 table cases, plus the two new keys: no file, an old file without them, both saved, and a round trip.
+- `godot/PLAYTEST.md` is updated to match.
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins (player_settings 66); symmetry 190/190.
+  - Bot match 3v3: team_b, 213 s, stalls 21 s, deterministic. 1v1: team_b, stalls 5 s.
+  - Tick budget: 1v1 0 over; 3v3 1 of 600; 4v4 4 (not gated).
+  - net_smoke 1623 ticks agree; render counters OK.
+- No frames, per the diet; checked by the test and by reading the code. Nobody has seen the Hints row in the settings screen yet.
+- Left: nothing on PT6-4.
+
 ## 2026-12-03 — PT6-3 Start-of-match hitch
 - **Instrument** (last session): `--frame-log=N` (`game/debug/frame_log.gd`). From the moment the lineup is first on screen, it records every real frame (wall clock between `frame_post_draw`s) for N s. Each frame is tagged with what ran in it: sim ticks split into bots and step, render, lineup, cameras, warm, hud, first-time sound loads, and the seat viewport's GPU/CPU time. It prints the 15 worst frames and the counts over 33 and 50 ms, separately for the lineup and the first 10 s of play, then quits. It works in the exe: `CashGrab.exe -- --solo --frame-log=15`. Not a gate.
 - **Before** (solo 3v3, last session):

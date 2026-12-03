@@ -46,7 +46,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   build (`build/CashGrab.exe`), and list the biggest spikes and what caused each. Target: no frame over
   50 ms in the first 10 s of play on this PC (GT 730M). Say in `PROGRESS.md` how much of the hitch was
   only the debug build. No frames.
-- [ ] **PT6-4 Hints switch.** The "Step N of 5..." banner at the top centre moves under a new Settings
+- [x] **PT6-4 Hints switch.** *(Done 2026-12-03: Settings → Help → Hints, off by default. The step line shows only with Hints on. The controls strip shows in the player's first round ever (`first_round_done` in settings.cfg) or with Hints on. `FirstRunGuide.shows`, `player_settings_test` 44 -> 66. See PROGRESS.md.)* The "Step N of 5..." banner at the top centre moves under a new Settings
   switch **"Hints"**, default **off**, kept for first-time players later. The bottom controls line shows
   only in the user's first round ever (remembered in the settings file), or when Hints is on. Table test
   for when each shows. No frames.

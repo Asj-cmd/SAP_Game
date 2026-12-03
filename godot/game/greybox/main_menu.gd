@@ -259,12 +259,7 @@ func _build() -> void:
 	var settings_button: Button = _small_button("Settings", small_row)
 	settings_button.pressed.connect(show_settings)
 	var howto_button: Button = _small_button("How to play", small_row)
-	howto_button.pressed.connect(func() -> void:
-		# The next match shows the step guide again.
-		var saved: PlayerSettings = PlayerSettings.current()
-		saved.guide_done = false
-		saved.save()
-		_show(_howto))
+	howto_button.pressed.connect(func() -> void: _show(_howto))
 	var credits_button: Button = _small_button("Credits", small_row)
 	credits_button.pressed.connect(func() -> void: _show(_credits))
 	var quit_button: Button = _small_button("Quit", small_row)

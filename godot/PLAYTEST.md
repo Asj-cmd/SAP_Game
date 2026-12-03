@@ -83,9 +83,10 @@ applies to Play solo and to Host; bots fill every seat nobody is sitting in.
 **Play solo** starts a match with you and bots.
 
 **Esc** opens the pause menu (Resume, Settings, Leave to menu); the match keeps
-running while it is up, online or not. **F10** leaves any match at once. The
-first match shows a short step-by-step guide; **F9** skips it and *How to play*
-on the menu brings it back.
+running while it is up, online or not. **F10** leaves any match at once. A
+player's first round ever shows a controls line along the bottom. *Settings →
+Hints* (off by default) shows it in every match, plus a short step-by-step guide
+at the top. **F9** hides both for the rest of the match.
 
 > The command-line flags still work (`CashGrab.exe -- --host`,
 > `-- --join=CODE`, `-- --advertise=100.x.y.z`, `-- --team-size=4`) for anyone

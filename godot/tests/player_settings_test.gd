@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 44
+const EXPECTED_CHECKS: int = 66
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -19,6 +19,7 @@ func _initialize() -> void:
 	print("=== Player settings (audio) ===")
 	_test_load()
 	_test_round_trip()
+	_test_hints()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -114,6 +115,49 @@ func _test_player_name() -> void:
 	var read: PlayerSettings = PlayerSettings.new()
 	read.load_from(TEST_PATH)
 	_check("name round trip", read.player_name, "Zoë O'Neil-2")
+
+# PT6-4: when the step line and the controls strip show (FirstRunGuide.shows), and
+# that "Hints" (default off) and "first round done" survive the settings file.
+func _test_hints() -> void:
+	# hints, first_round_done, steps_left, running -> step line, strip
+	var cases: Array[Array] = [
+		["first round ever, hints off", false, false, true, true, false, true],
+		["after the first round, hints off", false, true, true, true, false, false],
+		["hints on, steps left", true, true, true, true, true, true],
+		["hints on, steps done", true, true, false, true, false, true],
+		["hints on, first round", true, false, true, true, true, true],
+		["not running (match over / skipped)", true, false, true, false, false, false],
+		["not running, first round, hints off", false, false, false, false, false, false],
+	]
+	for case: Array in cases:
+		var show: Array[bool] = FirstRunGuide.shows(case[1], case[2], case[3], case[4])
+		_check("shows, %s: step line" % case[0], show[0], case[5])
+		_check("shows, %s: strip" % case[0], show[1], case[6])
+	# file text (null = no file) -> hints, first_round_done
+	var files: Array[Array] = [
+		["no file", null, false, false],
+		["old file without the keys", "[firstrun]\nguide_done=true\n", false, false],
+		["both saved", "[firstrun]\nhints=true\nfirst_round_done=true\n", true, true],
+	]
+	for case: Array in files:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("hints, %s: hints" % case[0], settings.hints, case[2])
+		_check("hints, %s: first round done" % case[0], settings.first_round_done, case[3])
+	_remove()
+	var written: PlayerSettings = PlayerSettings.new()
+	written.hints = true
+	written.first_round_done = true
+	written.save_to(TEST_PATH)
+	var read: PlayerSettings = PlayerSettings.new()
+	read.load_from(TEST_PATH)
+	_check("hints round trip", read.hints, true)
+	_check("first round done round trip", read.first_round_done, true)
 
 func _remove() -> void:
 	if FileAccess.file_exists(TEST_PATH):

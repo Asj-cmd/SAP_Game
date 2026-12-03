@@ -38,6 +38,12 @@ var footsteps_volume: float = FOOTSTEPS_DEFAULT
 var keys: Dictionary[StringName, int] = DEFAULT_KEYS.duplicate()
 ## The first-run guide has been finished (or skipped) on this machine.
 var guide_done: bool = false
+## Settings "Hints" (PT6-4): the step line at the top and the controls strip in every
+## match. Off by default; kept for first-time players later.
+var hints: bool = false
+## This player has seen a round end at least once (PT6-4): the controls strip shows
+## only before that, unless Hints is on.
+var first_round_done: bool = false
 ## The name this player typed on the main menu (PT5-1), cleaned by
 ## `LobbyState.clean_player`; "" until they type one (shown as "Player").
 var player_name: String = ""
@@ -97,6 +103,17 @@ func set_player_name(text: String) -> void:
 ## The name this player is shown as: the typed one, or "Player".
 func shown_name() -> String:
 	return player_name if player_name != "" else LobbyState.DEFAULT_PLAYER
+
+func set_hints(on: bool) -> void:
+	hints = on
+	save()
+
+## Remembers that the player's first round ever has ended (saved once).
+func mark_first_round_done() -> void:
+	if first_round_done:
+		return
+	first_round_done = true
+	save()
 
 func set_sensitivity(value: float) -> void:
 	sensitivity = clampf(value, SENSITIVITY_MIN, SENSITIVITY_MAX)
@@ -209,6 +226,8 @@ func load_from(path: String) -> bool:
 	music_volume = clampf(float(file.get_value("audio", "music", music_volume)), 0.0, 1.0)
 	footsteps_volume = clampf(float(file.get_value("audio", "footsteps", footsteps_volume)), 0.0, 1.0)
 	guide_done = bool(file.get_value("firstrun", "guide_done", guide_done))
+	hints = bool(file.get_value("firstrun", "hints", hints))
+	first_round_done = bool(file.get_value("firstrun", "first_round_done", first_round_done))
 	player_name = LobbyState.clean_player(str(file.get_value("player", "name", player_name)))
 	var q: String = str(file.get_value("video", "quality", quality))
 	quality = q if QUALITY.has(q) else "high"
@@ -234,6 +253,8 @@ func save_to(path: String) -> void:
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "footsteps", footsteps_volume)
 	file.set_value("firstrun", "guide_done", guide_done)
+	file.set_value("firstrun", "hints", hints)
+	file.set_value("firstrun", "first_round_done", first_round_done)
 	file.set_value("player", "name", player_name)
 	file.set_value("video", "quality", quality)
 	file.set_value("video", "fullscreen", fullscreen)
