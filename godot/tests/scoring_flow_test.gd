@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_derived_score()
 	_test_phase_transitions()
 	_test_round_outcomes()
+	_test_first_countdown()
 	_test_round_reset()
 	_test_full_match()
 	_test_dormancy()
@@ -251,6 +252,67 @@ func _test_round_outcomes() -> void:
 	_check("round/draw credits nobody", world_draw.round_wins_for(&"team_a"), 0)
 	_run(world_draw, int(ROUND_END * TICKS_PER_SECOND) + 1)
 	_check("round/draw replays the same round", world_draw.round_number, round_before)
+
+# ---- raid 1's longer countdown (PT6-9) ----
+
+## Each case: name, first_pre_round_seconds, then how the world gets to the
+## countdown measured ("start", "after_win", "after_draw", "rematch"), and the
+## countdown it must open with, in ticks.
+func _test_first_countdown() -> void:
+	var first: float = 2.0
+	var long_ticks: int = int(first * TICKS_PER_SECOND)
+	var short_ticks: int = int(PRE_ROUND * TICKS_PER_SECOND)
+	var cases: Array[Array] = [
+		["raid 1 of a feud", first, "start", long_ticks],
+		["raid 2 after a won raid 1", first, "after_win", short_ticks],
+		["a drawn raid 1 replays with the long one", first, "after_draw", long_ticks],
+		["a rematch's raid 1", first, "rematch", long_ticks],
+		["0 means the usual countdown", 0.0, "start", short_ticks],
+	]
+	for case: Array in cases:
+		var world: SimWorld = _build_world()
+		world.mode.first_pre_round_seconds = float(case[1])
+		_stock_vaults(world)
+		_step(world, [MatchCommand.start()])
+		match String(case[2]):
+			"after_win":
+				_reach_play(world)
+				_haul_two(world)
+				_step(world)
+				_run_until_not(world, SimWorld.MatchPhase.ROUND_END)
+			"after_draw":
+				_reach_play(world)
+				_run_until_not(world, SimWorld.MatchPhase.PLAYING)
+				_run_until_not(world, SimWorld.MatchPhase.ROUND_END)
+			"rematch":
+				var guard: int = 0
+				while world.match_phase != SimWorld.MatchPhase.MATCH_END and guard < 5000:
+					if world.is_live():
+						_haul_two(world)
+					world.step([])
+					guard += 1
+				_step(world, [MatchCommand.rematch()])
+		_check("first countdown/%s: in a countdown" % case[0], world.match_phase,
+			SimWorld.MatchPhase.COUNTDOWN)
+		# A countdown opened by a command has already ticked once in that same
+		# step (commands are handled before the systems step).
+		var ticked: int = 1 if String(case[2]) in ["start", "rematch"] else 0
+		_check("first countdown/%s: ticks" % case[0], world.phase_ticks_remaining, int(case[3]) - ticked)
+
+## Moves two of team_b's bundles into team_a's vault (a round won on target).
+func _haul_two(world: SimWorld) -> void:
+	var moved: int = 0
+	for entity_id: int in world.sorted_entity_ids():
+		var entity: SimEntity = world.entities[entity_id]
+		if entity.is_carriable() and entity.position.x > 200.0 and moved < 2:
+			entity.position = Vector3(50, 50, 50)
+			moved += 1
+
+func _run_until_not(world: SimWorld, phase: SimWorld.MatchPhase) -> void:
+	var guard: int = 0
+	while world.match_phase == phase and guard < 1000:
+		world.step([])
+		guard += 1
 
 # ---- round reset ----
 

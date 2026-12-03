@@ -76,6 +76,8 @@ var member_notice: String = ""
 var player_name: String = ""
 ## The host's own generator for Random members (never the sim's RNG).
 var _member_rng: RandomNumberGenerator = null
+## The host's lineup title seed (PT6-9), sent in the lobby state; see lineup_seed.
+var title_seed: int = 0
 
 # ---- construction ----
 
@@ -475,7 +477,14 @@ func publish_lobby(notice_for: int = 0, notice: String = "") -> void:
 func lobby_view() -> LobbyState:
 	if role == Role.GUEST:
 		return _lobby_heard
-	return LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule())
+	return LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(), title_seed)
+
+## The lineup title seed (PT6-9) every machine picks the lineup titles from: on
+## the host and solo drawn at Start and before every rematch (the members'
+## generator, never a world's); on a guest the host's, from the lobby state.
+func lineup_seed() -> int:
+	var view: LobbyState = lobby_view()
+	return view.title_seed if view != null else 0
 
 ## The crouch rule this machine's match plays (PT6-5): on the host and solo the
 ## player's setting, stamped on at launch; on a guest the host's, from the lobby.
@@ -506,6 +515,7 @@ func start_from_lobby() -> void:
 	if role == Role.GUEST or lobby == null:
 		return
 	lobby.resolve_random(_member_draws())
+	title_seed = _member_draws().randi()
 	_after_seats_moved()
 	lobby.begin()
 
@@ -516,6 +526,7 @@ func redraw_members() -> void:
 	if role == Role.GUEST or lobby == null or lobby.phase != Lobby.Phase.IN_MATCH:
 		return
 	lobby.redraw_random(_member_draws())
+	title_seed = _member_draws().randi()
 	_after_seats_moved()
 
 func _member_draws() -> RandomNumberGenerator:
