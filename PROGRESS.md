@@ -2,6 +2,38 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-03 — PT6-8 Replace the minimap
+- **No corner map.** `TeamTellOverlay.map_shown(playing, held)`: the map is drawn only in a match and only while the map key (Tab) is held. The Tab map itself is unchanged.
+- **Family strip** (`MatchHud.strip_states` / `strip_icon_at`, confirmed world only). It sits under each end of the cash bar, below the round pips. There is one icon per seated member in seat order, reading outward from the bar's ends.
+  - Each icon is the member's map shape, upright, 14 px, in the family colour.
+  - Carrying: a banknote badge over the icon. Jailed: 35 % alpha with the whole seconds left under it. Your own: cream outline on a dark disc.
+  - `top_block_bottom` 118 -> 163, so the headline still starts below the strip.
+- **Edge arrows** (`TeamTellOverlay.arrow_targets`): every jailed teammate, and every free opponent carrying a bundle that belongs to your family.
+  - Never: an opponent carrying their own cash, your own carriers, yourself, or a jailed thief.
+  - Drawn only for a target that is off screen or behind the camera, 40 px in from the edge, in the target's family colour. Hidden in the lineup, end sequence and results.
+- **Brief fact corrected by the frames:** a seized raider goes to the *captor's* jail. So the arrow for a jailed teammate points into the other family's house, not your own.
+- **Debug capture flags (solo only):** `--capture-stage=jail:team_a:1` / `carry:team_b:0` (seize through `CaptureSystem._seize`, or hand a bundle over) and `--capture-map` (logged in DECISIONS).
+- **Tests:** `match_status_test` 100 -> 117 (pin ratcheted).
+  - Strip states for 2v2 and 4v4 rosters: seats added out of order, carrying, carrying own cash, jailed 12 s, 0.4 s shown as 1, 30 s, your own marked. Plus strip placement (mirrored, above the top block's end).
+  - Arrow targets: nothing, teammate jailed, opponent carrying our cash, opponent carrying their own (no arrow), our own carrier (no arrow), me jailed (no arrow), jailed thief (no arrow), no local body.
+  - `map_shown` in all four cases.
+- **Frames** (1600×900, `autobuild/frames/pt6_8/`, solo 3v3, 10 s in, through the chase rig):
+  - `normal.png`, at the gate facing house B: no corner map. Green strip square (mine, outlined), diamond, circle on the left; orange circle, diamond, square mirrored on the right. All readable but small and low-contrast on the sky.
+  - `jailed.png`: the green diamond faded with "29" under it; event line "Green Family mom got busted". **No arrow visible.**
+  - `thief.png`: the orange square has a banknote badge. The arrow was a speck at the left edge (18 px, 0.45). The camera was backed against the fence (bad spot).
+  - `tab_map.png`: the big map centred, "Ground", both footprints, jails, names, pointers, the fence with the gate. As before.
+  - **One redo** (arrows filled, 24 px, 0.8, cream rim; a 45 % charcoal plate behind each strip):
+    - `redo_thief.png`, front lawn facing the street: a clear orange arrowhead at the right edge pointing toward house B, where the thief is. Both strips read well on their plates, and the orange square shows the badge.
+    - `redo_jailed.png`: the strip is right, but **still no arrow I could see**.
+  - Two diagnostic runs with a print (removed) showed the arrow IS drawn on every frame up to the shot, at (1560, 640), in sage green. Sage on the lawn did not show at this size. After the redo I added a 50 % charcoal disc behind every arrow. **That last change is not seen in any frame.**
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins; symmetry 190/190.
+  - Bot match 3v3: team_b, 213 s, stalls 21 s, deterministic. 1v1: team_b, stalls 5 s.
+  - Tick budget: 1v1 0; 3v3 1 of 600; 4v4 11 (not gated).
+  - net_smoke 1639 ticks agree.
+  - Render: approach 416 draws, railing 365, kitchen 330.
+- Left: confirm the jailed-teammate arrow (green on the lawn) is visible now that it has the disc. An arrow pointing straight up would sit on the top bar (rare: the camera is near level).
+
 ## 2026-12-03 — PT6-7 Context words
 - **Loader:** `Words` (`godot/game/greybox/words.gd`, static). `say(key, fallback)` and `fill(key, fallback, args)` both go through `pick(words, key, fallback, args)`.
   - It reads `res://content/words.cfg` once: `key = text` lines, `#` / `;` comments, ends and the `=` trimmed, no quotes needed. An empty value or a missing key gives the standard word; a repeated key, the last line wins.

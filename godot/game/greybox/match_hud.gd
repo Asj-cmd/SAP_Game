@@ -355,6 +355,17 @@ func _draw() -> void:
 		_pip(Vector2(_bar_rect.position.x + PIP_RADIUS + i * PIP_RADIUS * 3.0, dot_y), i < _wins.x, first_colour)
 		_pip(Vector2(_bar_rect.end.x - PIP_RADIUS - i * PIP_RADIUS * 3.0, dot_y), i < _wins.y, second_colour)
 	draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
+	# A dark plate behind each strip, so the icons read on sky and lawn alike.
+	for left: bool in [true, false]:
+		var count: int = _left_strip.size() if left else _right_strip.size()
+		if count == 0:
+			continue
+		var a: Vector2 = strip_icon_at(_bar_rect, 0, left)
+		var b: Vector2 = strip_icon_at(_bar_rect, count - 1, left)
+		var plate: Rect2 = Rect2(Vector2(minf(a.x, b.x), a.y), Vector2(absf(b.x - a.x), 0.0)) \
+			.grow_individual(STRIP_RADIUS + 7.0, STRIP_RADIUS + STRIP_BADGE.y + 3.0,
+				STRIP_RADIUS + 7.0, STRIP_RADIUS + STRIP_SECONDS_SIZE + 4.0)
+		draw_rect(plate, Color(UiTheme.CHARCOAL, 0.45))
 	for i: int in _left_strip.size():
 		_strip_icon(strip_icon_at(_bar_rect, i, true), _left_strip[i], first_colour)
 	for i: int in _right_strip.size():

@@ -2,67 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT6-8 — Replace the minimap
-
-**Approach**
-1. Read `game/greybox/team_tell_overlay.gd` (map card: `card_rect`, `MAP_*`, the held/big path, `pointer`)
-   and `game/greybox/match_hud.gd` (cash bar, `bar_layout`, `top_block_bottom`).
-2. Stop drawing the small always-on map card. Keep the big map exactly as it is, drawn only while the
-   map key (Tab, already rebindable) is held. The world-space teammate marks are not touched.
-3. Add the **family strip** to `MatchHud`: under each half of the cash bar, one icon per seated member
-   (team_size icons, so 2-4) in seat order, left family under the left half, right family under the right.
-   Each icon is that member's minimap shape (`TeamTellOverlay.pointer`: dad square, mom diamond, son
-   triangle, daughter circle) in its family colour, ~14 px, 6 px apart.
-4. Icon states: FREE = filled shape; CARRYING = filled shape plus a small banknote badge (the HUD's
-   existing banknote icon) above it; JAILED = shape at 35 % alpha with the whole seconds left under it
-   ("12"). Your own icon gets the cream outline the map pointer already uses for "mine".
-5. Put the decision in one static func, e.g. `MatchHud.strip_states(world, team_id) -> Array[Dictionary]`
-   ({member, state, seconds_left}), reading the confirmed world only. Jail time left comes from the
-   entity's capture timer in `sim/core/sim_entity.gd` (read the field name there; do not add sim state).
-6. Add **edge arrows**: a static func, e.g. `TeamTellOverlay.arrow_targets(world, mine) -> Array[int]`,
-   returns (a) every jailed teammate of the local player and (b) every opponent carrying a bundle of the
-   local family. Draw an arrow only for a target that is off screen or behind the camera, clamped to the
-   screen edge with a 40 px margin, pointing at it.
-7. Raise `top_block_bottom()` by the strip height so the PT6-2 headline still sits clear under it.
-8. Update `HOW_TO_PLAY.md` (no corner map; Tab shows the map; what the strip and arrows mean) and
-   `godot/PLAYTEST.md` if it mentions the minimap.
-
-**Already decided**
-- Arrows: 18 px chevrons at alpha 0.45. Jailed teammate = own family colour; own cash carried away =
-  the carrier's family colour. Arrows hide during the lineup, end sequence and results, the same as the
-  marks (PT6-2 b). REVIEW.
-- Strip icons ~14 px, jailed at 35 % alpha with seconds under them, banknote badge for carrying. REVIEW.
-- The D3 (b) "minimap" team-tell option now means the Tab map only. Log in `DECISIONS.md` (REVIEW),
-  with a note on the PT5-2 row that the always-on card is gone.
-- Tab map unchanged: it already shows both families (`MAP_SHOWS_ENEMIES`); no redesign.
-- Presentation only: no sim, snapshot or network change.
-
-**Files likely touched**
-- `godot/game/greybox/match_hud.gd`, `godot/game/greybox/team_tell_overlay.gd`,
-  `godot/game/greybox/greybox_main.gd` (wiring, hide rules)
-- `godot/tests/match_status_test.gd` (table cases; ratchet its pin in `autobuild/test_baseline.json`)
-- `HOW_TO_PLAY.md`, `godot/PLAYTEST.md`, `DECISIONS.md`, `PLAN.md`, `PROGRESS.md`
-
-**Done means**
-- Table cases in `match_status_test.gd` (no new test file): strip state for free / carrying / jailed with
-  seconds left, for 2v2 and 4v4 rosters; arrow targets for no event, a teammate jailed, an opponent
-  carrying our cash, an opponent carrying their own cash (no arrow), and our own carrier (no arrow).
-- The small map card is not drawn in a match unless the map key is held (check the draw path).
-- Full `node autobuild/verify.mjs` run ONCE at the end, just before the commit: `VERIFY: healthy`.
-- **One capture set at the end** (HUD on, the way PT5-2 shot `autobuild/frames/pt5_2/`), into
-  `autobuild/frames/pt6_8/`:
-  1. normal play: cash bar with both strips under it, all free, no corner map;
-  2. a teammate jailed: a greyed icon with seconds, and a faint edge arrow pointing toward the jail;
-  3. an opponent carrying our cash: a banknote badge on that opponent's icon and an arrow toward them;
-  4. Tab held: the big map, as it was.
-  Open each with Read and say in `PROGRESS.md` what it actually shows. At most ONE redo.
-
-**Do NOT**
-- Redesign the Tab map, change the marks over heads, or add new team-tell options.
-- Touch the sim, the snapshot or `LobbyState`.
-- Write new test files, run sweeps or probes, or work on bot balance.
-- Copy another game's HUD layout or icons; use the shapes and icons the HUD already has.
-
 ## PT6-9 — Longer lineup
 
 **Approach**

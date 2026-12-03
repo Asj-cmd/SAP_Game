@@ -62,10 +62,12 @@ const MAP_HEADER: float = 20.0
 ## A body on the other floor: faded and smaller, so it is not taken for one on yours.
 const OTHER_FLOOR_ALPHA: float = 0.35
 const OTHER_FLOOR_SCALE: float = 0.7
-## PT6-8 edge arrows: 18 px chevrons, faint, 40 px in from the screen edge.
-## REVIEW.
-const ARROW_SIZE: float = 18.0
-const ARROW_ALPHA: float = 0.45
+## PT6-8 edge arrows: filled arrowheads, 40 px in from the screen edge. REVIEW.
+## The brief's 18 px open chevrons at alpha 0.45 could not be seen on the lawn
+## in the first frames (a sage chevron on green grass); one redo made them
+## filled, 24 px, 0.8 opaque, with a cream rim.
+const ARROW_SIZE: float = 24.0
+const ARROW_ALPHA: float = 0.8
 const ARROW_MARGIN: float = 40.0
 
 var camera: Camera3D = null
@@ -204,15 +206,21 @@ static func edge_point(from: Vector2, direction: Vector2, rect: Rect2) -> Vector
 		return from
 	return from + direction * reach
 
-## An open chevron (">"), `ARROW_SIZE` long, tip at `tip` pointing along
-## `direction`, with a dark rim so it reads on lawn and sky alike.
+## A filled arrowhead, `ARROW_SIZE` long, tip at `tip` pointing along
+## `direction`, notched at the back, with a dark shadow and a cream rim so it
+## reads on lawn and sky alike.
 func _chevron(tip: Vector2, direction: Vector2, colour: Color) -> void:
 	var side: Vector2 = Vector2(-direction.y, direction.x)
-	var back: Vector2 = tip - direction * ARROW_SIZE * 0.7
+	var back: Vector2 = tip - direction * ARROW_SIZE
+	var notch: Vector2 = tip - direction * ARROW_SIZE * 0.65
 	var points: PackedVector2Array = PackedVector2Array([
-		back + side * ARROW_SIZE * 0.55, tip, back - side * ARROW_SIZE * 0.55])
-	draw_polyline(points, Color(UiTheme.CHARCOAL, colour.a * 0.8), 7.0, true)
-	draw_polyline(points, colour, 4.0, true)
+		tip, back + side * ARROW_SIZE * 0.55, notch, back - side * ARROW_SIZE * 0.55])
+	# A dark disc behind it: a sage arrow on the lawn was all but invisible in
+	# the redo frames, an orange one on the same lawn was not.
+	draw_circle(tip - direction * ARROW_SIZE * 0.5, ARROW_SIZE * 0.85, Color(UiTheme.CHARCOAL, 0.5))
+	draw_colored_polygon(points, colour)
+	points.append(points[0])
+	draw_polyline(points, Color(UiTheme.CREAM, colour.a), 2.0, true)
 
 ## The map card's rect on a `viewport`-sized screen (PT5-2): small top-right,
 ## or centred and big while the map key is held. Height is a share of the

@@ -76,7 +76,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   countdown reads "RAID 1" and so on. The planner may improve the words (say which in the brief). The
   Settings screen keeps standard wording. Table test of the loader (fallbacks, comments, spaces) and a
   search showing no replaced word is still typed into the UI code. No frames.
-- [ ] **PT6-8 Replace the minimap.** The user found the minimap useless and its icons confusing. Remove
+- [x] **PT6-8 Replace the minimap.** *(Done 2026-12-03: no corner map; the Tab map is drawn only while held (`TeamTellOverlay.map_shown`). Family strip under each end of the cash bar (`MatchHud.strip_states`): member shapes on a dark plate, banknote badge = carrying, faded + seconds = jailed. Edge arrows (`TeamTellOverlay.arrow_targets`) to a jailed teammate or a thief with your cash, only when off screen. `match_status_test` 100 -> 117. Frames in `autobuild/frames/pt6_8/`; the jailed-teammate arrow was never seen on the lawn (a dark disc added after the redo, unseen). See PROGRESS.md.)* The user found the minimap useless and its icons confusing. Remove
   the always-on map (PT5-2). Add (a) a **family strip** under each side of the cash bar: four member
   icons per family showing free / carrying cash / jailed with the time left; (b) **small, faint
   screen-edge arrows**, shown only when a teammate is jailed or your own family's cash is being carried

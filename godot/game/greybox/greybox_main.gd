@@ -581,6 +581,14 @@ func _arm_capture() -> void:
 		_show_paths = true
 		_draw_paths()
 		await get_tree().process_frame
+	var stage: String = _argument("--capture-stage=", "")
+	if stage != "":
+		_stage_capture(stage)
+		# Long enough for the drawn bodies to follow (a seized one into its pen).
+		await get_tree().create_timer(1.0).timeout
+	_capture_map = OS.get_cmdline_user_args().has("--capture-map")
+	if _capture_map:
+		await get_tree().process_frame
 	if request.screen != "":
 		await _pose_screen(request.screen)
 	for i: int in request.figures.size():
@@ -682,6 +690,52 @@ func _arm_capture() -> void:
 			await _capture_chase(request)
 	if request.quit_after:
 		get_tree().quit()
+
+## `--capture-map` (PT6-8): the shot shows the map as if its key were held.
+var _capture_map: bool = false
+
+## `--capture-stage=jail:team_a:1,carry:team_b:0` (PT6-8). Debug, solo capture
+## runs only, never in play: seizes that roster slot into its jail through
+## CaptureSystem's own seize (any opponent as the captor), or hands it a loose
+## bundle of the other family the way a pick-up does, so a frame can show the
+## family strip and the edge arrows for those states. What follows (release,
+## running home) is the ordinary match.
+func _stage_capture(spec: String) -> void:
+	if link == null or link.role != MatchLink.Role.LOCAL:
+		push_error("frame capture: --capture-stage works in a solo match only")
+		return
+	var truth: SimWorld = link.outcome_world()
+	var capture: CaptureSystem = null
+	for system: SimSystem in truth.systems:
+		if system is CaptureSystem:
+			capture = system as CaptureSystem
+	for part: String in spec.split(","):
+		var bits: PackedStringArray = part.split(":")
+		if bits.size() != 3:
+			push_error("frame capture: --capture-stage wants jail|carry:team:slot, got %s" % part)
+			continue
+		var target: SimEntity = null
+		var other: SimEntity = null
+		for entity_id: int in truth.actor_ids():
+			var each: SimEntity = truth.get_entity(entity_id)
+			if each.team == StringName(bits[1]) and each.slot == int(bits[2]):
+				target = each
+			elif each.team != StringName(bits[1]) and other == null:
+				other = each
+		if target == null or other == null or target.is_captured:
+			push_error("frame capture: no free body %s:%s to stage" % [bits[1], bits[2]])
+			continue
+		if bits[0] == "jail" and capture != null:
+			capture._seize(truth, other, target)
+		elif bits[0] == "carry" and not target.is_carrying():
+			for entity_id: int in truth.sorted_entity_ids():
+				var bundle: SimEntity = truth.get_entity(entity_id)
+				if bundle.is_carriable() and not bundle.is_held() and bundle.team == other.team:
+					target.carrying_id = bundle.id
+					bundle.carried_by = target.id
+					bundle.in_flight = false
+					bundle.position = target.position
+					break
 
 ## `--capture-screen` (FrameCapture.screen, PT2-6): opens one UI screen the way
 ## its button or key would, then lets its opening fade finish. Debug only.
@@ -2067,7 +2121,7 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 	_tell_overlay.loose_cash = loose
 	for each: TeamDef in level.teams:
 		_tell_overlay.names[each.id] = FamilyNames.name_of(each.id)
-	_tell_overlay.big = Input.is_key_pressed(PlayerSettings.current().key_for(&"map")) \
+	_tell_overlay.big = (Input.is_key_pressed(PlayerSettings.current().key_for(&"map")) or _capture_map) \
 		and (_pause == null or not _pause.is_open())
 	_tell_overlay.camera = _active_camera()
 	# PT6-2: the lineup and the end sequence show their own camera, but the marks
