@@ -15,7 +15,7 @@ extends SceneTree
 ## PT6-7: the in-game words file (`Words`, `content/words.cfg`), also edited by
 ## hand: comments, spaces, fallbacks and placeholders.
 
-const EXPECTED_CHECKS: int = 71
+const EXPECTED_CHECKS: int = 87
 
 var _passed: int = 0
 var _failed: int = 0
@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_test_clean()
 	_test_shown()
 	_test_words()
+	_test_titles()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -169,6 +170,48 @@ func _test_words() -> void:
 	_check("words/say falls back on an unknown key", Words.say(&"no_such_key", "Standard"), "Standard")
 	_check("words/fill fills the shipped text", Words.fill(&"hud_goal", "FIRST TO %d", [7]),
 		shipped.get(&"hud_goal", "FIRST TO %d") % [7])
+
+# PT6-9: the lineup titles file (`FamilyLineup.parse_titles` / `pick_titles`),
+# edited by hand and drawn from the host's seed on every machine.
+func _test_titles() -> void:
+	var text: String = "# a note\n[dad]\nOne\n  Two  \n\n# [mom]\n[mom]\nM1\n[nobody]\nLost\n[SON]\nS1\nS2\n"
+	var parsed: Dictionary[StringName, PackedStringArray] = FamilyLineup.parse_titles(text)
+	_check("titles/section read, ends trimmed, comments skipped", parsed[&"dad"],
+		PackedStringArray(["One", "Two"]))
+	_check("titles/a commented header is not a header", parsed[&"mom"], PackedStringArray(["M1"]))
+	_check("titles/header case ignored", parsed[&"son"], PackedStringArray(["S1", "S2"]))
+	_check("titles/missing section gets its built-in line", parsed[&"daughter"],
+		PackedStringArray([FamilyLineup.FALLBACK_TITLES[&"daughter"]]))
+	_check("titles/unknown section ignored", parsed.has(&"nobody"), false)
+	_check("titles/empty text is all built-in", FamilyLineup.parse_titles("")[&"mom"],
+		PackedStringArray([FamilyLineup.FALLBACK_TITLES[&"mom"]]))
+	_check("titles/member ids to sections", [FamilyLineup.title_group(&"dad"),
+		FamilyLineup.title_group(&"mom"), FamilyLineup.title_group(&"elder_boy"),
+		FamilyLineup.title_group(&"younger_girl"), FamilyLineup.title_group(&"player")],
+		[&"dad", &"mom", &"son", &"daughter", &""])
+	# Picks: a family of dad, mom and two sons, drawn from a short file.
+	var groups: Array[StringName] = [&"dad", &"mom", &"son", &"son"]
+	var first: Array[String] = FamilyLineup.pick_titles(parsed, groups, 42)
+	_check("titles/same seed, same picks", FamilyLineup.pick_titles(parsed, groups, 42), first)
+	_check("titles/two sons never share a line", first[2] != first[3], true)
+	_check("titles/fewer lines than members: a repeat only when they run out",
+		FamilyLineup.pick_titles(parsed, [&"mom", &"mom"] as Array[StringName], 7), ["M1", "M1"])
+	var differs: bool = false
+	for seed: int in range(1, 20):
+		if FamilyLineup.pick_titles(parsed, groups, seed) != first:
+			differs = true
+	_check("titles/other seeds draw other titles", differs, true)
+	_check("titles/families draw apart", FamilyLineup.family_seed(5, 0) != FamilyLineup.family_seed(5, 1), true)
+	# The shipped file: every section has at least 8 lines, none repeated.
+	var shipped: Dictionary[StringName, PackedStringArray] = FamilyLineup.parse_titles(
+		FileAccess.get_file_as_string(FamilyLineup.TITLES_PATH))
+	for key: StringName in FamilyLineup.FALLBACK_TITLES:
+		var lines: PackedStringArray = shipped[key]
+		var unique: Dictionary = {}
+		for line: String in lines:
+			unique[line] = true
+		_check("titles/shipped [%s] has 8+ distinct lines" % key,
+			lines.size() >= 8 and unique.size() == lines.size(), true)
 
 func _with_fallbacks(parsed: Dictionary[StringName, String]) -> Dictionary[StringName, String]:
 	for team_id: StringName in FamilyNames.FALLBACK:
