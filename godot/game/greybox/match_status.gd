@@ -11,15 +11,17 @@ extends RefCounted
 ## what is true about your own body.
 static func line(world: SimWorld, level: GreyBoxLevel, mine: SimEntity) -> String:
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("ROUND %d  %s" % [world.round_number, _clock(world)])
+	parts.append("%s  %s" % [Words.fill(&"status_round", "ROUND %d", [world.round_number]),
+		_clock(world)])
 	var teams: PackedStringArray = PackedStringArray()
 	for team: TeamDef in level.teams:
-		teams.append("%s%s %d (rounds %d)" % [
+		teams.append("%s%s %d (%s)" % [
 			"> " if mine != null and mine.team == team.id else "",
-			FamilyNames.name_of(team.id), world.score_for(team.id), world.round_wins_for(team.id),
+			FamilyNames.name_of(team.id), world.score_for(team.id),
+			Words.fill(&"status_raids", "rounds %d", [world.round_wins_for(team.id)]),
 		])
 	parts.append("   ".join(teams))
-	parts.append("cash to win %d" % world.mode.score_to_win())
+	parts.append(Words.fill(&"status_target", "cash to win %d", [world.mode.score_to_win()]))
 	if mine != null:
 		if mine.is_captured:
 			parts.append("JAILED %.0fs" % SimWorld.ticks_to_seconds(mine.capture_ticks_remaining))
@@ -31,18 +33,20 @@ static func line(world: SimWorld, level: GreyBoxLevel, mine: SimEntity) -> Strin
 static func headline(world: SimWorld, level: GreyBoxLevel, can_rematch: bool) -> String:
 	match world.match_phase:
 		SimWorld.MatchPhase.COUNTDOWN:
-			return "ROUND %d\n%.0f" % [world.round_number,
+			return "%s\n%.0f" % [Words.fill(&"countdown", "ROUND %d", [world.round_number]),
 				ceilf(SimWorld.ticks_to_seconds(world.phase_ticks_remaining))]
 		SimWorld.MatchPhase.ROUND_END:
 			if world.round_winner == &"":
-				return "ROUND %d DRAWN - replayed" % world.round_number
+				return Words.fill(&"round_drawn", "ROUND %d DRAWN - replayed", [world.round_number])
 			# Singular (PT3-3): a name reads "<Name> Family", so "<NAME> WINS".
-			return "%s WINS ROUND %d" % [_name(level, world.round_winner), world.round_number]
+			return Words.fill(&"round_won", "%s WINS ROUND %d",
+				[_name(level, world.round_winner), world.round_number])
 		SimWorld.MatchPhase.MATCH_END:
-			var way_on: String = "[Enter] play again    [F10] menu" if can_rematch \
-				else "waiting for the host    [F10] menu"
-			return "%s WINS THE MATCH  %s\n%s" % [
-				_name(level, world.match_winner), _rounds(world, level), way_on]
+			var way_on: String = Words.say(&"way_on_host", "[Enter] play again    [F10] menu") \
+				if can_rematch else Words.say(&"way_on_guest", "waiting for the host    [F10] menu")
+			return "%s  %s\n%s" % [
+				Words.fill(&"match_won", "%s WINS THE MATCH", [_name(level, world.match_winner)]),
+				_rounds(world, level), way_on]
 	return ""
 
 ## The first family's share of the top bar: 0.5 when both have nothing banked,

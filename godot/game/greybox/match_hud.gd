@@ -33,7 +33,7 @@ var _left_you: Label = null
 var _right_you: Label = null
 var _clock: Label = null
 var _round: Label = null
-var _goal: Label = null  # "FIRST TO 7", under the clock plate
+var _goal: Label = null  # "FIRST TO 7 BUNDLES" (words.cfg), under the clock plate
 var _chip: PanelContainer = null
 var _chip_icon: TextureRect = null
 var _chip_text: Label = null
@@ -193,9 +193,9 @@ func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: Local
 	_clock.add_theme_color_override("font_color", UiTheme.CHARCOAL if _late else UiTheme.CREAM)
 	_round.add_theme_color_override("font_color", UiTheme.CHARCOAL if _late else Color(UiTheme.CREAM, 0.75))
 	_place(_clock, _plate_rect.position + Vector2(0.0, 0.0), Vector2(PLATE_SIZE.x, 50.0))
-	_round.text = "ROUND %d" % world.round_number
+	_round.text = Words.fill(&"hud_round", "ROUND %d", [world.round_number])
 	_place(_round, _plate_rect.position + Vector2(0.0, 52.0), Vector2(PLATE_SIZE.x, 18.0))
-	_goal.text = "FIRST TO %d" % world.mode.score_to_win()
+	_goal.text = Words.fill(&"hud_goal", "FIRST TO %d", [world.mode.score_to_win()])
 	_place(_goal, Vector2(_plate_rect.position.x - 40.0, _plate_rect.end.y + 4.0), Vector2(PLATE_SIZE.x + 80.0, 22.0))
 
 	_chip.visible = false

@@ -2157,7 +2157,7 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 			audio.play(&"grab", entity.position, entity_id == mine)
 			var ground: ZoneDef = truth.zone_at(entity.position)
 			if ground != null and ground.owner_team != &"" and ground.owner_team != entity.team:
-				feedback.add_line("%s took cash" % _who_text(entity, mine))
+				feedback.add_line(Words.fill(&"took", "%s took cash", [_who_text(entity, mine)]))
 			if _anim_log:
 				print("anim grab  %s:%d  t=%.1f" % [entity.team, entity.slot,
 					truth.tick * SimWorld.SECONDS_PER_TICK])
@@ -2291,9 +2291,13 @@ func _feedback_body(truth: SimWorld, victim: int, mine: int, caught: bool) -> vo
 		return
 	var own: bool = victim == mine
 	var who: String = _who_text(entity, mine)
-	var verb: String = "caught" if caught else "freed"
-	var was: String = "were" if own else "was"
-	feedback.add_line("%s %s %s" % [who, was, verb])
+	# Words from words.cfg (PT6-7): "You got busted" / "<who> busted out".
+	if own:
+		feedback.add_line(Words.say(&"busted_you", "You were caught") if caught
+			else Words.say(&"freed_you", "You were freed"))
+	else:
+		feedback.add_line(Words.fill(&"busted", "%s was caught", [who]) if caught
+			else Words.fill(&"freed", "%s was freed", [who]))
 	var at: Vector3 = _anim_last_seen.get(victim, entity.position) if caught else entity.position
 	feedback.puff(self, at, GameFeedback.PUFF_COUNT if caught else GameFeedback.PUFF_COUNT_SMALL)
 	if own:
@@ -2301,12 +2305,12 @@ func _feedback_body(truth: SimWorld, victim: int, mine: int, caught: bool) -> vo
 		if caught and not _cameras.is_empty():
 			_cameras[0].nudge(NUDGE_SEIZED)
 
-## "<family> banked cash" when a team's score rises.
+## "<family> stashed cash" (words.cfg) when a team's score rises.
 func _feedback_scores(truth: SimWorld) -> void:
 	for team_id: StringName in truth.teams:
 		var score: int = truth.score_for(team_id)
 		if _fb_scores.has(team_id) and score > _fb_scores[team_id]:
-			feedback.add_line("%s banked cash" % FamilyNames.name_of(team_id))
+			feedback.add_line(Words.fill(&"stashed", "%s banked cash", [FamilyNames.name_of(team_id)]))
 		_fb_scores[team_id] = score
 
 ## Plays `interact` on the actor nearest `victim` (where it was last drawn) on

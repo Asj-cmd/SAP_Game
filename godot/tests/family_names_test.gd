@@ -11,8 +11,11 @@ extends SceneTree
 ## PT3-3: the one cleaning rule for a typed name (`FamilyNames.clean`), how a
 ## typed name is shown ("<Name> Family"), and that an empty box falls back to the
 ## default.
+##
+## PT6-7: the in-game words file (`Words`, `content/words.cfg`), also edited by
+## hand: comments, spaces, fallbacks and placeholders.
 
-const EXPECTED_CHECKS: int = 52
+const EXPECTED_CHECKS: int = 71
 
 var _passed: int = 0
 var _failed: int = 0
@@ -24,6 +27,7 @@ func _initialize() -> void:
 	_test_files()
 	_test_clean()
 	_test_shown()
+	_test_words()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -130,6 +134,41 @@ func _test_shown() -> void:
 	_check("shown/cleared = the default", FamilyNames.name_of(&"team_a"), defaults[&"team_a"])
 	_check("shown/shipped defaults are the colour names", [defaults[&"team_a"], defaults[&"team_b"]],
 		["Green Family", "Orange Family"])
+
+# PT6-7: the in-game words file (`Words`). Each case: name, file text, key, the
+# standard word passed in, arguments, what is shown.
+func _test_words() -> void:
+	var cases: Array[Array] = [
+		["key read", "hud_round = RAID %d\n", &"hud_round", "ROUND %d", [2], "RAID 2"],
+		["missing key falls back", "other = X\n", &"hud_round", "ROUND %d", [2], "ROUND 2"],
+		["empty value falls back", "hud_round =   \n", &"hud_round", "ROUND %d", [3], "ROUND 3"],
+		["# comment ignored", "# hud_round = NOPE %d\n", &"hud_round", "ROUND %d", [1], "ROUND 1"],
+		["; comment ignored", "  ; hud_round = NOPE %d\n", &"hud_round", "ROUND %d", [1], "ROUND 1"],
+		["spaces round key, = and value", "\t  resume   =   Back to it  \r\n", &"resume", "Resume", [],
+			"Back to it"],
+		["value with = and '", "leave = Don't = leave\n", &"leave", "Leave", [], "Don't = leave"],
+		["%d kept", "hud_goal = FIRST TO %d BUNDLES\n", &"hud_goal", "FIRST TO %d", [7],
+			"FIRST TO 7 BUNDLES"],
+		["%s and %d in new words", "round_won = %s TAKES RAID %d\n", &"round_won", "%s WINS ROUND %d",
+			["A", 2], "A TAKES RAID 2"],
+		["duplicate key, last wins", "resume = One\nresume = Two\n", &"resume", "Resume", [], "Two"],
+		["duplicate then empty = fallback", "resume = One\nresume =\n", &"resume", "Resume", [], "Resume"],
+		["wrong placeholder count falls back", "busted = got busted\n", &"busted", "%s was caught", ["Al"],
+			"Al was caught"],
+		["no key before =", "= orphan\nresume = Ok\n", &"resume", "Resume", [], "Ok"],
+		["%% is not a placeholder", "hud_goal = %d%% done\n", &"hud_goal", "FIRST TO %d", [5], "5% done"],
+	]
+	for case: Array in cases:
+		_check("words/%s" % case[0], Words.pick(Words.parse(case[1]), case[2], case[3], case[4]), case[5])
+	_check("words/missing file is empty", Words.load_from("res://tests/no_such_words.cfg").size(), 0)
+	# The shipped file: read through the real lookup, every key has a value.
+	Words.reload()
+	var shipped: Dictionary[StringName, String] = Words.load_from(Words.PATH)
+	_check("words/shipped file has words", shipped.size() >= 20, true)
+	_check("words/say reads the shipped file", Words.say(&"resume", "Resume"), shipped.get(&"resume", "Resume"))
+	_check("words/say falls back on an unknown key", Words.say(&"no_such_key", "Standard"), "Standard")
+	_check("words/fill fills the shipped text", Words.fill(&"hud_goal", "FIRST TO %d", [7]),
+		shipped.get(&"hud_goal", "FIRST TO %d") % [7])
 
 func _with_fallbacks(parsed: Dictionary[StringName, String]) -> Dictionary[StringName, String]:
 	for team_id: StringName in FamilyNames.FALLBACK:

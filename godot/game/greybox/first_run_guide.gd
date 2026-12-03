@@ -18,7 +18,7 @@ const STEP_TEXTS: Array[String] = [
 	"Cross the fence into the other family's yard.",
 	"Find their cash and grab it (left mouse button).",
 	"Carry it back into your own house.",
-	"Catch intruders at home with %s. If you are caught, a teammate frees you.",
+	"Catch intruders at home with %s. If you get busted, a teammate breaks you out.",
 ]
 const STEP_HELP: Array[String] = [
 	"Keep going; the houses are a short walk away.",

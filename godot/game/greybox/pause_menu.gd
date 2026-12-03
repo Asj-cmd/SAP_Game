@@ -46,14 +46,14 @@ func _ready() -> void:
 	title.theme_type_variation = UiTheme.TITLE
 	column.add_child(title)
 	var note: Label = Label.new()
-	note.text = "The match keeps running."
+	note.text = Words.say(&"pause_note", "The match keeps running.")
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.theme_type_variation = UiTheme.NOTE
 	column.add_child(note)
-	column.add_child(_button("Resume", func() -> void: resumed.emit()))
+	column.add_child(_button(Words.say(&"resume", "Resume"), func() -> void: resumed.emit()))
 	column.add_child(_button("Rules", _show_rules))
 	column.add_child(_button("Settings", _show_settings))
-	column.add_child(_button("Leave to menu", func() -> void: left.emit()))
+	column.add_child(_button(Words.say(&"leave", "Leave to menu"), func() -> void: left.emit()))
 
 	_settings = SettingsPanel.new()
 	_settings.closed.connect(_show_buttons)

@@ -5,7 +5,7 @@ extends CanvasLayer
 ##
 ## Look (PT2-6): the shared UiTheme; one of the two places the family colours are
 ## used (with the HUD bar): a band in the winners' colour and each family's name
-## in its own. The line is singular ("<NAME> WINS THE MATCH", PT3-3): a display name
+## in its own. The line is singular ("<NAME> WINS THE FEUD", PT3-3; words from words.cfg, PT6-7): a display name
 ## reads "<Name> Family" (FamilyNames), one family.
 ##
 ## PT4-7: one title line, then a header and one aligned row per family (name in
@@ -71,8 +71,8 @@ func _ready() -> void:
 	table.add_theme_constant_override("v_separation", 8)
 	column.add_child(table)
 	table.add_child(_cell("", HORIZONTAL_ALIGNMENT_LEFT, true))
-	table.add_child(_cell("ROUNDS", HORIZONTAL_ALIGNMENT_CENTER, false))
-	table.add_child(_cell("BANKED LAST ROUND", HORIZONTAL_ALIGNMENT_CENTER, false))
+	table.add_child(_cell(Words.say(&"results_rounds", "ROUNDS"), HORIZONTAL_ALIGNMENT_CENTER, false))
+	table.add_child(_cell(Words.say(&"results_banked", "BANKED LAST ROUND"), HORIZONTAL_ALIGNMENT_CENTER, false))
 	for row: int in 2:
 		var name_label: Label = _cell("", HORIZONTAL_ALIGNMENT_LEFT, true)
 		name_label.theme_type_variation = &""
@@ -112,20 +112,20 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	column.add_child(buttons)
 	_again = Button.new()
-	_again.text = "Play again"
+	_again.text = Words.say(&"play_again", "Play again")
 	_again.custom_minimum_size = Vector2(0.0, 46.0)
 	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_again.pressed.connect(func() -> void: play_again.emit())
 	buttons.add_child(_again)
 	_wait = Label.new()
-	_wait.text = "Waiting for the host"
+	_wait.text = Words.say(&"waiting_host", "Waiting for the host")
 	_wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_wait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_wait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_wait.theme_type_variation = UiTheme.NOTE
 	buttons.add_child(_wait)
 	var menu: Button = Button.new()
-	menu.text = "Main menu"
+	menu.text = Words.say(&"main_menu", "Main menu")
 	menu.custom_minimum_size = Vector2(0.0, 46.0)
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu.pressed.connect(func() -> void: main_menu.emit())
@@ -145,12 +145,12 @@ func _cell(text: String, align: HorizontalAlignment, wide: bool) -> Label:
 		made.custom_minimum_size = Vector2(110.0, 0.0)
 	return made
 
-## The match result line for a winner's team id: "<NAME> WINS THE MATCH" (PT3-3:
-## the name is "<Name> Family", singular). An empty id is a drawn match.
+## The match result line for a winner's team id: "<NAME> WINS THE FEUD" (words.cfg,
+## PT6-7; PT3-3: the name is "<Name> Family", singular). An empty id is a drawn match.
 static func title_for(winner: StringName) -> String:
 	if winner == &"":
-		return "THE MATCH IS DRAWN"
-	return "%s WINS THE MATCH" % FamilyNames.name_of(winner).to_upper()
+		return Words.say(&"results_drawn", "THE MATCH IS DRAWN")
+	return Words.fill(&"results_won", "%s WINS THE MATCH", [FamilyNames.name_of(winner).to_upper()])
 
 ## Fills and shows the panel from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).
