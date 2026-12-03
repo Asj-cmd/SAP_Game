@@ -2,7 +2,38 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-- 2026-12-03 — PT6-7 not started (usage wrap-up after reading the brief): no code written; next session starts PT6-7 from the BRIEF. Note: `export_presets.cfg` include_filter lists cfg files one by one, so add `content/words.cfg` there.
+## 2026-12-03 — PT6-7 Context words
+- **Loader:** `Words` (`godot/game/greybox/words.gd`, static). `say(key, fallback)` and `fill(key, fallback, args)` both go through `pick(words, key, fallback, args)`.
+  - It reads `res://content/words.cfg` once: `key = text` lines, `#` / `;` comments, ends and the `=` trimmed, no quotes needed. An empty value or a missing key gives the standard word; a repeated key, the last line wins.
+  - A line whose `%` placeholders do not match the call's arguments falls back to the standard words, so a mistyped edit cannot break a HUD line.
+  - `content/words.cfg` is added to the export `include_filter`; `words.gd.uid` is committed.
+- **Words now read from the file** (standard word kept as the fallback in each call):
+  - HUD: "RAID %d", "FIRST TO %d BUNDLES".
+  - Countdown: "RAID %d".
+  - Headlines: "%s WINS RAID %d", "RAID %d DRAWN - again", "%s WINS THE FEUD", and the Enter/F10 line "[Enter] another raid [F10] back to the street".
+  - Status line: "RAID %d", "raids %d", "bundles to win %d".
+  - Event lines: "You got busted" / "%s got busted", "You busted out" / "%s busted out", "%s stashed cash", "%s took cash".
+  - Pause menu: "The feud goes on without you.", "Back to it", "Back to the street".
+  - Results card: "%s WINS THE FEUD", "THE FEUD IS A DRAW", "RAIDS", "STASHED LAST RAID", "Another raid", "Back to the street", "Waiting for the host".
+- **Beyond the PLAN's list:** the planner's pause note and "Leave to menu", plus the headline's Enter/F10 line and the status line, in the same tone. The first-run guide's step 5 now reads "If you get busted, a teammate breaks you out."
+- **Brief fact changed:** the brief asked for plural "WIN" after a family name. The code (PT3-3) is singular because a name shows as "<Name> Family", and the brief said to keep that grammar if it handles this. All result lines are now singular "WINS" (logged).
+- **Not changed (brief scope):** Settings, main menu and lobby keep standard wording. Debug HUD and logs stay standard. The rules page keeps its own `content/rules.txt` (it still says "caught"). Lineup and end titles keep their own files.
+- **Search** over `godot/game/**/*.gd` for `"ROUND`, `"Round`, `MATCH"`, `"Play again"`, `"Main menu"`, `"Resume"`, `BANKED`, `"caught"`, `"freed"` and `FIRST TO`: 15 hits.
+  - 13 are fallback arguments to `Words.say` / `Words.fill` (match_hud 196/198, match_status 14/36/40/48, results_panel 74/75/115/128/153, pause_menu 53, greybox_main 2300).
+  - 2 are comments (match_hud 36/247).
+  - Other old words, by a wider case-insensitive search: only in the lobby ("Start match"), main menu, settings, the debug HUD (greybox_main 3009) and fallback arguments.
+- **Docs:** `HOW_TO_PLAY.md` has a new "Changing the game's words" section; `godot/PLAYTEST.md` has the pause menu's new labels and the raid/feud note.
+- **Tests:** `family_names_test` 52 → 71 (pin ratcheted).
+  - 14 parse/lookup cases: missing key, empty value, `#` and `;` comments, spaces, a value containing `=` and `'`, `%d` kept, `%s`+`%d`, duplicate key (last wins), a duplicate set empty, wrong placeholder count, no key before `=`, `%%`.
+  - Plus: missing file, and the shipped file read through `say` / `fill`.
+- **Full verify, run once: VERIFY: healthy.**
+  - 20 suites at their pins; symmetry 190/190.
+  - Bot match 3v3: team_b, 213 s, stalls 21 s, deterministic. 1v1: team_b, stalls 5 s.
+  - Tick budget: 1v1 0; 3v3 3 of 600; 4v4 7 (not gated).
+  - net_smoke 1637 ticks agree.
+  - Render: approach 416 draws, railing 365, kitchen 330.
+- No frames, per the diet. Nobody has seen the new words on screen. "FIRST TO 7 BUNDLES" sits in the existing 212 px label under the clock plate at 15 px; it should fit, but that was not looked at.
+- Left: nothing on PT6-7.
 
 ## 2026-12-03 — PT6-6 Rules clarity
 - **What the code does** (read in `CaptureSystem`, `GreyBoxLevel._apply_variant`, cross-checked with the `capture_system_test` "B/..." cases). The brief's facts were all right.

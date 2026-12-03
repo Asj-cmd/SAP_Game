@@ -113,6 +113,30 @@ text file, `godot/content/end_titles.cfg`:
   `node autobuild/build.mjs` for the exe to have it). An empty line or a missing file uses the two
   lines above.
 
+## Changing the game's words
+
+The words you read while playing come from one text file, `godot/content/words.cfg`. Out of the
+box a round is a **raid** and a match is a **feud**: the countdown says "RAID 1", the HUD says
+"FIRST TO 7 BUNDLES", cash you bring home is "stashed", a caught player "got busted" and a freed one
+"busted out", and the results card offers "Another raid" and "Back to the street". The pause menu
+says "Back to it" and "Back to the street".
+
+- Each line is `key = text`. Change only the text after the `=`; no quotes are needed, and `'` and
+  `=` are fine inside it.
+- Lines starting with `#` or `;` are notes. Blank lines are ignored, and so are spaces at the ends of
+  a line and around the `=`.
+- `%s` is where a name goes and `%d` where a number goes. Keep them, in the same order. A line with
+  the wrong number of them uses the standard words instead. Write `%%` for a plain percent sign.
+- Delete a line, or leave its text empty, and the game uses its standard word for it ("ROUND 1",
+  "Play again", ...). A missing file means all standard words. If a key is there twice, the last one
+  counts.
+- Save, and start the game again (rebuild the exe with `node autobuild/build.mjs` for the exe to have
+  it).
+
+The Settings screen, the main menu and the lobby keep their standard words. The family names come
+from the lobby boxes (see above), not from this file, and the rules page from
+`godot/content/rules.txt`.
+
 ## Changing the jail sound
 
 The sound a player hears when they are caught and sent to jail is **one file**:

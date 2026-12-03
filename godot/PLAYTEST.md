@@ -82,8 +82,10 @@ applies to Play solo and to Host; bots fill every seat nobody is sitting in.
 
 **Play solo** starts a match with you and bots.
 
-**Esc** opens the pause menu (Resume, Settings, Leave to menu); the match keeps
-running while it is up, online or not. **F10** leaves any match at once. A
+**Esc** opens the pause menu (Back to it, Rules, Settings, Back to the street);
+the match keeps running while it is up, online or not. In the game a round is
+called a **raid** and a match a **feud** (the in-game words are in
+`godot/content/words.cfg`; `HOW_TO_PLAY.md` says how to change them). **F10** leaves any match at once. A
 player's first round ever shows a controls line along the bottom. *Settings →
 Hints* (off by default) shows it in every match, plus a short step-by-step guide
 at the top. **F9** hides both for the rest of the match.
@@ -113,7 +115,7 @@ restarts by itself 12 s after each result.
 | Grab / drop cash | left mouse button |
 | Throw cash | right mouse button - a toss; it lands and anyone can pick it up |
 | Seize an intruder, or free a team-mate | `E` (rebindable in Settings) |
-| Play again when the match is over | `Enter` (solo or host; a guest waits for the host) |
+| Another raid when the match (feud) is over | `Enter` (solo or host; a guest waits for the host) |
 | Leave to the menu | `F10` |
 | Pause menu (the match keeps running) | `Esc` |
 | Save a screenshot | `F12` |

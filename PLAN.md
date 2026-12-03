@@ -68,7 +68,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   have the same rules**: today one has a coloured floor and the other does not, which is visual only;
   make the two look alike (PT6-13 dresses them richer later; here only remove the mismatch). Add a
   **Rules** page to the pause menu with the same text (one source, not two copies). No frames.
-- [ ] **PT6-7 Context words.** Put the in-game words in one easy-to-edit file,
+- [x] **PT6-7 Context words.** *(Done 2026-12-03: `godot/content/words.cfg` read by `Words` (`game/greybox/words.gd`); HUD, countdown and headlines, event lines, pause menu and results card read from it with the standard word as fallback; round -> raid, match -> feud. `family_names_test` 52 -> 71. No frames. See PROGRESS.md.)* Put the in-game words in one easy-to-edit file,
   `godot/content/words.cfg` (key = text, comments allowed, missing keys fall back to the standard word;
   how to edit it in `HOW_TO_PLAY.md`). Replace the standard words while playing: Round -> Raid, Match ->
   Feud, Banked -> Stashed, Caught -> Busted, "was freed" -> "busted out", Play again -> Another raid,
