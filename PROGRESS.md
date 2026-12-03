@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- 2026-12-03 — PT6-12 not started: the session hit the usage wrap-up while still reading the docs. No code was changed. The next session starts PT6-12 from scratch, following the brief in `autobuild/BRIEF.md`.
+
 ## 2026-12-03 — PT6-11 Funny end sequence
 - **REDO items first** (from PT6-10):
   - `MatchHud.compact` while the receipt is up: no clock plate, raid line, FIRST TO, family strips or chips. The bar, names, counts and pips stay.
