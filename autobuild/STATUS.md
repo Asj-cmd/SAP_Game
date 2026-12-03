@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 8 ended (exit 0, new commits)
 - Task: PT6-7
 - Model: opus
 - Session: 8
-- Usage: weekly 21%
-- Last commit: PT6-7 (part): not started, usage wrap-up note
-- Updated: 2026-12-03T12:33:00.109Z (Thu, Dec 3, 7:33 AM, New York)
+- Usage: 5-hour 15%, weekly 22%
+- Last commit: PT6-7: context words from content/words.cfg (round -> raid, match -> feud)
+- Updated: 2026-12-03T12:46:35.241Z (Thu, Dec 3, 7:46 AM, New York)
