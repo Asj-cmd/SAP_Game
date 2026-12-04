@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: session 2 wrapping up: 5-hour usage reached 76% (stop at 75%)
 - Task: PT6-13
 - Model: opus
 - Session: 2
-- Usage: 5-hour 52%, weekly 6%
+- Usage: 5-hour 76%, weekly 9%
 - Last commit: PT6-12: figure outline, mom's bob, one accessory per member
-- Updated: 2026-12-04T06:11:44.090Z (Fri, Dec 4, 1:11 AM, New York)
+- Updated: 2026-12-04T06:20:22.792Z (Fri, Dec 4, 1:20 AM, New York)
