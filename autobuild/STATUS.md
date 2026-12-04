@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: STOP file
+**State:** running
 
-- Doing: loop ended
+- Doing: loop started
 - Task: PT6-12
 - Model: opus
 - Session: -
-- Usage: 5-hour 2%, weekly 1%
+- Usage: 5-hour 3%, weekly 1%
 - Last commit: Plan: playtest 7 feedback
-- Updated: 2026-12-04T03:42:39.054Z (Thu, Dec 3, 10:42 PM, New York)
+- Updated: 2026-12-04T03:46:43.934Z (Thu, Dec 3, 10:46 PM, New York)
