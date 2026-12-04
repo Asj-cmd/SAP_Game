@@ -803,7 +803,8 @@ func _pose_screen(screen: String) -> void:
 		"results":
 			if world != null and level != null:
 				_screen_hold = true
-				_results.show_for(world, level, true, level.teams[0].id, _rosters(), _tally)
+				_results.show_for(world, level, true, level.teams[0].id, _rosters(), _tally,
+					link.lineup_seed() if link != null else 0)
 		"end":
 			# The end sequence (PT2-7) over a mid-match world, from this seat's
 			# view: `--capture-end-view=win` (default) makes its family the winner,
@@ -3408,7 +3409,8 @@ func _update_hud() -> void:
 	elif ended and not _end_done:
 		ended = false
 	if ended:
-		_results.show_for(truth, level, link.role != MatchLink.Role.GUEST, &"", _rosters(), _tally)
+		_results.show_for(truth, level, link.role != MatchLink.Role.GUEST, &"", _rosters(), _tally,
+			link.lineup_seed())
 		if _pause.is_open():
 			_set_paused(false)
 		_headline.visible = false  # the panel says it; the text stays for the pilot

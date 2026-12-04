@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 158
+const EXPECTED_CHECKS: int = 169
 
 var _passed: int = 0
 var _failed: int = 0
@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_tally()
 	_test_end_captions()
 	_test_stance_mark()
+	_test_closing_line()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -498,6 +499,43 @@ func _test_end_captions() -> void:
 	for seed_value: int in 20:
 		seen[EndSequence.pick_captions(missing, 1, seed_value, "A", "B")[&"win"]] = true
 	_count(seen.size() >= 4, "20 seeds picked only %d different win captions" % seen.size())
+
+## PT7-3: the receipt's closing line. The shipped file equals the built-in lines
+## (at least 12, names always plural); a missing or empty file falls back; one seed
+## gives one line on every machine with the typed names kept as typed.
+func _test_closing_line() -> void:
+	print("=== Receipt closing line ===")
+	var built: PackedStringArray = PackedStringArray(ResultsPanel.BUILT_IN_LINES)
+	var shipped: PackedStringArray = ResultsPanel.parse_lines(FileAccess.get_file_as_string(ResultsPanel.LINES_PATH))
+	_count(shipped == built, "shipped receipt_lines.cfg differs from ResultsPanel.BUILT_IN_LINES")
+	_count(built.size() >= 12, "only %d closing lines, wants at least 12" % built.size())
+	_count(ResultsPanel.parse_lines("") == built, "a missing closing-lines file is not the built-in set")
+	_count(ResultsPanel.parse_lines("# only a comment\n[lines]\n\n") == built, "an empty [lines] is not the built-in set")
+	_count(ResultsPanel.parse_lines("[other]\nX\n[lines]\n  A {winner}  \n# no\n") == PackedStringArray(["A {winner}"]),
+		"odd closing-lines file parsed to %s" % [ResultsPanel.parse_lines("[other]\nX\n[lines]\n  A {winner}  \n# no\n")])
+	var singular: PackedStringArray = PackedStringArray()
+	for line: String in built:
+		for who: String in ["{winner}", "{loser}"]:
+			for verb: String in [" is", " was", " has ", " wins", "has."]:
+				if line.contains(who + verb):
+					singular.append(line)
+	_count(singular.is_empty(), "closing lines with a singular verb: %s" % [singular])
+	var first: String = ResultsPanel.closing_line(built, 42, "McKumar Family", "patel Family")
+	var again: String = ResultsPanel.closing_line(built, 42, "McKumar Family", "patel Family")
+	_count(first == again and not first.contains("{"), "pick for one seed: %s then %s" % [first, again])
+	var template: String = ""
+	for line: String in built:
+		if line.replace("{winner}", "McKumar Family").replace("{loser}", "patel Family") == first:
+			template = line
+	_count(template != "" and (first.contains("McKumar Family") or first.contains("patel Family")),
+		"names not filled as typed: %s" % first)
+	_count(ResultsPanel.closing_line(PackedStringArray(), 7, "A", "B") == ResultsPanel.closing_line(built, 7, "A", "B"),
+		"an empty pool does not use the built-in lines")
+	var seen: Dictionary = {}
+	for seed_value: int in 20:
+		seen[ResultsPanel.closing_line(built, seed_value, "A", "B")] = true
+	_count(seen.size() >= 4, "20 seeds picked only %d different closing lines" % seen.size())
+	_count(ResultsPanel.RECEIPT_MIX != EndSequence.SEED_MIX, "the receipt's seed mix equals the end sequence's")
 
 ## PT7-2: the HUD's stance mark and the pause Rules page's first line. The mark
 ## shows only for a free, crouched body in a live raid; its words follow the
