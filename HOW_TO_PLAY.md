@@ -87,10 +87,13 @@ messages, the results panel and the debug HUD.
 
 - **Online:** the lobby has one name box per family. Anyone seated on a family can type its surname
   (for example `Smith`); the game shows it as "Smith Family" (a name that already ends in "Family"
-  is left as it is). The host can type their own family's name and has a **Clear** button on both
-  boxes. Every player sees the change within a second, and someone who joins or reconnects gets the
-  current names. Names can be changed until the host presses Start.
-- **Solo:** the main menu has the same two boxes under "Team size", above "Play solo".
+  is left as it is). The host can type **both** families' names (so a family of bots can be named
+  too) and has a **Clear** button on both boxes. Every player sees the change within a second, and
+  someone who joins or reconnects gets the current names. Names can be changed until the host presses
+  Start, and they stay for every rematch until you go back to the street and set up a new game.
+- **Solo:** "Start a raid" opens the setup card, which has the same two boxes.
+- Names are shown **exactly as typed** (`patel` stays `patel`); only the big all-caps headlines
+  change the case. A family name counts as plural: "PATEL FAMILY WIN THE FEUD".
 - **Rules for a name:** at most 16 characters; letters (accents are fine), spaces, hyphens and
   apostrophes only. Anything else (digits, symbols, emoji) is removed as you type, spaces at the
   ends are trimmed and double spaces become one.

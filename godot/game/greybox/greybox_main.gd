@@ -456,10 +456,13 @@ func _lobby_members() -> void:
 		PlayerSettings.current().shown_name())
 
 ## A name typed in the lobby (PT3-3). Only the player's own family on a guest
-## (the host checks that too); the host may type its own. Stored here at once,
-## then sent: the host broadcasts its copy, a guest asks the host.
+## (the host checks that too); the host may type either (PT7-1: a family of bots
+## had no one who could name it). Stored here at once, then sent: the host
+## broadcasts its copy, a guest asks the host.
 func _on_family_name_edited(team_id: StringName, text: String) -> void:
-	if link == null or team_id != link.own_team():
+	if link == null:
+		return
+	if link.role == MatchLink.Role.GUEST and team_id != link.own_team():
 		return
 	FamilyNames.set_typed(team_id, text)
 	link.publish_names()
@@ -3416,7 +3419,8 @@ func _update_hud() -> void:
 			_capture_mouse(not _split_screen)
 	# PT6-11 REDO: the receipt has the screen below the bar; no clock, strips or event lines over it.
 	_match_hud.compact = _results.visible
-	feedback.show_lines(not _results.visible)
+	# PT7-1 (c): nor over the lineup, whose labels sit at the bottom left too.
+	feedback.show_lines(not _results.visible and not _lineup.active)
 	if link.is_ready():
 		var mine: SimEntity = truth.get_entity(_local_actor())
 		_status.text = MatchStatus.line(truth, level, mine)

@@ -14,8 +14,11 @@ extends SceneTree
 ##
 ## PT6-7: the in-game words file (`Words`, `content/words.cfg`), also edited by
 ## hand: comments, spaces, fallbacks and placeholders.
+##
+## PT7-1: typed names keep their case; headlines and captions that name a family
+## use a plural verb.
 
-const EXPECTED_CHECKS: int = 87
+const EXPECTED_CHECKS: int = 97
 
 var _passed: int = 0
 var _failed: int = 0
@@ -29,6 +32,7 @@ func _initialize() -> void:
 	_test_shown()
 	_test_words()
 	_test_titles()
+	_test_case_and_verbs()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -214,6 +218,52 @@ func _test_titles() -> void:
 			unique[line] = true
 		_check("titles/shipped [%s] has 8+ distinct lines" % key,
 			lines.size() >= 8 and unique.size() == lines.size(), true)
+
+# PT7-1: typed names keep their case exactly (only the all-caps headlines change
+# it), and a family name is plural: "KUMAR FAMILY WIN", "The Kumar Family have".
+func _test_case_and_verbs() -> void:
+	# Each case: typed for team_a, then what name_of shows.
+	var cases: Array[Array] = [
+		["all lower kept", "patel", "patel Family"],
+		["mixed case kept", "McKumar", "McKumar Family"],
+		["all caps kept", "DE LA CRUZ", "DE LA CRUZ Family"],
+		["hyphen, apostrophe and case kept", "o'Brien-SMITH", "o'Brien-SMITH Family"],
+	]
+	for case: Array in cases:
+		FamilyNames.set_typed(&"team_a", case[1])
+		_check("case/%s" % case[0], FamilyNames.name_of(&"team_a"), case[2])
+	Words.reload()
+	FamilyNames.set_typed(&"team_a", "patel")
+	FamilyNames.set_typed(&"team_b", "McKumar")
+	# An event line (words.cfg "stashed") shows the name as typed.
+	_check("case/event line keeps the typed case",
+		Words.fill(&"stashed", "%s banked cash", [FamilyNames.name_of(&"team_a")]).begins_with("patel Family "), true)
+	var title: String = ResultsPanel.title_for(&"team_b")
+	_check("verbs/results title: the name in caps", title.begins_with("MCKUMAR FAMILY "), true)
+	_check("verbs/results title: plural verb", title.contains(" WIN ") and not title.contains("WINS"), true)
+	FamilyNames.clear_typed()
+	var defaults: Dictionary[StringName, String] = FamilyNames.load_from(FamilyNames.PATH)
+	_check("verbs/results title with the default name",
+		ResultsPanel.title_for(&"team_a").begins_with(defaults[&"team_a"].to_upper() + " WIN "), true)
+	# Every shipped headline that names a family says WIN, never WINS.
+	var singular: PackedStringArray = PackedStringArray()
+	var shipped: Dictionary[StringName, String] = Words.load_from(Words.PATH)
+	for key: StringName in [&"round_won", &"match_won", &"results_won"]:
+		var line: String = shipped.get(key, "")
+		if line == "" or line.contains("WINS") or not line.contains("WIN"):
+			singular.append(String(key))
+	_check("verbs/shipped headlines are plural", singular, PackedStringArray())
+	# Captions: "{name}" is never followed by a singular verb, in the file or built in.
+	var verb: RegEx = RegEx.create_from_string("\\{name\\} (is|was|has|wins|loses|gets|lives|does)\\b")
+	var offenders: PackedStringArray = PackedStringArray()
+	var sections: Dictionary = EndSequence.captions()
+	for group: StringName in EndSequence.GROUPS:
+		var lines: PackedStringArray = PackedStringArray(sections.get(group, PackedStringArray()))
+		lines.append_array(EndSequence.built_in(group))
+		for line: String in lines:
+			if verb.search(line) != null:
+				offenders.append(line)
+	_check("verbs/captions are plural", offenders, PackedStringArray())
 
 func _with_fallbacks(parsed: Dictionary[StringName, String]) -> Dictionary[StringName, String]:
 	for team_id: StringName in FamilyNames.FALLBACK:

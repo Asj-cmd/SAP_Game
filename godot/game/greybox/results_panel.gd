@@ -3,8 +3,8 @@ extends CanvasLayer
 ## Shown at MATCH_END in place of the headline. Reads the confirmed world only.
 ##
 ## PT6-10: a till receipt. A narrow strip of cream paper with torn edges, charcoal
-## ink: the store line, "<NAME> WINS THE FEUD" (words.cfg; PT3-3: singular, one
-## family) over a band in the winners' colour, then one block per family (name in
+## ink: the store line, "<NAME> WIN THE FEUD" (words.cfg; PT7-1: a family name
+## is plural) over a band in the winners' colour, then one block per family (name in
 ## its colour, raids won), one line per player ("Dad - Sam (you)") with what they
 ## stole, stashed, got busted, freed and walked (MatchTally), the award under it,
 ## the family total and a dashed rule. A footer line and a barcode, then the
@@ -187,12 +187,12 @@ func _barcode() -> Control:
 			x += w)
 	return code
 
-## The match result line for a winner's team id: "<NAME> WINS THE FEUD" (words.cfg,
-## PT6-7; PT3-3: the name is "<Name> Family", singular). An empty id is a drawn match.
+## The match result line for a winner's team id: "<NAME> WIN THE FEUD" (words.cfg,
+## PT6-7; PT7-1: a family name is plural). An empty id is a drawn match.
 static func title_for(winner: StringName) -> String:
 	if winner == &"":
 		return Words.say(&"results_drawn", "THE MATCH IS DRAWN")
-	return Words.fill(&"results_won", "%s WINS THE MATCH", [FamilyNames.name_of(winner).to_upper()])
+	return Words.fill(&"results_won", "%s WIN THE MATCH", [FamilyNames.name_of(winner).to_upper()])
 
 ## Fills and shows the receipt from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).

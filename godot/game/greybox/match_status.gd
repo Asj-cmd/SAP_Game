@@ -38,14 +38,14 @@ static func headline(world: SimWorld, level: GreyBoxLevel, can_rematch: bool) ->
 		SimWorld.MatchPhase.ROUND_END:
 			if world.round_winner == &"":
 				return Words.fill(&"round_drawn", "ROUND %d DRAWN - replayed", [world.round_number])
-			# Singular (PT3-3): a name reads "<Name> Family", so "<NAME> WINS".
-			return Words.fill(&"round_won", "%s WINS ROUND %d",
+			# Plural (PT7-1): a family name is plural, "KUMAR FAMILY WIN".
+			return Words.fill(&"round_won", "%s WIN ROUND %d",
 				[_name(level, world.round_winner), world.round_number])
 		SimWorld.MatchPhase.MATCH_END:
 			var way_on: String = Words.say(&"way_on_host", "[Enter] play again    [F10] menu") \
 				if can_rematch else Words.say(&"way_on_guest", "waiting for the host    [F10] menu")
 			return "%s  %s\n%s" % [
-				Words.fill(&"match_won", "%s WINS THE MATCH", [_name(level, world.match_winner)]),
+				Words.fill(&"match_won", "%s WIN THE MATCH", [_name(level, world.match_winner)]),
 				_rounds(world, level), way_on]
 	return ""
 

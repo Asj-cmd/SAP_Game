@@ -84,7 +84,7 @@ func _ready() -> void:
 	column.add_child(_invite)
 
 	var names_note: Label = Label.new()
-	names_note.text = "Family names: type your own family's surname"
+	names_note.text = "Family names: type your own family's surname (the host can name both)"
 	names_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	names_note.theme_type_variation = UiTheme.NOTE
 	column.add_child(names_note)
@@ -143,8 +143,8 @@ func _ready() -> void:
 	column.add_child(cancel)
 	UiTheme.animate_buttons(_root)
 
-## The host's lobby. `own_team` is the host's family (its box is editable); the
-## host may clear both. `steam_token` is the Steam lobby id when this is a Steam
+## The host's lobby. `own_team` is the host's family; the host may type and
+## clear both boxes (PT7-1). `steam_token` is the Steam lobby id when this is a Steam
 ## host, else "".
 func open(code: String, team_size: int, steam_token: String = "", own_team: StringName = &"") -> void:
 	_steam_token = steam_token
@@ -172,9 +172,12 @@ func _set_guest(guest: bool) -> void:
 	_start.visible = not guest
 	_waiting.visible = guest
 
-func _set_rights(own_team: StringName, can_clear: bool) -> void:
+## PT7-1: the host may type BOTH families' names (its copy is the truth anyway),
+## so a family with no human seated on it (bots only) can still be named; before,
+## it could only ever show the default ("Orange Family"). A guest types its own.
+func _set_rights(own_team: StringName, host: bool) -> void:
 	for team_id: StringName in _name_boxes:
-		_name_boxes[team_id].set_rights(team_id == own_team, can_clear)
+		_name_boxes[team_id].set_rights(host or team_id == own_team, host)
 
 func _show(team_size: int) -> void:
 	_size.text = "%d V %d" % [team_size, team_size]
