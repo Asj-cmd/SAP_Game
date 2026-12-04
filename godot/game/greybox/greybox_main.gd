@@ -1642,27 +1642,15 @@ func _update_lineup() -> void:
 					by_slot[team.id][slot], staged, ground_lift)
 				_cast_lineup_figure(team.id, slot, foot, facing[team.id])
 
-	# The rows as labelled: role, who plays it, and the title from the lobby seed
-	# (both families in one draw, team order then slot order).
-	var member_ids: Dictionary[StringName, Array] = {}
-	var groups: Array[StringName] = []
+	# The rows as labelled: role and who plays it (PT7-4: no title line).
+	var rows: Dictionary[StringName, Dictionary] = {}
 	for team: TeamDef in level.teams:
+		var team_id: StringName = team.id
 		var ids: Array[StringName] = []
 		for slot: int in size:
-			var member: FamilyMember = theme.member_for(team.id, slot, false)
+			var member: FamilyMember = theme.member_for(team_id, slot, false)
 			ids.append(member.id if member != null else &"player")
-			groups.append(FamilyLineup.title_group(ids[slot]))
-		member_ids[team.id] = ids
-	var all_titles: Array[String] = FamilyLineup.pick_titles(FamilyLineup.titles(), groups,
-		link.lineup_seed())
-	var rows: Dictionary[StringName, Dictionary] = {}
-	for t: int in level.teams.size():
-		var team_id: StringName = level.teams[t].id
-		var ids: Array[StringName] = []
-		ids.assign(member_ids[team_id])
 		var words: Array[String] = FamilyLineup.role_words(ids)
-		var titled: Array[String] = []
-		titled.assign(all_titles.slice(t * size, (t + 1) * size))
 		var bodies: Array[Dictionary] = []
 		for slot: int in size:
 			var entity: SimEntity = by_slot[team_id][slot]
@@ -1672,32 +1660,29 @@ func _update_lineup() -> void:
 				"foot": _lineup_foot(stand[team_id], along[team_id], slot, size, spacing, entity,
 					staged, ground_lift),
 				"text": _lineup_player(words[slot], entity, mine),
-				"title": titled[slot],
 			})
 		rows[team_id] = {"middle": stand[team_id], "name": FamilyNames.name_of(team_id),
 			"colour": theme.family_colour(team_id), "bodies": bodies}
 
-	# The shot, and how far into its own close shot each family is (gestures).
+	# The shot, and how far into its own close shot the local family is
+	# (gestures). PT7-4: the other family is only ever in the wide shot, so it
+	# never gestures.
 	var viewport: Node = _cameras[0].rig.get_parent()
 	var into_shot: Dictionary[StringName, float] = {own.team: elapsed, other: -1.0}
 	if not staged:
 		_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
 		_lineup.label([rows[own.team]] as Array[Dictionary], true)
 	else:
-		into_shot[own.team] = elapsed - FamilyLineup.WIDE_UNTIL
-		into_shot[other] = elapsed - FamilyLineup.OWN_UNTIL
-		match FamilyLineup.shot_at(elapsed):
-			0:
-				var back: Vector3 = fence_along * signf(fence_along.dot(along[own.team]))
-				_lineup.shoot(viewport, centre - back * FamilyLineup.WIDE_BACK
-					+ Vector3.UP * FamilyLineup.WIDE_EYE, centre + Vector3.UP * FamilyLineup.WIDE_LOOK)
-				_lineup.label([rows[own.team], rows[other]] as Array[Dictionary], false)
-			1:
-				_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
-				_lineup.label([rows[own.team]] as Array[Dictionary], true)
-			_:
-				_lineup.shoot_row(viewport, stand[other], facing[other])
-				_lineup.label([rows[other]] as Array[Dictionary], true)
+		var wide: float = level.mode.lineup_wide_seconds
+		into_shot[own.team] = elapsed - wide
+		if FamilyLineup.shot_at(elapsed, wide) == 0:
+			var back: Vector3 = fence_along * signf(fence_along.dot(along[own.team]))
+			_lineup.shoot(viewport, centre - back * FamilyLineup.WIDE_BACK
+				+ Vector3.UP * FamilyLineup.WIDE_EYE, centre + Vector3.UP * FamilyLineup.WIDE_LOOK)
+			_lineup.label([rows[own.team], rows[other]] as Array[Dictionary], false)
+		else:
+			_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
+			_lineup.label([rows[own.team]] as Array[Dictionary], true)
 	for cast: Dictionary in _lineup_cast:
 		var progress: float = FamilyLineup.gesture_progress(int(cast["slot"]),
 			into_shot.get(cast["team"], -1.0))

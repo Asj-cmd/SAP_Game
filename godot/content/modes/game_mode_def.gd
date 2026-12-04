@@ -33,6 +33,10 @@ extends Resource
 ## raid of the match has been won yet (a drawn raid 1 replays with it too); every
 ## later raid counts down `pre_round_seconds` (MatchFlowSystem.countdown_seconds).
 @export var first_pre_round_seconds: float = 0.0
+## Raid 1's lineup (PT7-4): the wide shot of both families lasts this long, then
+## the viewer's own family is shown close for the rest of the countdown.
+## Presentation only: the sim never reads it.
+@export var lineup_wide_seconds: float = 2.0
 @export var round_end_seconds: float = 3.0
 
 ## What crouching does to being caught (PT6-5, REVIEW). Two versions, so both can

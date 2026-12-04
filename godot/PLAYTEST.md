@@ -140,8 +140,10 @@ and used for Play solo, Host and Join. If two players type the same name the hos
 adds " 2" to the second. Names show in the lobby (under each family's name box),
 the round start lineup, the match end and the results card.
 
-Every round starts with your family lined up on your own front lawn, facing you,
-for 3 seconds: your family's name above, and under each body its role and who
+The first raid of a feud starts with both families facing each other across the
+fence at the main gate for 7 seconds: about 2 s of both families, then about 5 s
+of your own family close. Every later round starts with your family lined up on
+your own front lawn, facing you, for 3 seconds: your family's name above, and under each body its role and who
 plays it, for example "Dad - Sam (you)", "Mom - Alex", "Daughter - Bot". Nobody
 can move until the countdown ends, then the camera goes back behind you.
 

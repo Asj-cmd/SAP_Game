@@ -2,19 +2,18 @@ class_name FamilyLineup
 extends RefCounted
 ## The round-start lineup (PT4-2, PT6-9). While the confirmed world counts down,
 ## the local seat looks through lineup cameras instead of its chase camera; the
-## family's name shows above each row, each member's role and who plays it under
-## each body, and a one-line title (`content/lineup_titles.cfg`) under that. Back
-## to the chase camera when play starts.
+## family's name shows above each row and each member's role and who plays it
+## under each body. Back to the chase camera when play starts.
 ##
-## Raid 1 of a feud (6 s, PT6-9): both families stand drawn on either side of the
-## main gate, facing each other across the fence: a wide shot along the fence,
-## then the local family close, then the other family close, hard cuts. Later
-## raids (3 s): the local family's row on its front lawn, as PT4-2.
+## Raid 1 of a feud (7 s, PT6-9 / PT7-4): both families stand drawn on either
+## side of the main gate, facing each other across the fence: a wide shot along
+## the fence for the mode's `lineup_wide_seconds` (2 s), then the local family
+## close for the rest, a hard cut. Later raids (3 s): the local family's row on
+## its front lawn, as PT4-2.
 ##
 ## Presentation only. The sim's countdown already holds everyone still; the
-## figures shown are drawn-only stand-ins (greybox_main), and the titles are
-## picked from the host's lobby seed, never a world's generator. Nothing here
-## writes to a world.
+## figures shown are drawn-only stand-ins (greybox_main). Nothing here writes to
+## a world.
 
 ## The camera stands this far out from the row's middle, this high above the
 ## lawn, looking at a point this high over the row (the row sits in the lower
@@ -31,10 +30,8 @@ const NAME_GAP: float = 10.0
 const LABEL_GAP: float = 6.0
 const LABEL_SIZE: int = 20
 
-## Raid 1's shots (PT6-9), seconds into the countdown: the wide shot until
-## WIDE_UNTIL, the local family until OWN_UNTIL, then the other family.
-const WIDE_UNTIL: float = 1.5
-const OWN_UNTIL: float = 3.75
+## Raid 1's shots (PT7-4): the wide shot for the mode's `lineup_wide_seconds`,
+## then the local family close to the end of the countdown (shot_at).
 ## Raid 1's staging: each family's row stands this far from the fence, on its own
 ## side, centred on the main gate (the lot's middle). The close camera (DISTANCE
 ## out) then stands just over the fence and looks back through the 400-wide gate:
@@ -47,11 +44,9 @@ const STAGE_OUT: float = 450.0
 const WIDE_BACK: float = 1250.0
 const WIDE_EYE: float = 520.0
 const WIDE_LOOK: float = 60.0
-## The title line under the role line.
-const TITLE_SIZE: int = 15
-const TITLE_ALPHA: float = 0.85
-
-## The titles file (PT6-9) and the section each member draws from.
+## The titles file (PT6-9) and the section each member draws from. Not shown
+## since PT7-4 (the lineup shows only role and name); kept with its picker and
+## tests in case a later playtest wants the titles back.
 const TITLES_PATH: String = "res://content/lineup_titles.cfg"
 const FALLBACK_TITLES: Dictionary[StringName, String] = {
 	&"dad": "Reads the manual for fun",
@@ -79,7 +74,6 @@ var _camera: Camera3D = null
 var _overlay: Control = null
 var _names: Array[Label] = []
 var _labels: Array[Label] = []
-var _lines: Array[Label] = []
 
 ## The title section a member draws from: dad, mom, son (every boy), daughter
 ## (every girl); &"" for anything else.
@@ -156,14 +150,10 @@ static func pick_titles(sections: Dictionary[StringName, PackedStringArray],
 		picked.append(lines[index])
 	return picked
 
-## Which of raid 1's shots (PT6-9) is up `elapsed` seconds into its countdown:
-## 0 the wide shot, 1 the local family, 2 the other family.
-static func shot_at(elapsed: float) -> int:
-	if elapsed < WIDE_UNTIL:
-		return 0
-	if elapsed < OWN_UNTIL:
-		return 1
-	return 2
+## Which of raid 1's shots (PT7-4) is up `elapsed` seconds into its countdown,
+## the wide shot lasting `wide` seconds: 0 the wide shot, 1 the local family.
+static func shot_at(elapsed: float, wide: float) -> int:
+	return 0 if elapsed < wide else 1
 
 ## How far through its idle gesture member `slot` is, 0..1, `into_shot` seconds
 ## into its family's close shot; 0 before it starts and 1 after it ends.
@@ -285,7 +275,6 @@ func attach(layer: CanvasLayer) -> void:
 	layer.add_child(_overlay)
 	_names = []
 	_labels = []
-	_lines = []
 
 ## Looks through the lineup camera in `viewport` this frame, from `eye` at `look`.
 func shoot(viewport: Node, eye: Vector3, look: Vector3) -> void:
@@ -306,8 +295,8 @@ func shoot_row(viewport: Node, middle: Vector3, out: Vector3) -> void:
 
 ## The labels this frame, through the camera `shoot` placed. `rows` holds per
 ## family a "middle" (the row's middle at its feet), a "name" and a "colour"; and,
-## when `per_body`, "bodies": per body a "foot" (its drawn feet), a "text" ("Dad -
-## Sam (you)", PT5-1) and a "title" (PT6-9). Anything behind the camera is hidden.
+## when `per_body`, "bodies": per body a "foot" (its drawn feet) and a "text"
+## ("Dad - Sam (you)", PT5-1). Anything behind the camera is hidden.
 func label(rows: Array[Dictionary], per_body: bool) -> void:
 	if _overlay == null or _camera == null:
 		return
@@ -336,16 +325,9 @@ func label(rows: Array[Dictionary], per_body: bool) -> void:
 			who.text = String(body["text"])
 			who.reset_size()
 			who.position = Vector2(at.x - who.size.x * 0.5, at.y + LABEL_GAP)
-			var line: Label = _label_from(_lines, bodies_shown, UiTheme.HUD, TITLE_SIZE)
-			line.text = String(body.get("title", ""))
-			line.visible = line.text != ""
-			line.modulate.a = TITLE_ALPHA
-			line.reset_size()
-			line.position = Vector2(at.x - line.size.x * 0.5, who.position.y + who.size.y - 2.0)
 			bodies_shown += 1
 	_hide_from(_names, shown)
 	_hide_from(_labels, bodies_shown)
-	_hide_from(_lines, bodies_shown)
 
 ## Label `index` of `pool`, made (in `variation`, at `size` px if not 0) if the
 ## pool is short of it, and shown.

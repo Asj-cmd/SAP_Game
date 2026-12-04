@@ -142,20 +142,19 @@ raining down). The captions come from one text file, `godot/content/end_captions
   for the exe to have it). A group left empty, or a missing file, uses the game's built-in lines.
   Lines starting with `#` are comments. The sign's words are `end_for_sale` in `words.cfg`.
 
-## The lineup and its titles
+## The lineup
 
-Before the first raid of a feud, both families line up on either side of the main gate for six
-seconds: one wide shot of both, then your family, then the other family. Each member has a short
-title under their name ("Owns a label maker. Uses it."). Later raids show only your family, for
-three seconds. Everyone sees the same titles; a new feud ("Another raid") draws new ones.
+Before the first raid of a feud, both families line up on either side of the main gate for seven
+seconds: about 2 s of a wide shot of both families, then about 5 s on your own family. Each member
+shows their role and who plays them ("Dad - Sam (you)", "Mom - Bot"). Later raids show only your
+family, for three seconds.
 
-The titles come from `godot/content/lineup_titles.cfg`:
+The timings are in the mode files `godot/content/modes/house_2v2.tres` (and `house_3v3`,
+`house_4v4`): `first_pre_round_seconds` is the whole first countdown (7.0) and
+`lineup_wide_seconds` the wide shot (2.0); your family fills the rest.
 
-- One section per member: `[dad]`, `[mom]`, `[son]` (every boy) and `[daughter]` (every girl).
-- One title per line under its section. Lines starting with `#` are notes.
-- Keep at least 8 per section so a family rarely sees the same line twice. An empty or missing
-  section shows one built-in line.
-- Edit in Notepad, save, restart the game (rebuild the exe with `node autobuild/build.mjs`).
+The member titles of earlier builds ("Owns a label maker. Uses it.") are no longer shown. Their
+file, `godot/content/lineup_titles.cfg`, is kept in case they come back.
 
 ## Changing the game's words
 
