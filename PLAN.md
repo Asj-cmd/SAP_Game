@@ -151,7 +151,7 @@ Every other task is checked by tests and numbers, with the full `verify.mjs` onc
   a player on the first tick of their crouch? If so, apply the crouch on the same tick, or add a short grace
   (length in content data), and say which in `PROGRESS.md`. Also show the active Crouch rule on the pause
   Rules page (PT6-6), from the same single source. Deterministic; table test. No frames.
-- [ ] **PT7-3 Simpler receipt.** The receipt (PT6-10) is too cramped. Keep the receipt look, but show only:
+- [x] **PT7-3 Simpler receipt.** *(Done 2026-12-04: headline, per family its name and "<n> BUNDLES" (stash total), one line per player with role, name and award name; one closing line from `content/receipt_lines.cfg` (host's seed xor `RECEIPT_MIX`). Columns, totals row, award descriptions, store line and footer removed; rows 18 px. `match_status_test` 158 -> 169. Frames in `autobuild/frames/pt7_3/`, no redo. See PROGRESS.md.)* The receipt (PT6-10) is too cramped. Keep the receipt look, but show only:
   the headline; per family, its total bundles and one line per player (name, role and one award); one funny
   closing line at the bottom, picked from a content file. Remove the TOOK, STASH, BUSTED, FREED and METRES
   columns and the award descriptions. It must fit without crowding at 1600x900. Table test of the closing

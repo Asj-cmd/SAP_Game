@@ -2,7 +2,38 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-- 2026-12-04 — PT7-3 unfinished: not started (session stopped at the usage wrap-up after reading the brief and `results_panel.gd`; no code changed). Next session: do PT7-3 from the brief.
+## 2026-12-04 — PT7-3 Simpler receipt
+- **What the receipt shows now** (`results_panel.gd`, rewritten; the brief followed):
+  - the headline over the winners' colour band;
+  - per family: its typed name in its colour (all caps) and "<n> BUNDLES" on the right. That is the family's stash total over the feud, summed from `MatchTally`'s `stashed`;
+  - one line per player: the roster text on the left ("Dad - Player (you)") and the award NAME in bold caps on the right, on the same line;
+  - a dashed rule after each family, one closing line centred and word-wrapped, then the barcode. The buttons stay below the paper.
+- **Removed:** the TOOK / STASH / BUSTED / FREED / METRES columns and their heads, the FAMILY TOTAL row, "RAIDS n", the award descriptions, the store line and sub line, "THANK YOU FOR RAIDING" and the small print. Their `receipt_*` keys are gone from `words.cfg`; nothing else read them. Added `receipt_bundles` and `receipt_draw_line` (a drawn feud prints that instead of a closing line).
+- **Sizes:** player rows 18 px (were 15), family heads 24 px, closing line 16 px, paper 560 wide (was 540).
+- **Closing lines:** `godot/content/receipt_lines.cfg` (new, in the export filter) holds 14 dry lines with `{winner}` / `{loser}`, always plural. `ResultsPanel.BUILT_IN_LINES` is the same list, used when the file is missing or empty.
+  - The pick is `ResultsPanel.closing_line(lines, seed, winner, loser)`. The seed is the host's `title_seed` (`link.lineup_seed()`) xor `RECEIPT_MIX` (0x2EC317, not the end sequence's mix), passed into `show_for` at both call sites, so every machine prints the same line.
+- `MatchTally`, the award rules and `awards.cfg` are unchanged; the awards still use every count.
+- **Test:** `match_status_test` 158 -> 169 (11 checks in `_test_closing_line`):
+  - the shipped file equals the built-in list, which has at least 12 lines;
+  - a missing file, an empty `[lines]` and an empty pool fall back to the built-in list; an odd file parses right;
+  - no line has a singular verb after a name;
+  - one seed gives the same line, with the names kept as typed ("McKumar Family", "patel Family");
+  - 20 seeds give at least 4 different lines; the receipt's mix is not the end sequence's.
+  - The pin is ratcheted.
+- **Frames** (`autobuild/frames/pt7_3/`, `shoot.mjs`, `--capture-screen=results`, 1600x900, world mid-match so every count is 0). No redo needed.
+  - `results_4v4.png`: the paper runs from y ≈ 175 to 660 with the buttons to ≈ 728, so about 175 px of shade above and 170 below. Headline "GREEN FAMILY WIN THE FEUD" over the sage band.
+    - "GREEN FAMILY … 0 BUNDLES" in sage, then Dad - Player (you) COUCH POTATO, Mom - Bot HOMEBODY, Daughter - Bot PRESENT, Son - Bot PRESENT.
+    - A dashed rule, then "ORANGE FAMILY … 0 BUNDLES" in rust, with four Bot lines, all PRESENT.
+    - The closing line reads "The Green Family have put this receipt on the fridge.", then the barcode. Nothing is clipped or overlapping, and there are no columns or descriptions.
+  - `results_2v2.png`: the same layout with two lines per family. The paper is shorter (y ≈ 230 to 605) and does not look stretched. The closing line reads "The Green Family have started saying "old money"."
+    - The capture's countdown headline "RAID 1" peeks above the paper's top edge. That happens only in the capture (a mid-match world): the real MATCH_END path hides `_headline` when the receipt shows.
+- **Full verify (once, before the commit):** healthy.
+  - Every suite at its pin (match_status 169). Symmetry 190/190.
+  - Bot match: 3v3 team_b, 216 s, 21 s of stalls; 1v1 team_b, 255 s, 5 s. Identical to PT7-2, as expected for a presentation change.
+  - Tick budget (over budget, of 600 ticks): 1v1 0, 3v3 3, 4v4 8 (4v4 not gated).
+  - net_smoke: 1,615 ticks agree.
+  - Render: approach 436 draws, railing 387, kitchen 329.
+- **Left:** nothing for PT7-3. The receipt with real non-zero counts and a 2-1 margin has not been seen in a frame (the capture world is mid-match).
 
 ## 2026-12-04 — PT7-2 Low catch clarity
 - **Could a standing bot seize a player on the first tick of their crouch? Yes, before this fix.**

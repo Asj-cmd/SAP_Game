@@ -2,50 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT7-3 — Simpler receipt
-
-**Approach**
-1. Read `godot/game/greybox/results_panel.gd` (`show_for` ~201, `_add_family` ~239, `_row`, `_award_line`, `_barcode`, `_ready` ~38) and `godot/game/greybox/match_tally.gd` (`pick_awards`, `stats_of`, `seat_order`).
-2. Cut `_add_family` down to: a family head line (typed name in its colour, all caps, then "<n> BUNDLES" on the right), one line per player, a dashed rule. The player line is the roster text on the left ("Dad - Sam (you)") and the award NAME on the right, both on the same line. No column heads, no number columns, no award descriptions, no FAMILY TOTAL row, no "RAIDS n".
-3. In `_ready`, remove the store line, "THANK YOU FOR RAIDING" and the small print. Keep the paper, the torn edges, the headline band, the dashed rules and the barcode (it is decoration with no words). Add one closing line at the bottom of the paper, centred, word-wrapped, above the barcode.
-4. Add the closing lines file `godot/content/receipt_lines.cfg` (new): a header comment like `end_captions.cfg`'s, one section `[lines]`, at least 12 dry, deadpan lines in the house voice. Placeholders are `{winner}` and `{loser}` (typed family names, which are plural: "The {loser} have", never "has"). Add a built-in copy (a const in `results_panel.gd`) for when the file is missing.
-5. Pick a line with a static, deterministic function (for example `ResultsPanel.closing_line(lines, seed, winner_name, loser_name) -> String`). The seed is the host's `title_seed` xor a new constant that is different from `EndSequence.SEED_MIX`, so every machine prints the same line. Pass the seed into `show_for` from `greybox_main.gd` (call sites ~806 and the MATCH_END path), the same way the end sequence gets it.
-6. Size for 1600x900: bigger, calmer rows now that the columns are gone (player line about 18 px, family head about 24, headline as it is). Check that the 4v4 paper (8 player lines) leaves at least about 60 px of shade above and below. Widen the paper only if names are clipped (at most 600 px).
-7. Remove the `receipt_stolen/stashed/caught/rescues/metres/total/raids` keys from `words.cfg` if nothing else reads them (Grep first). Add `receipt_bundles` ("%d BUNDLES").
-8. Add `content/receipt_lines.cfg` to `include_filter` in `godot/export_presets.cfg`.
-9. Table test in `godot/tests/match_status_test.gd` (where the award and caption tests live): same seed gives the same line; names are filled in with their case kept; a missing or empty file gives the built-in set; the shipped file equals the built-in set and has at least 12 lines; no line has "{winner}/{loser} is/was/has/wins"; 20 seeds give at least 4 different lines. Ratchet that suite's pin.
-10. HOW_TO_PLAY.md: a line on the receipt, if it describes the columns now.
-
-**Already decided**
-- "Total bundles" = the family's STASH total over the feud (sum of `stashed` from `MatchTally` over its players). Raids won are not repeated on the receipt: the headline and the HUD pips above the paper say it.
-- Keep `MatchTally` counting everything (took, busted, freed, metres): the awards still need it. Only the display changes.
-- One award per player as now (`pick_awards`, runner-up rule, Present as the fallback). Show the award's name only, in caps, right-aligned; if a player somehow has no award, the right side stays empty.
-- Closing line: one flat list, not grouped by margin (the end sequence already does margins). Log in DECISIONS.md: "PT7-3 · receipt shows names, roles, awards, family bundles, one closing line from `receipt_lines.cfg` (seed = title_seed xor RECEIPT_MIX); columns and award descriptions removed · REVIEW".
-- Buttons (Another raid / Back to the street) and the shade stay as they are.
-
-**Files likely touched**
-- `godot/game/greybox/results_panel.gd`
-- `godot/game/greybox/greybox_main.gd` (pass the seed to `show_for`)
-- `godot/content/receipt_lines.cfg` (new)
-- `godot/content/words.cfg`
-- `godot/export_presets.cfg`
-- `godot/tests/match_status_test.gd`
-- `HOW_TO_PLAY.md` (if it describes the columns), `DECISIONS.md`, `PROGRESS.md`
-
-**Done means**
-- `match_status_test` passes with its pin ratcheted to the new count; every other suite at its pin.
-- The full `node autobuild/verify.mjs`, run ONCE at the end just before committing: every suite at its pin, symmetry 190/190, bot match and tick budget within their gates (this is a presentation change: bot match numbers should be identical to PT7-2's: 3v3 team_b 216 s / 21 s stalls, 1v1 team_b 255 s / 5 s), net_smoke agrees.
-- **Frames: one set at the end, at most one redo**, 1600x900, into `autobuild/frames/pt7_3/` (copy the pattern of `autobuild/frames/pt6_11/shoot.mjs`), using `--capture-screen=results`:
-  - `results_4v4.png` (4v4): the whole paper on screen with clear shade above and below; headline in the winners' band; two family blocks, each with its name and "<n> BUNDLES"; eight player lines, each with role, name and an award name on the same line, nothing clipped or overlapping; one closing line at the bottom with typed names filled in; no number columns, no award descriptions; buttons below the paper.
-  - `results_2v2.png` (2v2): the same with four player lines; the paper does not look empty or stretched.
-  - Describe in PROGRESS.md what each frame actually shows. One redo at most.
-
-**Do NOT**
-- Do not change `MatchTally`'s counting, the awards' rules or `awards.cfg`.
-- Do not touch the sim, the snapshot or the network (the seed already travels in the lobby state).
-- Do not restyle the HUD, the end sequence or the fonts (that is PT7-6).
-- No extra frame sets, sweeps or probes; no new test files.
-
 ## PT7-4 — Lineup timing
 
 **Approach**

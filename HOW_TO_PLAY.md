@@ -183,24 +183,32 @@ from the lobby boxes (see above), not from this file, and the rules page from
 
 ## The results receipt and its awards
 
-When a feud ends, the results come as a till receipt: for every player, the bundles they **took**
-from the other house, the bundles they **stashed** at home, how often they got **busted**, how many
-teammates they **freed** and how many **metres** they walked, then a total per family. Every machine
-prints the same numbers. A freed teammate is credited to the nearest teammate standing in that jail
-when the door opened (a sentence that simply runs out credits nobody).
+When a feud ends, the results come as a till receipt: the headline, then for each family its name
+and the **bundles** its players stashed over the whole feud, and one line per player with their role,
+name and award. One dry closing line sits at the bottom. Every machine prints the same receipt.
 
-Each player gets one award, printed under their line. The awards come from
+The game still counts, per player, the bundles they took and stashed, how often they got busted, how
+many teammates they freed and how many metres they walked: the awards are picked from those counts. A
+freed teammate is credited to the nearest teammate standing in that jail when the door opened (a
+sentence that simply runs out credits nobody).
+
+The closing lines are in `godot/content/receipt_lines.cfg`: one per line under `[lines]`, with
+`{winner}` and `{loser}` for the two family names (a family is plural: "The {loser} have", not
+"has"). An empty file uses the built-in lines; a drawn feud prints `receipt_draw_line` from
+`words.cfg`.
+
+Each player gets one award, its name printed at the end of their line. The awards come from
 `godot/content/awards.cfg`:
 
 - One `[section]` per award, tried top to bottom: the order is the priority, and nobody gets two.
-- `name` is printed in capitals, `line` is the dry line under it.
+- `name` is printed in capitals; `line` is a dry description (no longer printed on the receipt).
 - `stat` is one of `stolen`, `stashed`, `caught`, `rescues`, `metres`.
 - `rule` is `most` (the leader, at least `min`, default 1), `least`, `zero` (optionally also needing
   `and_min` of `and_stat`), or `fallback` (everyone left over).
 - Ties go to the first player in seat order. A broken or missing file uses the built-in set (the
   same as the shipped file). The comments at the top of the file say the same.
-- The receipt's other words (the store line, "THANK YOU FOR RAIDING", the column heads) are in
-  `words.cfg` under the `receipt_` keys.
+- The receipt's other words ("<n> BUNDLES", the draw line) are in `words.cfg` under the
+  `receipt_` keys.
 - Save, restart the game (rebuild the exe with `node autobuild/build.mjs`).
 
 ## Changing the jail sound
