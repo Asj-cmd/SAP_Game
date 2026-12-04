@@ -128,6 +128,56 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   everywhere in the exported game** (it stays in debug runs). **Frames allowed: one set at the end
   (title, setup, settings, how to play, credits), at most one redo.**
 
+## Playtest 7 (user, 2026-12-03): after PT6-14, in this order
+
+Written from the user's sixth playtest (with screenshots). PT6-12, PT6-13 and PT6-14 above stay as they are and
+come first; then PT7-1 to PT7-6 as listed. Planner and workers are Opus. **Each task is checked as written:
+never tick a task the user would still see broken.** Frames: only PT7-3, PT7-4, PT7-5 and PT7-6 may capture
+them, one set at the end and at most one redo (`PROMPT.md`); PT7-6 may also render its font comparison sheet.
+Every other task is checked by tests and numbers, with the full `verify.mjs` once at the end.
+
+- [ ] **PT7-1 Bugs from the screenshots.** (a) The end sequence caption said "The Orange Family" when the
+  families were named Patel and Kumar: use the typed family names everywhere (end sequence, captions,
+  receipt, feed, banners, headlines); search for every place a default family name or colour name is still
+  used for display and list them in `PROGRESS.md`. (b) The event feed showed "patel Family" and "kumar
+  Family" in lowercase: keep names exactly as typed (no case changes anywhere except headlines that are
+  all caps by design). (c) During the lineup the event feed overlaps the lineup text at the bottom left:
+  hide the feed during the lineup. (d) "KUMAR FAMILY WINS THE FEUD" must be plural ("WIN"): check every
+  headline and caption that names a family for verb agreement (a family name is plural: "The Kumars
+  win", "KUMAR FAMILY WIN"). Table test with typed names in mixed case and the default names. No frames.
+- [ ] **PT7-2 Low catch clarity.** The user can't tell whether crouching protects them. When the Low catch
+  rule (PT6-5) is active, show a small HUD stance icon reading "crouched / protected" while the player is
+  crouched (and nothing under the Sneak rule, or a plain crouch mark). Add a test: can a standing bot seize
+  a player on the first tick of their crouch? If so, apply the crouch on the same tick, or add a short grace
+  (length in content data), and say which in `PROGRESS.md`. Also show the active Crouch rule on the pause
+  Rules page (PT6-6), from the same single source. Deterministic; table test. No frames.
+- [ ] **PT7-3 Simpler receipt.** The receipt (PT6-10) is too cramped. Keep the receipt look, but show only:
+  the headline; per family, its total bundles and one line per player (name, role and one award); one funny
+  closing line at the bottom, picked from a content file. Remove the TOOK, STASH, BUSTED, FREED and METRES
+  columns and the award descriptions. It must fit without crowding at 1600x900. Table test of the closing
+  line pick. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT7-4 Lineup timing.** About 2 s with both families, then about 5 s on the viewer's own family only
+  (the timings in content data). Remove the per-member captions (the PT6-9 titles); the role and player name
+  stay. The feed stays hidden (PT7-1 c) and the marker triangles stay hidden (PT6-2 b). Keep loading and
+  warming in the background during it (PT6-3). **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT7-5 Member icons and end sequence quality.** (a) Replace the shape icons in the family strip
+  (square, diamond, circle, triangle; the user can't tell who is who) with tiny head icons drawn from each
+  member's real hair silhouette (including mom's bob from PT6-12), in the family colour, with the jailed /
+  carrying state on top. If they are still unreadable at that size in the frames, remove the icons and say
+  so. (b) The end sequence (PT6-11) is good, but its props and characters are blocky and crude: use the
+  real animated family figures (sitting, sipping, dancing, shivering) instead of a head in a box; better CC0
+  props (Kenney or Quaternius, logged in `ASSETS.md`); smaller caption text placed so it doesn't cover the
+  scene. Presentation only. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT7-6 Fonts and word art.** The user finds the fonts plain and generic (Anton headlines, Inter body).
+  Replace Anton with a chunkier, friendlier display font with personality: try **Lilita One**, **Bowlby One**
+  and one more, all OFL; keep Inter for small text, menus and settings. Render one comparison sheet with the
+  three candidates on the title, "RAID 1", the win headline and the end caption, save it to
+  `autobuild/slice/fonts_compare.png`, pick the best and log the choice in `DECISIONS.md` as **REVIEW** so the
+  user can overrule it. Add word-art treatments only to big titles (logo, raid countdown, win headline, end
+  caption): thick outline, hard drop shadow, slight tilt, and a stamped look for the receipt headline. Apply
+  through the shared `UiTheme` so every screen updates. Log the fonts in `ASSETS.md` and `CREDITS.md`.
+  **Frames allowed: the comparison sheet plus one set of screens at the end, at most one redo.**
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
