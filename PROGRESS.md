@@ -4,6 +4,8 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
 
 **UNFINISHED (2026-12-04, PT6-13 part, usage wrap-up):** dressing code written but never run: `FurnitureDresser` dressing kinds (vertex-coloured, one mesh per house), `ArtTheme.dressing_*`, `build_house._dress_rooms/_vault/_hang/_lay`, plants imported. Left: add `potted_plant` / `plant_small_2` to `furniture_models` in `default_theme.tres`, delete `autobuild/_pt613_dry.mjs`, parse-check, re-bake the level (blocker count must not change), frames `--frames-only --views=room_a_,room_b_` + one redo, full verify, docs (STYLE §3.2, ASSETS, DECISIONS: bedroom has no window so its "curtains" are drapes framing the banner; REVIEW family vault), tick, delete the BRIEF section.
 
+> **UNFINISHED (PT6-13):** session 2 was stopped by the loop (5-hour usage reached 76% (stop at 75%)) and the loop committed its files as they were. Look at the last commit, finish or fix it first, and run verify once at the end.
+
 ## 2026-12-03 — PT6-12 Characters
 - **Bodies** (`tools/rerig_character.gd`, options in `autobuild/rerig_family.mjs`; all six re-rigged; the tool was first checked to reproduce the old bodies byte for byte):
   - New paint regions `hair_hi`, `glasses`, `mustache`, `apron`, `cap`, `backpack` (also in `ArtTheme.OUTFIT_REGIONS`). Their baked paint is a plain neutral, so the wristband / plain-clothes tell still looks dressed.
