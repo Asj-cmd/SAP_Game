@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/plantSmall2.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/plant_small_2.glb",
+    "--units=260",
+    "--material=plant:plant,wood:painted"
+  ]
+}

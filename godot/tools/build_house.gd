@@ -407,6 +407,133 @@ func _furnish() -> void:
 	_decor(&"plant_small", Vector3(960.0, u + TOP, 2025.0), FACE_S)
 	_decor(&"rug", Vector3(700.0, u, 1300.0), FACE_N)
 
+	_dress_rooms()
+
+# ---- PT6-13 dressing: wall art, curtains, shelves, rugs, plants, clutter ----
+#
+# Presentation only, like `_decor`: none of it blocks, none of it is a zone, and
+# it never stands in a doorway, in front of a safe, on a cash marker or in the
+# pen. Wall pieces hang flush on a wall face; the rest stands on a floor or a
+# furniture top. Everything except the plants is built in code
+# (FurnitureDresser._dress) from the model id "<kind>/<variant>".
+#
+# Each room gets a picture or a shelf on the walls its room view looks at, a rug
+# or mat, and a plant or a clutter group; every window has curtains. The two
+# cash rooms get the same "family vault" treatment in the family's colours
+# (`family` = true: the stamp says whose house it is): a banner over the safe
+# framed by short drapes, a family rug in front of the safe, a band round the
+# walls at picture-rail height (over every door and window head, so it never
+# crosses an opening), and the study's window curtains.
+const RAIL_BAND: float = 250.0 ## band's bottom above the floor: over the 240 heads
+const RAIL_BAND_HEIGHT: float = 12.0
+
+func _dress_rooms() -> void:
+	var g: float = GROUND
+	var u: float = UPPER
+
+	# Jail (SW): a laundry. A shelf of bottles and towels over the washer and
+	# dryer, a basket on the dryer, boxes on the open shelving, a mat, a
+	# picture and a clock.
+	_hang(&"shelf/laundry", FACE_E, Vector2(LOW, 180.0), g + 175.0, 220.0, 40.0, 28.0)
+	_lay(&"basket", Vector3(85.0, g + TOP, 240.0), Vector2(50.0, 40.0), 30.0, FACE_E)
+	_lay(&"boxes", Vector3(910.0, g + TALL, 65.0), Vector2(120.0, 60.0), 60.0, FACE_N)
+	_lay(&"rug/4", Vector3(185.0, g, 180.0), Vector2(70.0, 150.0), 2.0, FACE_E)
+	_hang(&"art/4", FACE_E, Vector2(LOW, 760.0), g + 150.0, 90.0, 110.0, 4.0)
+	_hang(&"clock", FACE_N, Vector2(450.0, LOW), g + 200.0, 44.0, 44.0, 5.0)
+
+	# Front Hall (SE): a picture over the console, curtains at the east window
+	# (G2; the panels stay inside the opening, the stair's top tread is just
+	# south of it), a floor plant between the console and the front door, shoes
+	# by the door.
+	_hang(&"art/2", FACE_N, Vector2(1200.0, LOW), g + 180.0, 120.0, 80.0, 4.0)
+	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + 15.0, 250.0, 250.0, 14.0)
+	_decor(&"potted_plant", Vector3(1390.0, g, 80.0), FACE_N)
+	_lay(&"shoes", Vector3(1730.0, g, 60.0), Vector2(60.0, 28.0), 8.0, FACE_N)
+
+	# Kitchen (NE): a shelf of jars over the counters, a picture over the side
+	# run, a clock by the table, a runner in front of the sink, fruit.
+	_hang(&"shelf/jars", FACE_S, Vector2(1560.0, HIGH), g + 200.0, 220.0, 32.0, 24.0)
+	_hang(&"art/1", FACE_W, Vector2(HIGH, 1840.0), g + 180.0, 90.0, 100.0, 4.0)
+	_hang(&"clock", FACE_W, Vector2(HIGH, 1250.0), g + 200.0, 44.0, 44.0, 5.0)
+	_lay(&"rug/1", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
+	_lay(&"fruit", Vector3(1840.0, g + TOP, 1250.0), Vector2(36.0, 36.0), 12.0, FACE_S)
+
+	# Back Hall (NW): curtains at the west window (G6; stair B starts just north
+	# of it), a picture over the sideboard, a runner, shoes by the back door.
+	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + 15.0, 230.0, 250.0, 14.0)
+	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 180.0, 110.0, 80.0, 4.0)
+	_lay(&"rug/0", Vector3(650.0, g, 1560.0), Vector2(300.0, 140.0), 2.0, FACE_E)
+	_lay(&"shoes", Vector3(360.0, g, 2020.0), Vector2(60.0, 28.0), 8.0, FACE_S)
+
+	# Landing A (SE, upstairs): two pictures on the south wall, one on the east
+	# wall past the stairwell, a floor plant in the corner by the bedroom.
+	_hang(&"art/0", FACE_N, Vector2(1430.0, LOW), u + 150.0, 90.0, 110.0, 4.0)
+	_hang(&"art/4", FACE_N, Vector2(1600.0, LOW), u + 150.0, 80.0, 110.0, 4.0)
+	_hang(&"art/1", FACE_W, Vector2(HIGH, 890.0), u + 150.0, 90.0, 110.0, 4.0)
+	_decor(&"potted_plant", Vector3(2005.0, u, 985.0), FACE_W)
+
+	# Landing B (NW, upstairs): a picture over the sideboard and one on the west
+	# wall, a floor plant in the corner between the two doorways.
+	_hang(&"art/5", FACE_S, Vector2(880.0, HIGH), u + 180.0, 110.0, 90.0, 4.0)
+	_hang(&"art/3", FACE_E, Vector2(LOW, 1200.0), u + 150.0, 80.0, 100.0, 4.0)
+	_decor(&"potted_plant", Vector3(985.0, u, 1105.0), FACE_W)
+
+	# Study (SW, cash): the family vault over the safe in the south-east
+	# corner, family curtains at the escape window (U4), a picture on the west
+	# wall, a floor plant in the corner by the desk.
+	_vault(Vector2(MID_LOW - 85.0, LOW), FACE_N, Vector3(900.0, u, 255.0), Vector2(230.0, 210.0),
+		Rect2(LOW, LOW, QUAD, QUAD), u)
+	_hang(&"curtains/main", FACE_E, Vector2(LOW, NEAR_MID), u + 15.0, 250.0, 250.0, 14.0, true)
+	_hang(&"art/3", FACE_E, Vector2(LOW, 820.0), u + 150.0, 80.0, 100.0, 4.0)
+	_decor(&"potted_plant", Vector3(85.0, u, 85.0), FACE_E)
+
+	# Master Bedroom (cash, NE): the same vault over its safe in the north-east
+	# corner, a picture over the bed and one on the east wall, a plant and
+	# books on the dresser. It has no window (U2 was removed), so no curtains.
+	_vault(Vector2(HIGH - 85.0, HIGH), FACE_S, Vector3(1880.0, u, 1830.0), Vector2(320.0, 220.0),
+		Rect2(MID_HIGH, MID_HIGH, QUAD, QUAD), u)
+	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), u + 200.0, 140.0, 80.0, 4.0)
+	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
+	_decor(&"plant_small_2", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
+	_lay(&"books", Vector3(1100.0, u + TOP, 1240.0), Vector2(22.0, 30.0), 10.0, FACE_E)
+
+## A cash room's family vault: a banner centred `over` the safe (a point on the
+## wall face), short drapes framing it above the safe's top, a family rug at
+## `rug_at` (`rug_size` x by z), and the family band round `room`'s walls.
+func _vault(over: Vector2, face: float, rug_at: Vector3, rug_size: Vector2, room: Rect2,
+		floor_y: float) -> void:
+	_hang(&"banner", face, over, floor_y + 150.0, 100.0, 130.0, 6.0, true)
+	_hang(&"curtains/main", face, over, floor_y + 130.0, 170.0, 160.0, 12.0, true)
+	_lay(&"rug/family", rug_at, rug_size, 2.0, face, true)
+	var y: float = floor_y + RAIL_BAND
+	var t: float = 2.0
+	for strip: AABB in [
+			AABB(Vector3(room.position.x, y, room.position.y), Vector3(room.size.x, RAIL_BAND_HEIGHT, t)),
+			AABB(Vector3(room.position.x, y, room.end.y - t), Vector3(room.size.x, RAIL_BAND_HEIGHT, t)),
+			AABB(Vector3(room.position.x, y, room.position.y + t), Vector3(t, RAIL_BAND_HEIGHT, room.size.y - t * 2.0)),
+			AABB(Vector3(room.end.x - t, y, room.position.y + t), Vector3(t, RAIL_BAND_HEIGHT, room.size.y - t * 2.0))]:
+		_props.append({"model": &"band", "box": strip, "face": FACE_N, "fit": true, "family": true})
+
+## Dressing hung flush on a wall face: `on` is the point (x, z) on the face
+## where the piece's back is centred along the wall, `bottom` its lowest point,
+## `face` which way its front looks (into the room). Blocks nothing.
+func _hang(model: StringName, face: float, on: Vector2, bottom: float, width: float,
+		height: float, depth: float, family: bool = false) -> void:
+	var box: AABB
+	match face:
+		FACE_N: box = AABB(Vector3(on.x - width * 0.5, bottom, on.y), Vector3(width, height, depth))
+		FACE_S: box = AABB(Vector3(on.x - width * 0.5, bottom, on.y - depth), Vector3(width, height, depth))
+		FACE_E: box = AABB(Vector3(on.x, bottom, on.y - width * 0.5), Vector3(depth, height, width))
+		_: box = AABB(Vector3(on.x - depth, bottom, on.y - width * 0.5), Vector3(depth, height, width))
+	_props.append({"model": model, "box": box, "face": face, "fit": true, "family": family})
+
+## Dressing standing on a floor or a furniture top at `at` (its bottom centre),
+## `size` x by z in house space, `height` tall. Blocks nothing.
+func _lay(model: StringName, at: Vector3, size: Vector2, height: float, face: float,
+		family: bool = false) -> void:
+	_props.append({"model": model, "face": face, "fit": true, "family": family,
+		"box": AABB(Vector3(at.x - size.x * 0.5, at.y, at.z - size.y * 0.5), Vector3(size.x, height, size.y))})
+
 ## One blocking piece filling `rect` (x, z, width, depth) from `base` up to
 ## `base + height`; its model is fitted to that box.
 func _piece(model: StringName, rect: Rect2, base: float, height: float, face: float) -> void:
@@ -748,8 +875,9 @@ func _stamp(turned: bool, team: StringName, side: String) -> void:
 		marker.set_meta(&"box", placed)
 		marker.set_meta(&"yaw_deg", fmod(float(prop["face"]) + (180.0 if turned else 0.0), 360.0))
 		marker.set_meta(&"fit", prop["fit"])
-		# A yard prop's drawing depends on whose yard it is (P3-8).
-		if prop.get("yard", false):
+		# A yard prop's drawing depends on whose yard it is (P3-8); so does a
+		# cash room's family dressing (PT6-13).
+		if prop.get("yard", false) or prop.get("family", false):
 			marker.set_meta(&"family", team)
 		_root.add_child(marker)
 

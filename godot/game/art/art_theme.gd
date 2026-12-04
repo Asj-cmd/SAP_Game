@@ -182,6 +182,17 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 @export var safe_body: StandardMaterial3D = null
 @export var safe_trim: StandardMaterial3D = null
 @export var pen_bars: StandardMaterial3D = null
+## PT6-13 dressing built in code (FurnitureDresser._dressing: wall art,
+## curtains, shelves, rugs, the cash rooms' family band and banner): every piece
+## is painted by vertex colour into one of these two materials, so all of a
+## house's dressing is two draws. `dressing_cloth` keeps the fabric weave.
+## Null = built from `prop` / the `fabric` source material.
+@export var dressing_paint: StandardMaterial3D = null
+@export var dressing_cloth: StandardMaterial3D = null
+## The dressing's named colours (sRGB); a cash-room piece uses its family's
+## palette instead (`family_palettes`: main, second, dark, light). Empty = the
+## built-in table in `_fill_missing`.
+@export var dressing_colours: Dictionary[StringName, Color] = {}
 
 @export_group("Exterior")
 ## What is drawn round the houses (ExteriorBuilder, P3-4): the lot's fences,
@@ -366,6 +377,46 @@ func _fill_missing() -> void:
 		}
 	if family_roof_colours.is_empty():
 		family_roof_colours = {&"team_a": Color(0.44, 0.6, 0.46), &"team_b": Color(0.92, 0.5, 0.36)}
+	if dressing_paint == null:
+		dressing_paint = _material(Color.WHITE, 0.6)
+		dressing_paint.resource_name = "dressing_paint"
+	if dressing_cloth == null:
+		var weave: StandardMaterial3D = by_source_name.get("fabric", null)
+		dressing_cloth = weave.duplicate() as StandardMaterial3D if weave != null else _material(Color.WHITE, 1.0)
+		dressing_cloth.albedo_color = Color.WHITE
+		dressing_cloth.resource_name = "dressing_cloth"
+	for made: StandardMaterial3D in [dressing_paint, dressing_cloth]:
+		made.vertex_color_use_as_albedo = true
+		made.vertex_color_is_srgb = true
+	if dressing_colours.is_empty():
+		dressing_colours = DRESSING_COLOURS
+
+## PT6-13: the dressing's built-in colours (sRGB). Muted, household, nothing
+## louder than the family colours on the doors.
+const DRESSING_COLOURS: Dictionary[StringName, Color] = {
+	&"frame_wood": Color(0.42, 0.29, 0.19), &"frame_black": Color(0.12, 0.11, 0.1),
+	&"frame_gold": Color(0.72, 0.58, 0.3), &"canvas": Color(0.93, 0.9, 0.83),
+	&"ochre": Color(0.8, 0.6, 0.27), &"rust": Color(0.66, 0.32, 0.22),
+	&"teal": Color(0.22, 0.45, 0.47), &"navy": Color(0.18, 0.24, 0.38),
+	&"sage": Color(0.55, 0.62, 0.5), &"sky": Color(0.62, 0.74, 0.84),
+	&"hill": Color(0.36, 0.48, 0.3), &"rose": Color(0.8, 0.56, 0.52),
+	&"charcoal": Color(0.22, 0.22, 0.23), &"cream": Color(0.92, 0.88, 0.78),
+	&"linen": Color(0.86, 0.81, 0.7), &"mustard": Color(0.78, 0.64, 0.28),
+	&"slate": Color(0.4, 0.45, 0.5), &"plum": Color(0.45, 0.28, 0.36),
+	&"brass": Color(0.75, 0.62, 0.34), &"shelf": Color(0.5, 0.36, 0.24),
+	&"cardboard": Color(0.66, 0.52, 0.36), &"wicker": Color(0.7, 0.57, 0.38),
+	&"white": Color(0.94, 0.94, 0.92), &"fruit": Color(0.85, 0.45, 0.15),
+	&"apple": Color(0.62, 0.72, 0.25),
+}
+
+## A dressing colour by name: `family` set and the name one of its palette roles
+## (main, second, dark, light) = that family's colour; else the named colour.
+func dressing_colour(name: StringName, family: StringName = &"") -> Color:
+	if family != &"" and family_palettes.has(family):
+		var palette: Dictionary = family_palettes[family]
+		if palette.has(name):
+			return palette[name]
+	return dressing_colours.get(name, DRESSING_COLOURS.get(name, Color(0.6, 0.6, 0.6)))
 
 static func _material(colour: Color, roughness: float) -> StandardMaterial3D:
 	var made: StandardMaterial3D = StandardMaterial3D.new()
