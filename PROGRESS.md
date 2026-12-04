@@ -2,6 +2,34 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-04 — PT7-2 Low catch clarity
+- **Could a standing bot seize a player on the first tick of their crouch? Yes, before this fix.**
+  - `SimWorld.step` resolves every command first and runs the systems' per-tick steps after. A `CaptureCommand` is decided in the command pass, but the stance only changes in `MovementSystem.step` → `_resolve_stance`. So the capture read last tick's STANDING.
+  - Checked: the new table cases, run against the old check (stance only), failed 5 checks. The target was seized whether its crouch came before or after the seize in the batch. A crouch already held as intent was also seized.
+- **Fix: the crouch counts on the same tick. No grace window, no new tuning number.**
+  - `CaptureSystem.is_low_this_tick(world, actor)` is true if the body is already crouched, or if its crouch request counts this tick. Going down is always granted, so such a body always ends the tick crouched (the test checks this).
+  - The request is this tick's `StanceCommand` for that actor, found wherever it sits in the batch, else its held `crouch_intent`. A carrier's request does not count under Low catch.
+  - The same check applies to the captor, so a captor crouching on that tick may seize a crouched target.
+  - The check reads the batch through the new `SimWorld.commands_this_tick()`. It is kept only during `step()`, not copied and not digested.
+  - Systems are not reordered. Sneak is untouched (`may_seize_stance` returns early).
+- **HUD** (`MatchHud.stance_mark_text`, a chip centred 84 px above the bottom). It shows while your own body is crouched, read from the predicted world so it follows the key the same frame:
+  - Low catch: "CROUCHED · PROTECTED" with a cream shield (`UiTheme.shield_icon`, drawn in code).
+  - Sneak: a plain "CROUCHED".
+  - Hidden while standing, jailed, during the countdown / lineup and between raids. Also hidden in the end sequence (no HUD at all) and on the results (compact HUD).
+- **Rules page:** the pause menu's Rules page now opens with "Crouch rule in this feud - <rule line>". The game sets the rule from `MatchLink.crouch_rule()` when it pauses, so a guest sees the host's rule.
+- **One source for the words:** `words.cfg` has `rule_sneak`, `rule_low_catch`, `rule_active`, `stance_protected` and `stance_crouched`, read through `Words.crouch_rule_line` / `Words.stance_mark`. The Settings note and the title screen's controls help now read the same lines; their own typed copies are gone.
+  - `rules.txt` and `HOW_TO_PLAY.md` say that a crouch protects from the moment it is pressed, and describe the mark.
+- **Tests:** `capture_system_test` 84 -> 95 (8 cases on the seize tick: both batch orders, carrier, both crouching, a crouching captor, a crouched target asking to stand, a held intent, Sneak). `match_status_test` 148 -> 158 (the mark's table and the Rules line). Pins ratcheted.
+- **Full verify (once, before the commit): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match: 3v3 team_b, 216 s, 21 s of stalls; 1v1 team_b, 255 s, 5 s. Identical to PT7-1, as expected: the default rule is Sneak.
+  - Tick budget (over budget, of 600 ticks): 1v1 0, 3v3 2, 4v4 12 (4v4 not gated).
+  - net_smoke: 1,611 ticks agree.
+  - Render: approach 436 draws, railing 387, kitchen 329.
+- **Left:**
+  - The mark has not been looked at (no frames, testing diet). "·" is assumed to be in the display font.
+  - Bots under Low catch still never crouch to catch a crouched player. That is bot work, not in scope.
+
 ## 2026-12-04 — PT7-1 Bugs from the screenshots
 - **(a) Typed names everywhere.** Every place a family name is shown goes through `FamilyNames.name_of`:
   - the cash bar names (`match_hud.gd` 196-197, all caps);

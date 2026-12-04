@@ -145,7 +145,7 @@ Every other task is checked by tests and numbers, with the full `verify.mjs` onc
   hide the feed during the lineup. (d) "KUMAR FAMILY WINS THE FEUD" must be plural ("WIN"): check every
   headline and caption that names a family for verb agreement (a family name is plural: "The Kumars
   win", "KUMAR FAMILY WIN"). Table test with typed names in mixed case and the default names. No frames.
-- [ ] **PT7-2 Low catch clarity.** The user can't tell whether crouching protects them. When the Low catch
+- [x] **PT7-2 Low catch clarity.** *(Done 2026-12-04: yes, a standing bot seized on the first tick of a crouch (seizures resolve before movement sets the stance). Now a crouch counts on the tick it is pressed (`CaptureSystem.is_low_this_tick`, reads this tick's commands in any order), no grace window. HUD mark "CROUCHED · PROTECTED" with a shield under Low catch, "CROUCHED" under Sneak; the pause Rules page opens with the active rule; rule words in `words.cfg`, one source for Rules page, Settings and controls help. `capture_system_test` 84 -> 95, `match_status_test` 148 -> 158. No frames. See PROGRESS.md.)* The user can't tell whether crouching protects them. When the Low catch
   rule (PT6-5) is active, show a small HUD stance icon reading "crouched / protected" while the player is
   crouched (and nothing under the Sneak rule, or a plain crouch mark). Add a test: can a standing bot seize
   a player on the first tick of their crouch? If so, apply the crouch on the same tick, or add a short grace
