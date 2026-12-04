@@ -3425,7 +3425,8 @@ func _update_hud() -> void:
 		var mine: SimEntity = truth.get_entity(_local_actor())
 		_status.text = MatchStatus.line(truth, level, mine)
 		if _match_hud.visible:
-			_match_hud.refresh(truth, level, mine, players[0] if not players.is_empty() else null)
+			_match_hud.refresh(truth, level, mine, players[0] if not players.is_empty() else null,
+				link.predicted_world().get_entity(_local_actor()))
 		_guide.visible = not _debug_hud_visible and not _lobby_wait and not _lobby.is_open() \
 			and not sequence
 		if _guide.visible:
@@ -3651,6 +3652,8 @@ func _set_paused(paused: bool) -> void:
 	if _pause == null or paused == _pause.is_open():
 		return
 	if paused:
+		# PT7-2: the Rules page names the rule this match plays (a guest's is the host's).
+		_pause.crouch_rule = link.crouch_rule() if link != null else GameModeDef.CrouchRule.SNEAK
 		_pause.open()
 	else:
 		_pause.close()

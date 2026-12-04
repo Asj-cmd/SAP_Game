@@ -81,7 +81,7 @@ func _try_capture(world: SimWorld, command: CaptureCommand) -> void:
 	# same zone", which also forbade the doorway seizure above.
 	if _reach_blocked(world, captor.position, target.position):
 		return
-	if not may_seize_stance(world.mode, captor, target):
+	if not may_seize_stance(world, captor, target):
 		return
 	# The safe room's whole purpose. The grant is refreshed first: commands are
 	# resolved before per-tick updates, so an actor that reached the room this
@@ -94,14 +94,39 @@ func _try_capture(world: SimWorld, command: CaptureCommand) -> void:
 
 ## The crouch rule's part in a seizure (PT6-5). Under LOW_CATCH a crouched
 ## target is out of reach of a standing captor; a crouched captor seizes either.
-## Under SNEAK stance never matters here. The ACTUAL stance, not the intent: a
-## body that asked to stand under a counter is still crouched.
-static func may_seize_stance(mode: GameModeDef, captor: SimEntity, target: SimEntity) -> bool:
-	if GameModeDef.rule_of(mode) != GameModeDef.CrouchRule.LOW_CATCH:
+## Under SNEAK stance never matters here.
+static func may_seize_stance(world: SimWorld, captor: SimEntity, target: SimEntity) -> bool:
+	if GameModeDef.rule_of(world.mode) != GameModeDef.CrouchRule.LOW_CATCH:
 		return true
-	if target.stance != SimEntity.Stance.CROUCHED:
+	if not is_low_this_tick(world, target):
 		return true
-	return captor.stance == SimEntity.Stance.CROUCHED
+	return is_low_this_tick(world, captor)
+
+## Whether a body counts as crouched for a seizure resolved this tick (PT7-2).
+##
+## Seizures are resolved with the commands, before movement decides stances, so
+## the stance alone is LAST tick's: a player who pressed crouch on the very tick
+## a standing defender reached them was seized standing. Going down is always
+## granted (MovementSystem._resolve_stance), so a body whose crouch counts this
+## tick WILL be crouched when the tick ends: it counts now. The request is read
+## from this tick's commands whatever their order in the batch, else the intent
+## it already holds; a carrier's request does not count under LOW_CATCH
+## (MovementSystem.wants_crouch). A body already crouched stays crouched for the
+## rest of the tick even if it asked to stand: standing waits for movement and
+## headroom.
+static func is_low_this_tick(world: SimWorld, actor: SimEntity) -> bool:
+	if actor.stance == SimEntity.Stance.CROUCHED:
+		return true
+	var intent: bool = actor.crouch_intent
+	for command: SimCommand in world.commands_this_tick():
+		var stance: StanceCommand = command as StanceCommand
+		if stance != null and stance.actor_id == actor.id:
+			intent = stance.wants_crouch
+	if not intent:
+		return false
+	if GameModeDef.rule_of(world.mode) == GameModeDef.CrouchRule.LOW_CATCH and actor.is_carrying():
+		return false
+	return true
 
 ## Where a team is entitled to seize intruders: ground its own team owns.
 ##

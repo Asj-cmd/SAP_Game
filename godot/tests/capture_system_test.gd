@@ -229,6 +229,69 @@ func _test_crouch_rule() -> void:
 		target.stance = case["target"]
 		_run(world, [CaptureCommand.capture(captor.id, target.id)])
 		_check("crouch rule/%s" % case["name"], target.is_captured, case["expect"])
+	_test_crouch_on_the_seize_tick()
+
+## PT7-2: a crouch pressed on the very tick a defender seizes. Seizures are
+## resolved with the commands, before movement sets the stance, so before the
+## fix the first case was seized standing. Movement runs too, so the stance the
+## tick ends in is checked as well. Batch order must not matter: on the host a
+## player's commands come before the bots', a guest's after the host's.
+func _test_crouch_on_the_seize_tick() -> void:
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var cases: Array[Dictionary] = [
+		{"name": "low: target crouches that tick, after the seize in the batch", "rule": low,
+		 "target_cmd": "crouch", "first": "seize", "expect": false, "target_ends_low": true},
+		{"name": "low: target crouches that tick, before the seize in the batch", "rule": low,
+		 "target_cmd": "crouch", "first": "stance", "expect": false, "target_ends_low": true},
+		{"name": "low: a carrier pressing crouch that tick is seized", "rule": low,
+		 "target_cmd": "crouch", "carry": true, "first": "stance", "expect": true},
+		{"name": "low: both crouch that tick, the crouched captor seizes", "rule": low,
+		 "target_cmd": "crouch", "captor_cmd": "crouch", "first": "seize", "expect": true},
+		{"name": "low: a captor crouching that tick seizes a standing target", "rule": low,
+		 "captor_cmd": "crouch", "first": "seize", "expect": true},
+		{"name": "low: a crouched target asking to stand that tick is still low", "rule": low,
+		 "target_low": true, "target_cmd": "stand", "first": "seize", "expect": false},
+		{"name": "low: a crouch held from an earlier tick counts", "rule": low,
+		 "target_intent": true, "first": "seize", "expect": false},
+		{"name": "sneak: crouching that tick changes nothing", "rule": sneak,
+		 "target_cmd": "crouch", "first": "stance", "expect": true},
+	]
+	for case: Dictionary in cases:
+		var world: SimWorld = _build_world(VARIANT_NONE)
+		world.add_system(MovementSystem.new())
+		world.mode.crouch_rule = int(case["rule"]) as GameModeDef.CrouchRule
+		var captor: SimEntity = _add_actor(world, &"team_a", Vector3(50, 50, 50))
+		var target: SimEntity = _add_actor(world, &"team_b", Vector3(60, 50, 50))
+		if case.get("carry", false):
+			_give_carriable(world, target)
+		if case.get("target_low", false):
+			target.stance = SimEntity.Stance.CROUCHED
+			target.crouch_intent = true
+		target.crouch_intent = target.crouch_intent or bool(case.get("target_intent", false))
+		var stances: Array[SimCommand] = []
+		for who: Array in [[captor, case.get("captor_cmd", "")], [target, case.get("target_cmd", "")]]:
+			var body: SimEntity = who[0]
+			if who[1] == "crouch":
+				stances.append(StanceCommand.crouch(body.id))
+			elif who[1] == "stand":
+				stances.append(StanceCommand.stand(body.id))
+		var seize: Array[SimCommand] = [CaptureCommand.capture(captor.id, target.id)]
+		var batch: Array[SimCommand] = []
+		if case["first"] == "seize":
+			batch.append_array(seize)
+			batch.append_array(stances)
+		else:
+			batch.append_array(stances)
+			batch.append_array(seize)
+		_run(world, batch)
+		_check("seize tick/%s" % case["name"], target.is_captured, case["expect"])
+		if case.has("target_ends_low"):
+			_check("seize tick/%s, and ends the tick crouched" % case["name"],
+				target.stance == SimEntity.Stance.CROUCHED, case["target_ends_low"])
+		if case["name"] == cases[0]["name"]:
+			_check("seize tick/the batch is forgotten after the step",
+				world.commands_this_tick().is_empty(), true)
 
 ## The territory line (P3-8): a strip of five zones with real walls, x only.
 ##   0..100 house_a | 100..200 yard_a | 200..300 yard_b | 300..400 house_b

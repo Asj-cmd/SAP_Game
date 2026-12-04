@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 148
+const EXPECTED_CHECKS: int = 158
 
 var _passed: int = 0
 var _failed: int = 0
@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_awards()
 	_test_tally()
 	_test_end_captions()
+	_test_stance_mark()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -497,6 +498,43 @@ func _test_end_captions() -> void:
 	for seed_value: int in 20:
 		seen[EndSequence.pick_captions(missing, 1, seed_value, "A", "B")[&"win"]] = true
 	_count(seen.size() >= 4, "20 seeds picked only %d different win captions" % seen.size())
+
+## PT7-2: the HUD's stance mark and the pause Rules page's first line. The mark
+## shows only for a free, crouched body in a live raid; its words follow the
+## rule, from words.cfg (the same lines the Rules page and Settings show).
+func _test_stance_mark() -> void:
+	print("=== Stance mark ===")
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var live: SimWorld.MatchPhase = SimWorld.MatchPhase.PLAYING
+	var countdown: SimWorld.MatchPhase = SimWorld.MatchPhase.COUNTDOWN
+	var protected: String = Words.stance_mark(low)
+	var crouched: String = Words.stance_mark(sneak)
+	_count(protected == "CROUCHED · PROTECTED" and crouched == "CROUCHED",
+		"shipped marks are %s / %s" % [protected, crouched])
+	# name, phase, rule, body: "" none, "stand", "crouch", "jailed"; expected text
+	var cases: Array[Array] = [
+		["low, crouched, live", live, low, "crouch", protected],
+		["sneak, crouched, live", live, sneak, "crouch", crouched],
+		["low, standing", live, low, "stand", ""],
+		["low, jailed", live, low, "jailed", ""],
+		["low, no body", live, low, "", ""],
+		["low, crouched in the lineup's countdown", countdown, low, "crouch", ""],
+	]
+	for case: Array in cases:
+		var body: SimEntity = null
+		if case[3] != "":
+			body = SimEntity.new(1, SimEntity.Kind.ACTOR)
+			body.stance = SimEntity.Stance.STANDING if case[3] == "stand" else SimEntity.Stance.CROUCHED
+			body.is_captured = case[3] == "jailed"
+		var got: String = MatchHud.stance_mark_text(case[1], case[2], body)
+		_count(got == case[4], "mark %s: expected '%s', got '%s'" % [case[0], case[4], got])
+	for rule: int in [sneak, low]:
+		var line: String = PauseMenu.rule_line(rule)
+		_count(line.contains(Words.crouch_rule_line(rule)) and line != Words.crouch_rule_line(rule),
+			"rules line for %d: %s" % [rule, line])
+	_count(Words.crouch_rule_line(low).begins_with("Low catch") and Words.crouch_rule_line(sneak).begins_with("Sneak"),
+		"rule lines name their rule: %s / %s" % [Words.crouch_rule_line(sneak), Words.crouch_rule_line(low)])
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:

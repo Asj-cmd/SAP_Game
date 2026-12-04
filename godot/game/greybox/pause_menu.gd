@@ -21,6 +21,11 @@ var _buttons: PanelContainer = null
 var _settings: SettingsPanel = null
 var _settings_card: PanelContainer = null
 var _rules_card: PanelContainer = null
+## PT7-2: the first line of the Rules page, the crouch rule this match plays.
+var _rule_line: Label = null
+## The crouch rule this match plays (`GameModeDef.CrouchRule`), set by the game
+## before `open()`.
+var crouch_rule: int = GameModeDef.CrouchRule.SNEAK
 
 func _ready() -> void:
 	layer = 9
@@ -91,6 +96,7 @@ func _show_settings() -> void:
 	UiTheme.fade_in(_settings_card)
 
 func _show_rules() -> void:
+	_rule_line.text = rule_line(crouch_rule)
 	_buttons.visible = false
 	_settings_card.visible = false
 	_rules_card.visible = true
@@ -124,6 +130,12 @@ func _rules_page() -> VBoxContainer:
 	var text: VBoxContainer = VBoxContainer.new()
 	text.add_theme_constant_override(&"separation", 10)
 	scroll.add_child(text)
+	_rule_line = Label.new()
+	_rule_line.text = rule_line(crouch_rule)
+	_rule_line.custom_minimum_size = Vector2(RULES_WIDTH, 0.0)
+	_rule_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rule_line.theme_type_variation = UiTheme.HEADING
+	text.add_child(_rule_line)
 	for block: Dictionary in rules_blocks(load_rules(RULES_PATH)):
 		var label: Label = Label.new()
 		label.text = block["text"]
@@ -134,6 +146,10 @@ func _rules_page() -> VBoxContainer:
 		text.add_child(label)
 	column.add_child(_button("Back", _show_buttons))
 	return column
+
+## "Crouch rule in this feud - Sneak: ..." (words.cfg `rule_active`, PT7-2).
+static func rule_line(rule: int) -> String:
+	return Words.fill(&"rule_active", "Crouch rule in this match - %s", [Words.crouch_rule_line(rule)])
 
 ## The rules file as one string; a short notice if it is missing.
 static func load_rules(path: String) -> String:

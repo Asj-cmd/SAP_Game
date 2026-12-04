@@ -79,6 +79,20 @@ static func load_from(path: String) -> Dictionary[StringName, String]:
 		return {}
 	return parse(FileAccess.get_file_as_string(path))
 
+## What a crouch rule does, in one line (PT7-2): the one source for the pause
+## Rules page, the Settings note and the title screen's controls help.
+static func crouch_rule_line(rule: int) -> String:
+	if rule == GameModeDef.CrouchRule.LOW_CATCH:
+		return say(&"rule_low_catch",
+			"Low catch: only a crouched defender can catch a crouched player; no crouching with cash.")
+	return say(&"rule_sneak", "Sneak: crouched, you are noticed only up close and your steps are silent.")
+
+## The HUD's stance mark for a crouched body under `rule` (PT7-2).
+static func stance_mark(rule: int) -> String:
+	if rule == GameModeDef.CrouchRule.LOW_CATCH:
+		return say(&"stance_protected", "CROUCHED · PROTECTED")
+	return say(&"stance_crouched", "CROUCHED")
+
 ## Forgets the cached file (a test, or after an edit while running).
 static func reload() -> void:
 	_loaded = false

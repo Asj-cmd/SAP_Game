@@ -52,6 +52,10 @@ var _chip_icon: TextureRect = null
 var _chip_text: Label = null
 var _jail: PanelContainer = null
 var _jail_text: Label = null
+## PT7-2: the stance mark while your own body is crouched (Words.stance_mark).
+var _stance: PanelContainer = null
+var _stance_icon: TextureRect = null
+var _stance_text: Label = null
 var _bar_rect: Rect2 = Rect2()
 var _plate_rect: Rect2 = Rect2()
 var _late: bool = false
@@ -98,6 +102,12 @@ func _init() -> void:
 	_jail_text = jail[2]
 	(jail[1] as TextureRect).texture = UiTheme.icon("locked")
 	(jail[1] as TextureRect).custom_minimum_size = Vector2(52.0, 52.0)
+	var stance: Array = _make_chip(18)
+	_stance = stance[0]
+	_stance_icon = stance[1]
+	_stance_text = stance[2]
+	_stance_icon.texture = UiTheme.shield_icon()
+	_stance_icon.custom_minimum_size = Vector2(20.0, 24.0)
 	_bar_frame = StyleBoxFlat.new()
 	_bar_frame.draw_center = false
 	_bar_frame.border_color = UiTheme.CHARCOAL
@@ -159,8 +169,11 @@ func _make_chip(font_size: int) -> Array:
 	add_child(plate)
 	return [plate, icon, text]
 
-## `input` may be null (no local player); it supplies the rescue prompt.
-func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: LocalPlayerInput) -> void:
+## `input` may be null (no local player); it supplies the rescue prompt. `body`
+## is your own body in the predicted world (null = use `mine`), so the stance
+## mark answers the crouch key the frame it changes.
+func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: LocalPlayerInput,
+		body: SimEntity = null) -> void:
 	var first: TeamDef = level.teams[0]
 	var second: TeamDef = level.teams[1]
 	var first_score: int = world.score_for(first.id)
@@ -236,6 +249,13 @@ func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: Local
 					OS.get_keycode_string(PlayerSettings.current().key_for(&"seize")), true)
 	_centre(_chip, size.y - 132.0)
 	_centre(_jail, size.y * 0.3)
+	var rule: int = GameModeDef.rule_of(world.mode)
+	var mark: String = stance_mark_text(world.match_phase, rule, body if body != null else mine)
+	_stance.visible = mark != "" and not compact
+	if _stance.visible:
+		_stance_text.text = mark
+		_stance_icon.visible = rule == GameModeDef.CrouchRule.LOW_CATCH
+		_centre(_stance, size.y - 84.0)
 	_clock.visible = not compact
 	_round.visible = not compact
 	_goal.visible = not compact
@@ -257,6 +277,17 @@ static func bar_layout(first_score: int, second_score: int, first_id: StringName
 		&"left": theme.family_colour(first_id),
 		&"right": theme.family_colour(second_id),
 	}
+
+## The stance mark (PT7-2): Words.stance_mark for `rule` while `body` is free,
+## crouched and the raid is live; "" otherwise (standing, jailed, no body, the
+## lineup's countdown, between raids). The end sequence hides the whole HUD and
+## the results card makes it compact, which hides the mark too.
+static func stance_mark_text(phase: SimWorld.MatchPhase, rule: int, body: SimEntity) -> String:
+	if body == null or body.is_captured or body.stance != SimEntity.Stance.CROUCHED:
+		return ""
+	if phase != SimWorld.MatchPhase.PLAYING:
+		return ""
+	return Words.stance_mark(rule)
 
 ## The family strip for `team_id` (PT6-8), read from the confirmed world: one
 ## entry per seated member in seat order, {id, member (the drawn member id, kid

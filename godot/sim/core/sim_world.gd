@@ -88,6 +88,14 @@ var systems: Array[SimSystem] = []
 var _next_entity_id: int = 1
 ## Events accumulated during the current step(), drained by it.
 var _pending_events: Array[SimEvent] = []
+## The commands handed to the current step(), so a rule can ask what an actor
+## asked for THIS tick whatever order the batch arrived in (PT7-2). Transient:
+## empty outside step(), never copied, never digested.
+var _tick_commands: Array[SimCommand] = []
+
+## The commands of the tick being stepped (empty outside step()). Read-only use.
+func commands_this_tick() -> Array[SimCommand]:
+	return _tick_commands
 ## Zone ids in resolution order, rebuilt by configure(). Cached because
 ## zone_at() is called for every moving entity every tick, and re-sorting the
 ## whole zone table on each of those calls would be pure waste.
@@ -405,6 +413,7 @@ func step(commands: Array[SimCommand]) -> Array[SimEvent]:
 		return []
 
 	_pending_events.clear()
+	_tick_commands = commands
 
 	for command: SimCommand in commands:
 		var claimed: bool = false
@@ -433,6 +442,7 @@ func step(commands: Array[SimCommand]) -> Array[SimEvent]:
 		if is_system_active(system):
 			system.step(self)
 
+	_tick_commands = []
 	tick += 1
 	emit(SimEvent.tick_advanced(tick))
 

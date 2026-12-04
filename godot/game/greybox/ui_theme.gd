@@ -127,6 +127,31 @@ static func cash_icon() -> Texture2D:
 const CASH_GREEN: Color = Color(0.3, 0.55, 0.35)
 const CASH_PALE: Color = Color(0.72, 0.84, 0.66)
 
+static var _shield: Texture2D = null
+
+## A plain shield drawn in code (PT7-2, the Low catch stance mark): a cream face
+## inside a charcoal edge, flat top, curved sides meeting in a point. 40 x 48.
+static func shield_icon() -> Texture2D:
+	if _shield != null:
+		return _shield
+	var w: int = 40
+	var h: int = 48
+	var image: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	for y: int in h:
+		# Half width at this row: full down to 45 % of the height, then a curve
+		# narrowing to the point at the bottom.
+		var t: float = (y + 0.5) / float(h)
+		var half: float = w * 0.5 if t <= 0.45 else w * 0.5 * sqrt(maxf(1.0 - (t - 0.45) / 0.55, 0.0))
+		for x: int in w:
+			var dx: float = absf(x + 0.5 - w * 0.5)
+			if dx > half:
+				continue
+			var edge: bool = dx > half - 4.0 or y < 4
+			image.set_pixel(x, y, CHARCOAL if edge else CREAM)
+	_shield = ImageTexture.create_from_image(image)
+	return _shield
+
 static func _load_font(path: String) -> Font:
 	if ResourceLoader.exists(path):
 		var loaded: Font = load(path) as Font

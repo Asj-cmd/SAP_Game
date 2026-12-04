@@ -143,8 +143,9 @@ func _init() -> void:
 		PlayerSettings.current().set_crouch_rule(i as GameModeDef.CrouchRule))
 	_row(right, "Crouch rule", crouch_box)
 	var crouch_note: Label = Label.new()
-	crouch_note.text = "Sneak: crouched, you are noticed only up close and your steps are silent.\n" \
-		+ "Low catch: only a crouched defender can catch a crouched player; no crouching with cash."
+	# PT7-2: the same lines as the pause Rules page and the HUD's rule (words.cfg).
+	crouch_note.text = Words.crouch_rule_line(GameModeDef.CrouchRule.SNEAK) + "\n" \
+		+ Words.crouch_rule_line(GameModeDef.CrouchRule.LOW_CATCH)
 	crouch_note.theme_type_variation = UiTheme.NOTE
 	crouch_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	crouch_note.custom_minimum_size = Vector2(320.0, 0.0)

@@ -20,7 +20,8 @@ Nobody can be caught inside a jail. A team-mate who gets into the other family's
 safe while they are in it, but not on the way there.
 
 If the host picked the "Low catch" crouch rule, a crouched player can only be caught by someone who is
-crouched too.
+crouched too. It protects you from the moment you press crouch, and the screen shows CROUCHED ·
+PROTECTED while it does.
 
 **Cash rooms.** Each house has two cash rooms upstairs: the study and the bedroom. Both cash rooms have
 the same rules, in both houses. Cash counts for a family while it lies in either of that family's cash
@@ -52,6 +53,13 @@ both can be tried:
   crouched, but you stand up as soon as there is room above you. That also means **a player carrying
   cash cannot crawl through a low gap** (under a counter, through the vent). That is the rule
   working, not a bug: everyone not carrying can still crawl there.
+  Crouching protects you from the moment you press it: a standing defender who reaches you on that
+  same moment cannot catch you. While you are crouched and protected, the bottom of the screen shows
+  **CROUCHED · PROTECTED** with a small shield. Under Sneak it shows a plain **CROUCHED**.
+
+The pause menu's Rules page (Esc → **Rules**) names the rule the current game plays. The words for the
+rule, the Settings note, the Rules page line and the screen mark are in `godot/content/words.cfg`
+(`rule_sneak`, `rule_low_catch`, `rule_active`, `stance_protected`, `stance_crouched`).
 
 The rule is set by whoever starts the game: your own setting in a solo game, the host's setting in an
 online game (the host's choice is sent to every player; a guest's own setting is ignored). A change
