@@ -630,6 +630,8 @@ furniture_models = Dictionary[StringName, String]({
 &"microwave": "res://art/props/kenney/microwave.glb",
 &"toaster": "res://art/props/kenney/toaster.glb",
 &"plant_small": "res://art/props/kenney/plant_small.glb",
+&"potted_plant": "res://art/props/kenney/potted_plant.glb",
+&"plant_small_2": "res://art/props/kenney/plant_small_2.glb",
 &"console": "res://art/props/kenney/console.glb",
 &"coat_stand": "res://art/props/kenney/coat_stand.glb",
 &"coat_rack": "res://art/props/kenney/coat_rack.glb",

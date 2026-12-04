@@ -337,6 +337,8 @@ static func _book_stack(into: DressingMesh, w: float, h: float, d: float) -> voi
 ## Two surface tools (paint, cloth) taking boxes and prisms in a piece's model
 ## space, coloured by name through the theme (and the piece's family).
 class DressingMesh:
+	const TRI_AS_IS: Array[int] = [0, 1, 2]
+	const TRI_TURNED: Array[int] = [0, 2, 1]
 	var paint: SurfaceTool = SurfaceTool.new()
 	var cloth: SurfaceTool = SurfaceTool.new()
 	var at: Transform3D = Transform3D.IDENTITY
@@ -401,7 +403,7 @@ class DressingMesh:
 			world.append(at * p)
 		var n: Vector3 = (at.basis * normal).normalized()
 		var turning: float = (world[1] - world[0]).cross(world[2] - world[0]).dot(n)
-		var order: Array[int] = [0, 2, 1] if turning > 0.0 else [0, 1, 2]
+		var order: Array[int] = TRI_TURNED if turning > 0.0 else TRI_AS_IS
 		var tint: Color = _theme.dressing_colour(colour, family)
 		for index: int in order:
 			tool.set_color(tint)
