@@ -990,11 +990,13 @@ func _build_glasses(cm: float) -> void:
 ## PT6-12: a broad push-broom mustache: three flattened blobs along the lip.
 func _build_mustache(cm: float) -> void:
 	_cur_paint = PAINT["mustache"]
-	for ux: float in [-0.24, 0.0, 0.24]:
-		var uy: float = -0.42
+	# PT6-12 redo: bigger (the first was a smudge at 9 m), the ends drooping.
+	for row: Array in [[-0.3, -0.45], [-0.12, -0.39], [0.12, -0.39], [0.3, -0.45]]:
+		var ux: float = row[0]
+		var uy: float = row[1]
 		var u: Vector3 = Vector3(ux, uy, sqrt(1.0 - ux * ux - uy * uy))
 		var turn: Basis = _tangents(_egg_n(u))
-		_hair_blob(_hp(u) + turn.z * 0.35 * cm, Vector3(1.8 * cm, 0.95 * cm, 1.0 * cm), turn, 5, 8)
+		_hair_blob(_hp(u) + turn.z * 0.5 * cm, Vector3(2.0 * cm, 1.3 * cm, 1.3 * cm), turn, 5, 8)
 
 ## PT6-12: the boys' sweatband, a band round the brow under the mohawk, a
 ## little higher at the front.
@@ -1036,11 +1038,32 @@ func _build_backpack(cm: float, points: PackedVector3Array, weights: Array[Dicti
 			if absf(p.x - sx) < 2.0 * cm and p.y < y1 + 4.0 * cm and p.y > lerpf(y0, y1, 0.6) \
 					and float(weights[i].get(r_bones.find_bone("Head"), 0.0)) < 0.3:
 				shoulder = maxf(shoulder, p.y)
+		# Top of the pack, over the shoulder, a short way down the front, then
+		# back under the arm to the pack's lower corner (PT6-12 redo: straps that
+		# stopped on the chest read as drips).
+		var arm_y: float = lerpf(y0, y1, 0.62)
+		var chest_front: float = -INF
+		var side_x: float = 0.0
+		for i: int in points.size():
+			var p: Vector3 = points[i]
+			var w: float = float(weights[i].get(chest[0], 0.0)) + float(weights[i].get(chest[1], 0.0))
+			if w >= 0.5 and absf(p.y - arm_y) < 3.0 * cm:
+				side_x = maxf(side_x, (p.x - mid_x) * s)
+				if absf(p.x - sx) < 3.0 * cm:
+					chest_front = maxf(chest_front, p.z * fwd)
+		# The chest there is often weighted to the arms: then the torso's front.
+		chest_front = maxf(chest_front, front - 2.0 * cm)
+		side_x = maxf(side_x, 13.0 * cm)
+		print("strap %+.0f: chest front %.1f, side %.1f, shoulder %.1f" % [s, chest_front, side_x, shoulder])
 		var a: Vector3 = Vector3(sx, top - 1.0 * cm, (back - 0.5 * cm) * fwd)
 		var b: Vector3 = Vector3(sx, shoulder + 1.2 * cm, (back + front) * 0.5 * fwd)
-		var c: Vector3 = Vector3(sx + s * 1.0 * cm, lerpf(y0, y1, 0.5), (front + 0.8 * cm) * fwd)
+		var c: Vector3 = Vector3(sx + s * 1.5 * cm, arm_y, (chest_front + 0.6 * cm) * fwd)
+		var d: Vector3 = Vector3(mid_x + s * (side_x - 1.0 * cm), arm_y - 3.0 * cm, (back + front) * 0.5 * fwd)
+		var e: Vector3 = Vector3(mid_x + s * half.x * 0.8, bottom + 3.0 * cm, (back - 0.5 * cm) * fwd)
 		_bar(a, b, 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
 		_bar(b, c, 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
+		_bar(c, d, 3.0 * cm, 0.8 * cm, Vector3.UP)
+		_bar(d, e, 3.0 * cm, 0.8 * cm, Vector3.UP)
 	print("backpack: torso back %.1f front %.1f, pack %.1f x %.1f x %.1f" % [back, front,
 		2.0 * half.x / cm, 2.0 * half.y / cm, depth / cm])
 
@@ -1062,30 +1085,37 @@ func _paint_apron(cm: float, points: PackedVector3Array, colours: PackedColorArr
 				or bname.contains("Head") or bname.contains("neck"):
 			limbs.append(b)
 	var repainted: int = 0
+	var bib_n: int = 0
+	var skipped_limb: int = 0
 	for t: int in points.size() / 3:
 		var a: int = t * 3
 		var c: Vector3 = (points[a] + points[a + 1] + points[a + 2]) / 3.0
 		var face: Vector3 = (points[a + 2] - points[a]).cross(points[a + 1] - points[a]).normalized()
-		if face.z * fwd < 0.3 or c.z * fwd < mid_z:
-			continue
-		var on_limb: float = 0.0
-		for k: int in 3:
-			for b: int in limbs:
-				on_limb += float(weights[a + k].get(b, 0.0)) / 3.0
-		if on_limb > 0.25:
+		if face.z * fwd < 0.2 or c.z * fwd < mid_z:
 			continue
 		var region: String = _region_of(colours[a])
 		if region == "shoes" or region == "hair":
 			continue
 		var dx: float = absf(c.x - mid_x)
-		var in_bib: bool = c.y >= waist and c.y <= bib_top \
-			and dx <= lerpf(9.0, 7.0, inverse_lerp(waist, bib_top, c.y)) * cm
+		# PT6-12 redo: a bib you can see (8 cm each side, full height to the
+		# chest) and a skirt narrower than the dress, so the dress shows round it.
+		var in_bib: bool = c.y >= waist and c.y <= bib_top and dx <= 8.0 * cm
 		var in_skirt: bool = c.y < waist and c.y >= hem and region != "bare" \
-			and dx <= lerpf(14.0, 17.0, inverse_lerp(waist, hem, c.y)) * cm
-		if in_bib or in_skirt:
-			for k: int in 3:
-				colours[a + k] = PAINT["apron"]
-			repainted += 1
+			and dx <= lerpf(11.0, 13.0, inverse_lerp(waist, hem, c.y)) * cm
+		if not (in_bib or in_skirt):
+			continue
+		var on_limb: float = 0.0
+		for k: int in 3:
+			for b: int in limbs:
+				on_limb += float(weights[a + k].get(b, 0.0)) / 3.0
+		if on_limb > (0.5 if in_bib else 0.25):
+			skipped_limb += 1
+			continue
+		for k: int in 3:
+			colours[a + k] = PAINT["apron"]
+		repainted += 1
+		bib_n += 1 if in_bib else 0
+	print("apron: %d bib and %d skirt triangles, %d skipped as arm or neck" % [bib_n, repainted - bib_n, skipped_limb])
 	# Straps: bib corners up to the sides of the neck, then round the back of it.
 	_cur_paint = PAINT["apron"]
 	_cur_bone = "spine_03"

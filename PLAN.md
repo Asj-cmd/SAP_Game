@@ -105,7 +105,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   winners' caption and then their own. **No typed mottos.** Props are CC0 or built from primitives,
   logged in `ASSETS.md`. Update D2: a cash rain is allowed in this sequence only. Presentation only.
   **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT6-12 Characters.** They look bland. Add an outline shader (within the P1-1 budgets) and one
+- [x] **PT6-12 Characters.** *(Done 2026-12-03: thin figure-only outline (inverted hull `next_pass`, 0.7 -> 6 by distance, theme switch); mom's bob with fringe, stacked back and blond streaks; dad glasses frames + mustache, mom apron, both boys a sweatband (the cap fights the mohawk), girls a backpack; bodies 3,639-4,587 triangles. Frames in `autobuild/frames/pt6_12/`, one redo used. See PROGRESS.md.)* They look bland. Add an outline shader (within the P1-1 budgets) and one
   funny accessory per member: dad glasses and a mustache; mom an apron; son a backwards cap or headband;
   daughter a backpack. Same accessories in both families, elder and younger variants following the same
   idea. **Mom's hair:** replace the tall column (it looks like an ice cream) with a short, layered "speak

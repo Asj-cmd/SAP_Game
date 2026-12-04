@@ -2,7 +2,46 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-- 2026-12-03 — PT6-12 not started: the session hit the usage wrap-up while still reading the docs. No code was changed. The next session starts PT6-12 from scratch, following the brief in `autobuild/BRIEF.md`.
+## 2026-12-03 — PT6-12 Characters
+- **Bodies** (`tools/rerig_character.gd`, options in `autobuild/rerig_family.mjs`; all six re-rigged; the tool was first checked to reproduce the old bodies byte for byte):
+  - New paint regions `hair_hi`, `glasses`, `mustache`, `apron`, `cap`, `backpack` (also in `ArtTheme.OUTFIT_REGIONS`). Their baked paint is a plain neutral, so the wristband / plain-clothes tell still looks dressed.
+  - Mom: `--hair=bob`. The dome ends in a blunt fringe, the sides and back hang straight to the chin, ten spiky wedges are stacked at the back, and four blond streaks run over the top. 1,036 triangles of hair.
+  - `--accessory=`:
+    - `glasses_mustache` (dad): rectangular frames with a bridge and arms to the ears, and a four-blob drooping mustache.
+    - `apron` (mom): the dress's front triangles repainted (21 bib, 27 skirt), plus straps round the back of the neck.
+    - `headband` (both boys): a sweatband under the mohawk.
+    - `backpack` (both girls): 22 × 27 × 10 with a rounded top, a pocket, and straps over the shoulders and under the arms.
+  - **Brief not followed (sons):** the brief picked a backwards cap. Both boys' mohawk ridges run from forehead to nape, so a cap's crown and brim would be pierced on both. Both get the sweatband, which the brief allowed for this case.
+  - Triangles: shirt 4,416, dress 4,587, alt 3,932, male 4,139, tank 3,639, casual 3,852. All are under the 5,000 STYLE budget (the brief said 6k).
+- **Theme:**
+  - `accessory_colours` (streaks, glasses, mustache; the same in both families).
+  - Member outfits: apron = `light` (a new palette role: pale mint / pale peach), sweatband = `main`, backpack = `second`.
+  - Hair, streaks and sweatband (`HEADWEAR_REGIONS`) stay out of the height box.
+- **Outline** (`game/art/figure_outline.gdshader`): an inverted hull set as the `next_pass` of the per-body figure material (`ArtTheme.figure_outline`, one shared material per team). Figures only.
+  - Width 0.7 at 3 m to 6 at 40 m. The colour is a warm charcoal leaning 20 % toward the family colour.
+  - `figure_outline_width = 0` turns it off.
+  - `GreyBoxMain._fade_material` takes it off a faded body and puts it back at full opacity, so no dark shell shows round a see-through body.
+- **Capture tool:** `family_teams.mjs` gains `--behind` (backs at 5.4 m) and `--far` (the row along z facing east, 20 m / 40 m inside the lot). The old 40 m front shot stands behind the boundary hedge since the P3-8 lot is only 37 m deep.
+- **Frames** (`autobuild/frames/pt6_12/`, enlarged crops `crop_*.png` made with a temporary Godot crop script):
+  - First set:
+    - `teams_9m`: dad's glasses read, but the mustache was a small smudge. Mom's bob read as a red-brown helmet with a blunt fringe and yellow streaks on top, with no column. Her apron read only as a pale skirt, with no bib.
+    - The boys' sweatbands were invisible (pale `light` on the putty head).
+    - The girls' straps ended on the chest as light tabs that looked like drips.
+    - No outline was visible at any distance: the planned 2.5 at 40 m is 0.4 px.
+    - `teams_40m`: a hedge and a tree trunk, no figures.
+    - `teams_back5m`: backpacks as pale rectangles with a pocket, the bob as a striped helmet from behind; the outside back stair cuts across the shot.
+  - **Redo** (`redo_*`), after these changes: bigger mustache, bib 8 each side, narrower skirt, sweatband `main`, straps rerouted, outline 0.7 → 8.
+    - `redo_9m`: a thin dark contour round every figure. Dad: black frames and a big dark mustache on both dads. Mom: bob with fringe and streaks; on the orange mom a pale front panel from chest to knee reads as an apron (patchy at the edges); the green mom's is mostly the skirt part. The boys wear a green / orange band under the mohawk. The girls' straps show only as small bits at the shoulders.
+    - `redo_back5m`: blue / mustard backpacks with pockets on both girls; the sweatbands show from behind.
+    - `redo_20m` (through the street railings) and `redo_far20m`: every member still tells apart (band and mohawk, pigtails, bob, dad's glasses), and teams read green vs orange. The outline is a 1–2 px dark contour: visible, a little heavier than "thin". In `far20m` the green mom and dad stand on the back stair at the end of the row.
+    - `redo_far40m`: blocked by the wooden boundary fence. Only the orange family shows, through the small crossing. Each figure is about 25 px tall and plainly orange, but the line made the thin limbs mostly dark.
+  - So after the redo the far width was cut **8 → 6** (≈0.8 px at 40 m). **Unseen.**
+- **Full verify, run once:** VERIFY_RESULT_PLACEHOLDER
+- **Left:**
+  - The 40 m look is judged only through the fence gap, and the 6 at 40 m is unseen.
+  - The apron is patchy on the green mom (low-poly front).
+  - The bob's stacked back reads only faintly from behind.
+  - No capture was taken in a lit interior or in motion.
 
 ## 2026-12-03 — PT6-11 Funny end sequence
 - **REDO items first** (from PT6-10):

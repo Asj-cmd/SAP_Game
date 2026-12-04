@@ -45,7 +45,7 @@ for (const [name, b] of Object.entries(BODIES)) {
   const r = spawnSync(process.execPath, [join(ROOT, "autobuild", "run_tool.mjs"), "rerig_character", "--",
     `--src=${b.src.replace(/\\/g, "/")}`, `--rig=res://art/characters/${b.rig}.gltf`,
     `--out=res://art/characters/${b.out}.gltf`, ...(b.kinds ? [`--kinds=${b.kinds}`] : []), ...(b.args ?? [])], { cwd: ROOT, encoding: "utf8", timeout: 300000, maxBuffer: 1 << 26 });
-  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n").filter((l) => /wrote|egg:|hair:|mohawk:|pigtail|belly:|accessory:|backpack:|apron:|facing:|dropped|ERROR|error/i.test(l));
+  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n").filter((l) => /wrote|egg:|hair:|mohawk:|pigtail|belly:|accessory:|backpack:|apron:|strap|facing:|dropped|ERROR|error/i.test(l));
   console.log(`== ${name} (exit ${r.status})\n${lines.join("\n")}`);
   if (r.status !== 0) failed++;
 }

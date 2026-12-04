@@ -72,9 +72,11 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## PT6-12 (REVIEW): a thin dark line round each FIGURE (never the house, props
 ## or cash): an inverted hull drawn as the figure material's next pass
 ## (`figure_outline.gdshader`). Width in units (cm) at 3 m, growing to
-## `figure_outline_width_far` at 40 m. 0 = no outline (and no extra draw).
-@export var figure_outline_width: float = 0.6
-@export var figure_outline_width_far: float = 2.5
+## `figure_outline_width_far` at 40 m: about one pixel at 900 lines near, a
+## little under far (2.5 at 40 m, as first planned, was 0.4 px and never showed;
+## 8 made a 40 m figure's thin limbs mostly line). 0 = no outline (no extra draw).
+@export var figure_outline_width: float = 0.7
+@export var figure_outline_width_far: float = 6.0
 @export var figure_outline_colour: Color = Color(0.15, 0.12, 0.1)
 ## How far the line leans toward the family colour (team id -> family_colours).
 @export_range(0.0, 1.0) var figure_outline_family_tint: float = 0.2
@@ -555,11 +557,35 @@ func _outfit_mesh(source: Mesh, outfit: Dictionary[StringName, StringName], pale
 			keep &= (source as ArrayMesh).surface_get_format(surface)
 		else:
 			keep = 0
-		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, keep)
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _surface_lods(source, surface), keep)
 		made.surface_set_material(surface, source.surface_get_material(surface))
 	# The copy's hair no longer carries the hair paint: hand on the body's box.
 	_body_boxes[made] = _body_box(source)
 	return made
+
+## The imported LODs of `source`'s surface (edge length -> indices), so a
+## recoloured copy keeps them (PT6-12: the copies had none, so every figure was
+## drawn at full detail at any distance, and the outline doubled that). The
+## copy keeps the source's vertex order, so the indices still fit.
+static func _surface_lods(source: Mesh, surface: int) -> Dictionary:
+	var lods: Dictionary = {}
+	var data: Dictionary = RenderingServer.mesh_get_surface(source.get_rid(), surface)
+	var count: int = int(data.get("index_count", 0))
+	var main: PackedByteArray = data.get("index_data", PackedByteArray())
+	if count <= 0 or main.is_empty():
+		return lods
+	var wide: bool = main.size() / count >= 4
+	for lod: Dictionary in data.get("lods", []):
+		var bytes: PackedByteArray = lod.get("index_data", PackedByteArray())
+		var indices: PackedInt32Array = []
+		if wide:
+			indices = bytes.to_int32_array()
+		else:
+			for k: int in bytes.size() / 2:
+				indices.append(bytes.decode_u16(k * 2))
+		if not indices.is_empty():
+			lods[float(lod.get("edge_length", 0.0))] = indices
+	return lods
 
 static var _body_boxes: Dictionary[Mesh, AABB] = {}
 

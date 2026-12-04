@@ -8,8 +8,8 @@ shader_type spatial;
 render_mode unshaded, cull_front, skip_vertex_transform, shadows_disabled, specular_disabled;
 
 uniform vec4 outline_colour : source_color = vec4(0.15, 0.12, 0.1, 1.0);
-uniform float width_near = 0.6;
-uniform float width_far = 2.5;
+uniform float width_near = 0.7;
+uniform float width_far = 6.0;
 uniform float dist_near = 300.0;
 uniform float dist_far = 4000.0;
 
