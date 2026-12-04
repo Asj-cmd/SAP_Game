@@ -437,6 +437,12 @@ func _dress_rooms() -> void:
 	_lay(&"rug/4", Vector3(185.0, g, 180.0), Vector2(70.0, 150.0), 2.0, FACE_E)
 	_hang(&"art/4", FACE_E, Vector2(LOW, 760.0), g + 150.0, 90.0, 110.0, 4.0)
 	_hang(&"clock", FACE_N, Vector2(450.0, LOW), g + 200.0, 44.0, 44.0, 5.0)
+	# PT6-14 REDO: a worn centre mat clear of the pen (400-660 square), a big
+	# picture on the west wall between the dryer and the striped one, and one
+	# on the south wall between the washer's corner and the clock.
+	_lay(&"rug/4", Vector3(790.0, g, 760.0), Vector2(200.0, 140.0), 2.0, FACE_N)
+	_hang(&"art/0", FACE_E, Vector2(LOW, 480.0), g + 70.0, 135.0, 165.0, 4.0)
+	_hang(&"art/2", FACE_N, Vector2(290.0, LOW), g + 80.0, 150.0, 140.0, 4.0)
 
 	# Front Hall (SE): a picture over the console, curtains at the east window
 	# (G2; the panels stay inside the opening, the stair's top tread is just
@@ -453,9 +459,15 @@ func _dress_rooms() -> void:
 	# run, a clock by the table, a runner in front of the sink, fruit.
 	_hang(&"shelf/jars", FACE_S, Vector2(1560.0, HIGH), g + 200.0, 220.0, 32.0, 24.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 1840.0), g + 180.0, 90.0, 100.0, 4.0)
-	_hang(&"clock", FACE_W, Vector2(HIGH, 1250.0), g + 200.0, 44.0, 44.0, 5.0)
+	_hang(&"clock", FACE_W, Vector2(HIGH, 1110.0), g + 200.0, 44.0, 44.0, 5.0)
 	_lay(&"rug/1", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
 	_lay(&"fruit", Vector3(1840.0, g + TOP, 1250.0), Vector2(36.0, 36.0), 12.0, FACE_S)
+	# PT6-14 REDO: a centre rug between the island and the table, a big picture
+	# over the table (south of the side door, 1440-1680), and a book shelf over
+	# the counters left of the jars (above the microwave, so not at eye height).
+	_lay(&"rug/2", Vector3(1520.0, g, 1440.0), Vector2(240.0, 160.0), 2.0, FACE_S)
+	_hang(&"art/2", FACE_W, Vector2(HIGH, 1290.0), g + 105.0, 160.0, 120.0, 4.0)
+	_hang(&"shelf/books", FACE_S, Vector2(1880.0, HIGH), g + 205.0, 170.0, 34.0, 22.0)
 
 	# Back Hall (NW): curtains at the west window (G6; stair B starts just north
 	# of it), a picture over the sideboard, a runner, shoes by the back door.
@@ -471,6 +483,8 @@ func _dress_rooms() -> void:
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 890.0), u + 150.0, 90.0, 110.0, 4.0)
 	_decor(&"potted_plant", Vector3(2005.0, u, 985.0), FACE_W)
 	_lay(&"rug/2", Vector3(1420.0, u, 560.0), Vector2(140.0, 300.0), 2.0, FACE_E)
+	# PT6-14 REDO: a centre rug in the open floor south of the runner.
+	_lay(&"rug/0", Vector3(1580.0, u, 270.0), Vector2(260.0, 170.0), 2.0, FACE_N)
 
 	# Landing B (NW, upstairs): a picture over the sideboard and one on the west
 	# wall, a floor plant in the corner between the two doorways.
@@ -478,11 +492,15 @@ func _dress_rooms() -> void:
 	_hang(&"art/3", FACE_E, Vector2(LOW, 1200.0), u + 150.0, 80.0, 100.0, 4.0)
 	_decor(&"potted_plant", Vector3(985.0, u, 1105.0), FACE_W)
 	_lay(&"rug/5", Vector3(700.0, u, 1300.0), Vector2(300.0, 140.0), 2.0, FACE_N)
+	# PT6-14 REDO: a centre rug in the open floor, and a big picture on the
+	# west wall over the stairwell (the blank wall right of the french door).
+	_lay(&"rug/1", Vector3(620.0, u, 1700.0), Vector2(260.0, 170.0), 2.0, FACE_N)
+	_hang(&"art/1", FACE_E, Vector2(LOW, 1650.0), u + 75.0, 130.0, 150.0, 4.0)
 
 	# Study (SW, cash): the family vault over the safe in the south-east
 	# corner, family curtains at the escape window (U4), a picture on the west
 	# wall, a floor plant in the corner by the desk.
-	_vault(Vector2(MID_LOW - 85.0, LOW), FACE_N, Vector3(900.0, u, 255.0), Vector2(230.0, 210.0),
+	_vault(Vector2(MID_LOW - 110.0, LOW), FACE_N, Vector3(900.0, u, 255.0), Vector2(230.0, 210.0),
 		Rect2(LOW, LOW, QUAD, QUAD), u)
 	_hang(&"curtains/main", FACE_E, Vector2(LOW, NEAR_MID), u + 15.0, 250.0, 250.0, 14.0, true)
 	_hang(&"art/3", FACE_E, Vector2(LOW, 820.0), u + 150.0, 80.0, 100.0, 4.0)
@@ -491,7 +509,7 @@ func _dress_rooms() -> void:
 	# Master Bedroom (cash, NE): the same vault over its safe in the north-east
 	# corner, a picture over the bed and one on the east wall, a plant and
 	# books on the dresser. It has no window (U2 was removed), so no curtains.
-	_vault(Vector2(HIGH - 85.0, HIGH), FACE_S, Vector3(1880.0, u, 1830.0), Vector2(320.0, 220.0),
+	_vault(Vector2(HIGH - 110.0, HIGH), FACE_S, Vector3(1880.0, u, 1830.0), Vector2(320.0, 220.0),
 		Rect2(MID_HIGH, MID_HIGH, QUAD, QUAD), u)
 	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), u + 200.0, 140.0, 80.0, 4.0)
 	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
@@ -503,8 +521,9 @@ func _dress_rooms() -> void:
 ## `rug_at` (`rug_size` x by z), and the family band round `room`'s walls.
 func _vault(over: Vector2, face: float, rug_at: Vector3, rug_size: Vector2, room: Rect2,
 		floor_y: float) -> void:
-	_hang(&"banner", face, over, floor_y + 150.0, 100.0, 130.0, 6.0, true)
-	_hang(&"curtains/main", face, over, floor_y + 130.0, 170.0, 160.0, 12.0, true)
+	# PT6-14 REDO: wider than the 140 safe, so it reads from the room's door.
+	_hang(&"banner", face, over, floor_y + 140.0, 150.0, 150.0, 6.0, true)
+	_hang(&"curtains/main", face, over, floor_y + 130.0, 220.0, 170.0, 12.0, true)
 	_lay(&"rug/family", rug_at, rug_size, 2.0, face, true)
 	var y: float = floor_y + RAIL_BAND
 	var t: float = 2.0
