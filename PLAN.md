@@ -136,7 +136,7 @@ never tick a task the user would still see broken.** Frames: only PT7-3, PT7-4, 
 them, one set at the end and at most one redo (`PROMPT.md`); PT7-6 may also render its font comparison sheet.
 Every other task is checked by tests and numbers, with the full `verify.mjs` once at the end.
 
-- [ ] **PT7-1 Bugs from the screenshots.** (a) The end sequence caption said "The Orange Family" when the
+- [x] **PT7-1 Bugs from the screenshots.** *(Done 2026-12-04: every display name goes through `FamilyNames.name_of` (list in PROGRESS.md). No code path clears typed names during a session; the default appeared because a family with no human on it could never be named in a hosted lobby, so now the host may type both. Case is never changed except in all-caps headlines. The event lines are hidden during the lineup. "WIN", not "WINS", in words.cfg and the code fallbacks; captions were already plural. `family_names_test` 87 -> 97. No frames. See PROGRESS.md.)* (a) The end sequence caption said "The Orange Family" when the
   families were named Patel and Kumar: use the typed family names everywhere (end sequence, captions,
   receipt, feed, banners, headlines); search for every place a default family name or colour name is still
   used for display and list them in `PROGRESS.md`. (b) The event feed showed "patel Family" and "kumar

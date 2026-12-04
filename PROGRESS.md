@@ -2,7 +2,36 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**2026-12-04 — PT7-1 not started (USAGE WRAP-UP straight after reading the docs); no code changed. The next session starts PT7-1 from its brief.**
+## 2026-12-04 — PT7-1 Bugs from the screenshots
+- **(a) Typed names everywhere.** Every place a family name is shown goes through `FamilyNames.name_of`:
+  - the cash bar names (`match_hud.gd` 196-197, all caps);
+  - the headlines (`match_status.gd` `_name`, all caps);
+  - the debug status line (`match_status.gd` line 20);
+  - the receipt title and family blocks (`results_panel.gd` 195 and 242, all caps);
+  - the lineup row name (`greybox_main.gd` 1673, drawn all caps by `family_lineup.gd`);
+  - the end captions (`greybox_main.gd` 1877);
+  - the Tab map labels (2505);
+  - the event lines `_who_text` (2724) and "stashed" (2752);
+  - the debug HUD (3460, 3487).
+  - `default_of` is used only as the lobby/setup boxes' placeholder. A search finds no "Green Family" / "Orange Family" / colour word typed in as a name outside `family_names.gd`'s FALLBACK, `family_names.cfg` and the tests. `TeamDef.display_name` ("Team A") is never shown.
+- **Which path dropped the names.** Reading every `set_typed` / `clear_typed` path found nothing that clears typed names during a session: they are cleared only by Host / Join, which start a new setup. Solo and rematches keep them.
+  - What does produce the default after a playtest "named both families" is the PT3-3 lobby rule: only a human seated on a family could type its name. A family of bots (the host alone, or both humans on one family) could never be named, so it showed "Orange Family" in the captions, headlines and lines.
+  - Also, before PT6-14 the solo name boxes were always on the menu, and pressing Host wiped what was typed there.
+  - **Fix:** the host may now type both boxes (`LobbyPanel._set_rights`, `GreyBoxMain._on_family_name_edited`); a guest still types only its own. No wire change: the host's copy was already the truth.
+  - This is a reading of the code, not a reproduction of the user's session.
+- **(b) Case.** No code changes the case of a name: `clean_name` keeps it, `Words.fill` and the feed don't touch it, and there is no `capitalize`/`to_lower` on a name anywhere. Only the all-caps headlines and labels call `to_upper`. So "patel Family" was typed as `patel` and is shown as typed, which is what the task asks. HOW_TO_PLAY says so.
+- **(c)** The event lines are hidden while the lineup is active (`feedback.show_lines(not results and not lineup)`, every frame in `_update_hud`).
+- **(d)** In `words.cfg`, `round_won` / `match_won` / `results_won` now say "%s WIN ...", and so do the code fallbacks in `match_status.gd` and `results_panel.gd`. All 44 file captions and 44 built-in captions were already plural ("have", "are", "were").
+- **Test:** `family_names_test` 87 -> 97. The cases: `patel`, `McKumar`, `DE LA CRUZ` and `o'Brien-SMITH` keep their case through `name_of` and an event line; the results title is "MCKUMAR FAMILY WIN ..." and with the default name "GREEN FAMILY WIN ..."; the three shipped headlines contain WIN and not WINS; no caption has "{name} is/was/has/wins/...". The pin is ratcheted.
+- Docs: HOW_TO_PLAY (the host names both, exactly as typed, plural), PLAYTEST.md.
+- **Full verify (once, before the commit): healthy.**
+  - Every suite at its pin (family_names 97). Symmetry 190/190.
+  - Bot match: 3v3 team_b, 216 s, 21 s of stalls; 1v1 team_b, 255 s, 5 s. Both identical to PT6-14, as expected for a presentation-only change.
+  - Tick budget (over budget, of 600 ticks): 1v1 0, 3v3 3, 4v4 4 (4v4 not gated).
+  - net_smoke: 1,622 ticks agree.
+  - Render: approach 436 draws, railing 387, kitchen 329.
+- **Left:** the host-names-both path is untried with two people. If a later playtest still shows a default name after both were typed, the session that did it needs a log of `FamilyNames.revision` changes.
+- No frames (testing diet).
 
 ## 2026-12-04 — PT6-14 Title screen redo
 - **REDO from PT6-13 first** (`build_house._dress_rooms`, re-baked: still 301 blockers and 18 zones, symmetry 190/190):

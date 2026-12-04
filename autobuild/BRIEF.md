@@ -2,36 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT7-1 — Bugs from the screenshots
-
-**Approach**
-1. (a) The end captions get `FamilyNames.name_of(...)` (`greybox_main.gd` about line 1850), so "The Orange Family" means the typed names were empty on that machine when the sequence ran. Trace it: `FamilyNames.clear_typed()` is called at `greybox_main.gd` about lines 420, 427 and 434; `set_typed` is called from `main_menu.gd` line 187 and `match_link.gd` lines 605 and 611. Find which path loses the names before the match ends (a rematch, the solo start, results, or a guest that never got `state.names`) and fix it so the typed names live until a new setup.
-2. Grep every display use of a family name: `FamilyNames.name_of`, `default_of`, `"Green Family"`, `"Orange Family"`, and colour words used as names. Files: `results_panel.gd`, `match_status.gd`, `match_hud.gd`, `greybox_main.gd` (feed lines at about 2711 and 2725, banners, headline), `end_sequence.gd`, `family_lineup.gd`, the receipt. Route them all through `FamilyNames.name_of`. List every place in `PROGRESS.md`.
-3. (b) Exact case: find where the feed or name box changes case (`family_name_box.gd`, `LobbyState.clean_name` keeps case, `Words.fill`, `capitalize()` anywhere). Names stay exactly as typed. Only the all-caps headlines use `to_upper()`.
-4. (c) Hide the `GameFeedback` feed while `_lineup.active` (`greybox_main.gd` about line 1464), and show it again after.
-5. (d) Plural verbs: in `content/words.cfg` change `round_won = %s WINS RAID %d` to `%s WIN RAID %d`, `match_won` and `results_won` to `%s WIN THE FEUD`, and the code fallbacks (`results_panel.gd` line 195 "WINS THE MATCH", and any in `match_status.gd`) to match. Read all of `end_captions.cfg` / the `end_sequence.gd` fallbacks for "The {name} is/was/has" and fix them to plural.
-6. Table test in the existing `tests/family_names_test.gd` (it already holds name cases): typed names in mixed case ("patel", "McKumar", "DE LA CRUZ") keep their case through `name_of`; the defaults; the filled headline strings say "WIN". Ratchet the pinned count in verify.
-
-**Already decided**
-- A family name is plural everywhere: "KUMAR FAMILY WIN THE FEUD", "The Kumar Family win". Keep the " Family" suffix rule as it is (`FamilyNames.display`). Log as REVIEW.
-- "Exactly as typed" means after `clean_name` (which keeps case). No auto-capitalising.
-- The feed is hidden for the whole lineup, not just moved.
-- The headline is all caps by design; nothing else is.
-
-**Files likely touched**
-`godot/game/greybox/greybox_main.gd`, `family_names.gd`, `family_name_box.gd`, `results_panel.gd`, `match_status.gd`, `match_hud.gd`, `end_sequence.gd`, `game_feedback.gd`, `match_link.gd`, `main_menu.gd`; `godot/content/words.cfg`, `end_captions.cfg`; `godot/tests/family_names_test.gd`, `godot/tests/match_status_test.gd` (only if a pinned string there changes); `autobuild/metrics_budget.json` or wherever verify pins suite counts.
-
-**Done means**
-- The new table cases pass. Full `node autobuild/verify.mjs` once at the end, before the commit: every suite at its (ratcheted) pin, symmetry 190/190, bot match and tick budget within their gates, net_smoke agrees.
-- `PROGRESS.md` lists every display use of a family name that was found, says which path dropped the typed names, and how it was fixed.
-- No frames.
-
-**Do NOT**
-- Capture frames or run the pilot to look at it. No sweeps.
-- Change the sim, snapshot, or the lobby wire format (the names already travel in `LobbyState`).
-- Rename `team_a` / `team_b` ids, or make the default names anything other than the cfg file.
-- Rewrite the captions' jokes beyond the verb agreement.
-
 ## PT7-2 — Low catch clarity
 
 **Approach**
