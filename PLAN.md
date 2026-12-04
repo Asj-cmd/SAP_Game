@@ -168,15 +168,62 @@ Every other task is checked by tests and numbers, with the full `verify.mjs` onc
   real animated family figures (sitting, sipping, dancing, shivering) instead of a head in a box; better CC0
   props (Kenney or Quaternius, logged in `ASSETS.md`); smaller caption text placed so it doesn't cover the
   scene. Presentation only. **Frames allowed: one set at the end, at most one redo.**
+- **PT7-6 Fonts and word art** moved to the Playtest 8 section below (after PT8-3), with a logo addition.
+
+## Playtest 8 (user, 2026-12-04): after PT7-5, in this order
+
+Written from the user's seventh playtest (with screenshots). Order of the open tasks: **PT7-5** (above, finish
+it), then **PT8-1, PT8-2, PT8-3, PT7-6, PT8-4, PT8-5** as listed here (PT7-6 moved here from the Playtest 7
+section, with an addition). Planner and workers are Opus. **Each task is checked as written: never tick a
+task the user would still see broken.** Frames: only PT7-5, PT8-1, PT8-2, PT8-3, PT7-6 and PT8-4 may capture
+them, one set at the end and at most one redo (`PROMPT.md`); PT7-6 may also render its comparison sheet.
+PT8-5 is checked by tests and numbers, with the full `verify.mjs` once at the end.
+
+- [ ] **PT8-1 Remove the figure outline.** The user never asked for it (it was added in PT6-12) and it looks
+  anime. It also disappeared for a moment while playing the mom, then came back after jumping. Remove the
+  outline shader entirely (code, materials, settings, tests that expect it; say in `PROGRESS.md` what was
+  removed). Instead make the figures sharper: clean silhouettes, better shading and normals, crisper material
+  colours, no blur. Stay inside the P1-1 budgets. Keep the PT6-12 accessories and mom's bob. **Frames allowed:
+  one lineup at close, 20 m and 40 m, at most one redo.**
+- [ ] **PT8-2 Daylight back.** After PT6-14 the in-game light turned a warm, yellowish afternoon. Restore
+  neutral daylight in matches (as before PT6-14). The warm grade and vignette may stay on the main menu
+  backdrop only; make sure leaving the menu for a match (and returning) switches the light every time. Test
+  that the match environment is the neutral one. **Frames allowed: one set at the end (a match in both
+  houses' yards and the main menu), at most one redo.**
+- [ ] **PT8-3 Bill-style receipt** (replaces PT7-3's layout). A plain bill. Per family: a header with the
+  family name (as typed), then line items with plain numbers (bundles stolen, bundles stashed, busts,
+  rescues), then a total line **"TOTAL: N BUNDLES"**. At the bottom one line: **"WINNER: <family>"**. No
+  awards, no "PRESENT", no jokes or extra sentences (remove the closing line from PT7-3; leave unused
+  content files in place, noted in `PROGRESS.md`). Keep the receipt look (paper, zigzag edge, barcode). Must
+  fit without crowding at 1600x900. Table test of the bill lines. **Frames allowed: one set at the end, at
+  most one redo.**
 - [ ] **PT7-6 Fonts and word art.** The user finds the fonts plain and generic (Anton headlines, Inter body).
   Replace Anton with a chunkier, friendlier display font with personality: try **Lilita One**, **Bowlby One**
   and one more, all OFL; keep Inter for small text, menus and settings. Render one comparison sheet with the
-  three candidates on the title, "RAID 1", the win headline and the end caption, save it to
+  three candidates on the title, "RAID 1", the win headline, the end caption **and the logo**, save it to
   `autobuild/slice/fonts_compare.png`, pick the best and log the choice in `DECISIONS.md` as **REVIEW** so the
   user can overrule it. Add word-art treatments only to big titles (logo, raid countdown, win headline, end
   caption): thick outline, hard drop shadow, slight tilt, and a stamped look for the receipt headline. Apply
   through the shared `UiTheme` so every screen updates. Log the fonts in `ASSETS.md` and `CREDITS.md`.
+  **Addition (playtest 8): redo the CASH GRAB logo** (the user finds it unimpressive): a proper wordmark in
+  the chosen display font with a banknote or money feel (for example banknote green and cream with a fine
+  engraved pattern, or letters stamped on a bill), not plain green letters with an outline.
   **Frames allowed: the comparison sheet plus one set of screens at the end, at most one redo.**
+- [ ] **PT8-4 Standard menu flow** (replaces PT6-14's buttons). The title screen has **Single player**,
+  **Multiplayer** and **Settings**, with How to play, Credits and Quit as small links. Remove "Start a raid"
+  and "Start a feud" as separate buttons. **Single player** opens one clean setup screen: your name, both
+  family names, character pick as four clickable cards showing each member, team size, and a big **"Start
+  feud"** button. **Multiplayer** opens **Host** or **Join**. **Host** opens a team-select lobby like
+  commercial games: the code at the top with a Copy button, two family columns side by side, each with its
+  name box and four seat cards (click a seat to take that member; bots and empty seats shown), a **"Fill
+  empty seats with bots"** switch, and "Start feud" for the host. **Join**: one code box and Join. Seat
+  choices and family names are sent to every player (as the lobby does today); keep the net smoke test
+  passing and add a table test for seat taking (taken seat, swap, bot fill). Words from `words.cfg`.
+  **Nothing from the match HUD may show behind any menu or lobby screen.** **Frames allowed: title, single
+  player setup, host lobby, join; one set at the end, at most one redo.**
+- [ ] **PT8-5 Debug text.** The "HOSTING code ... tick ... [F1] debug HUD" line overlaps the score bar in
+  matches. Hide all debug text unless F1 is pressed, in every build (debug runs and the exported game).
+  Table test of when it shows. No frames.
 
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
