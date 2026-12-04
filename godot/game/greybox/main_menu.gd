@@ -124,8 +124,10 @@ func _build() -> void:
 
 	var margins: MarginContainer = MarginContainer.new()
 	margins.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
+	for side: String in ["left", "right"]:
 		margins.add_theme_constant_override("margin_" + side, 48)
+	for side: String in ["top", "bottom"]:
+		margins.add_theme_constant_override("margin_" + side, 24)
 	_root.add_child(margins)
 	var split: HBoxContainer = HBoxContainer.new()
 	split.add_theme_constant_override("separation", 40)
@@ -152,6 +154,10 @@ func _build() -> void:
 	_settings = SettingsPanel.new()
 	_settings.closed.connect(func() -> void: _show(null))
 	_settings_card = UiTheme.card(_settings)
+	# The settings list is the tallest card: tighter rows so it fits 900 high.
+	var tight: Theme = UiTheme.current().duplicate() as Theme
+	tight.set_constant("separation", "VBoxContainer", 4)
+	_settings_card.theme = tight
 	stack.add_child(_settings_card)
 	_howto = UiTheme.card(_build_howto())
 	stack.add_child(_howto)

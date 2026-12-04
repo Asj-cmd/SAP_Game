@@ -117,7 +117,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   cash rooms the same distinct, richer look, each in its family's colour (one is a bare blue floor today).
   Mirrored between the houses. Stay inside the P1-1 budgets (the full verify gates them). **Frames
   allowed: one set at the end, at most one redo.**
-- [ ] **PT6-14 Title screen redo.** The main menu is one crowded form. Make it a title screen with four
+- [x] **PT6-14 Title screen redo.** *(Done 2026-12-04: logo in banknote green with a gold outline over four big buttons (Start a raid in cash green, Start a feud, Join a feud, Settings) and three text links; Setup card shared by raid and feud with one big Go; Join card; both families on their lawns either side of the fence in the lineup poses, a slow sway camera, warm low sun, vignette, drifting clouds and a car on the back street (`MenuBackdrop`); words in `words.cfg`; the F1 hint only in editor runs. Plus the PT6-13 REDO (centre rugs, second wall pieces, wider vault banners). Frames in `autobuild/frames/pt6_14/`, one redo used. See PROGRESS.md.)* The main menu is one crowded form. Make it a title screen with four
   large buttons: primary, cash-green **"Start a raid"** (solo vs bots), **"Start a feud"** (host), **"Join
   a feud"** and **"Settings"**, plus Credits, How to play and Quit as small links at the bottom. Words come
   from `words.cfg` (PT6-7). Your name, family names, Play as and team size move to a **setup screen** that

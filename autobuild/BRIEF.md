@@ -2,54 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT6-14 — Title screen redo
-
-REDO (from PT6-13): the planner opened the PT6-13 frames (`autobuild/frames/pt6_13/`). The pieces are there and in the right colours, but most rooms still read as empty: a large bare floor in the middle and long blank walls. Fix these first, in `build_house._dress_rooms` / `FurnitureDresser` only (same dressing mesh, so no new draws; nothing becomes a blocker or a zone; keep the two houses mirrored):
-REDO: Kitchen, jail and both landings: the middle of the floor is bare. Add one large centre rug per room (kitchen about 240x160 under or beside the table, landing NW and SE about 260x170, jail a worn mat about 200x140 that stays clear of the pen). Keep each rug inside the walkable floor and flat (no height a player trips on).
-REDO: Long blank walls: the kitchen's back wall left of the jar shelf, the landing NW east wall and the jail's east and west walls each show one small picture or none. Add a second piece to each (a picture about 1.5x the current size, or a wall shelf with clutter), hung at eye height (about 150 to the centre), not up at the colour band.
-REDO: Bedroom cash rooms: the family banner is narrow and tucked into the corner above the safe, so it barely reads. Make it at least as wide as the safe, and as tall as in the study.
-REDO: Check the REDO items in the same end capture set as this task, by adding three room views (`room_a_gf_kitchen`, `room_a_up_bedroom`, `room_b_up_landing_nw`). The render numbers must hold: approach draws at most 445 (it is 436 now), and triangles in room views no more than about 10k above today's numbers.
-
-**Approach**
-1. Read `main_menu.gd` (the current one-card form: name boxes, team size, Play as, solo / host / join buttons, small links) and the menu part of `greybox_main.gd` (`_orbit_menu_camera` at about line 1167, and the menu open and close).
-2. Split the menu into cards: **Title** (logo, four big buttons, three small links), **Setup** (your name, the two family name boxes, Play as, team size, one big Go), and the existing Settings, How to play and Credits cards. Use the `_show(card)` switch already there.
-3. "Start a raid" opens Setup in solo mode; "Start a feud" opens the same Setup in host mode (the host and advanced-host options stay inside it). Go runs what the old solo or host button ran. "Join a feud" keeps the current join flow (code box). Setup has a Back link to Title.
-4. Put all the new words in `content/words.cfg` through `Words.say` / `Words.fill`, with the standard text as the fallback.
-5. Backdrop: while the menu is open, stand both families on their own lawns facing each other across the fence, in the lineup poses (`FamilyLineup.pose_gesture` / `rig_for`, as the round-start lineup does). The camera keeps orbiting but slower, framed so both groups are seen.
-6. Menu-only look: a warmer, lower sun and a warmer ambient light while the menu is open (back to normal at match start), a soft vignette (one full-screen `ColorRect` with a radial-gradient texture under the menu layer), slow clouds (a scroll offset on the daylight sky, or a few flat unshaded cloud quads moving slowly), and one car (boxes) driving along the street every 20 to 40 s.
-7. Logo: the title letters in the display font with a banknote-green fill, a gold outline and a drop shadow (a Label with `LabelSettings`).
-8. `[F1] debug HUD` hint: hide it while the menu is open, and in exported builds. Change the `OS.is_debug_build()` check at about line 3415 of `greybox_main.gd` to `not OS.has_feature("template")` (true only when the game runs from the editor binary, false in every export, debug or release).
-9. Run the full verify once, then capture the end set.
-
-**Already decided**
-- Button order, top to bottom: Start a raid (primary, cash green, largest), Start a feud, Join a feud, Settings. Credits, How to play and Quit are small text links in one row at the bottom. Log as REVIEW.
-- Setup is one card shared by solo and host; its title says which ("Start a raid" / "Start a feud"). The Go button reads "Go". Log as REVIEW.
-- The menu light and the clouds are presentation only: a menu flag in `greybox_main.gd`, put back when the match starts. Never in the sim. The car is only built while the menu is open.
-- The vignette is a texture made in code (`GradientTexture2D`, radial fill). No shader is needed.
-- The figures on the lawns are the drawn figures and rigs (`_actor_views` / lineup rigs), not sim entities. Default colours and names.
-- Hide the hint with the `"template"` feature check. Log it.
-
-**Files likely touched**
-- `godot/game/greybox/main_menu.gd`
-- `godot/game/greybox/greybox_main.gd` (menu orbit, menu backdrop, the hint at about line 3415)
-- `godot/content/words.cfg`
-- `godot/game/greybox/ui_theme.gd` (big-button and logo styles)
-- `godot/game/greybox/family_lineup.gd` (read only, reuse the poses)
-- `godot/game/greybox/world_backdrop.gd` / `godot/game/art/daylight_sky.gdshader` (clouds, if they go there)
-- REDO: `godot/tools/build_house.gd`, and the `FurnitureDresser` code it uses (find it with Grep), then re-bake the level as PT6-13 did.
-
-**Done means**
-- Full `node autobuild/verify.mjs` once at the end, before the commit: every suite at its pin, symmetry 190/190, blockers 301 and zones 18 unchanged after the REDO re-bake, approach draws at most 445.
-- The pilot's menu click still works: the solo path starts a match. If the pilot clicks a button by its text or path, update the pilot to the new "Start a raid" then "Go" path. That is the one tool change allowed.
-- **Frames: ONE capture set at the end** (plus the three REDO room views above): title (four buttons, links, logo, both families on the lawns facing each other, warm light, vignette); setup (name boxes, Play as, team size, one big Go); settings; how to play; credits. Each must show no `[F1] debug HUD` text and no overlapping or clipped words at 1600x900. **One redo at most.** Describe what each frame shows in `PROGRESS.md`.
-
-**Do NOT**
-- Change the sim, lobby protocol or join flow beyond moving the boxes onto a different card.
-- Add new menu features (profiles, server browser, animated logo).
-- Use particles or post-process passes for the vignette or clouds, or anything else outside Compatibility.
-- Copy another game's title screen layout or logo.
-- Write tests for menu code (presentation is never tested). No sweeps, no bot-balance work.
-
 ## PT7-1 — Bugs from the screenshots
 
 **Approach**

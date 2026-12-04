@@ -2,6 +2,57 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-04 — PT6-14 Title screen redo
+- **REDO from PT6-13 first** (`build_house._dress_rooms`, re-baked: still 301 blockers and 18 zones, symmetry 190/190):
+  - centre rugs in the kitchen (240x160), jail (a 200x140 slate mat, clear of the pen) and both landings (260x170);
+  - a second, larger wall piece: kitchen east wall (a landscape over the table; the clock moved toward the corner), kitchen north wall (a book shelf over the counters, at 205 because the counter is in the way), jail west and south walls, and landing B's west wall over the stairwell;
+  - both vault banners 150x150 (were 100x130), drapes 220 wide, centred 110 from the corner.
+  - **Brief fact corrected:** it named the jail's and landing NW's "east" walls. In the room views the walls the camera faces are the jail's west and south walls and landing B's west wall, so those got the pieces.
+- **Title screen** (`main_menu.gd`, rewritten):
+  - Left: the logo, then four big buttons (Start a raid in cash green and tallest, Start a feud, Join a feud, Settings), then How to play / Credits / Quit as cream text links.
+  - Right, one card at a time: **Setup** (shared by raid and feud, titled by which; your name and team size on both; Play as and family names for a raid only; lobby note, Advanced and Steam host for a feud only; big green Go; Back), **Join** (name, code box, big Join, Back), Settings, How to play, Credits.
+  - Logo: `LabelSettings` in the display font, banknote green with a gold outline and a charcoal drop shadow, tilted -3°.
+  - Vignette: a radial `GradientTexture2D` under the controls.
+  - All new words are in `content/words.cfg` (`menu_*`, `setup_*`, `join_*`).
+  - New UiTheme types: `BigButton`, `PrimaryButton`, `TextLinkButton` (Godot refuses `LinkButton`, a built-in class name).
+- **Menu backdrop** (`menu_backdrop.gd`, new class `MenuBackdrop`):
+  - Both families (four members each) stand 430 either side of the fence in the gap between the houses, facing each other. They hold the lineup idle pose and replay the lineup gestures every 7 s (the second family half a beat later).
+  - The camera no longer orbits the lot, because any orbit close enough to see the figures goes through a house. It stands 17 m out, 9 m up, 25° round toward one family's side, and sways ±10° every 120 s. It is aimed so the families stand right of the buttons.
+  - Clouds: seven groups of flat unshaded soft ovals beyond the back street, drifting.
+  - A car (boxes, five colours) drives the back street every 20-40 s.
+  - The warm low sun and ambient come from `WorldBackdrop.menu_mood`, and the theme's values are put back at match start. A command-line match is unchanged: bot match numbers are identical to PT6-13.
+- **F1 hint:** shown only when `not OS.has_feature("template")` (never in an export). Its text is cleared on teardown, so it is never left over the menu. The menu frames show no hint.
+- **Pilot:** finds buttons by node name among shown ones. Solo is `StartRaid` then `Go`; host is `StartFeud` then `Go`; guest is `JoinFeud`, then the code box, then `JoinGo`. The pilot itself was not run (testing diet).
+- New capture screens: `--capture-screen=setup|join|howto|credits` (`--capture-setup=host` for the feud card).
+- **Full verify (once, before the frames): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match 3v3: team_b won, 216 s, 21 s of stalls. 1v1: team_b won, 255 s, 5 s.
+  - Tick budget (over budget, of 600 ticks): 1v1 0, 3v3 2, 4v4 13 (not gated).
+  - net_smoke: 1,618 ticks agree.
+  - Render: approach 436 draws (limit 445), 189,258 triangles; railing 387; kitchen 329.
+- **Frames** (`autobuild/frames/pt6_14/` for the menu screens; the room views are `autobuild/frames/room_*.png`):
+  - Room views:
+    - **Kitchen A:** a sage rug in the open floor, a landscape picture on the east wall left of the side door, a book shelf left of the jar shelf, the clock nearer the corner.
+    - **Bedroom A:** the green banner with its emblem and drapes now about as wide as the safe below it, clearly readable; the family rug; the band.
+    - **Landing NW (B):** a navy centre rug beside the rose runner, and the stripe picture on the wall over the stairwell between the grid and disc pictures.
+    - **Jail A:** a slate mat in the foreground, a two-field picture on the west wall, and a landscape on the south wall (partly behind the pen).
+    - **Landing SE A:** a rust rug next to the sage runner.
+    - **Study A:** the wider banner over the safe.
+  - Menu, set 1 (1600x900):
+    - **Title:** the logo reads well (green, gold outline, shadow) and the four buttons and links are clear. But the families were seen end-on in their rows: the near (orange) row overlapped itself, the green row was half hidden behind the fence, and the fence filled the right foreground. Sky and clouds were visible.
+    - **Setup:** "START A RAID", Your name, Team size 3v3, Play as Random, two family-name boxes with Clear, a big green Go, Back. Nothing clipped.
+    - **Settings:** ran off the bottom: the Crouch rule note was cut at 900.
+    - **How to play:** fits.
+    - **Credits:** fits, with a scroll box.
+    - **Join:** "JOIN A FEUD", name, code box, big green Join, Back.
+  - **The one redo:** the camera raised and turned (above), members 220 apart; settings rows tightened (VBox separation 4) and the page's top and bottom margins 48 → 24. What the redo frames showed:
+    - **Title:** both families plainly on either side of the fence, facing each other: orange on the left facing right, green on the right facing left, all eight figures apart. The fence's gate gap is between them, a cream car is on the back street, there are long warm shadows, and the house corners frame both sides.
+    - **Settings:** every row fits; the Back button's bottom edge is at the frame's edge.
+- **Left:**
+  - The higher camera shows no sky, so the clouds exist but are out of frame on the title screen. A lower look target would bring them back. Not done after the redo; PT7-6 captures the title again and can take it.
+  - The Settings card fits with no margin to spare.
+  - Pilot not run.
+
 ## 2026-12-04 — PT6-13 House dressing 2
 - **Picked up** from two cut-off sessions, whose code was written but never run. Finished it:
   - added `potted_plant` / `plant_small_2` to `furniture_models`;

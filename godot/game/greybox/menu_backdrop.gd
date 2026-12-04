@@ -18,20 +18,23 @@ extends Node3D
 const MEMBERS: int = 4
 ## Each family's row stands this far from the fence, its members this far apart.
 const STAND_OUT: float = 430.0
-const SPACING: float = 165.0
+const SPACING: float = 220.0
 ## A family's gestures start again this often; the second family is half a beat later.
 const GESTURE_EVERY: float = 7.0
 
-## The camera: this far in front of the families (toward the front street) and
-## this high above the lawn, swaying this many degrees either way once per
-## SWAY_SECONDS; it looks LOOK_UP above the lawn, SHIFT to the left of the
-## families, so they stand right of the menu's buttons.
-const CAMERA_BACK: float = 1900.0
-const CAMERA_UP: float = 330.0
-const LOOK_UP: float = 150.0
-const SWAY_DEG: float = 20.0
+## The camera: this far from the families, on the front (-z) side and turned
+## SWAY_FROM_DEG toward one family's side, this high above the lawn (high
+## enough to see the far family over the 230 fence and each row's members
+## apart), swaying SWAY_DEG either way once per SWAY_SECONDS. It looks LOOK_UP
+## above the lawn, SHIFT to the left of the families, so they stand right of
+## the menu's buttons. Every angle keeps it in the gap between the houses.
+const CAMERA_BACK: float = 1700.0
+const CAMERA_UP: float = 900.0
+const LOOK_UP: float = 60.0
+const SWAY_FROM_DEG: float = 25.0
+const SWAY_DEG: float = 10.0
 const SWAY_SECONDS: float = 120.0
-const SHIFT: float = 360.0
+const SHIFT: float = 330.0
 const FOV: float = 40.0
 
 ## Clouds: soft flat ovals standing upright far beyond the houses (the camera
@@ -122,7 +125,7 @@ func _stand(make_figure: Callable, team: StringName, slot: int, family: int, foo
 ## Places the menu camera for this frame (GreyBoxMain._orbit_menu_camera).
 func aim(camera: Camera3D, delta: float) -> void:
 	_sway = fmod(_sway + delta / SWAY_SECONDS, 1.0)
-	var angle: float = deg_to_rad(SWAY_DEG) * sin(TAU * _sway)
+	var angle: float = deg_to_rad(SWAY_FROM_DEG + SWAY_DEG * sin(TAU * _sway))
 	var at: Vector3 = _centre + Vector3(sin(angle) * CAMERA_BACK, CAMERA_UP, -cos(angle) * CAMERA_BACK)
 	var ahead: Vector3 = _centre - at
 	ahead.y = 0.0
