@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- 2026-12-04 — PT7-3 unfinished: not started (session stopped at the usage wrap-up after reading the brief and `results_panel.gd`; no code changed). Next session: do PT7-3 from the brief.
+
 ## 2026-12-04 — PT7-2 Low catch clarity
 - **Could a standing bot seize a player on the first tick of their crouch? Yes, before this fix.**
   - `SimWorld.step` resolves every command first and runs the systems' per-tick steps after. A `CaptureCommand` is decided in the command pass, but the stance only changes in `MovementSystem.step` → `_resolve_stance`. So the capture read last tick's STANDING.
