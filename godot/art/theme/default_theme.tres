@@ -442,7 +442,8 @@ bone_scales = Dictionary[StringName, Vector3]({
 outfit = Dictionary[StringName, StringName]({
 &"shirt": &"main",
 &"trim": &"second",
-&"trousers": &"dark"
+&"trousers": &"dark",
+&"apron": &"light"
 })
 hair_colour = Color(0.42, 0.2, 0.12, 1)
 
@@ -462,7 +463,8 @@ bone_scales = Dictionary[StringName, Vector3]({
 outfit = Dictionary[StringName, StringName]({
 &"shirt": &"main",
 &"trim": &"main",
-&"trousers": &"second"
+&"trousers": &"second",
+&"backpack": &"second"
 })
 hair_colour = Color(0.62, 0.48, 0.28, 1)
 
@@ -482,7 +484,8 @@ bone_scales = Dictionary[StringName, Vector3]({
 outfit = Dictionary[StringName, StringName]({
 &"shirt": &"main",
 &"trim": &"second",
-&"trousers": &"second"
+&"trousers": &"second",
+&"cap": &"light"
 })
 hair_colour = Color(0.13, 0.11, 0.1, 1)
 
@@ -504,7 +507,8 @@ bone_scales = Dictionary[StringName, Vector3]({
 outfit = Dictionary[StringName, StringName]({
 &"shirt": &"main",
 &"trim": &"main",
-&"trousers": &"second"
+&"trousers": &"second",
+&"backpack": &"second"
 })
 hair_colour = Color(0.62, 0.48, 0.28, 1)
 
@@ -526,7 +530,8 @@ bone_scales = Dictionary[StringName, Vector3]({
 outfit = Dictionary[StringName, StringName]({
 &"shirt": &"main",
 &"trim": &"main",
-&"trousers": &"second"
+&"trousers": &"second",
+&"cap": &"light"
 })
 hair_colour = Color(0.13, 0.11, 0.1, 1)
 
@@ -539,16 +544,27 @@ family_colours = Dictionary[StringName, Color]({
 })
 figure_family_tint = 0.0
 family_outfits = true
+accessory_colours = Dictionary[StringName, Color]({
+&"hair_hi": Color(0.9, 0.78, 0.48, 1),
+&"glasses": Color(0.07, 0.07, 0.08, 1),
+&"mustache": Color(0.17, 0.12, 0.09, 1)
+})
+figure_outline_width = 0.6
+figure_outline_width_far = 2.5
+figure_outline_colour = Color(0.15, 0.12, 0.1, 1)
+figure_outline_family_tint = 0.2
 family_palettes = Dictionary[StringName, Dictionary]({
 &"team_a": {
 &"main": Color(0.27, 0.5, 0.33, 1),
 &"second": Color(0.5, 0.66, 0.78, 1),
-&"dark": Color(0.2, 0.26, 0.24, 1)
+&"dark": Color(0.2, 0.26, 0.24, 1),
+&"light": Color(0.85, 0.92, 0.82, 1)
 },
 &"team_b": {
 &"main": Color(0.78, 0.33, 0.2, 1),
 &"second": Color(0.93, 0.74, 0.42, 1),
-&"dark": Color(0.3, 0.2, 0.17, 1)
+&"dark": Color(0.3, 0.2, 0.17, 1),
+&"light": Color(0.98, 0.87, 0.76, 1)
 }
 })
 by_source_name = Dictionary[String, StandardMaterial3D]({

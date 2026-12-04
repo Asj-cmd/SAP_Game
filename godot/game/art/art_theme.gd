@@ -62,6 +62,22 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 @export_range(0.0, 1.0) var wristband_along: float = 0.86
 ## Used when the radius cannot be measured (no skin, no forearm vertices).
 @export var wristband_radius: float = 4.0
+## PT6-12: the colours of the painted regions that are the same in both
+## families (OUTFIT_REGIONS): mom's blond streaks, dad's glasses and mustache.
+@export var accessory_colours: Dictionary[StringName, Color] = {
+	&"hair_hi": Color(0.9, 0.78, 0.48),
+	&"glasses": Color(0.07, 0.07, 0.08),
+	&"mustache": Color(0.17, 0.12, 0.09),
+}
+## PT6-12 (REVIEW): a thin dark line round each FIGURE (never the house, props
+## or cash): an inverted hull drawn as the figure material's next pass
+## (`figure_outline.gdshader`). Width in units (cm) at 3 m, growing to
+## `figure_outline_width_far` at 40 m. 0 = no outline (and no extra draw).
+@export var figure_outline_width: float = 0.6
+@export var figure_outline_width_far: float = 2.5
+@export var figure_outline_colour: Color = Color(0.15, 0.12, 0.1)
+## How far the line leans toward the family colour (team id -> family_colours).
+@export_range(0.0, 1.0) var figure_outline_family_tint: float = 0.2
 
 @export_group("Imported materials")
 ## Materials replaced BY NAME when a model is dressed (`dress`): the name the
@@ -373,7 +389,29 @@ func figure_material(team: StringName) -> StandardMaterial3D:
 	var copy: StandardMaterial3D = figure.duplicate() as StandardMaterial3D
 	if figure_family_tint > 0.0 and family_colours.has(team):
 		copy.albedo_color = figure.albedo_color.lerp(family_colours[team], figure_family_tint)
+	copy.next_pass = figure_outline(team)
 	return copy
+
+const OUTLINE_SHADER: String = "res://game/art/figure_outline.gdshader"
+var _outlines: Dictionary[StringName, ShaderMaterial] = {}
+
+## PT6-12: the figure outline for `team` (shared by its bodies; the body fade
+## takes it off a faded body rather than changing it), or null when the width
+## is 0 or the shader is missing.
+func figure_outline(team: StringName) -> ShaderMaterial:
+	if figure_outline_width <= 0.0 or not ResourceLoader.exists(OUTLINE_SHADER):
+		return null
+	if not _outlines.has(team):
+		var line: ShaderMaterial = ShaderMaterial.new()
+		line.shader = load(OUTLINE_SHADER) as Shader
+		var colour: Color = figure_outline_colour
+		if family_colours.has(team):
+			colour = colour.lerp(family_colours[team], figure_outline_family_tint)
+		line.set_shader_parameter(&"outline_colour", colour)
+		line.set_shader_parameter(&"width_near", figure_outline_width)
+		line.set_shader_parameter(&"width_far", maxf(figure_outline_width_far, figure_outline_width))
+		_outlines[team] = line
+	return _outlines[team]
 
 var _figure_scene: PackedScene = null
 var _figure_looked: bool = false
@@ -433,7 +471,20 @@ const OUTFIT_REGIONS: Dictionary[StringName, Color] = {
 	# P2-6: the plain hair shapes; coloured per member (FamilyMember.hair_colour),
 	# never by team.
 	&"hair": Color8(122, 86, 58),
+	# PT6-12: mom's blond streaks and the accessories. `hair_hi`, `glasses` and
+	# `mustache` take `accessory_colours` (the same in both families); `apron`,
+	# `cap` (also the boys' sweatband) and `backpack` a role in the member's outfit.
+	&"hair_hi": Color8(214, 190, 120),
+	&"glasses": Color8(30, 30, 34),
+	&"mustache": Color8(70, 48, 34),
+	&"apron": Color8(232, 226, 210),
+	&"cap": Color8(96, 110, 140),
+	&"backpack": Color8(110, 96, 80),
 }
+
+## Regions worn ON the head that may stand above the crown: left out of a body's
+## height box with the hair (P2-6), so they never shrink anybody.
+const HEADWEAR_REGIONS: Array[StringName] = [&"hair", &"hair_hi", &"cap"]
 
 var _outfit_meshes: Dictionary[String, ArrayMesh] = {}
 
@@ -453,7 +504,7 @@ func outfit_figure(art: Node3D, team: StringName, who: FamilyMember, plain: bool
 		palette = family_palettes.get(team, {})
 		if not palette.is_empty():
 			outfit = who.outfit
-	if outfit.is_empty() and who.hair_colour.a <= 0.0:
+	if outfit.is_empty() and who.hair_colour.a <= 0.0 and accessory_colours.is_empty():
 		return
 	var wearing: StringName = team if not outfit.is_empty() else &""
 	for found: Node in art.find_children("*", "MeshInstance3D", true, false):
@@ -478,6 +529,9 @@ func _outfit_mesh(source: Mesh, outfit: Dictionary[StringName, StringName], pale
 			asked[region] = palette[outfit[region]] as Color
 	if hair.a > 0.0:
 		asked[&"hair"] = hair
+	for region: StringName in accessory_colours:
+		if OUTFIT_REGIONS.has(region):
+			asked[region] = accessory_colours[region]
 	var wear: Dictionary[StringName, Color] = {}
 	var under: Color = figure.albedo_color.srgb_to_linear() if figure != null else Color.WHITE
 	for region: StringName in asked:
@@ -527,7 +581,7 @@ static func _body_box(mesh: Mesh) -> AABB:
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i: int in points.size():
-			if _outfit_region(colours[i]) == &"hair":
+			if HEADWEAR_REGIONS.has(_outfit_region(colours[i])):
 				any_hair = true
 			elif any_body:
 				body = body.expand(points[i])

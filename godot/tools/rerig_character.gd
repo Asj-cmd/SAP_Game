@@ -8,12 +8,14 @@ extends SceneTree
 ##   node autobuild/run_tool.mjs rerig_character -- --src=<abs .fbx>
 ##        --rig=res://art/characters/figure_male.gltf --out=res://art/characters/x.gltf
 ##        [--normal-smooth=4] [--egg=1] [--egg-depth-max=1.45] [--kinds=Jacket:trim,Shirt:shirt]
-##        [--hair=combover|beehive|mohawk|pigtails_long|pigtails_short] [--hair-height=8]
-##        [--belly=9]
+##        [--hair=combover|beehive|bob|mohawk|pigtails_long|pigtails_short] [--hair-height=8]
+##        [--belly=9] [--accessory=glasses_mustache|apron|headband|backpack]
 ##
 ## --hair (P2-6) adds plain solid hair shapes on the blank head, painted `hair`
 ## and rigid on the Head bone; --belly pushes the front of the lower torso out
-## by that many cm.
+## by that many cm. --accessory (PT6-12) adds one plain painted accessory: head
+## pieces rigid on the Head bone, the backpack on spine_03; the apron repaints
+## the front of the dress (no new triangles, so it bends with the body).
 ##
 ## --kinds overrides which paint region a source material becomes (exact
 ## material name -> bare | shirt | trim | trousers | shoes | drop).
@@ -44,6 +46,15 @@ const PAINT: Dictionary[String, Color] = {
 	# P2-6: plain hair shapes. A mid brown, so a figure drawn without the theme's
 	# hair colours still has hair; the theme recolours it per member.
 	"hair": Color8(122, 86, 58),
+	# PT6-12: blond streaks on mom's bob, and the accessories. Each its own
+	# region so the theme colours it (ArtTheme.OUTFIT_REGIONS); the baked paint
+	# is a plain neutral, so a body drawn without the theme still looks dressed.
+	"hair_hi": Color8(214, 190, 120),
+	"glasses": Color8(30, 30, 34),
+	"mustache": Color8(70, 48, 34),
+	"apron": Color8(232, 226, 210),
+	"cap": Color8(96, 110, 140),
+	"backpack": Color8(110, 96, 80),
 }
 
 ## Source bone -> rig bone, for the weights. Sides: ".L"/".R" -> "_l"/"_r".
@@ -369,32 +380,45 @@ func _run() -> int:
 	# --- 5c. Hair (P2-6): closed plain shapes placed from the egg, painted
 	# `hair`, every corner on the Head bone alone, shaded with the rest.
 	var hair_style: String = _opts.get("hair", "")
+	var accessory: String = _opts.get("accessory", "")
+	_hc = egg_centre
+	_hr = egg_radii
+	_hf = fwd
+	if (hair_style != "" or accessory != "") and not egg:
+		push_error("--hair and --accessory need the egg head")
+		return 1
 	if hair_style != "":
-		if not egg:
-			push_error("--hair needs the egg head")
-			return 1
-		_hc = egg_centre
-		_hr = egg_radii
-		_hf = fwd
-		_hair.clear()
+		_begin_soup("hair", "Head")
 		if not _build_hair(hair_style, cm, float(_opts.get("hair-height", "8")) * cm,
 				joint["UpperArm.L"].y):
 			push_error("--hair: no style %s" % hair_style)
 			return 1
-		var hair_bone: int = r_bones.find_bone("Head")
-		var h_low: Vector3 = Vector3(INF, INF, INF)
-		var h_high: Vector3 = -h_low
-		for p: Vector3 in _hair:
-			points.append(p)
-			colours.append(PAINT["hair"])
-			weights_out.append({hair_bone: 1.0})
-			egg_normal.append(Vector3.ZERO)
-			egg_w.append(0.0)
-			h_low = h_low.min(p)
-			h_high = h_high.max(p)
+		var h_box: AABB = _add_soup(points, colours, weights_out, egg_normal, egg_w, r_bones)
 		print("hair: %s, %d triangles, egg centre %s radii %s, hair box %s .. %s, crown %.1f, shoulder %.1f" % [
-			hair_style, _hair.size() / 3, egg_centre, egg_radii, h_low, h_high,
+			hair_style, _hair.size() / 3, egg_centre, egg_radii, h_box.position, h_box.end,
 			egg_centre.y + egg_radii.y, joint["UpperArm.L"].y])
+
+	# --- 5d. The accessory (PT6-12).
+	if accessory != "":
+		_begin_soup(accessory, "Head")
+		var repainted: int = 0
+		match accessory:
+			"glasses_mustache":
+				_build_glasses(cm)
+				_build_mustache(cm)
+			"headband":
+				_cur_paint = PAINT["cap"]
+				_hair_cap(_on_headband, 1.075)
+			"backpack":
+				_build_backpack(cm, points, weights_out, r_bones, joint, fwd)
+			"apron":
+				repainted = _paint_apron(cm, points, colours, weights_out, r_bones, joint, fwd)
+			_:
+				push_error("--accessory: no style %s" % accessory)
+				return 1
+		var a_box: AABB = _add_soup(points, colours, weights_out, egg_normal, egg_w, r_bones)
+		print("accessory: %s, %d triangles added, %d repainted, box %s .. %s" % [
+			accessory, _hair.size() / 3, repainted, a_box.position, a_box.end])
 
 	# --- 3. Move the rig's joints.
 	var placed: Dictionary[String, Vector3] = {}
@@ -559,6 +583,31 @@ var _hc: Vector3 = Vector3.ZERO
 var _hr: Vector3 = Vector3.ONE
 var _hf: float = 1.0
 var _hair: PackedVector3Array = []
+## PT6-12: each soup corner's paint and bone (hair streaks, accessories).
+var _hair_paint: PackedColorArray = []
+var _hair_bone: PackedStringArray = []
+var _cur_paint: Color = PAINT["hair"]
+var _cur_bone: String = "Head"
+
+func _begin_soup(paint: String, bone: String) -> void:
+	_hair.clear()
+	_hair_paint.clear()
+	_hair_bone.clear()
+	_cur_paint = PAINT.get(paint, PAINT["hair"])
+	_cur_bone = bone
+
+## Appends the soup to the body (rigid on each corner's bone); returns its box.
+func _add_soup(points: PackedVector3Array, colours: PackedColorArray, weights_out: Array[Dictionary],
+		egg_normal: PackedVector3Array, egg_w: PackedFloat32Array, r_bones: Skeleton3D) -> AABB:
+	var box: AABB = AABB(_hair[0], Vector3.ZERO) if not _hair.is_empty() else AABB()
+	for i: int in _hair.size():
+		points.append(_hair[i])
+		colours.append(_hair_paint[i])
+		weights_out.append({r_bones.find_bone(_hair_bone[i]): 1.0})
+		egg_normal.append(Vector3.ZERO)
+		egg_w.append(0.0)
+		box = box.expand(_hair[i])
+	return box
 
 func _hp(u: Vector3, k: float = 1.0) -> Vector3:
 	return _hc + Vector3(u.x * _hr.x, u.y * _hr.y, u.z * _hr.z * _hf) * k
@@ -572,6 +621,9 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, inside: Vector3) -> void:
 		_hair.append_array(PackedVector3Array([a, c, b]))
 	else:
 		_hair.append_array(PackedVector3Array([a, b, c]))
+	for _k: int in 3:
+		_hair_paint.append(_cur_paint)
+		_hair_bone.append(_cur_bone)
 
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, inside: Vector3) -> void:
 	_tri(a, b, c, inside)
@@ -708,6 +760,8 @@ func _build_hair(style: String, cm: float, height: float, shoulder_y: float) -> 
 				Vector2(top + 31.0 * cm, 0.72 * r), Vector2(top + 32.8 * cm, 0.46 * r),
 				Vector2(top + 33.7 * cm, 0.22 * r), Vector2(top + 34.0 * cm, 0.0)]
 			_hair_lathe(_hp(Vector3(0.0, 0.45, -0.12)), axis, profile, 12)
+		"bob":
+			_build_bob(cm)
 		"mohawk":
 			# One ridge down the middle, top of the forehead to the nape, no cap.
 			# PT2-8: a wider base (0.24 -> 0.32), height from --hair-height.
@@ -773,6 +827,310 @@ func _build_hair(style: String, cm: float, height: float, shoulder_y: float) -> 
 		_:
 			return false
 	return true
+
+## A point in the head's frame (egg radii, z toward the face) on a surface of
+## revolution: `rho` out from the head's vertical axis at height `v`, `th` round
+## from the front.
+func _ring_point(th: float, v: float, rho: float) -> Vector3:
+	return _hp(Vector3(sin(th) * rho, v, cos(th) * rho))
+
+## The egg's outward normal (root space) at unit direction `u` of the head frame.
+func _egg_n(u: Vector3) -> Vector3:
+	var p: Vector3 = _hp(u.normalized()) - _hc
+	return Vector3(p.x / (_hr.x * _hr.x), p.y / (_hr.y * _hr.y), p.z / (_hr.z * _hr.z)).normalized()
+
+## The face's surface at (ux, uy) of the head frame, `out` along its normal.
+func _face_point(ux: float, uy: float, out: float) -> Vector3:
+	var u: Vector3 = Vector3(ux, uy, sqrt(maxf(0.0, 1.0 - ux * ux - uy * uy)))
+	return _hp(u) + _egg_n(u) * out
+
+## A horizontal tangent and an up tangent to the egg where its normal is `n`.
+func _tangents(n: Vector3) -> Basis:
+	var right: Vector3 = Vector3(n.z, 0.0, -n.x).normalized()
+	return Basis(right, n.cross(right).normalized(), n)
+
+## A closed box (12 triangles): `half` along `turn`'s axes about `centre`.
+func _box(centre: Vector3, half: Vector3, turn: Basis) -> void:
+	var c: Array[Vector3] = []
+	for i: int in 8:
+		c.append(centre + turn * Vector3(half.x * (1.0 if i & 1 else -1.0),
+			half.y * (1.0 if i & 2 else -1.0), half.z * (1.0 if i & 4 else -1.0)))
+	for f: Array in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+		_quad(c[f[0]], c[f[1]], c[f[2]], c[f[3]], centre)
+
+## A bar from `a` to `b`: `width` across along `side`, `thick` the other way.
+func _bar(a: Vector3, b: Vector3, width: float, thick: float, side: Vector3) -> void:
+	var y: Vector3 = (b - a).normalized()
+	var x: Vector3 = (side - side.dot(y) * y).normalized()
+	_box((a + b) * 0.5, Vector3(width * 0.5, a.distance_to(b) * 0.5, thick * 0.5), Basis(x, y, x.cross(y)))
+
+## PT6-12: mom's "speak to the manager" bob. A dome over the crown ending in a
+## blunt fringe across the brow, sides and back hanging straight to the chin,
+## the back stacked into spiky wedges, a few blond streaks over the top.
+func _build_bob(cm: float) -> void:
+	var k: float = 1.13         # outer, in egg radii
+	var fringe_v: float = 0.3   # the fringe's blunt edge, egg height
+	var hem_v: float = -0.8     # chin length
+	var opening: float = deg_to_rad(58.0)  # the face, each side of the front
+	var segs: int = 24
+	# Dome: the egg scaled by k down to the fringe line, closed underneath by a
+	# strip back into the head (the blunt fringe seen from the front).
+	var phi_b: float = acos(fringe_v / k)
+	var rings: int = 9
+	var dome: Array[PackedVector3Array] = []
+	for i: int in rings + 1:
+		var phi: float = phi_b * i / rings
+		var row: PackedVector3Array = []
+		for j: int in segs:
+			var th: float = TAU * j / segs
+			row.append(_hp(Vector3(sin(phi) * sin(th), cos(phi), sin(phi) * cos(th)), k))
+		dome.append(row)
+	for i: int in rings:
+		for j: int in segs:
+			var jn: int = (j + 1) % segs
+			_quad(dome[i][j], dome[i][jn], dome[i + 1][jn], dome[i + 1][j], _hc)
+	for j: int in segs:
+		var jn: int = (j + 1) % segs
+		var th: float = TAU * j / segs
+		var thn: float = TAU * jn / segs
+		# Inside = a point in the hair above the strip, so the strip faces down.
+		var below: Vector3 = ((dome[rings - 2][j] + dome[rings - 2][jn]) * 0.5).lerp(_hc, 0.2)
+		_quad(dome[rings][j], dome[rings][jn], _ring_point(thn, fringe_v - 0.04, 0.9 * sqrt(1.0 - fringe_v * fringe_v)),
+			_ring_point(th, fringe_v - 0.04, 0.9 * sqrt(1.0 - fringe_v * fringe_v)), below)
+	# Curtain: sides and back, from inside the dome to the hem, flaring a little.
+	var rows: PackedFloat32Array = [0.42, 0.3, 0.15, 0.0, -0.2, -0.4, -0.6, hem_v]
+	var c_segs: int = 16
+	var curtain: Array[PackedVector3Array] = []
+	var inner: Array[PackedVector3Array] = []
+	for v: float in rows:
+		var rho: float = sqrt(maxf(0.0, k * k - v * v)) if v >= 0.0 else k + 0.07 * (-v / -hem_v)
+		if v > fringe_v:
+			rho *= 0.99
+		var head_rho: float = 0.9 * sqrt(maxf(0.0, 1.0 - v * v))
+		var row: PackedVector3Array = []
+		var in_row: PackedVector3Array = []
+		for j: int in c_segs + 1:
+			var th: float = lerpf(opening, TAU - opening, float(j) / c_segs)
+			row.append(_ring_point(th, v, rho))
+			in_row.append(_ring_point(th, v, head_rho))
+		curtain.append(row)
+		inner.append(in_row)
+	var axis_in: Vector3 = _hc
+	for i: int in rows.size() - 1:
+		for j: int in c_segs:
+			_quad(curtain[i][j], curtain[i][j + 1], curtain[i + 1][j + 1], curtain[i + 1][j], axis_in)
+	# The hem and the two front edges, closed back into the head.
+	var last: int = rows.size() - 1
+	var hem_inside: Vector3 = _ring_point(0.0, hem_v + 0.3, 0.0)
+	for j: int in c_segs:
+		_quad(curtain[last][j], curtain[last][j + 1], inner[last][j + 1], inner[last][j], hem_inside)
+	for i: int in last:
+		for col: int in [0, c_segs]:
+			# Inside = the middle of the next column round, behind the edge.
+			var nxt: int = 1 if col == 0 else c_segs - 1
+			var behind: Vector3 = (curtain[i][nxt] + inner[i + 1][nxt]) * 0.5
+			_quad(curtain[i][col], curtain[i + 1][col], inner[i + 1][col], inner[i][col], behind)
+	# Stacked spiky back: wedges in three rows, pointing back and a little down.
+	for row: Array in [[0.18, [150.0, 180.0, 210.0]], [-0.18, [140.0, 165.0, 195.0, 220.0]],
+			[-0.52, [155.0, 180.0, 205.0]]]:
+		var v: float = row[0]
+		var rho: float = sqrt(maxf(0.0, k * k - v * v)) if v >= 0.0 else k + 0.07 * (-v / -hem_v)
+		for deg: float in row[1]:
+			var th: float = deg_to_rad(deg)
+			var out: Vector3 = Vector3(sin(th) * _hr.x, 0.0, cos(th) * _hr.z * _hf).normalized()
+			var base: Vector3 = _ring_point(th, v, rho) - out * 0.6 * cm
+			var side: Vector3 = out.cross(Vector3.UP).normalized()
+			var h: float = 2.0 * cm
+			var tip: Vector3 = base + out * 3.6 * cm + Vector3.DOWN * 2.2 * cm
+			var corners: Array[Vector3] = [base + Vector3.UP * h + side * h, base + Vector3.UP * h - side * h,
+				base - Vector3.UP * h - side * h, base - Vector3.UP * h + side * h]
+			var inside: Vector3 = base - out * cm
+			for q: int in 4:
+				_tri(corners[q], corners[(q + 1) % 4], tip, inside)
+	# Blond streaks over the top, front to back.
+	_cur_paint = PAINT["hair_hi"]
+	for x: float in [-0.5, -0.18, 0.16, 0.46]:
+		_hair_arc(true, x, 0.06, 70.0, -80.0, _flat, 1.0, k + 0.014, 10)
+	_cur_paint = PAINT["hair"]
+
+## PT6-12: dad's thick rectangular frames (no lenses, nothing behind them).
+func _build_glasses(cm: float) -> void:
+	_cur_paint = PAINT["glasses"]
+	var lens_w: float = 2.4 * cm
+	var lens_h: float = 1.7 * cm
+	var bar: float = 0.8 * cm
+	var depth: float = 0.7 * cm
+	var inner_pts: Array[Vector3] = []
+	for s: float in [-1.0, 1.0]:
+		var u: Vector3 = Vector3(s * 0.36, 0.04, 0.0)
+		u.z = sqrt(1.0 - u.x * u.x - u.y * u.y)
+		var turn: Basis = _tangents(_egg_n(u))
+		var c: Vector3 = _hp(u) + turn.z * 0.9 * cm
+		_box(c + turn.y * lens_h, Vector3(lens_w + bar * 0.5, bar * 0.5, depth * 0.5), turn)
+		_box(c - turn.y * lens_h, Vector3(lens_w + bar * 0.5, bar * 0.5, depth * 0.5), turn)
+		_box(c + turn.x * lens_w, Vector3(bar * 0.5, lens_h + bar * 0.5, depth * 0.5), turn)
+		_box(c - turn.x * lens_w, Vector3(bar * 0.5, lens_h + bar * 0.5, depth * 0.5), turn)
+		var p1: Vector3 = c + turn.x * lens_w
+		var p2: Vector3 = c - turn.x * lens_w
+		var outer: Vector3 = p1 if absf(p1.x - _hc.x) > absf(p2.x - _hc.x) else p2
+		inner_pts.append((p2 if outer == p1 else p1) + turn.y * lens_h * 0.35)
+		# The arm: from the rim's outer top, along the side of the head to the ear.
+		var top: Vector3 = outer + turn.y * lens_h * 0.6
+		var u1: Vector3 = Vector3(s * 0.94, 0.08, 0.34).normalized()
+		var q1: Vector3 = _hp(u1) + _egg_n(u1) * 0.6 * cm
+		var u2: Vector3 = Vector3(s * 0.99, 0.06, -0.2).normalized()
+		var q2: Vector3 = _hp(u2) + _egg_n(u2) * 0.5 * cm
+		_bar(top, q1, bar, bar * 0.8, Vector3.UP)
+		_bar(q1, q2, bar, bar * 0.8, Vector3.UP)
+	# The bridge, bowed out over the middle of the face.
+	var mid: Vector3 = _face_point(0.0, 0.1, 0.8 * cm)
+	_bar(inner_pts[0], mid, bar, depth, Vector3.UP)
+	_bar(mid, inner_pts[1], bar, depth, Vector3.UP)
+
+## PT6-12: a broad push-broom mustache: three flattened blobs along the lip.
+func _build_mustache(cm: float) -> void:
+	_cur_paint = PAINT["mustache"]
+	for ux: float in [-0.24, 0.0, 0.24]:
+		var uy: float = -0.42
+		var u: Vector3 = Vector3(ux, uy, sqrt(1.0 - ux * ux - uy * uy))
+		var turn: Basis = _tangents(_egg_n(u))
+		_hair_blob(_hp(u) + turn.z * 0.35 * cm, Vector3(1.8 * cm, 0.95 * cm, 1.0 * cm), turn, 5, 8)
+
+## PT6-12: the boys' sweatband, a band round the brow under the mohawk, a
+## little higher at the front.
+func _on_headband(d: Vector3) -> float:
+	var c: float = 0.36 + 0.06 * d.z
+	return smoothstep(c - 0.17, c - 0.11, d.y) * (1.0 - smoothstep(c + 0.11, c + 0.17, d.y))
+
+## PT6-12: a small backpack on the daughters' backs (spine_03), with two straps
+## over the shoulders.
+func _build_backpack(cm: float, points: PackedVector3Array, weights: Array[Dictionary],
+		r_bones: Skeleton3D, joint: Dictionary[String, Vector3], fwd: float) -> void:
+	_cur_paint = PAINT["backpack"]
+	_cur_bone = "spine_03"
+	var chest: Array[int] = [r_bones.find_bone("spine_02"), r_bones.find_bone("spine_03")]
+	var y0: float = joint["Abdomen"].y
+	var y1: float = joint["Neck"].y
+	var mid_x: float = joint["Neck"].x
+	var back: float = INF
+	var front: float = -INF
+	for i: int in points.size():
+		var w: float = float(weights[i].get(chest[0], 0.0)) + float(weights[i].get(chest[1], 0.0))
+		if w >= 0.5 and points[i].y > lerpf(y0, y1, 0.3) and points[i].y < lerpf(y0, y1, 0.8):
+			back = minf(back, points[i].z * fwd)
+			front = maxf(front, points[i].z * fwd)
+	var top: float = lerpf(y0, y1, 0.84)
+	var bottom: float = lerpf(y0, y1, 0.4)
+	var depth: float = 10.0 * cm
+	var half: Vector3 = Vector3(11.0 * cm, (top - bottom) * 0.5, depth * 0.5)
+	var centre: Vector3 = Vector3(mid_x, (top + bottom) * 0.5, (back - half.z + 1.0 * cm) * fwd)
+	_box(centre, half, Basis.IDENTITY)
+	_hair_blob(centre + Vector3.UP * half.y, Vector3(half.x, 3.0 * cm, half.z), Basis.IDENTITY, 4, 10)
+	_box(centre + Vector3(0.0, -half.y * 0.35, -(half.z + 1.4 * cm) * fwd),
+		Vector3(half.x * 0.62, half.y * 0.4, 1.6 * cm), Basis.IDENTITY)
+	for s: float in [-1.0, 1.0]:
+		var sx: float = mid_x + s * 6.5 * cm
+		var shoulder: float = -INF
+		for i: int in points.size():
+			var p: Vector3 = points[i]
+			if absf(p.x - sx) < 2.0 * cm and p.y < y1 + 4.0 * cm and p.y > lerpf(y0, y1, 0.6) \
+					and float(weights[i].get(r_bones.find_bone("Head"), 0.0)) < 0.3:
+				shoulder = maxf(shoulder, p.y)
+		var a: Vector3 = Vector3(sx, top - 1.0 * cm, (back - 0.5 * cm) * fwd)
+		var b: Vector3 = Vector3(sx, shoulder + 1.2 * cm, (back + front) * 0.5 * fwd)
+		var c: Vector3 = Vector3(sx + s * 1.0 * cm, lerpf(y0, y1, 0.5), (front + 0.8 * cm) * fwd)
+		_bar(a, b, 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
+		_bar(b, c, 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
+	print("backpack: torso back %.1f front %.1f, pack %.1f x %.1f x %.1f" % [back, front,
+		2.0 * half.x / cm, 2.0 * half.y / cm, depth / cm])
+
+## PT6-12: mom's apron. The front of the dress is repainted triangle by triangle
+## (no new triangles, so it bends with the skirt): a bib on the chest and a skirt
+## from the waist to above the knee. Thin straps (spine_03) go from the bib's top
+## corners round the back of the neck. Returns how many triangles it repainted.
+func _paint_apron(cm: float, points: PackedVector3Array, colours: PackedColorArray,
+		weights: Array[Dictionary], r_bones: Skeleton3D, joint: Dictionary[String, Vector3], fwd: float) -> int:
+	var mid_x: float = joint["Body"].x
+	var mid_z: float = joint["Torso"].z * fwd
+	var waist: float = joint["Abdomen"].y + 2.0 * cm
+	var bib_top: float = lerpf(joint["Torso"].y, joint["Neck"].y, 0.45)
+	var hem: float = joint["LowerLeg.L"].y + 8.0 * cm
+	var limbs: Array[int] = []
+	for b: int in r_bones.get_bone_count():
+		var bname: String = r_bones.get_bone_name(b)
+		if bname.contains("arm") or bname.contains("hand") or bname.contains("clavicle") \
+				or bname.contains("Head") or bname.contains("neck"):
+			limbs.append(b)
+	var repainted: int = 0
+	for t: int in points.size() / 3:
+		var a: int = t * 3
+		var c: Vector3 = (points[a] + points[a + 1] + points[a + 2]) / 3.0
+		var face: Vector3 = (points[a + 2] - points[a]).cross(points[a + 1] - points[a]).normalized()
+		if face.z * fwd < 0.3 or c.z * fwd < mid_z:
+			continue
+		var on_limb: float = 0.0
+		for k: int in 3:
+			for b: int in limbs:
+				on_limb += float(weights[a + k].get(b, 0.0)) / 3.0
+		if on_limb > 0.25:
+			continue
+		var region: String = _region_of(colours[a])
+		if region == "shoes" or region == "hair":
+			continue
+		var dx: float = absf(c.x - mid_x)
+		var in_bib: bool = c.y >= waist and c.y <= bib_top \
+			and dx <= lerpf(9.0, 7.0, inverse_lerp(waist, bib_top, c.y)) * cm
+		var in_skirt: bool = c.y < waist and c.y >= hem and region != "bare" \
+			and dx <= lerpf(14.0, 17.0, inverse_lerp(waist, hem, c.y)) * cm
+		if in_bib or in_skirt:
+			for k: int in 3:
+				colours[a + k] = PAINT["apron"]
+			repainted += 1
+	# Straps: bib corners up to the sides of the neck, then round the back of it.
+	_cur_paint = PAINT["apron"]
+	_cur_bone = "spine_03"
+	# The neck by place, not weight: the egg hands most of it to the Head bone.
+	var neck_y: float = joint["Neck"].y + 1.0 * cm
+	var neck_w: float = 0.0
+	var neck_back: float = INF
+	var neck_front: float = -INF
+	var neck_bones: Array[int] = [r_bones.find_bone("neck_01"), r_bones.find_bone("Head")]
+	for i: int in points.size():
+		var on_neck: float = float(weights[i].get(neck_bones[0], 0.0)) + float(weights[i].get(neck_bones[1], 0.0))
+		if on_neck >= 0.4 and absf(points[i].y - neck_y) < 2.0 * cm \
+				and absf(points[i].x - joint["Neck"].x) < 9.0 * cm:
+			neck_w = maxf(neck_w, absf(points[i].x - joint["Neck"].x))
+			neck_back = minf(neck_back, points[i].z * fwd)
+			neck_front = maxf(neck_front, points[i].z * fwd)
+	var neck_mid: float = (neck_back + neck_front) * 0.5
+	var sides: Array[Vector3] = []
+	for s: float in [-1.0, 1.0]:
+		var bx: float = mid_x + s * 6.5 * cm
+		var front: float = -INF
+		for i: int in points.size():
+			if absf(points[i].x - bx) < 2.5 * cm and absf(points[i].y - bib_top) < 2.5 * cm:
+				front = maxf(front, points[i].z * fwd)
+		var corner: Vector3 = Vector3(bx, bib_top, (front + 0.3 * cm) * fwd)
+		var side: Vector3 = Vector3(joint["Neck"].x + s * (neck_w + 0.4 * cm), neck_y, neck_mid * fwd)
+		_bar(corner, side, 1.6 * cm, 0.6 * cm, Vector3.RIGHT)
+		sides.append(side)
+	var behind: Vector3 = Vector3(joint["Neck"].x, neck_y, (neck_back - 0.4 * cm) * fwd)
+	_bar(sides[0], behind, 1.6 * cm, 0.6 * cm, Vector3.UP)
+	_bar(behind, sides[1], 1.6 * cm, 0.6 * cm, Vector3.UP)
+	print("apron: waist %.1f, bib top %.1f, hem %.1f, neck %.1f wide %.1f" % [waist, bib_top, hem, neck_y, neck_w])
+	return repainted
+
+## The paint region nearest a corner's colour.
+func _region_of(colour: Color) -> String:
+	var best: String = "bare"
+	var nearest: float = INF
+	for region: String in PAINT:
+		var p: Color = PAINT[region]
+		var off: float = Vector3(colour.r - p.r, colour.g - p.g, colour.b - p.b).length_squared()
+		if off < nearest:
+			nearest = off
+			best = region
+	return best
 
 ## Poses one source bone: follows its parent, then turns toward the rig.
 func _pose_bone(bones: Skeleton3D, b: int, rest: Dictionary[int, Transform3D],
