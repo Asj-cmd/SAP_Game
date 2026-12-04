@@ -112,7 +112,7 @@ names still come only from the lobby / `family_names.cfg` (PT3-3).
   to the manager" bob: blunt bangs, a spiky stacked back and blond highlights. Plain painted shapes in the
   figure material as in P2-6, colours in the theme. Judge at close, 20 m and 40 m. **Frames allowed: one
   lineup at the end, at most one redo.**
-- [ ] **PT6-13 House dressing 2.** The rooms look empty. Add wall art, curtains, rugs, plants, shelves and
+- [x] **PT6-13 House dressing 2.** *(Done 2026-12-04: `_dress_rooms` puts 4-8 pieces in every room (abstract framed art, clocks, wall shelves, rugs / runners, curtains on every window, basket, boxes, shoes, fruit, books, two more Kenney plants), built in code and vertex-coloured into two theme materials (+2 draws a view). Both cash rooms get the same family vault in the house's family colours: banner and drapes over the safe, family rug, wall band, study curtains. 301 blockers and 18 zones unchanged. Frames in `autobuild/frames/pt6_13/`. See PROGRESS.md.)* The rooms look empty. Add wall art, curtains, rugs, plants, shelves and
   clutter in every room (CC0, logged in `ASSETS.md`; art never feeds collision or the sim), and give both
   cash rooms the same distinct, richer look, each in its family's colour (one is a bare blue floor today).
   Mirrored between the houses. Stay inside the P1-1 budgets (the full verify gates them). **Frames

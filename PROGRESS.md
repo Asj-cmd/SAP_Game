@@ -2,9 +2,69 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-04, PT6-13 part, usage wrap-up):** dressing code written but never run: `FurnitureDresser` dressing kinds (vertex-coloured, one mesh per house), `ArtTheme.dressing_*`, `build_house._dress_rooms/_vault/_hang/_lay`, plants imported. Left: add `potted_plant` / `plant_small_2` to `furniture_models` in `default_theme.tres`, delete `autobuild/_pt613_dry.mjs`, parse-check, re-bake the level (blocker count must not change), frames `--frames-only --views=room_a_,room_b_` + one redo, full verify, docs (STYLE §3.2, ASSETS, DECISIONS: bedroom has no window so its "curtains" are drapes framing the banner; REVIEW family vault), tick, delete the BRIEF section.
+## 2026-12-04 — PT6-13 House dressing 2
+- **Picked up** from two cut-off sessions, whose code was written but never run. Finished it:
+  - added `potted_plant` / `plant_small_2` to `furniture_models`;
+  - deleted `autobuild/_pt613_dry.mjs`;
+  - re-built and re-baked the level.
+- **What is in it:** `build_house._dress_rooms` puts 4 to 8 dressing pieces in every room, on both floors. Wall pieces go through `_hang` (flush on a wall), the rest through `_lay` (on a floor or a furniture top). None of it is a blocker or a zone.
+  - **Pieces:** abstract framed art (6 designs, 3 frame finishes), clocks, wall shelves (jars; laundry bottles and towels), rugs and runners, curtains (rod, pelmet, folded panels), a basket, boxes, shoes, a fruit bowl, books, and two Kenney plants.
+  - **How it is drawn:** everything except the plants is built from boxes and prisms in `FurnitureDresser`, vertex-coloured into two theme materials. So a house's dressing is one mesh with two surfaces: +2 draws a view.
+  - **Cash rooms (REVIEW):** both get the same "family vault" in the house's family colours:
+    - a banner and drapes over the safe;
+    - a family rug in front of the safe;
+    - a band round the walls at 250;
+    - family curtains at the study window (the bedroom has no window).
+  - **Rugs:** the three Kenney `rug` decor pieces (front hall, both landings) never showed in any frame. They are replaced by code-built runners at the same spots.
+- **Bug found:** the first capture set showed NONE of the code-built dressing, only the plants.
+  - Cause: a typed-array error in `DressingMesh._tri`. A ternary of two array literals gives an untyped `Array`, and the error aborted the whole dressing build at load.
+  - Fixed with two typed constants.
+- **Level:** 301 blockers and 18 zones, the same as before. The diff shows only added props and renumbered sub-resource ids. Symmetry 190/190.
+- **Frames** (`autobuild/frames/pt6_13/`):
+  - Set 1 was void (the script error: no dressing drawn). Set 2 is the redo of all 16 views.
+  - After set 2 I added the runners, and the 6 views that have them were shot once more.
+  - What they showed:
+    - **Studies:** A is green; B has the same layout in terracotta.
+      - Over the safe: a banner with a ringed-disc emblem between two drapes on a gold rod.
+      - In front of the safe: a bordered family rug with a stripe.
+      - A coloured band runs round every wall just under the ceiling, and family curtains hang at the french window.
+      - A disc picture hangs on the west wall, and a floor plant stands in the corner by the desk.
+      - The safe and both bundles are clearly visible.
+    - **Bedrooms:** the same treatment, A green and B terracotta.
+      - The banner is narrower here (a tight corner) and sits with its drapes above the safe.
+      - A small family rug lies in front of the safe, and the band runs round the room.
+      - A grid picture and a landscape picture hang over the bed; a plant stands on the dresser (foreground).
+      - The safe is plain to see.
+    - **Jails (both):**
+      - Visible: a striped picture on the west wall, a clock high behind the pen, boxes on top of the open shelving.
+      - Hidden behind the pen from this camera: the laundry shelf, basket and mat by the washer.
+      - The pen reads as before.
+    - **Front halls:** a landscape picture over the console, a floor plant by the front door, shoes, and an ochre runner with a rust border. The east window has sage curtains, but only the right panel shows; the stair wall hides the left one.
+    - **Kitchens:** a clock, a stripe picture, a shelf of jars over the counters, and a fruit bowl on the table. The sink runner is hidden by the island.
+    - **Back halls:** a two-colour picture over the sideboard, a rust runner, teal curtains at the west window, and shoes.
+    - **Landings:**
+      - SE: three pictures, the floor plant and a sage runner.
+      - NW: a grid picture, a disc picture, a plant on the sideboard and a rose runner.
+      - Their french doors lead to the outside stair, so they get no curtains.
+- **Full verify (once, at the end): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match 3v3: team_b won, 216 s, 21 s stalls. 1v1: team_b won, 255 s, 5 s stalls.
+  - Tick budget: 1v1 0 over, 3v3 4 of 600, 4v4 14 (not gated).
+  - net_smoke: 1,620 ticks agree.
+  - Render:
 
-> **UNFINISHED (PT6-13):** session 2 was stopped by the loop (5-hour usage reached 76% (stop at 75%)) and the loop committed its files as they were. Look at the last commit, finish or fix it first, and run verify once at the end.
+    | View | Draws (limit) | Triangles |
+    |---|---|---|
+    | approach | 436 (445) | 187,482 |
+    | railing | 387 | 208,184 |
+    | kitchen | 329 | 144,118 |
+
+  - Room views gained 2 to 4 draws and about 10k to 16k triangles.
+- **Left:**
+  - The approach view has only 9 draws of headroom.
+  - The dressing has not been looked at in motion or from the chase camera.
+  - A few pieces are hidden from the room cameras (laundry shelf, kitchen runner), so they are unseen.
+  - The bedroom banner is small.
 
 ## 2026-12-03 — PT6-12 Characters
 - **Bodies** (`tools/rerig_character.gd`, options in `autobuild/rerig_family.mjs`; all six re-rigged; the tool was first checked to reproduce the old bodies byte for byte):

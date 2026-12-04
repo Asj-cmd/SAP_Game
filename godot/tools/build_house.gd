@@ -361,7 +361,6 @@ func _furnish() -> void:
 	_piece(&"console", Rect2(MID_HIGH, LOW, 280.0, 70.0), g, TOP, FACE_N)
 	_piece(&"coat_stand", Rect2(MID_HIGH, MID_LOW - 60.0, 60.0, 60.0), g, 210.0, FACE_E)
 	_decor(&"doormat", Vector3(FAR_MID, g, LOW + 50.0), FACE_N)
-	_decor(&"rug", Vector3(1420.0, g, 560.0), FACE_E)
 	_decor(&"table_lamp", Vector3(1130.0, g + TOP, 65.0), FACE_N)
 
 	# Back Hall (NW). A sideboard by the back door, a bookcase on the jail wall,
@@ -382,7 +381,6 @@ func _furnish() -> void:
 
 	# Landing A (SE, upstairs): a bookcase on the study wall, a runner.
 	_piece(&"bookcase", Rect2(MID_HIGH, LOW, 240.0, 70.0), u, TALL, FACE_N)
-	_decor(&"rug", Vector3(1420.0, u, 560.0), FACE_E)
 
 	# Master Bedroom (NE, cash). Bed on the north wall, wardrobes on the east,
 	# a chest of drawers on the landing-B wall, the safe in the corner.
@@ -405,7 +403,6 @@ func _furnish() -> void:
 	# Landing B (NW, upstairs): a sideboard on the north wall with a plant.
 	_piece(&"sideboard", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), u, TOP, FACE_S)
 	_decor(&"plant_small", Vector3(960.0, u + TOP, 2025.0), FACE_S)
-	_decor(&"rug", Vector3(700.0, u, 1300.0), FACE_N)
 
 	_dress_rooms()
 
@@ -449,6 +446,8 @@ func _dress_rooms() -> void:
 	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + 15.0, 250.0, 250.0, 14.0)
 	_decor(&"potted_plant", Vector3(1390.0, g, 80.0), FACE_N)
 	_lay(&"shoes", Vector3(1730.0, g, 60.0), Vector2(60.0, 28.0), 8.0, FACE_N)
+	# The runner where the Kenney rug was (it drew too small to see).
+	_lay(&"rug/3", Vector3(1420.0, g, 560.0), Vector2(140.0, 300.0), 2.0, FACE_E)
 
 	# Kitchen (NE): a shelf of jars over the counters, a picture over the side
 	# run, a clock by the table, a runner in front of the sink, fruit.
@@ -471,12 +470,14 @@ func _dress_rooms() -> void:
 	_hang(&"art/4", FACE_N, Vector2(1600.0, LOW), u + 150.0, 80.0, 110.0, 4.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 890.0), u + 150.0, 90.0, 110.0, 4.0)
 	_decor(&"potted_plant", Vector3(2005.0, u, 985.0), FACE_W)
+	_lay(&"rug/2", Vector3(1420.0, u, 560.0), Vector2(140.0, 300.0), 2.0, FACE_E)
 
 	# Landing B (NW, upstairs): a picture over the sideboard and one on the west
 	# wall, a floor plant in the corner between the two doorways.
 	_hang(&"art/5", FACE_S, Vector2(880.0, HIGH), u + 180.0, 110.0, 90.0, 4.0)
 	_hang(&"art/3", FACE_E, Vector2(LOW, 1200.0), u + 150.0, 80.0, 100.0, 4.0)
 	_decor(&"potted_plant", Vector3(985.0, u, 1105.0), FACE_W)
+	_lay(&"rug/5", Vector3(700.0, u, 1300.0), Vector2(300.0, 140.0), 2.0, FACE_N)
 
 	# Study (SW, cash): the family vault over the safe in the south-east
 	# corner, family curtains at the escape window (U4), a picture on the west

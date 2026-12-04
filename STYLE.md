@@ -297,6 +297,23 @@ Furniture ids map to models in the theme (`furniture_models`), so a piece's look
 without a re-bake. Its position or size changes only through `build_house.gd`, followed by
 `bake_blockout_headless`.
 
+**As built in PT6-13 (dressing 2, REVIEW).** `build_house._dress_rooms` adds 4 to 8 pieces
+of dressing to every room, both floors: abstract framed pictures (colour fields, stripes, a
+block landscape, a disc, a grid; no copied paintings, no text), wall clocks, wall shelves
+(jars in the kitchen, bottles and towels in the laundry), rugs and runners, curtains on
+every window (a rod, a pelmet and two folded panels), a laundry basket, boxes, shoes, a
+fruit bowl, books, and two more Kenney plants (`potted_plant`, `plant_small_2`). They are
+presentation only (`_hang` / `_lay`, never a blocker or a zone). Everything but the plants
+is built from boxes and prisms in `FurnitureDresser` and painted by **vertex colour** into
+two theme materials (`dressing_paint`, `dressing_cloth`, colours in `dressing_colours`), so
+a whole house's dressing is one mesh with two surfaces: +2 draws a view. **Both cash rooms
+get the same "family vault"**, in the colours of the family whose house it is
+(`family_palettes`): a banner over the safe framed by short drapes on a gold rod, a family
+rug in front of the safe (clear of the cash markers), a 12-high band round the walls at
+250 (above every door and window head, so it never crosses an opening), and in the study
+family-coloured curtains at the window. The master bedroom has no window, so its only
+"curtains" are the drapes round the banner. The beige carpet (PT6-6) stays shared.
+
 ### 3.3 Materials and palette
 
 Realistic-leaning means **believable materials, true proportions, restrained colour**. Not
