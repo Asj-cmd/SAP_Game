@@ -13,7 +13,7 @@ extends Node
 ##
 ## Exists because "a playable local session" is a claim about the INPUT path, and
 ## nothing else in the repo exercises it: bot_match drives bodies with commands,
-## the capture tool holds one key. This presses Play solo on the menu, walks,
+## the capture tool holds one key. This presses Start a raid then Go, walks,
 ## jumps, crouches, grabs, throws, deposits, seizes an intruder, frees a jailed
 ## team-mate, plays the match out, asks for a rematch and leaves with F10.
 ##
@@ -88,9 +88,10 @@ func _ready() -> void:
 func _run() -> void:
 	await _wait(1.5)
 	await _shot("menu")
-	await _menu_click("Play solo")
+	await _menu_open("StartRaid")
+	await _menu_click("Go")
 	if not await _until(_match_started, 10.0):
-		_note("start", false, "no match after pressing Play solo")
+		_note("start", false, "no match after Start a raid, Go")
 		_finish()
 		return
 	await _wait(0.3)
@@ -205,7 +206,8 @@ func _run_network() -> void:
 	await _wait(1.5)
 	await _shot("menu")
 	if host:
-		await _menu_click("Host")
+		await _menu_open("StartFeud")
+		await _menu_click("Go")
 	else:
 		await _menu_join()
 	if not await _until(_in_network_match, 30.0):
@@ -249,6 +251,7 @@ func _menu_join() -> void:
 		return
 	await _wait(0.5)
 	var code: String = FileAccess.get_file_as_string(CODE_FILE).strip_edges()
+	await _menu_open("JoinFeud")
 	var box: LineEdit = null
 	for node: Node in _game.menu_screen().find_children("*", "LineEdit", true, false):
 		var candidate: LineEdit = node as LineEdit
@@ -271,7 +274,7 @@ func _menu_join() -> void:
 		await _frames(1)
 	_note("code typed", box.text == code, "box reads '%s', code '%s'" % [box.text, code])
 	await _shot("join_typed")
-	await _menu_click("Join")
+	await _menu_click("JoinGo")
 
 func _step_walk() -> void:
 	var start: Vector3 = _me().position
@@ -752,14 +755,32 @@ func _click(button: MouseButton, at: Vector2 = Vector2.ZERO) -> void:
 		Input.parse_input_event(event)
 		await _frames(3)
 
-## Clicks the menu button whose label starts with `label`, where it is drawn.
-## Falls back to pressing it directly if the click did not land (and says so).
-func _menu_click(label: String) -> void:
+## The shown menu button named `label` (PT6-14: StartRaid, StartFeud, JoinFeud,
+## Go, JoinGo) or whose text starts with it; null when none is shown.
+func _menu_button(label: String) -> Button:
 	var button: Button = null
 	for node: Node in _game.menu_screen().find_children("*", "Button", true, false):
 		var candidate: Button = node as Button
-		if candidate.text.begins_with(label):
+		if candidate.is_visible_in_tree() and (candidate.name == label or candidate.text.begins_with(label)):
 			button = candidate
+	return button
+
+## Clicks a title-screen button that opens a card (the menu stays up).
+func _menu_open(label: String) -> void:
+	var button: Button = _menu_button(label)
+	if button == null:
+		_note("menu", false, "no %s button" % label)
+		return
+	await _click(MOUSE_BUTTON_LEFT, button.get_global_rect().get_center())
+	await _wait(0.5)
+	if button.is_visible_in_tree():
+		button.pressed.emit()
+		await _wait(0.5)
+
+## Clicks the menu button named or labelled `label`, where it is drawn.
+## Falls back to pressing it directly if the click did not land (and says so).
+func _menu_click(label: String) -> void:
+	var button: Button = _menu_button(label)
 	if button == null:
 		_note("menu", false, "no %s button" % label)
 		return

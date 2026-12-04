@@ -12,9 +12,12 @@ extends CanvasLayer
 ## game needs: it reports what was chosen and the game starts it, exactly as the
 ## command-line flags still do for the tools and the frame capture.
 ##
-## Look (PT2-6): the shared UiTheme; a tilted sign-like title on the left over the
-## two houses (GreyBoxMain orbits a camera round the lot behind this layer), the
-## choices on one cream card on the right.
+## Look (PT6-14): a title screen. The logo and four big buttons on the left (Start
+## a raid, Start a feud, Join a feud, Settings) with three small links under them,
+## over the two families standing on their lawns (GreyBoxMain's MenuBackdrop) and
+## a soft vignette. Every other screen is one cream card on the right: Setup
+## (shared by solo and host, opened by Start a raid / Start a feud, one big Go),
+## Join, Settings, How to play, Credits. The words are in content/words.cfg.
 
 ## `member`: the "Play as" choice, a slot of the family or Lobby.RANDOM (PT4-3).
 signal solo_chosen(team_size: int, member: int)
@@ -23,10 +26,14 @@ signal join_chosen(code: String)
 signal host_steam_chosen(team_size: int)
 
 const PANEL_WIDTH: float = 480.0
+const LEFT_WIDTH: float = 540.0
+const TITLE_BUTTON_WIDTH: float = 430.0
 const CREDITS_PATH: String = "res://content/credits.md"
-const TITLE_SIZE: int = 132
+const TITLE_SIZE: int = 116
 const TITLE_TILT_DEG: float = -3.0
 const TITLE_SHADOW: int = 9
+## The vignette: clear in the middle, this dark at the corners.
+const VIGNETTE_ALPHA: float = 0.6
 
 var _address: LineEdit = null
 ## Bodies a side for a solo or hosted match. A guest does not choose: it plays
@@ -37,8 +44,17 @@ var _member: OptionButton = null
 var _code: LineEdit = null
 var _note: Label = null
 var _error: Label = null
+var _join_error: Label = null
 var _root: Control = null
-var _column: PanelContainer = null
+## The buttons and links under the logo; shown only while no card is open.
+var _title_box: VBoxContainer = null
+var _setup: PanelContainer = null
+var _setup_title: Label = null
+## True while Setup was opened by "Start a feud": Go hosts.
+var _setup_host: bool = false
+var _solo_rows: Array[Control] = []
+var _host_rows: Array[Control] = []
+var _join: PanelContainer = null
 var _settings: SettingsPanel = null
 var _settings_card: PanelContainer = null
 var _howto: PanelContainer = null
@@ -48,11 +64,11 @@ func _ready() -> void:
 	layer = 10
 	_build()
 
-## Shows the menu, optionally with the reason the last attempt failed.
+## Shows the title screen, optionally with the reason the last attempt failed.
 func open(problem: String = "") -> void:
 	var was_open: bool = visible
 	visible = true
-	_show(_column)
+	_show(null)
 	_error.text = problem
 	_error.visible = problem != ""
 	if not was_open:
@@ -66,11 +82,36 @@ func show_settings() -> void:
 	_settings.refresh()
 	_show(_settings_card)
 
-## One card on the right at a time: the main choices, settings, how to play, credits.
+## Setup, as "Start a raid" (`host` false) or "Start a feud" (true) opens it.
+func show_setup(host: bool) -> void:
+	_setup_host = host
+	_setup_title.text = (Words.say(&"menu_feud", "Start a feud") if host \
+		else Words.say(&"menu_raid", "Start a raid")).to_upper()
+	for row: Control in _solo_rows:
+		row.visible = not host
+	for row: Control in _host_rows:
+		row.visible = host
+	_show(_setup)
+
+func show_join() -> void:
+	_join_error.visible = false
+	_show(_join)
+
+func show_howto() -> void:
+	_show(_howto)
+
+func show_credits() -> void:
+	_show(_credits)
+
+## One card on the right at a time; `card` null = the title screen's buttons.
 func _show(card: Control) -> void:
-	for each: Control in [_column, _settings_card, _howto, _credits]:
+	for each: Control in [_setup, _join, _settings_card, _howto, _credits]:
 		if each != null:
 			each.visible = each == card
+	if _title_box != null:
+		_title_box.visible = card == null
+		if card == null and visible:
+			UiTheme.fade_in(_title_box)
 	if card != null and visible:
 		UiTheme.fade_in(card)
 
@@ -79,57 +120,251 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.theme = UiTheme.current()
 	add_child(_root)
-
-	# PT4-7: no wash; the houses behind the menu are the picture, and the card
-	# carries its own readable panel.
+	_root.add_child(_vignette())
 
 	var margins: MarginContainer = MarginContainer.new()
 	margins.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
-		margins.add_theme_constant_override("margin_" + side, 56)
+		margins.add_theme_constant_override("margin_" + side, 48)
 	_root.add_child(margins)
 	var split: HBoxContainer = HBoxContainer.new()
 	split.add_theme_constant_override("separation", 40)
 	margins.add_child(split)
 
-	split.add_child(_build_title())
+	var left: VBoxContainer = VBoxContainer.new()
+	left.custom_minimum_size = Vector2(LEFT_WIDTH, 0.0)
+	left.add_theme_constant_override("separation", 14)
+	split.add_child(left)
+	left.add_child(_build_title())
+	_title_box = _build_title_buttons()
+	left.add_child(_title_box)
 
 	var right: CenterContainer = CenterContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(right)
 	var stack: VBoxContainer = VBoxContainer.new()
 	right.add_child(stack)
 
-	var column: VBoxContainer = VBoxContainer.new()
-	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	_column = UiTheme.card(column)
-	stack.add_child(_column)
-
+	_setup = UiTheme.card(_build_setup())
+	stack.add_child(_setup)
+	_join = UiTheme.card(_build_join())
+	stack.add_child(_join)
 	_settings = SettingsPanel.new()
-	_settings.closed.connect(func() -> void: _show(_column))
+	_settings.closed.connect(func() -> void: _show(null))
 	_settings_card = UiTheme.card(_settings)
-	_settings_card.visible = false
 	stack.add_child(_settings_card)
 	_howto = UiTheme.card(_build_howto())
-	_howto.visible = false
 	stack.add_child(_howto)
 	_credits = UiTheme.card(_build_credits())
-	_credits.visible = false
 	stack.add_child(_credits)
+	_show(null)
 
+	UiTheme.animate_buttons(_root)
+
+## A soft darkening toward the screen's edges and corners (a radial gradient
+## made in code, no shader), under everything else on the menu layer.
+static func _vignette() -> TextureRect:
+	var ramp: Gradient = Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	ramp.colors = PackedColorArray([Color(UiTheme.CHARCOAL, 0.0), Color(UiTheme.CHARCOAL, 0.0),
+		Color(UiTheme.CHARCOAL, VIGNETTE_ALPHA)])
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.15, 0.5)
+	texture.width = 256
+	texture.height = 256
+	var rect: TextureRect = TextureRect.new()
+	rect.texture = texture
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+## The four big buttons, top to bottom, and the row of small links (REVIEW).
+func _build_title_buttons() -> VBoxContainer:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
 	_error = Label.new()
-	_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_error.add_theme_color_override("font_color", UiTheme.ERROR)
+	_error.custom_minimum_size = Vector2(TITLE_BUTTON_WIDTH, 0.0)
+	_error.theme_type_variation = UiTheme.HUD
+	_error.add_theme_color_override("font_color", Color(1.0, 0.72, 0.62))
 	_error.visible = false
-	column.add_child(_error)
+	box.add_child(_error)
 
-	# PT5-1: the player's own name, typed once and saved with the settings; used
-	# for Play solo, Host and Join. Empty = "Player".
-	var name_row: HBoxContainer = HBoxContainer.new()
-	var name_label: Label = Label.new()
-	name_label.text = "Your name"
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_row.add_child(name_label)
+	var raid: Button = _title_button("StartRaid", Words.say(&"menu_raid", "Start a raid"),
+		Words.say(&"menu_raid_note", "you and bots against the other family"), true)
+	raid.pressed.connect(func() -> void: show_setup(false))
+	box.add_child(raid)
+	var feud: Button = _title_button("StartFeud", Words.say(&"menu_feud", "Start a feud"),
+		Words.say(&"menu_feud_note", "host a game for friends"), false)
+	feud.pressed.connect(func() -> void: show_setup(true))
+	box.add_child(feud)
+	var join: Button = _title_button("JoinFeud", Words.say(&"menu_join", "Join a feud"), "", false)
+	join.pressed.connect(show_join)
+	box.add_child(join)
+	var settings: Button = _title_button("Settings", Words.say(&"menu_settings", "Settings"), "", false)
+	settings.pressed.connect(show_settings)
+	box.add_child(settings)
+
+	var links: HBoxContainer = HBoxContainer.new()
+	links.add_theme_constant_override("separation", 22)
+	box.add_child(links)
+	var howto: Button = _link(Words.say(&"menu_howto", "How to play"), links)
+	howto.pressed.connect(show_howto)
+	var credits: Button = _link(Words.say(&"menu_credits", "Credits"), links)
+	credits.pressed.connect(show_credits)
+	var quit: Button = _link(Words.say(&"menu_quit", "Quit"), links)
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	return box
+
+func _title_button(id: String, text: String, tip: String, primary: bool) -> Button:
+	var made: Button = Button.new()
+	made.name = id
+	made.text = text
+	made.tooltip_text = tip
+	made.theme_type_variation = UiTheme.PRIMARY_BUTTON if primary else UiTheme.BIG_BUTTON
+	made.custom_minimum_size = Vector2(TITLE_BUTTON_WIDTH, 84.0 if primary else 64.0)
+	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	made.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return made
+
+func _link(text: String, row: HBoxContainer) -> Button:
+	var made: Button = Button.new()
+	made.text = text
+	made.theme_type_variation = UiTheme.LINK_BUTTON
+	made.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	row.add_child(made)
+	return made
+
+## Setup: one card for a solo raid and a hosted feud (REVIEW). Your name and team
+## size for both; Play as and the family names for solo only (a hosted game types
+## them in the lobby, which starts with empty boxes); the host address behind
+## "Advanced" and the Steam host for host only. Go starts it.
+func _build_setup() -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	_setup_title = _title_label("Start a raid")
+	column.add_child(_setup_title)
+	column.add_child(_name_row())
+
+	# One choice for both solo and hosting: the size is the match, not the way
+	# you reach it. Empty seats are filled with bots.
+	_team_size = OptionButton.new()
+	_team_size.custom_minimum_size = Vector2(150.0, 0.0)
+	for size: int in GreyBoxLevel.TEAM_SIZES:
+		_team_size.add_item(_size_name(size), size)
+	_team_size.select(GreyBoxLevel.TEAM_SIZES.find(GreyBoxLevel.DEFAULT_TEAM_SIZE))
+	column.add_child(_row(Words.say(&"setup_team_size", "Team size"), _team_size))
+
+	# PT4-3: which family member a solo player plays. Random by default; only
+	# the members that exist at the chosen size, so rebuilt when it changes.
+	_member = OptionButton.new()
+	_member.custom_minimum_size = Vector2(150.0, 0.0)
+	var member_row: HBoxContainer = _row(Words.say(&"setup_play_as", "Play as"), _member)
+	column.add_child(member_row)
+	_solo_rows.append(member_row)
+	_fill_members()
+	_team_size.item_selected.connect(func(_index: int) -> void: _fill_members())
+
+	# Solo (PT3-3): both families' names, typed here because a solo game has no
+	# lobby. Empty = the default from content/family_names.cfg. Not saved.
+	var names_note: Label = _note_label(Words.say(&"setup_families", "Family names (empty = the default)"))
+	column.add_child(names_note)
+	_solo_rows.append(names_note)
+	for team_id: StringName in LobbyState.TEAMS:
+		var name_box: FamilyNameBox = FamilyNameBox.make(team_id)
+		name_box.edited.connect(func(team: StringName, text: String) -> void:
+			FamilyNames.set_typed(team, text))
+		name_box.cleared.connect(func(team: StringName) -> void: FamilyNames.set_typed(team, ""))
+		column.add_child(name_box)
+		_solo_rows.append(name_box)
+
+	var host_note: Label = _note_label(Words.say(&"setup_families_host", "Family names are typed in the lobby."))
+	column.add_child(host_note)
+	_host_rows.append(host_note)
+	# Hosting: the address is pre-filled with the best guess, because the join
+	# code CONTAINS it and a wrong one produces a code nobody can reach - the
+	# most common way a first networked session fails. PT4-7: it and its note
+	# sit behind a small "Advanced" toggle, collapsed on every launch.
+	var found: Dictionary = NetworkAddress.best()
+	var advanced: Button = Button.new()
+	advanced.text = "Advanced"
+	advanced.toggle_mode = true
+	advanced.theme_type_variation = UiTheme.SMALL_BUTTON
+	advanced.size_flags_horizontal = Control.SIZE_SHRINK_END
+	advanced.custom_minimum_size = Vector2(120.0, 0.0)
+	column.add_child(advanced)
+	_host_rows.append(advanced)
+	var advanced_box: VBoxContainer = VBoxContainer.new()
+	advanced_box.visible = false
+	_address = LineEdit.new()
+	_address.text = found["address"]
+	_address.placeholder_text = "this computer's address"
+	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	advanced_box.add_child(_address)
+	_note = _note_label(found["note"])
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	advanced_box.add_child(_note)
+	var advanced_holder: VBoxContainer = VBoxContainer.new()
+	advanced_holder.add_child(advanced_box)
+	column.add_child(advanced_holder)
+	_host_rows.append(advanced_holder)
+	advanced.toggled.connect(func(on: bool) -> void: advanced_box.visible = on)
+	# Only when the Steam add-on is present; otherwise the card is unchanged.
+	if SteamTransport.available():
+		var host_steam: Button = _button("Host on Steam  (invite friends)")
+		host_steam.pressed.connect(func() -> void: host_steam_chosen.emit(_chosen_size()))
+		column.add_child(host_steam)
+		_host_rows.append(host_steam)
+
+	var go: Button = _button(Words.say(&"setup_go", "Go"))
+	go.name = "Go"
+	go.theme_type_variation = UiTheme.PRIMARY_BUTTON
+	go.custom_minimum_size = Vector2(0.0, 70.0)
+	go.pressed.connect(_go)
+	column.add_child(go)
+	column.add_child(_back_button())
+	return column
+
+func _go() -> void:
+	if _setup_host:
+		host_chosen.emit(_address.text.strip_edges(), _chosen_size())
+	else:
+		solo_chosen.emit(_chosen_size(), _chosen_member())
+
+func _build_join() -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	column.add_child(_title_label(Words.say(&"menu_join", "Join a feud")))
+	column.add_child(_name_row())
+	column.add_child(_note_label(Words.say(&"join_code", "Code from the host")))
+	_code = LineEdit.new()
+	_code.placeholder_text = "code from the host, e.g. 05ZG-0001-W5FG"
+	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_code.text_submitted.connect(func(_text: String) -> void: _join_pressed())
+	column.add_child(_code)
+	_join_error = Label.new()
+	_join_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_join_error.add_theme_color_override("font_color", UiTheme.ERROR)
+	_join_error.visible = false
+	column.add_child(_join_error)
+	var join: Button = _button(Words.say(&"join_go", "Join"))
+	join.name = "JoinGo"
+	join.theme_type_variation = UiTheme.PRIMARY_BUTTON
+	join.custom_minimum_size = Vector2(0.0, 70.0)
+	join.pressed.connect(_join_pressed)
+	column.add_child(join)
+	column.add_child(_back_button())
+	return column
+
+## PT5-1: the player's own name, typed once and saved with the settings; used
+## for a raid, a feud and a join. Empty = "Player". On Setup and on Join, each
+## showing the saved name when it opens.
+func _name_row() -> HBoxContainer:
 	var name_field: LineEdit = LineEdit.new()
 	name_field.max_length = LobbyState.MAX_TYPED_PLAYER
 	name_field.placeholder_text = LobbyState.DEFAULT_PLAYER
@@ -145,151 +380,48 @@ func _build() -> void:
 	name_field.focus_exited.connect(func() -> void:
 		name_field.text = PlayerSettings.current().player_name)
 	name_field.text_submitted.connect(func(_text: String) -> void: name_field.release_focus())
-	name_row.add_child(name_field)
-	column.add_child(name_row)
+	name_field.visibility_changed.connect(func() -> void:
+		if name_field.is_visible_in_tree() and not name_field.has_focus():
+			name_field.text = PlayerSettings.current().player_name)
+	return _row(Words.say(&"setup_your_name", "Your name"), name_field)
 
-	column.add_child(_heading("Play"))
-	# One choice for both solo and hosting, above both: the size is the match,
-	# not the way you reach it. Empty seats are filled with bots.
-	var size_row: HBoxContainer = HBoxContainer.new()
-	var size_label: Label = Label.new()
-	size_label.text = "Team size"
-	size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_row.add_child(size_label)
-	_team_size = OptionButton.new()
-	_team_size.custom_minimum_size = Vector2(150.0, 0.0)
-	for size: int in GreyBoxLevel.TEAM_SIZES:
-		_team_size.add_item(_size_name(size), size)
-	_team_size.select(GreyBoxLevel.TEAM_SIZES.find(GreyBoxLevel.DEFAULT_TEAM_SIZE))
-	size_row.add_child(_team_size)
-	column.add_child(size_row)
+static func _row(text: String, field: Control) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var label: Label = Label.new()
+	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(field)
+	return row
 
-	# PT4-3: which family member a solo player plays. Random by default; only
-	# the members that exist at the chosen size, so rebuilt when it changes.
-	var member_row: HBoxContainer = HBoxContainer.new()
-	var member_label: Label = Label.new()
-	member_label.text = "Play as"
-	member_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	member_row.add_child(member_label)
-	_member = OptionButton.new()
-	_member.custom_minimum_size = Vector2(150.0, 0.0)
-	member_row.add_child(_member)
-	column.add_child(member_row)
-	_fill_members()
-	_team_size.item_selected.connect(func(_index: int) -> void: _fill_members())
+func _back_button() -> Button:
+	var back: Button = Button.new()
+	back.text = Words.say(&"menu_back", "Back")
+	back.theme_type_variation = UiTheme.SMALL_BUTTON
+	back.pressed.connect(func() -> void: _show(null))
+	return back
 
-	# Solo (PT3-3): both families' names, typed here because a solo game has no
-	# lobby. Empty = the default from content/family_names.cfg. Not saved.
-	column.add_child(_note_label("Family names for a solo game (empty = the default)"))
-	for team_id: StringName in LobbyState.TEAMS:
-		var name_box: FamilyNameBox = FamilyNameBox.make(team_id)
-		name_box.edited.connect(func(team: StringName, text: String) -> void:
-			FamilyNames.set_typed(team, text))
-		name_box.cleared.connect(func(team: StringName) -> void: FamilyNames.set_typed(team, ""))
-		column.add_child(name_box)
-
-	# PT4-7: the D3 team tell checkboxes moved to Settings.
-
-	var solo: Button = _button("Play solo  (against bots)")
-	solo.pressed.connect(func() -> void: solo_chosen.emit(_chosen_size(), _chosen_member()))
-	column.add_child(solo)
-
-	column.add_child(HSeparator.new())
-
-	# Hosting: the address is pre-filled with the best guess, because the join
-	# code CONTAINS it and a wrong one produces a code nobody can reach - the
-	# most common way a first networked session fails.
-	# PT4-7: Host alone by default; the address and its note sit behind a small
-	# "Advanced" toggle, collapsed on every launch (not saved). Host with it
-	# closed uses the same pre-filled address as before.
-	var found: Dictionary = NetworkAddress.best()
-	column.add_child(_heading("Host a game"))
-	var host_row: HBoxContainer = HBoxContainer.new()
-	host_row.add_theme_constant_override("separation", 8)
-	var host: Button = _button("Host")
-	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	host.pressed.connect(func() -> void:
-		host_chosen.emit(_address.text.strip_edges(), _chosen_size()))
-	host_row.add_child(host)
-	var advanced: Button = Button.new()
-	advanced.text = "Advanced"
-	advanced.toggle_mode = true
-	advanced.theme_type_variation = UiTheme.SMALL_BUTTON
-	advanced.custom_minimum_size = Vector2(120.0, 0.0)
-	host_row.add_child(advanced)
-	column.add_child(host_row)
-	var advanced_box: VBoxContainer = VBoxContainer.new()
-	advanced_box.visible = false
-	_address = LineEdit.new()
-	_address.text = found["address"]
-	_address.placeholder_text = "this computer's address"
-	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	advanced_box.add_child(_address)
-	_note = _note_label(found["note"])
-	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	advanced_box.add_child(_note)
-	column.add_child(advanced_box)
-	advanced.toggled.connect(func(on: bool) -> void: advanced_box.visible = on)
-	# Only when the Steam add-on is present; otherwise the menu is unchanged.
-	if SteamTransport.available():
-		var host_steam: Button = _button("Host on Steam  (invite friends)")
-		host_steam.pressed.connect(func() -> void: host_steam_chosen.emit(_chosen_size()))
-		column.add_child(host_steam)
-
-	column.add_child(HSeparator.new())
-
-	column.add_child(_heading("Join a game"))
-	var join_row: HBoxContainer = HBoxContainer.new()
-	_code = LineEdit.new()
-	_code.placeholder_text = "code from the host, e.g. 05ZG-0001-W5FG"
-	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code.text_submitted.connect(func(_text: String) -> void: _join())
-	join_row.add_child(_code)
-	var join: Button = _button("Join")
-	join.custom_minimum_size = Vector2(120.0, 0.0)
-	join.pressed.connect(_join)
-	join_row.add_child(join)
-	column.add_child(join_row)
-
-	column.add_child(HSeparator.new())
-
-	var small_row: HBoxContainer = HBoxContainer.new()
-	small_row.add_theme_constant_override("separation", 8)
-	column.add_child(small_row)
-	var settings_button: Button = _small_button("Settings", small_row)
-	settings_button.pressed.connect(show_settings)
-	var howto_button: Button = _small_button("How to play", small_row)
-	howto_button.pressed.connect(func() -> void: _show(_howto))
-	var credits_button: Button = _small_button("Credits", small_row)
-	credits_button.pressed.connect(func() -> void: _show(_credits))
-	var quit_button: Button = _small_button("Quit", small_row)
-	quit_button.pressed.connect(func() -> void: get_tree().quit())
-
-	UiTheme.animate_buttons(_root)
-
-## The game's name as a painted sign: Anton, cream with a charcoal outline and a
-## hard drop shadow, tilted a few degrees. Original lettering, no logo art.
+## The game's name as a painted sign (PT6-14): the display font in banknote
+## green with a gold outline and a hard charcoal drop shadow, tilted a few
+## degrees, over a charcoal strap. Original lettering, no logo art.
 func _build_title() -> Control:
-	var side: VBoxContainer = VBoxContainer.new()
-	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.alignment = BoxContainer.ALIGNMENT_CENTER
-	side.add_theme_constant_override("separation", 6)
 	var title: Label = Label.new()
 	title.text = "CASH\nGRAB"
-	title.add_theme_font_override("font", UiTheme.display_font())
-	title.add_theme_font_size_override("font_size", TITLE_SIZE)
-	title.add_theme_color_override("font_color", UiTheme.CREAM)
-	title.add_theme_color_override("font_outline_color", UiTheme.CHARCOAL)
-	title.add_theme_constant_override("outline_size", 14)
-	title.add_theme_color_override("font_shadow_color", UiTheme.CHARCOAL)
-	title.add_theme_constant_override("shadow_offset_x", TITLE_SHADOW)
-	title.add_theme_constant_override("shadow_offset_y", TITLE_SHADOW)
-	title.add_theme_constant_override("shadow_outline_size", 14)
-	title.add_theme_constant_override("line_spacing", -52)
+	var look: LabelSettings = LabelSettings.new()
+	look.font = UiTheme.display_font()
+	look.font_size = TITLE_SIZE
+	look.font_color = UiTheme.CASH_GREEN
+	look.outline_size = 16
+	look.outline_color = UiTheme.GOLD
+	look.shadow_color = UiTheme.CHARCOAL
+	look.shadow_size = 16
+	look.shadow_offset = Vector2(TITLE_SHADOW, TITLE_SHADOW)
+	look.line_spacing = -44.0
+	title.label_settings = look
 	var strap: PanelContainer = PanelContainer.new()
 	strap.theme_type_variation = UiTheme.PLATE
 	var strap_text: Label = Label.new()
-	strap_text.text = "Steal their cash. Keep yours."
+	strap_text.text = Words.say(&"menu_strap", "Steal their cash. Keep yours.")
 	strap_text.add_theme_font_override("font", UiTheme.body_bold())
 	strap_text.add_theme_font_size_override("font_size", 22)
 	strap_text.add_theme_color_override("font_color", UiTheme.CREAM)
@@ -297,20 +429,19 @@ func _build_title() -> Control:
 	# A container resets its children's rotation when it lays them out, so the
 	# tilted sign sits in a plain Control: title and strap placed by hand.
 	var sign: Control = Control.new()
-	sign.custom_minimum_size = Vector2(560.0, 420.0)
+	sign.custom_minimum_size = Vector2(LEFT_WIDTH, 330.0)
 	sign.add_child(title)
 	sign.add_child(strap)
-	title.position = Vector2(10.0, 0.0)
-	strap.position = Vector2(40.0, 350.0)
+	title.position = Vector2(10.0, -6.0)
+	strap.position = Vector2(34.0, 270.0)
 	for part: Control in [title, strap]:
 		part.rotation = deg_to_rad(TITLE_TILT_DEG)
-	side.add_child(sign)
-	return side
+	return sign
 
 func _build_howto() -> VBoxContainer:
 	var panel: VBoxContainer = VBoxContainer.new()
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	panel.add_child(_title_label("How to play"))
+	panel.add_child(_title_label(Words.say(&"menu_howto", "How to play")))
 	var rules: Label = Label.new()
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rules.text = "Steal cash from the other family's house and bring it home.\n" \
@@ -322,9 +453,7 @@ func _build_howto() -> VBoxContainer:
 	var controls: Label = Label.new()
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(controls)
-	var back: Button = _button("Back")
-	back.pressed.connect(func() -> void: _show(_column))
-	panel.add_child(back)
+	panel.add_child(_back_button())
 	panel.visibility_changed.connect(func() -> void:
 		if panel.is_visible_in_tree():
 			var s: PlayerSettings = PlayerSettings.current()
@@ -343,16 +472,14 @@ func _build_howto() -> VBoxContainer:
 func _build_credits() -> VBoxContainer:
 	var panel: VBoxContainer = VBoxContainer.new()
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH + 120.0, 0.0)
-	panel.add_child(_title_label("Credits"))
+	panel.add_child(_title_label(Words.say(&"menu_credits", "Credits")))
 	var text: RichTextLabel = RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.fit_content = false
 	text.custom_minimum_size = Vector2(0.0, 480.0)
 	text.text = credits_bbcode(FileAccess.get_file_as_string(CREDITS_PATH))
 	panel.add_child(text)
-	var back: Button = _button("Back")
-	back.pressed.connect(func() -> void: _show(_column))
-	panel.add_child(back)
+	panel.add_child(_back_button())
 	return panel
 
 static func credits_bbcode(raw: String) -> String:
@@ -367,10 +494,11 @@ static func credits_bbcode(raw: String) -> String:
 			lines.append(trimmed.replace("**", ""))
 	return "\n".join(lines)
 
-func _join() -> void:
+func _join_pressed() -> void:
 	var code: String = _code.text.strip_edges()
 	if code == "":
-		open("Type the code the host is showing, then press Join.")
+		_join_error.text = Words.say(&"join_empty", "Type the code the host is showing, then press Join.")
+		_join_error.visible = true
 		return
 	join_chosen.emit(code)
 
@@ -416,20 +544,6 @@ func _button(text: String) -> Button:
 	var made: Button = Button.new()
 	made.text = text
 	made.custom_minimum_size = Vector2(0.0, 46.0)
-	return made
-
-func _small_button(text: String, row: HBoxContainer) -> Button:
-	var made: Button = Button.new()
-	made.text = text
-	made.theme_type_variation = UiTheme.SMALL_BUTTON
-	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(made)
-	return made
-
-static func _heading(text: String) -> Label:
-	var made: Label = Label.new()
-	made.text = text.to_upper()
-	made.theme_type_variation = UiTheme.HEADING
 	return made
 
 static func _title_label(text: String) -> Label:

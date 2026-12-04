@@ -162,6 +162,26 @@ static func menu_haze(holder: WorldEnvironment, far: float, theme: ArtTheme, on:
 	var end: float = far - HAZE_SHORT_OF_FAR
 	holder.environment.fog_depth_begin = end - MENU_HAZE_BAND if on \
 		else minf(theme.haze_from, end - 1.0)
+	menu_mood(holder, theme, on)
+
+## PT6-14: late afternoon behind the title screen. A lower sun from the west-
+## south-west (long shadows across the lawns, the families side-lit), warmer
+## and a little stronger, and a warmer ambient light. `on` false puts the
+## theme's sun and ambient back. Presentation only.
+const MENU_SUN_ROTATION_DEG: Vector3 = Vector3(-21, -112, 0)
+const MENU_SUN_COLOUR: Color = Color(1.0, 0.76, 0.52)
+const MENU_SUN_GAIN: float = 1.45
+const MENU_AMBIENT_COLOUR: Color = Color(0.9, 0.75, 0.62)
+const MENU_AMBIENT_GAIN: float = 0.95
+
+static func menu_mood(holder: WorldEnvironment, theme: ArtTheme, on: bool) -> void:
+	if is_instance_valid(_sun):
+		_sun.rotation_degrees = MENU_SUN_ROTATION_DEG if on else SUN_ROTATION_DEG
+		_sun.light_color = MENU_SUN_COLOUR if on else theme.sun_colour
+		_sun.light_energy = theme.sun_energy * (MENU_SUN_GAIN if on else 1.0)
+	if holder != null and holder.environment != null:
+		holder.environment.ambient_light_color = MENU_AMBIENT_COLOUR if on else theme.ambient_colour
+		holder.environment.ambient_light_energy = theme.ambient_energy * (MENU_AMBIENT_GAIN if on else 1.0)
 
 ## One warm light per indoor room, at the middle of its ceiling, pointing down
 ## (STYLE.md §4). No shadows: a shadowed spot is another pass over the scene.

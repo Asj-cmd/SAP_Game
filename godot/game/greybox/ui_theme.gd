@@ -57,6 +57,16 @@ const HUD_BIG: StringName = &"HudBigLabel"   ## Anton, cream, outline: headlines
 const SMALL_BUTTON: StringName = &"SmallButton"
 const CARD: StringName = &"CardPanel"        ## the cream card (PanelContainer)
 const PLATE: StringName = &"PlatePanel"      ## a charcoal plate (PanelContainer)
+## PT6-14, the title screen: a tall charcoal button, its cash-green primary
+## twin ("Start a raid"), and a plain text link in cream with an outline.
+const BIG_BUTTON: StringName = &"BigButton"
+const PRIMARY_BUTTON: StringName = &"PrimaryButton"
+const LINK_BUTTON: StringName = &"TextLinkButton" ## not "LinkButton": a built-in class
+const BIG_BUTTON_SIZE: int = 30
+const PRIMARY_BUTTON_SIZE: int = 38
+const GOLD: Color = Color(0.86, 0.69, 0.27)
+const GOLD_DARK: Color = Color(0.55, 0.40, 0.12)
+const CASH_DARK: Color = Color(0.18, 0.36, 0.22)
 
 static var _theme: Theme = null
 static var _display: Font = null
@@ -185,6 +195,29 @@ static func _build() -> Theme:
 	t.set_font_size("font_size", SMALL_BUTTON, 17)
 	_button_type(t, "OptionButton", 17, 6)
 	t.set_constant("arrow_margin", "OptionButton", 10)
+	_variation(t, BIG_BUTTON, "Button")
+	_button_styles(t, BIG_BUTTON, 12)
+	t.set_font_size("font_size", BIG_BUTTON, BIG_BUTTON_SIZE)
+	_variation(t, PRIMARY_BUTTON, "Button")
+	_button_styles(t, PRIMARY_BUTTON, 14)
+	t.set_font_size("font_size", PRIMARY_BUTTON, PRIMARY_BUTTON_SIZE)
+	t.set_stylebox("normal", PRIMARY_BUTTON,
+		_lift(_box(CASH_GREEN, CASH_DARK, BORDER, CORNER, 14, 0, 18), SHADOW_OFFSET))
+	t.set_color("font_outline_color", PRIMARY_BUTTON, CASH_DARK)
+	t.set_constant("outline_size", PRIMARY_BUTTON, 6)
+	_variation(t, LINK_BUTTON, "Button")
+	t.set_font("font", LINK_BUTTON, body_bold())
+	t.set_font_size("font_size", LINK_BUTTON, 18)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		t.set_stylebox(state, LINK_BUTTON, _flat_margin(6))
+	t.set_stylebox("focus", LINK_BUTTON, StyleBoxEmpty.new())
+	t.set_color("font_color", LINK_BUTTON, CREAM)
+	t.set_color("font_focus_color", LINK_BUTTON, CREAM)
+	t.set_color("font_hover_color", LINK_BUTTON, MUSTARD)
+	t.set_color("font_pressed_color", LINK_BUTTON, MUSTARD_DARK)
+	t.set_color("font_hover_pressed_color", LINK_BUTTON, MUSTARD_DARK)
+	t.set_color("font_outline_color", LINK_BUTTON, CHARCOAL)
+	t.set_constant("outline_size", LINK_BUTTON, 6)
 
 	# Popups (the OptionButton list).
 	t.set_stylebox("panel", "PopupMenu", _box(CREAM, CHARCOAL, 2, 4, 6))

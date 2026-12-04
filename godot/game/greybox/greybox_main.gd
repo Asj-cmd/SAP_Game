@@ -370,12 +370,16 @@ func _take_lineup_shots(elapsed: float) -> void:
 ## The menu is for a player starting the game plainly. Any flag that already
 ## says what to do - a role, a frame capture, the debug split - skips it, which
 ## is what keeps every tool and unattended capture working unchanged.
+## The `--capture-screen` names that are cards of the menu (PT6-14).
+const MENU_SCREENS: PackedStringArray = ["menu", "settings", "setup", "join", "howto", "credits"]
+
 func _wants_menu() -> bool:
 	if OS.get_cmdline_user_args().has("--menu"):
 		return true
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args.has("--capture-screen=menu") or args.has("--capture-screen=settings"):
-		return true
+	for screen: String in MENU_SCREENS:
+		if args.has("--capture-screen=" + screen):
+			return true
 	if _invite_lobby() != "":
 		return false
 	for arg: String in OS.get_cmdline_user_args():
@@ -557,6 +561,8 @@ func _tear_down() -> void:
 	if _reach_marker != null:
 		_reach_marker.visible = false
 	_banner.text = ""
+	# PT6-14: the hint line is match text; never left over the title screen.
+	_hud_hint.text = ""
 	_set_paused(false)
 	_results.hide_panel()
 	# Nothing updates these without a match, so they would sit over the menu.
@@ -778,6 +784,14 @@ func _pose_screen(screen: String) -> void:
 	match screen:
 		"settings":
 			_menu.show_settings()
+		"setup":
+			_menu.show_setup(_argument("--capture-setup=", "solo") == "host")
+		"join":
+			_menu.show_join()
+		"howto":
+			_menu.show_howto()
+		"credits":
+			_menu.show_credits()
 		"pause":
 			_set_paused(true)
 		"lobby":
@@ -1129,6 +1143,9 @@ const MENU_ORBIT_HEIGHT: float = 2900.0
 const MENU_ORBIT_LOOK_HEIGHT: float = 200.0
 var _menu_camera: Camera3D = null
 var _menu_orbit: float = 0.35
+## PT6-14: the families on the lawns, clouds and a car behind the title screen;
+## while it stands, it places the menu camera.
+var _menu_backdrop: MenuBackdrop = null
 
 func _show_menu_backdrop(on: bool) -> void:
 	_set_menu_haze(on)
@@ -1136,6 +1153,9 @@ func _show_menu_backdrop(on: bool) -> void:
 		if _menu_camera != null:
 			_menu_camera.queue_free()
 			_menu_camera = null
+		if _menu_backdrop != null:
+			_menu_backdrop.queue_free()
+			_menu_backdrop = null
 		return
 	if level == null:
 		level = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, _team_size)
@@ -1155,6 +1175,10 @@ func _show_menu_backdrop(on: bool) -> void:
 		_menu_camera.fov = 50.0
 		add_child(_menu_camera)
 	_menu_camera.current = true
+	if _menu_backdrop == null:
+		_menu_backdrop = MenuBackdrop.new()
+		add_child(_menu_backdrop)
+		_menu_backdrop.build(level, _figure_instance)
 	_set_menu_haze(true)
 	_orbit_menu_camera(0.0)
 
@@ -1167,7 +1191,10 @@ func _set_menu_haze(on: bool) -> void:
 func _orbit_menu_camera(delta: float) -> void:
 	if _menu_camera == null or level == null:
 		return
-	_menu_orbit = fmod(_menu_orbit + delta * TAU / MENU_ORBIT_SECONDS, TAU)
+	if _menu_backdrop != null:
+		_menu_backdrop.aim(_menu_camera, delta)
+		return
+	_menu_orbit =fmod(_menu_orbit + delta * TAU / MENU_ORBIT_SECONDS, TAU)
 	var middle: Vector3 = level.collision.bounds.get_center()
 	middle.y = MENU_ORBIT_LOOK_HEIGHT
 	_menu_camera.global_position = middle + Vector3(
@@ -3412,7 +3439,9 @@ func _update_hud() -> void:
 		var parts: PackedStringArray = PackedStringArray()
 		if link.role != MatchLink.Role.LOCAL:
 			parts.append(_network_line())
-		if OS.is_debug_build():
+		# PT6-14: only when run from the editor binary ("template" is a feature of
+		# every exported build, debug or release).
+		if not OS.has_feature("template"):
 			parts.append("[F1] debug HUD")
 		_hud_hint.text = "     ".join(parts)
 		return

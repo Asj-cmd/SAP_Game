@@ -12,8 +12,8 @@ extends RefCounted
 ## key wins.
 ##
 ## Not a localisation system: only in-game words (HUD, headlines, event lines,
-## pause menu, results). The Settings screen, main menu and lobby keep standard
-## wording, and the family names still come only from the lobby /
+## pause menu, results, and the title and setup screens since PT6-14). The Settings
+## screen and lobby keep standard wording, and the family names still come only from the lobby /
 ## `family_names.cfg`. Presentation only: never in the sim.
 
 const PATH: String = "res://content/words.cfg"
