@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-04 — PT7-1 not started (USAGE WRAP-UP straight after reading the docs); no code changed. The next session starts PT7-1 from its brief.**
+
 ## 2026-12-04 — PT6-14 Title screen redo
 - **REDO from PT6-13 first** (`build_house._dress_rooms`, re-baked: still 301 blockers and 18 zones, symmetry 190/190):
   - centre rugs in the kitchen (240x160), jail (a 200x140 slate mat, clear of the pen) and both landings (260x170);
