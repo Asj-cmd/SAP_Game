@@ -2,46 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT7-4 — Lineup timing
-
-**Approach**
-1. Read `godot/game/greybox/family_lineup.gd` (`WIDE_UNTIL` 1.5 / `OWN_UNTIL` 3.75 at ~36, the shot choice at ~162, `label()` ~311 with the `_lines` title pool, `TITLES_PATH`, `TITLE_SIZE`) and `godot/game/greybox/greybox_main.gd` around 1523-1790 (`_lineup_seconds`, `WARM_CHASE_AT`, rows built with titles, `into_shot` gestures at ~1686, `_lineup_player`).
-2. Add `@export var lineup_wide_seconds: float = 2.0` to `godot/content/modes/game_mode_def.gd`, next to `first_pre_round_seconds`.
-3. In the four mode files `godot/content/modes/house_{1v1,2v2,3v3,4v4}.tres`: `first_pre_round_seconds` 6.0 -> 7.0, `lineup_wide_seconds = 2.0`.
-4. Raid 1 shots become two: 0 to `lineup_wide_seconds` the wide shot of both families; from there to the end of the countdown the viewer's own family close. Delete the third shot (the other family close) and its gesture timing (`into_shot[other]`). Replace the `WIDE_UNTIL` / `OWN_UNTIL` consts with values read from the mode (`world.mode`).
-5. Remove the per-member title lines from the display: stop filling and showing the `_lines` pool, so each member shows only "<Role> - <name>" (the row's family name above stays). Keep the gestures of the own family.
-6. Later raids (3 s countdown, own family at its spawns) keep working as they do; just no titles there either.
-7. Check the feed stays hidden (`feedback.show_lines(not results and not lineup)`) and the marker triangles stay hidden during the lineup; do not change those paths.
-8. Loading and warming: keep `_warmup` and `WARM_CHASE_AT` (0.6 s) running during the lineup as now; with the longer own-family shot nothing else is needed.
-9. `scoring_flow_test` sets `first_pre_round_seconds` per case, so it should not need changes; if a case hard-codes 6.0 for the shipped modes, update it to 7.0. `greybox_level_test` steps by the countdown's length (PT6-9), so it follows.
-10. HOW_TO_PLAY.md / PLAYTEST.md: update any "6 s lineup" wording and the titles if they are described.
-
-**Already decided**
-- Raid 1 countdown is 7.0 s = 2.0 s both families + 5.0 s own family (the user's numbers). This changes a sim number (the countdown) on purpose: bot_match regulation grows by 1 s and its timings shift by 1 s. Log in DECISIONS.md: "PT7-4 · raid 1 lineup 2 s wide + 5 s own family (`lineup_wide_seconds`, `first_pre_round_seconds` 7.0 in all four modes); the other-family close shot and the lineup titles removed · user's playtest 7 · set the numbers back in the .tres files". Not REVIEW (the user set the numbers).
-- The titles are hidden, not deleted: `lineup_titles.cfg`, its picker, the `title_seed` and the family_names_test cases stay (the end sequence uses `title_seed` too, and the picker tests keep their pins). Say in PROGRESS.md that the titles are unused.
-- Gestures stay for the own family. The other family has no gestures now (it is only in the wide shot).
-
-**Files likely touched**
-- `godot/game/greybox/family_lineup.gd`
-- `godot/game/greybox/greybox_main.gd`
-- `godot/content/modes/game_mode_def.gd`
-- `godot/content/modes/house_1v1.tres`, `house_2v2.tres`, `house_3v3.tres`, `house_4v4.tres`
-- `godot/tests/scoring_flow_test.gd` (only if it hard-codes 6.0 for a shipped mode)
-- `HOW_TO_PLAY.md`, `PLAYTEST.md` (wording), `DECISIONS.md`, `PROGRESS.md`
-
-**Done means**
-- Every suite at its pin (no suite should shrink; ratchet only if you add a case).
-- The full `node autobuild/verify.mjs`, run ONCE at the end just before committing: symmetry 190/190; bot match within its stall budgets and deterministic (numbers may move by about 1 s from PT7-2's 216 s / 255 s because raid 1 starts 1 s later; say what they became); tick budget 1v1 and 3v3 at most 5 of 600; net_smoke agrees.
-- **Frames: one set at the end, at most one redo**, 1600x900, solo 3v3, `--capture-lineup=1.0,3.5,6.5 --lineup-path=...` into `autobuild/frames/pt7_4/`:
-  - `lineup_1` (1.0 s): the wide shot with both families either side of the fence, each family name over its row, "RAID 1" headline; no titles, no event feed, no marker triangles.
-  - `lineup_2` (3.5 s) and `lineup_3` (6.5 s): the viewer's own family close in both (the other family never close); each member labelled only "<Role> - <name>", no second title line; no feed, no markers.
-  - Describe in PROGRESS.md what each frame actually shows. One redo at most.
-
-**Do NOT**
-- Do not change later raids' 3 s countdown, the lineup camera positions, the staging distances or the gestures.
-- Do not delete `lineup_titles.cfg` or its tests, and do not change `LobbyState` or the wire format.
-- No bot work, no sweeps, no new test files.
-
 ## PT7-5 — Member icons and end sequence quality
 
 **Approach**

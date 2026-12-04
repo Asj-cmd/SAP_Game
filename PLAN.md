@@ -156,7 +156,7 @@ Every other task is checked by tests and numbers, with the full `verify.mjs` onc
   closing line at the bottom, picked from a content file. Remove the TOOK, STASH, BUSTED, FREED and METRES
   columns and the award descriptions. It must fit without crowding at 1600x900. Table test of the closing
   line pick. **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT7-4 Lineup timing.** About 2 s with both families, then about 5 s on the viewer's own family only
+- [x] **PT7-4 Lineup timing.** *(Done 2026-12-04: raid 1 counts down 7 s: 2 s wide shot of both families (`lineup_wide_seconds` in the mode files), then 5 s of the viewer's own family close; the other-family close shot is gone. The titles are no longer shown (file, picker and tests kept); each body reads only "<Role> - <name>". Gestures for the own family only. Frames in `autobuild/frames/pt7_4/`, no redo. See PROGRESS.md.)* About 2 s with both families, then about 5 s on the viewer's own family only
   (the timings in content data). Remove the per-member captions (the PT6-9 titles); the role and player name
   stay. The feed stays hidden (PT7-1 c) and the marker triangles stay hidden (PT6-2 b). Keep loading and
   warming in the background during it (PT6-3). **Frames allowed: one set at the end, at most one redo.**

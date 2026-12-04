@@ -2,6 +2,31 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-04 — PT7-4 Lineup timing
+- **Raid 1 is now two shots.** 0 to 2 s: the wide shot of both families at the gate. 2 to 7 s: the viewer's own family close, a hard cut. The other-family close shot is gone. The brief was followed.
+  - New field `GameModeDef.lineup_wide_seconds` (2.0). It is presentation only; the sim never reads it.
+  - In all four mode files, `first_pre_round_seconds` went 6.0 -> 7.0 and `lineup_wide_seconds = 2.0` was added.
+  - `FamilyLineup.shot_at(elapsed, wide)` returns 0 or 1. The `WIDE_UNTIL` / `OWN_UNTIL` constants are gone.
+- **No titles.** Each body shows only "<Role> - <name>", with the family name above the row.
+  - The title label pool and the per-frame `pick_titles` call are removed from the lineup.
+  - Kept but unused: `lineup_titles.cfg`, `parse_titles` / `pick_titles` and their family_names tests. The `title_seed` stays too, because the end sequence and the receipt still use it.
+- **Gestures:** the own family's gestures start when the close shot starts (at 2 s). The other family no longer gestures, since it only appears in the wide shot.
+- **Unchanged:** later raids' 3 s countdown, the camera positions and staging, the feed and marker hiding, and the PT6-3 warm-up (`WARM_CHASE_AT` 0.6 s).
+- **Docs:** HOW_TO_PLAY "The lineup" section rewritten (timings and where they are set; titles no longer shown). PLAYTEST.md describes the 7 s first lineup.
+- **Frames** (`autobuild/frames/pt7_4/`, `shoot.mjs`, solo 3v3, 1600x900, `--capture-lineup=1.0,3.5,6.5`). No redo needed.
+  - `lineup_1` (1.0 s): a high shot along the wooden fence between the houses. Orange family (3) on the left beside the barbecue, green family (3) on the right with the picnic table behind. "ORANGE FAMILY" and "GREEN FAMILY" are over the rows, and "RAID 1" / "6" sits over the fence. There are no per-body labels, titles, event feed or marker triangles.
+  - `lineup_2` (3.5 s): the green family close against house A's wall and door: "Daughter - Bot", "Mom - Bot", "Dad - Player (you)", one line each, with no title line. "GREEN FAMILY" is above the heads and "RAID 1" / "4" above that. No feed or markers.
+  - `lineup_3` (6.5 s): the same shot with countdown "1". The other family is never shown close.
+  - The gestures had finished by 3.5 s and cannot be told apart in a still.
+  - The HUD bar and family strip are visible over the lineup in all three frames, as before. The "[F1] debug HUD" hint shows because this is a debug run.
+- **Full verify (once, before the commit): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match: 3v3 team_b, 217 s, 21 s of stalls; 1v1 team_b, 256 s, 5 s. Each is +1 s from PT7-3's 216 s / 255 s, because raid 1 now starts 1 s later.
+  - Tick budget (over budget, of 600 ticks): 1v1 0, 3v3 1, 4v4 10 (4v4 not gated).
+  - net_smoke: 1,612 ticks agree.
+  - Render: approach 436 draws, railing 387, kitchen 329.
+- **Left:** nothing for PT7-4.
+
 ## 2026-12-04 — PT7-3 Simpler receipt
 - **What the receipt shows now** (`results_panel.gd`, rewritten; the brief followed):
   - the headline over the winners' colour band;
