@@ -36,7 +36,17 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
     - `redo_20m` (through the street railings) and `redo_far20m`: every member still tells apart (band and mohawk, pigtails, bob, dad's glasses), and teams read green vs orange. The outline is a 1–2 px dark contour: visible, a little heavier than "thin". In `far20m` the green mom and dad stand on the back stair at the end of the row.
     - `redo_far40m`: blocked by the wooden boundary fence. Only the orange family shows, through the small crossing. Each figure is about 25 px tall and plainly orange, but the line made the thin limbs mostly dark.
   - So after the redo the far width was cut **8 → 6** (≈0.8 px at 40 m). **Unseen.**
-- **Full verify, run once:** VERIFY_RESULT_PLACEHOLDER
+- **Full verify:**
+  - **First run: 2 problems, both render triangles.** approach_from_south 262,274 (limit 257,000) and cam_railing_backed 252,732 (252,000). Everything else was green.
+  - Cause: the outfit recolour copy (`ArtTheme._outfit_mesh`) dropped the imported mesh LODs, so every figure has drawn at full detail at any distance since P2-1b, and the outline doubled that.
+  - Fix: `_surface_lods` copies them over. After it, render_stats on the three views gave approach 177,978, railing 197,824, kitchen 135,736 triangles; draws unchanged.
+  - **Second (final) run: healthy.**
+    - Every suite at its pin. Symmetry 190/190.
+    - Bot 3v3: team_b, 216 s, stalls 21 s, deterministic. 1v1: team_b, 255 s, stalls 5 s.
+    - Tick budget: 1v1 0, 3v3 3 of 600, 4v4 12 (not gated).
+    - net_smoke: 1,622 ticks agree.
+    - Render: approach 428 draws / 178,138 triangles, railing 377 / 197,664, kitchen 333 / 135,736.
+  - The redo frames were taken before the LOD fix. Far figures now draw from the decimated LODs, which nobody has looked at.
 - **Left:**
   - The 40 m look is judged only through the fence gap, and the 6 at 40 m is unseen.
   - The apron is patchy on the green mom (low-poly front).
