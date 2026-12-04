@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/cardboardBoxOpen.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/cardboard_box_open.glb",
+    "--units=m",
+    "--material=wood:cardboard,woodDark:cardboard_dark"
+  ]
+}

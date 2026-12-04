@@ -1,13 +1,21 @@
 class_name EndSet
 extends Node3D
-## The two sets of the match end sequence (PT6-11), built from primitives at the
-## start of the sequence and freed when it ends. Never in LevelDef, collision or
-## the sim; nothing here is read by a rule.
+## The two sets of the match end sequence (PT6-11), built at the start of the
+## sequence and freed when it ends. Never in LevelDef, collision or the sim;
+## nothing here is read by a rule.
 ##
-## SQUALOR, on the losing family's front lawn: a shopping cart, cardboard boxes,
-## a metal bin with a small fire, instant-noodle cups, a FOR SALE sign.
-## LUXURY, on the winners' front lawn: a pool, two loungers, a gold bathtub,
-## piles of cash bundles and a rain of bundles falling over the family.
+## SQUALOR, on the losing family's back lawn: a shopping cart, cardboard boxes
+## (the dad sits on one), a metal bin with a small fire, instant-noodle cups, a
+## FOR SALE sign.
+## LUXURY, on the winners' back lawn: a pool, two armchairs (a winner sits in
+## one), a gold bathtub, potted plants, piles of cash bundles and a rain of
+## bundles falling over the family.
+##
+## PT7-5: boxes, armchairs, the tub and the plants are Kenney Furniture Kit pieces
+## (CC0, `res://art/props/kenney/`), merged into this set's meshes in the colours
+## below by their surface names (KENNEY_COLOURS); a missing file falls back to
+## the primitive. The pack has no cart, bin to burn in, pool, noodle cup or sign:
+## those stay primitives.
 ##
 ## The set's own frame: origin at the middle of the family's row (at the feet),
 ## +Z the way out of their house (toward the camera), +X = UP x out. Every prop is
@@ -46,17 +54,46 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"gold": [Color(1.0, 0.8, 0.32), 0.25, 0.65],
 	&"foam": [Color(0.98, 0.98, 0.97), 0.9, 0.0],
 	&"shades": [Color(0.04, 0.04, 0.05), 0.15, 0.2],
+	&"leaf": [Color(0.28, 0.42, 0.22), 0.8, 0.0],
+	&"pot": [Color(0.86, 0.84, 0.8), 0.5, 0.0],
 }
+
+## PT7-5: the Kenney pieces, and which colour above each of their surface names
+## (the names import_asset.gd gave them, see each .source.json) takes.
+const KENNEY_DIR: String = "res://art/props/kenney/"
+const KENNEY_COLOURS: Dictionary[String, StringName] = {
+	"cardboard": &"cardboard", "cardboard_dark": &"tape",
+	"fabric": &"cushion", "wood": &"teak",
+	"enamel": &"gold", "steel": &"gold",
+	"plant": &"leaf", "painted": &"pot",
+}
+## The open box's flaps reach out this many times its body's width.
+const OPEN_BOX_SPREAD: float = 37.2 / 21.3
+## The armchair (lounge_chair.glb): its seat at this share of its height, the
+## back cushion's front this share of its depth behind its middle, the seat
+## cushion running from there to its front edge (0.8 of the depth).
+const CHAIR_SEAT_SHARE: float = 0.5
+const CHAIR_BACK_SHARE: float = 0.3
+const CHAIR_CUSHION_SHARE: float = 0.8
+## The bathtub (bathtub.glb): rim and inside floor as shares of its height.
+const TUB_RIM_SHARE: float = 35.0 / 42.0
+const TUB_FLOOR_SHARE: float = 9.0 / 42.0
+## A sitting body (the `sit` clip): the buttocks this share of the drawn height
+## below and behind the hip joints; the seat's front edge at the knees. Used with
+## the figure's measured hips/knees (`dress_role`'s `sit`), or with the defaults
+## below when nothing was measured.
+const SIT_BUTT_SHARE: float = 0.05
+const SIT_DEFAULT_HIP: Vector3 = Vector3(0.0, 0.29, -0.23)
+const SIT_DEFAULT_KNEE: Vector3 = Vector3(0.0, 0.29, -0.06)
+const SIT_DEFAULT_LIFT: float = 0.029
+## The box the losers' dad sits on is this wide.
+const SEAT_BOX_WIDTH: float = 52.0
 const FLAME_COLOURS: Array[Color] = [Color(1.0, 0.42, 0.08), Color(1.0, 0.62, 0.12),
 	Color(1.0, 0.82, 0.3), Color(0.98, 0.5, 0.1)]
 const SMOKE_COLOUR: Color = Color(0.45, 0.44, 0.43, 0.38)
 
-## The gold tub's rim (a winner stands in it), the loungers' cushion top, and how
-## far the back of a body lies above the cushion when it lies on it (share of
-## its height: the feet's line to the back of the heels and hips).
+## The gold tub's rim (a winner stands in it).
 const LUXURY_TUB_RIM: float = 52.0
-const LOUNGER_SEAT: float = 38.0
-const LIE_BACK_SHARE: float = 0.075
 
 ## The cash rain: how many bundles, over what box (set frame), how fast.
 const RAIN_COUNT: int = 54
@@ -116,8 +153,8 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 ## The clip a role plays.
 static func clip_for(role: StringName) -> StringName:
 	match role:
-		&"box":
-			return &"crouch_idle"
+		&"box", &"lounge":
+			return &"sit"
 		&"sip":
 			return &"interact"
 		&"dance":
@@ -127,27 +164,58 @@ static func clip_for(role: StringName) -> StringName:
 	return &"idle"
 
 ## Builds what a member's role needs around it and returns where its figure
-## goes (world): an open cardboard box to crouch in, a gold tub to stand in, a
-## flat lounger to lie on stiff as a board (the figure turned onto its back,
-## head toward the far end, seen side-on). `stand` is where it would stand,
-## `height` its drawn height. Any other role: `stand` unchanged.
-func dress_role(role: StringName, stand: Transform3D, height: float) -> Transform3D:
+## goes (world): a closed cardboard box to sit on (the losers' dad), an armchair
+## to sit in (a winner), a gold tub to stand in (raised onto its floor). `stand`
+## is where it would stand, `height` its drawn height, `sit` (sitting roles) the
+## figure measured in its `sit` clip, in `stand`'s space: {hip, knee (the joints'
+## middles), lift (how far the clip sinks its feet below the standing pose)};
+## empty: the SIT_DEFAULT_* shares. Any other role: `stand` unchanged.
+func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictionary = {}) -> Transform3D:
 	var local: Transform3D = transform.affine_inverse() * stand
 	var placed: Transform3D = stand
 	match role:
-		&"box":
-			_open_carton(local, Vector3(86.0, height * 0.42, 78.0))
+		&"box", &"lounge":
+			var seat: Vector3 = seat_for(sit, height)
+			var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
+			placed = Transform3D(stand.basis, stand.origin + Vector3.UP * lift)
+			if role == &"box":
+				var depth: float = seat.z - seat.y
+				var box_at: Transform3D = Transform3D(local.basis,
+					local.origin + local.basis.z * (seat.y + depth * 0.5))
+				_box_prop(box_at, Vector3(SEAT_BOX_WIDTH, seat.x, depth), 0.0)
+			else:
+				var natural: Vector3 = kenney_size("lounge_chair")
+				if natural.y > 0.0:
+					var grow: float = seat.x / (natural.y * CHAIR_SEAT_SHARE)
+					var depth: float = (seat.z - seat.y) / CHAIR_CUSHION_SHARE
+					var chair_at: Transform3D = Transform3D(local.basis,
+						local.origin + local.basis.z * (seat.y + depth * CHAIR_BACK_SHARE))
+					_kenney("lounge_chair", Vector3(natural.x * grow, natural.y * grow, depth), chair_at)
+				else:
+					_box(&"cushion", Vector3(SEAT_BOX_WIDTH, seat.x, seat.z - seat.y), Transform3D(local.basis,
+						local.origin + local.basis.z * (seat.y + seat.z) * 0.5 + Vector3.UP * seat.x * 0.5))
 		&"tub":
-			_tub(Transform3D(local.basis, local.origin + local.basis.z * 6.0), LUXURY_TUB_RIM)
-		&"lounge":
-			var bed: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), local.origin)
-			var length: float = height + 30.0
-			_lounger(bed, LOUNGER_SEAT, length, 0.0)
-			var feet: Transform3D = bed * Transform3D(Basis(),
-				Vector3(0.0, LOUNGER_SEAT + height * LIE_BACK_SHARE, length * 0.5 - 14.0))
-			placed = transform * feet * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-90.0)), Vector3.ZERO)
+			var tub_at: Transform3D = Transform3D(local.basis, local.origin + local.basis.z * 6.0)
+			var natural: Vector3 = kenney_size("bathtub")
+			if natural.y > 0.0:
+				var grow: float = LUXURY_TUB_RIM / (natural.y * TUB_RIM_SHARE)
+				_kenney("bathtub", natural * grow, tub_at)
+				placed = Transform3D(stand.basis, stand.origin + Vector3.UP * natural.y * grow * TUB_FLOOR_SHARE)
+			else:
+				_tub(tub_at, LUXURY_TUB_RIM)
 	_finish()
 	return placed
+
+## A sitting body's seat in its standing spot's space: x the seat's top, y its
+## back edge, z its front edge (along the body's facing, +z), from `sit` (see
+## `dress_role`) or the default shares.
+static func seat_for(sit: Dictionary, height: float) -> Vector3:
+	var hip: Vector3 = sit.get("hip", SIT_DEFAULT_HIP * height)
+	var knee: Vector3 = sit.get("knee", SIT_DEFAULT_KNEE * height)
+	var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
+	var back: float = hip.z - height * SIT_BUTT_SHARE
+	var front: float = maxf(knee.z, back + height * 0.15)
+	return Vector3(hip.y + lift - height * SIT_BUTT_SHARE, back, front)
 
 ## Moves the fire, smoke and cash rain to `t` seconds into the sequence.
 func advance(t: float) -> void:
@@ -250,11 +318,12 @@ func _squalor() -> void:
 
 	# The shopping cart, far left, angled, a box and a blanket in it.
 	_cart(Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-430.0, 0.0, 40.0)))
-	# Cardboard boxes stacked on the right.
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(410.0, 0.0, -50.0)), Vector3(70.0, 55.0, 60.0), 0.0)
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(415.0, 55.0, -48.0)), Vector3(52.0, 42.0, 46.0), 0.0)
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(450.0, 0.0, 50.0)), Vector3(46.0, 36.0, 40.0), 1.0)
-	_carton(Transform3D(Basis(Vector3.UP, deg_to_rad(-30.0)), Vector3(-200.0, 0.0, -110.0)), Vector3(60.0, 48.0, 50.0), 1.0)
+	# Cardboard boxes stacked on the right, two more open ones about.
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(410.0, 0.0, -50.0)), Vector3(70.0, 55.0, 60.0), 0.0)
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(415.0, 55.0, -48.0)), Vector3(52.0, 42.0, 46.0), 0.0)
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(450.0, 0.0, 50.0)), Vector3(46.0, 36.0, 40.0), 1.0)
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(-30.0)), Vector3(-200.0, 0.0, -110.0)), Vector3(60.0, 48.0, 50.0), 1.0)
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(70.0)), Vector3(-330.0, 0.0, -150.0)), Vector3(56.0, 44.0, 48.0), 0.0)
 	# Noodle cups on the lawn.
 	for at: Vector2 in [Vector2(-50, 70), Vector2(-170, 85), Vector2(245, 30), Vector2(10, 120),
 			Vector2(360, 75), Vector2(-260, 110)]:
@@ -274,10 +343,19 @@ func _luxury() -> void:
 	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3(-(size.x + edge) * 0.5, rim * 0.5, 0)))
 	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3((size.x + edge) * 0.5, rim * 0.5, 0)))
 	_box(&"water", Vector3(size.x, rim - 4.0, size.y), Transform3D(Basis(), pool + Vector3(0, (rim - 4.0) * 0.5, 0)))
-	# The second (empty) lounger, at the far left, cash on it.
+	# The second (empty) armchair, at the far left, cash on its seat.
 	var spare: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(18.0)), Vector3(-470.0, 0.0, -90.0))
-	_lounger(spare, 40.0)
-	_pile(spare * Transform3D(Basis(), Vector3(0.0, 41.0, 10.0)), 2, 2)
+	var chair: Vector3 = kenney_size("lounge_chair")
+	if chair.y > 0.0:
+		var grow: float = 40.0 / (chair.y * CHAIR_SEAT_SHARE)
+		_kenney("lounge_chair", chair * grow, spare)
+		_pile(spare * Transform3D(Basis(), Vector3(0.0, 40.0, chair.z * grow * 0.1)), 2, 2)
+	else:
+		_lounger(spare, 40.0)
+		_pile(spare * Transform3D(Basis(), Vector3(0.0, 41.0, 10.0)), 2, 2)
+	# Two potted plants against the house, either side of the family.
+	for at: Vector3 in [Vector3(-250.0, 0.0, -170.0), Vector3(250.0, 0.0, -200.0)]:
+		_kenney("potted_plant", kenney_size("potted_plant") * 1.3, Transform3D(Basis(), at))
 	# Piles of cash: a big one between the dancer and the tub, two smaller.
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), Vector3(250.0, 0.0, -80.0)), 4, 3)
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), Vector3(-210.0, 0.0, 110.0)), 3, 2)
@@ -315,22 +393,50 @@ func _carton(at: Transform3D, size: Vector3, open: float) -> void:
 	else:
 		_box(&"tape", Vector3(size.x * 0.14, 0.6, size.z + 0.4), at * Transform3D(Basis(), Vector3(0.0, size.y + 0.3, 0.0)))
 
-## An open cardboard box with no top, `size` big, its floor centre at `at`, the
-## two side flaps folded out: something to crouch in.
-func _open_carton(at: Transform3D, size: Vector3) -> void:
-	var wall: float = 1.6
-	_box(&"cardboard", Vector3(size.x, wall, size.z), at * Transform3D(Basis(), Vector3(0.0, wall * 0.5, 0.0)))
-	for side: float in [-1.0, 1.0]:
-		_box(&"cardboard", Vector3(wall, size.y, size.z),
-			at * Transform3D(Basis(), Vector3(side * (size.x - wall) * 0.5, size.y * 0.5, 0.0)))
-		_box(&"cardboard", Vector3(size.x, size.y, wall),
-			at * Transform3D(Basis(), Vector3(0.0, size.y * 0.5, side * (size.z - wall) * 0.5)))
-		var hinge: Transform3D = at * Transform3D(Basis(), Vector3(side * size.x * 0.5, size.y, 0.0))
-		var flap: Transform3D = hinge * Transform3D(Basis(Vector3.BACK, side * deg_to_rad(35.0)), Vector3.ZERO)
-		_box(&"cardboard", Vector3(size.x * 0.45, 1.2, size.z * 0.96),
-			flap * Transform3D(Basis(), Vector3(side * size.x * 0.225, 0.0, 0.0)))
-	_box(&"tape", Vector3(size.x * 0.6, 3.0, wall + 0.4),
-		at * Transform3D(Basis(), Vector3(0.0, size.y * 0.55, (size.z - wall) * 0.5)))
+## A cardboard box with a body `size` big, its base centre at `at`: the Kenney
+## box (open: flaps out, `open` > 0), or the primitive carton without the file.
+func _box_prop(at: Transform3D, size: Vector3, open: float) -> void:
+	var file: String = "cardboard_box_open" if open > 0.0 else "cardboard_box"
+	var spread: Vector3 = Vector3(size.x * OPEN_BOX_SPREAD, size.y, size.z) if open > 0.0 else size
+	if not _kenney(file, spread, at):
+		_carton(at, size, open)
+
+## The size of Kenney piece `file` as imported (cm); ZERO when it is not there.
+static func kenney_size(file: String) -> Vector3:
+	var mesh: Mesh = _kenney_mesh(file)
+	return mesh.get_aabb().size if mesh != null else Vector3.ZERO
+
+static func _kenney_mesh(file: String) -> Mesh:
+	var path: String = KENNEY_DIR + file + ".glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var scene: PackedScene = load(path) as PackedScene
+	if scene == null:
+		return null
+	var made: Node = scene.instantiate()
+	var view: MeshInstance3D = made as MeshInstance3D
+	if view == null:
+		var found: Array[Node] = made.find_children("*", "MeshInstance3D", true, false)
+		view = found[0] as MeshInstance3D if not found.is_empty() else null
+	var mesh: Mesh = view.mesh if view != null else null
+	made.free()
+	return mesh
+
+## Kenney piece `file` stretched to `size` (its base centre at `at`, its front
+## +Z), merged into this set's meshes surface by surface in KENNEY_COLOURS (an
+## unlisted name: cardboard). False when the file is not there.
+func _kenney(file: String, size: Vector3, at: Transform3D) -> bool:
+	var mesh: Mesh = _kenney_mesh(file)
+	if mesh == null:
+		return false
+	var natural: Vector3 = mesh.get_aabb().size
+	var stretch: Vector3 = Vector3(size.x / maxf(natural.x, 0.01), size.y / maxf(natural.y, 0.01),
+		size.z / maxf(natural.z, 0.01))
+	for surface: int in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(surface)
+		var named: String = material.resource_name if material != null else ""
+		_append_stretched(KENNEY_COLOURS.get(named, &"cardboard"), mesh.surface_get_arrays(surface), stretch, at)
+	return true
 
 ## An instant-noodle cup, base centre at `at`.
 func _cup(at: Transform3D) -> void:
@@ -516,18 +622,24 @@ func _cylinder_scaled(key: StringName, top: float, bottom: float, height: float,
 	tube.height = height
 	tube.radial_segments = 20
 	tube.rings = 1
-	var arrays: Array = tube.surface_get_arrays(0)
+	_append_stretched(key, tube.surface_get_arrays(0), stretch, Transform3D(at.basis.orthonormalized(), at.origin))
+
+## One surface's `arrays` scaled per axis by `stretch` (normals kept unit length,
+## which `append_from` with a scaled transform would not), then placed by `at`.
+func _append_stretched(key: StringName, arrays: Array, stretch: Vector3, at: Transform3D) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	for i: int in points.size():
 		points[i] = points[i] * stretch
-		normals[i] = (normals[i] / stretch).normalized()
+		if i < normals.size():
+			normals[i] = (normals[i] / stretch).normalized()
 	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
+	if not normals.is_empty():
+		arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TANGENT] = null
 	var squashed: ArrayMesh = ArrayMesh.new()
 	squashed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_tool(key).append_from(squashed, 0, Transform3D(at.basis.orthonormalized(), at.origin))
+	_tool(key).append_from(squashed, 0, at)
 
 func _sphere(key: StringName, radius: float, at: Transform3D) -> void:
 	var ball: SphereMesh = SphereMesh.new()

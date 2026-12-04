@@ -24,11 +24,58 @@ const BUMP_SCALE: float = 0.15
 ## order reading outward (the left family from the bar's left end, the right
 ## family from its right end, as the round pips do). REVIEW.
 const STRIP_GAP: float = 4.0  # under the "YOU" / pips row
-const STRIP_RADIUS: float = 7.0  # ~14 px icons
-const STRIP_STEP: float = 26.0  # icon to icon (14 px + gaps, room for the badge)
+const STRIP_RADIUS: float = 11.0  # PT7-5: ~22 px heads
+const STRIP_STEP: float = 33.0  # head to head (a girl's pigtails reach 1.3 radii out)
 const STRIP_JAILED_ALPHA: float = 0.35
 const STRIP_SECONDS_SIZE: int = 13
 const STRIP_BADGE: Vector2 = Vector2(16.0, 10.0)
+## PT7-5: the strip's icons are small front-view heads, each member's real hair
+## silhouette (P2-6 / PT2-8 / PT6-12) over a blank egg in the family colour, in
+## units of STRIP_RADIUS, y down. Per kind (HEAD_KIND_OF): "polys" hair outlines
+## in HAIR_TONE, "blobs" hair ellipses (cx, cy, rx, ry) drawn behind the head,
+## "lines" accessories [from, to, colour key] and "rings" (cx, cy, r) dad's glasses.
+## The younger children are YOUNGER_SCALE of the elder. REVIEW.
+const HEAD_CENTRE: Vector2 = Vector2(0.0, 0.12)
+const HEAD_RADII: Vector2 = Vector2(0.66, 0.84)
+const YOUNGER_SCALE: float = 0.86
+const HAIR_TONE: Color = Color(0.17, 0.14, 0.12)
+const HAIR_HIGHLIGHT: Color = Color(0.9, 0.78, 0.48)
+const HEAD_SHAPES: Dictionary[StringName, Dictionary] = {
+	# Dad: short hair with a side part, glasses frames and a mustache.
+	&"dad": {
+		"polys": [[Vector2(-0.7, -0.04), Vector2(-0.73, -0.36), Vector2(-0.6, -0.66), Vector2(-0.32, -0.86),
+			Vector2(0.0, -0.9), Vector2(0.34, -0.86), Vector2(0.61, -0.65), Vector2(0.73, -0.36),
+			Vector2(0.7, -0.04), Vector2(0.6, -0.2), Vector2(0.52, -0.42), Vector2(0.14, -0.47),
+			Vector2(-0.18, -0.52), Vector2(-0.5, -0.42), Vector2(-0.6, -0.2)],
+			[Vector2(-0.34, 0.47), Vector2(0.34, 0.47), Vector2(0.28, 0.62), Vector2(0.0, 0.56),
+			Vector2(-0.28, 0.62)]],
+		"rings": [Vector3(-0.27, 0.1, 0.19), Vector3(0.27, 0.1, 0.19)],
+		"lines": [[Vector2(-0.08, 0.08), Vector2(0.08, 0.08), &"hair"]],
+	},
+	# Mom: the "speak to the manager" bob, blunt fringe, blond streaks.
+	&"mom": {
+		"polys": [[Vector2(-0.86, 0.6), Vector2(-0.92, 0.0), Vector2(-0.82, -0.6), Vector2(-0.46, -0.94),
+			Vector2(0.0, -1.0), Vector2(0.46, -0.94), Vector2(0.82, -0.6), Vector2(0.92, 0.0),
+			Vector2(0.86, 0.6), Vector2(0.6, 0.62), Vector2(0.64, 0.0), Vector2(0.54, -0.2),
+			Vector2(-0.54, -0.2), Vector2(-0.64, 0.0), Vector2(-0.6, 0.62)]],
+		"lines": [[Vector2(-0.34, -0.86), Vector2(-0.18, -0.3), &"highlight"],
+			[Vector2(0.22, -0.9), Vector2(0.34, -0.32), &"highlight"]],
+	},
+	# A girl: centre-parted cap and two uneven pigtails.
+	&"girl": {
+		"blobs": [Vector4(-0.98, -0.24, 0.32, 0.23), Vector4(0.98, 0.04, 0.28, 0.27)],
+		"polys": [[Vector2(-0.7, 0.0), Vector2(-0.73, -0.36), Vector2(-0.6, -0.67), Vector2(-0.32, -0.88),
+			Vector2(0.0, -0.92), Vector2(0.32, -0.88), Vector2(0.6, -0.67), Vector2(0.73, -0.36),
+			Vector2(0.7, 0.0), Vector2(0.6, -0.12), Vector2(0.5, -0.38), Vector2(0.07, -0.5),
+			Vector2(0.0, -0.64), Vector2(-0.07, -0.5), Vector2(-0.5, -0.38), Vector2(-0.6, -0.12)]],
+	},
+	# A boy: a tall mohawk over a sweatband.
+	&"boy": {
+		"polys": [[Vector2(-0.19, -0.66), Vector2(-0.17, -1.02), Vector2(-0.09, -1.32), Vector2(0.04, -1.42),
+			Vector2(0.14, -1.22), Vector2(0.19, -0.66)]],
+		"lines": [[Vector2(-0.6, -0.36), Vector2(0.6, -0.36), &"band"]],
+	},
+}
 ## An icon's state (strip_states).
 const FREE: StringName = &"free"
 const CARRYING: StringName = &"carrying"
@@ -415,39 +462,28 @@ func _draw() -> void:
 	for i: int in _right_strip.size():
 		_strip_icon(strip_icon_at(_bar_rect, i, false), _right_strip[i], second_colour)
 
-## One family-strip icon (PT6-8): the member's map shape, upright, in the family
-## colour. Carrying: a banknote badge over it. Jailed: faded, with the whole
-## seconds left under it. Your own: the map pointer's cream outline.
+## Which HEAD_SHAPES entry a member id draws (kid swap is already in the id).
+static func head_kind_of(member_id: StringName) -> StringName:
+	var id: String = String(member_id)
+	if id == "dad" or id == "mom":
+		return StringName(id)
+	if id.ends_with("girl"):
+		return &"girl"
+	if id.ends_with("boy"):
+		return &"boy"
+	return &""
+
+## One family-strip icon (PT6-8; a head since PT7-5): the member's head with its
+## hair, the egg in the family colour. Carrying: a banknote badge over it.
+## Jailed: faded, with the whole seconds left under it. Your own: a cream edge on
+## a dark disc.
 func _strip_icon(at: Vector2, entry: Dictionary, colour: Color) -> void:
 	var jailed: bool = entry[&"state"] == JAILED
 	var alpha: float = STRIP_JAILED_ALPHA if jailed else 1.0
 	var mine: bool = entry[&"mine"]
-	var shape: Dictionary = TeamTellOverlay.pointer(entry[&"member"], false, 0.0, Vector2(0.0, 1.0))
-	var grow: float = STRIP_RADIUS / float(shape[&"radius"])
-	var fill: Color = Color(colour, alpha)
-	var edge: Color = Color(UiTheme.CREAM, alpha) if mine else Color(UiTheme.CHARCOAL, 0.9 * alpha)
-	var edge_width: float = 2.5 if mine else 1.5
-	var points: PackedVector2Array = shape[&"points"]
 	if mine:
-		draw_circle(at, STRIP_RADIUS * 1.75, Color(UiTheme.CHARCOAL, 0.75 * alpha))
-	if points.is_empty():
-		draw_circle(at, STRIP_RADIUS + edge_width, edge)
-		draw_circle(at, STRIP_RADIUS, fill)
-	else:
-		# The map shapes sit about their centroid except the triangle, which is
-		# drawn about its apex/back midpoint; centre it in its box here.
-		var placed: PackedVector2Array = PackedVector2Array()
-		var low: Vector2 = Vector2(INF, INF)
-		var high: Vector2 = Vector2(-INF, -INF)
-		for point: Vector2 in points:
-			low = low.min(point * grow)
-			high = high.max(point * grow)
-		var shift: Vector2 = -(low + high) * 0.5
-		for point: Vector2 in points:
-			placed.append(at + point * grow + shift)
-		draw_colored_polygon(placed, fill)
-		placed.append(placed[0])
-		draw_polyline(placed, edge, edge_width, true)
+		draw_circle(at, STRIP_RADIUS * 1.45, Color(UiTheme.CHARCOAL, 0.75 * alpha))
+	_head(at, entry[&"member"], Color(colour, alpha), alpha, mine)
 	if entry[&"state"] == CARRYING and _note != null:
 		var badge: Rect2 = Rect2(at + Vector2(-STRIP_BADGE.x * 0.5, -STRIP_RADIUS - STRIP_BADGE.y - 1.0),
 			STRIP_BADGE)
@@ -461,6 +497,50 @@ func _strip_icon(at: Vector2, entry: Dictionary, colour: Color) -> void:
 		draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, STRIP_SECONDS_SIZE,
 			3, Color(UiTheme.CHARCOAL, 0.8))
 		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, STRIP_SECONDS_SIZE, UiTheme.CREAM)
+
+## A head icon (HEAD_SHAPES) centred on `at`: hair blobs behind, the egg in
+## `fill` with a charcoal (or, `mine`, a thicker cream) edge, the hair in
+## HAIR_TONE with a thin dark edge, then glasses, streaks and the band.
+func _head(at: Vector2, member_id: StringName, fill: Color, alpha: float, mine: bool) -> void:
+	var id: String = String(member_id)
+	var unit: float = STRIP_RADIUS * (YOUNGER_SCALE if id.begins_with("younger") else 1.0)
+	var shape: Dictionary = HEAD_SHAPES.get(head_kind_of(member_id), {})
+	var hair: Color = Color(HAIR_TONE, alpha)
+	var line_edge: Color = Color(UiTheme.CHARCOAL, 0.9 * alpha)
+	for blob: Vector4 in shape.get("blobs", []):
+		var oval: PackedVector2Array = _oval(at + Vector2(blob.x, blob.y) * unit, Vector2(blob.z, blob.w) * unit)
+		draw_colored_polygon(oval, hair)
+		oval.append(oval[0])
+		draw_polyline(oval, line_edge, 1.0, true)
+	var egg: PackedVector2Array = _oval(at + HEAD_CENTRE * unit, HEAD_RADII * unit)
+	draw_colored_polygon(egg, fill)
+	egg.append(egg[0])
+	draw_polyline(egg, Color(UiTheme.CREAM, alpha) if mine else line_edge, 2.5 if mine else 1.2, true)
+	for outline: Array in shape.get("polys", []):
+		var placed: PackedVector2Array = PackedVector2Array()
+		for point: Vector2 in outline:
+			placed.append(at + point * unit)
+		draw_colored_polygon(placed, hair)
+		placed.append(placed[0])
+		draw_polyline(placed, line_edge, 1.0, true)
+	for ring: Vector3 in shape.get("rings", []):
+		draw_arc(at + Vector2(ring.x, ring.y) * unit, ring.z * unit, 0.0, TAU, 12, hair, 1.3, true)
+	for stroke: Array in shape.get("lines", []):
+		var tone: Color = HAIR_TONE
+		match stroke[2]:
+			&"highlight":
+				tone = HAIR_HIGHLIGHT
+			&"band":
+				tone = UiTheme.CREAM
+		draw_line(at + (stroke[0] as Vector2) * unit, at + (stroke[1] as Vector2) * unit,
+			Color(tone, alpha), maxf(1.3, unit * 0.13), true)
+
+static func _oval(centre: Vector2, radii: Vector2) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for i: int in 20:
+		var angle: float = TAU * i / 20.0
+		points.append(centre + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	return points
 
 func _pip(at: Vector2, won: bool, colour: Color) -> void:
 	draw_circle(at, PIP_RADIUS + 2.0, UiTheme.CHARCOAL)

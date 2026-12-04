@@ -89,12 +89,18 @@ const CLIPS: Array[Dictionary] = [
 		"arms": [[0.0, "carry"], [0.12, "throw_back"], [0.3, "throw_push"], [0.5, "throw_push"], [0.9, "rest"]]},
 	{"name": "arms_carry", "src": "Idle_Loop", "still": true, "arms": "carry", "arms_only": true},
 	# PT6-11: the end sequence only (the winners dance). Never played in a
-	# match. (Sitting_Idle_Loop was tried and drew the body tipped over, legs
-	# in the air: left out.)
+	# match.
 	{"name": "dance", "src": "Dance_Loop", "loop": true},
+	# PT7-5: the end sequence only (the losers' dad on a box, a winner in a
+	# recliner). Sitting_Idle_Loop has NO pelvis rotation track (the library's
+	# rest holds it), so the old IDENTITY fallback tipped the body over, legs in
+	# the air (PT6-11). `rest_fill`: a missing track takes the library's rest.
+	{"name": "sit", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true},
 ]
 
 var _opts: Dictionary[String, String] = {}
+## The library skeleton's rest rotation per bone (for `rest_fill` rows).
+var _source_rest: Dictionary[String, Quaternion] = {}
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
@@ -119,6 +125,10 @@ func _run() -> int:
 		for clip: StringName in source_player.get_animation_list():
 			print("  %s %.2f" % [clip, source_player.get_animation(clip).length])
 		return 0
+	for bone: String in BONES:
+		var index: int = source_bones.find_bone(bone)
+		if index >= 0:
+			_source_rest[bone] = source_bones.get_bone_rest(index).basis.get_rotation_quaternion()
 	var figure: Node = _read(ProjectSettings.globalize_path(_opts.get("figure", FIGURE)))
 	if figure == null:
 		return 1
@@ -215,6 +225,8 @@ func _build(row: Dictionary, source: Animation, skeleton_path: String,
 			var t: float = minf(k / FPS, length)
 			var at: float = start if (still or still_body) else start + t
 			var turn: Quaternion = _rotation_at(source, bone, at)
+			if row.get("rest_fill", false) and _track(source, bone, Animation.TYPE_ROTATION_3D) < 0:
+				turn = _source_rest.get(bone, Quaternion.IDENTITY)
 			if is_arm and not (arms is String and arms == ""):
 				turn = _arm_rotation(arms, bone, t, poses, source, start)
 			made.rotation_track_insert_key(track, t, turn)

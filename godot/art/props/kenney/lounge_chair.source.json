@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/loungeChair.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/lounge_chair.glb",
+    "--units=m",
+    "--material=carpet:fabric,wood:wood"
+  ]
+}

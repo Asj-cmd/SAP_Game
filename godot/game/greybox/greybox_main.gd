@@ -1950,9 +1950,12 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		"shot": shot, "heading": heading, "phase": slot * 0.37, "skeleton": skeleton,
 		"bundle": null, "extras": [] as Array[Dictionary]}
 	_end_cast.append(cast)
-	# The role's prop around it (box, tub, lounger); the lounger's figure lies on
-	# it, with no contact shadow at its (now raised) feet.
-	var placed: Transform3D = made.dress_role(role, holder.global_transform, height)
+	# The role's prop around it (seat box, armchair, tub), fitted to where this
+	# body's hips and knees are when it sits; no contact shadow once it is raised.
+	var sit: Dictionary = {}
+	if clip == &"sit" and player != null and skeleton != null and player.has_animation(&"sit"):
+		sit = _end_sit_measure(holder, player, skeleton)
+	var placed: Transform3D = made.dress_role(role, holder.global_transform, height, sit)
 	if placed != holder.global_transform:
 		holder.global_transform = placed
 		_shadow_extras.erase(holder)
@@ -1968,6 +1971,26 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		add_child(prop)
 		prop.rotation = Vector3(0.0, heading, 0.0)
 		cast["bundle"] = prop
+
+## A cast figure in the `sit` clip, measured in its holder's space (PT7-5, for
+## EndSet.dress_role): {hip, knee (the middles of the two thigh / calf joints),
+## lift (how far the clip sinks the balls of the feet below the standing pose,
+## so the figure is raised that much)}. Leaves the player on `sit` at 0.
+func _end_sit_measure(holder: Node3D, player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
+	var to_holder: Transform3D = holder.global_transform.affine_inverse() * skeleton.global_transform
+	var joint: Callable = func(left: String, right: String) -> Vector3:
+		return (to_holder * skeleton.get_bone_global_pose(skeleton.find_bone(left)).origin
+			+ to_holder * skeleton.get_bone_global_pose(skeleton.find_bone(right)).origin) * 0.5
+	if skeleton.find_bone("thigh_l") < 0 or skeleton.find_bone("calf_l") < 0 or skeleton.find_bone("ball_l") < 0:
+		return {}
+	player.play(&"idle")
+	player.seek(0.0, true)
+	var standing: float = (joint.call("ball_l", "ball_r") as Vector3).y
+	player.play(&"sit")
+	player.seek(0.0, true)
+	var sat: Vector3 = joint.call("ball_l", "ball_r")
+	return {"hip": joint.call("thigh_l", "thigh_r"), "knee": joint.call("calf_l", "calf_r"),
+		"lift": maxf(standing - sat.y, 0.0)}
 
 ## Sunglasses on a cast figure's face: the front of the face at eye level is
 ## found in the body's rest mesh (the nearest-the-front vertex in a band at eye

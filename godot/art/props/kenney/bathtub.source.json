@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/bathtub.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/bathtub.glb",
+    "--units=m",
+    "--material=carpetWhite:enamel,metalDark:steel,metalLight:steel"
+  ]
+}

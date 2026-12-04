@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- **2026-12-04 PT7-5 unfinished (wrap-up, part commit):** the code is in, but nothing has been seen and it is not verified. Done: strip heads (`MatchHud.HEAD_SHAPES`, R 11), the `sit` clip (fixed by `rest_fill`: Sitting_Idle_Loop has no pelvis track; the probe pose is upright, hips 46 / head 126), Kenney box / armchair / bathtub / plant in `EndSet` fitted to measured hips and knees (`_end_sit_measure`), captions 34 / 22 / 18 in a top band. Left: the frames in `autobuild/frames/pt7_5/` (brief list), the DECISIONS rows, the full verify, ticking the task. Delete the untracked scratch files `autobuild/_pt75_dry.mjs` and `godot/tools/_pt75_probe.gd`.
+
 ## 2026-12-04 — PT7-4 Lineup timing
 - **Raid 1 is now two shots.** 0 to 2 s: the wide shot of both families at the gate. 2 to 7 s: the viewer's own family close, a hard cut. The other-family close shot is gone. The brief was followed.
   - New field `GameModeDef.lineup_wide_seconds` (2.0). It is presentation only; the sim never reads it.

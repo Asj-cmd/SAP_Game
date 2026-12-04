@@ -111,9 +111,14 @@ const LUXURY_AHEAD: float = 40.0
 const LUXURY_EYE: float = 240.0
 const LUXURY_LOOK: float = 105.0
 const FOV: float = 50.0
-const TITLE_SIZE: int = 50
-const SMALL_SIZE: int = 30
-const PLAYERS_SIZE: int = 24
+## PT7-5: smaller captions in a top band (the stack starts CAPTION_TOP down and,
+## two lines each, ends inside the top ~20 % at 900 px), the winners' names on
+## the bottom edge, so neither covers the figures.
+const TITLE_SIZE: int = 34
+const SMALL_SIZE: int = 22
+const PLAYERS_SIZE: int = 18
+const CAPTION_TOP: float = 22.0
+const CAPTION_SIDE: float = 160.0
 
 var running: bool = false
 ## True once the sequence has run its length or been skipped; GreyBoxMain then
@@ -149,10 +154,10 @@ func _ready() -> void:
 	# losers' view) over the big one, so a big line that wraps pushes nothing up.
 	var stack: VBoxContainer = VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	stack.offset_left = 80.0
-	stack.offset_right = -80.0
-	stack.offset_top = 60.0
-	stack.add_theme_constant_override("separation", 10)
+	stack.offset_left = CAPTION_SIDE
+	stack.offset_right = -CAPTION_SIDE
+	stack.offset_top = CAPTION_TOP
+	stack.add_theme_constant_override("separation", 4)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stack)
 	_small = _caption_label(UiTheme.HUD_BIG, SMALL_SIZE)
@@ -162,8 +167,8 @@ func _ready() -> void:
 	# PT5-1: the winners by name, along the bottom during their shot.
 	_players = _caption_label(UiTheme.HUD, PLAYERS_SIZE)
 	_players.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_players.offset_top = -70.0
-	_players.offset_bottom = -30.0
+	_players.offset_top = -38.0
+	_players.offset_bottom = -10.0
 	root.add_child(_players)
 
 func _caption_label(variation: StringName, size: int) -> Label:
@@ -171,6 +176,9 @@ func _caption_label(variation: StringName, size: int) -> Label:
 	made.theme = UiTheme.current()
 	made.theme_type_variation = variation
 	made.add_theme_font_size_override("font_size", size)
+	if variation == UiTheme.HUD_BIG:
+		# The headline outline (12) is drawn for 60+ px lines; thinner at these sizes.
+		made.add_theme_constant_override("outline_size", maxi(4, roundi(size * 0.22)))
 	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
