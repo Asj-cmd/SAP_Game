@@ -1,0 +1,14 @@
+{
+  "src": "autobuild/Incoming/kenney/car-kit/Models/GLB format/hatchback-sports.glb",
+  "url": "https://kenney.nl/assets/car-kit",
+  "licence": "CC0 1.0",
+  "flags": [
+    "--out=res://art/props/kenney/car_hatchback.glb",
+    "--colormap=Textures/colormap.png",
+    "--round=wheel",
+    "--role=street",
+    "--pivot=base",
+    "--fit=175,145,400",
+    "--material=cm_1_7:car_paint,cm_2_7:car_glass,cm_2_5:car_tyre,*:car_trim"
+  ]
+}

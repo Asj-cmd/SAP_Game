@@ -1,0 +1,13 @@
+{
+  "src": "autobuild/Incoming/kenney/city-kit-roads/Models/GLB format/road-sign-street.glb",
+  "url": "https://kenney.nl/assets/city-kit-roads",
+  "licence": "CC0 1.0",
+  "flags": [
+    "--out=res://art/props/kenney/street_sign.glb",
+    "--colormap=Textures/colormap.png",
+    "--role=street",
+    "--pivot=base",
+    "--height=260",
+    "--material=cm_1_3:street_sign,*:street_metal"
+  ]
+}

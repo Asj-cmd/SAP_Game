@@ -37,23 +37,50 @@ extends SceneTree
 ##     budget, so a script can trust it.
 ##
 ## Flags: --src= --out= --units=auto|m|cm|<factor> --height= --fit=x,y,z
-##        --yaw=<deg> --pivot=base|centre|keep --role=prop|hero|cash
+##        --yaw=<deg> --pivot=base|centre|keep --role=prop|hero|cash|street
 ##        --max-tris=N --material=name|src:name,... --dry (report only, write nothing)
+##        --colormap=<png, relative to the source's folder> [--colormap-report]
+##        --round=<node name prefix>
+##
+## PT9-6: Kenney's newer kits (car kit, city kits) paint a whole model with ONE
+## material whose texture is a palette of colour swatches (`colormap.png`).
+## Dropping the texture would leave a car one flat colour, so `--colormap=`
+## splits the surface by the swatch under each triangle: each triangle goes to a
+## surface named `cm_<row>_<column>` (4 rows x 16 columns of 32 px), which
+## `--material=cm_1_14:car_paint,*:car_trim` then renames and merges as usual.
+## The swatch colour is also baked into the vertex colour, so a theme material
+## with vertex colour on can keep small details (lamps, grilles) apart; the
+## texture itself is still dropped. `--colormap-report` prints the swatches a
+## model uses, to choose the renames. `--round=wheel` keeps the nodes whose
+## name starts with "wheel" round under a non-uniform `--fit`: they are scaled
+## by the height factor about their own centre, and only their centre moves
+## with the fit.
 
 const MAX_CM_PROP_SIDE: float = 20.0
 const METRE: float = 100.0
 ## Triangles: [typical, hard limit], and the most materials (surfaces) allowed.
+## "street" (PT9-6): parked cars and street furniture, which ExteriorBuilder
+## merges into the street's own few surfaces at run time, so their own surface
+## count costs no draw calls.
 const BUDGETS: Dictionary[String, Array] = {
 	"prop": [2000, 6000, 2],
 	"hero": [6000, 6000, 2],
 	"cash": [500, 500, 1],
+	"street": [3000, 6000, 4],
 }
+const SWATCH_ROWS: int = 4
+const SWATCH_COLUMNS: int = 16
 const COLLISION_SUFFIXES: Array[String] = ["-col", "-colonly", "-convcol", "-convcolonly", "_col", "_colonly"]
 
 var _opts: Dictionary[String, String] = {}
 var _notes: PackedStringArray = PackedStringArray()
 var _dropped: Dictionary[String, int] = {}
 var _renames: Dictionary[String, String] = {}
+var _colormap: Image = null
+var _round_prefix: String = ""
+var _turn: Basis = Basis.IDENTITY
+## Swatch cell -> [triangles, colour sum, node names] for --colormap-report.
+var _swatch_use: Dictionary[String, Array] = {}
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
@@ -109,15 +136,36 @@ func _run() -> int:
 		source_tris += _mesh_tris(mesh)
 
 	_renames = _material_renames()
+	if _opts.has("colormap"):
+		var path: String = _opts["colormap"]
+		if path.is_relative_path():
+			path = src.get_base_dir().path_join(path)
+		_colormap = Image.load_from_file(path)
+		if _colormap == null or _colormap.is_empty():
+			print("FAIL cannot read --colormap %s" % path)
+			return 1
+		_notes.append("split by colormap swatch (%s)" % _opts["colormap"])
+	_round_prefix = _opts.get("round", "")
 
 	# 3. Orientation first, then the scale measured from the oriented size.
 	var turn: Basis = Basis(Vector3.UP, deg_to_rad(float(_opts.get("yaw", "0"))))
+	_turn = turn
 	var raw: Dictionary[String, Array] = _merge(pieces, turn)
 	var raw_box: AABB = _bounds(raw)
 	var scale: Vector3 = _scale_for(raw_box)
 	if scale == Vector3.ZERO:
 		return 1
+	_swatch_use.clear()
 	var groups: Dictionary[String, Array] = _merge(pieces, Basis.from_scale(scale) * turn)
+	if _opts.has("colormap-report"):
+		var cells: Array[String] = []
+		for cell: String in _swatch_use:
+			cells.append(cell)
+		cells.sort_custom(func(a: String, b: String) -> bool: return _swatch_use[a][0] > _swatch_use[b][0])
+		for cell: String in cells:
+			var use: Array = _swatch_use[cell]
+			var mean: Color = (use[1] as Color) / float(use[0])
+			print("swatch    %s  %4d tris  #%s  %s" % [cell, use[0], mean.to_html(false), use[2]])
 	var box: AABB = _bounds(groups)
 
 	# 4. Pivot.
@@ -239,7 +287,7 @@ func _collect(node: Node, above: Transform3D, into: Array[Array]) -> bool:
 		if raw.mesh != null:
 			mesh = raw.mesh.get_mesh()
 	if mesh != null:
-		into.append([mesh, here])
+		into.append([mesh, here, String(node.name)])
 	for child: Node in node.get_children():
 		if not _collect(child, here, into):
 			return false
@@ -263,10 +311,20 @@ func _merge(pieces: Array[Array], basis: Basis) -> Dictionary[String, Array]:
 	var normals: Dictionary[String, bool] = {}
 	for piece: Array in pieces:
 		var mesh: Mesh = piece[0]
-		var placed: Transform3D = Transform3D(basis, Vector3.ZERO) * (piece[1] as Transform3D)
+		var node: Transform3D = piece[1]
+		var placed: Transform3D = Transform3D(basis, Vector3.ZERO) * node
+		if _round_prefix != "" and String(piece[2]).begins_with(_round_prefix):
+			# Scaled by the height factor about its own centre; the centre moves
+			# with the full (maybe non-uniform) scale.
+			var centre: Vector3 = mesh.get_aabb().get_center()
+			var even: Basis = Basis.from_scale(Vector3.ONE * basis.get_scale().y) * _turn * node.basis
+			placed = Transform3D(even, basis * (node * centre) - even * centre)
 		for surface: int in mesh.get_surface_count():
 			if mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
 				_drop("non-triangle surface")
+				continue
+			if _colormap != null:
+				_split_by_swatch(mesh, surface, placed, String(piece[2]), tools, meta, normals)
 				continue
 			var material: Material = mesh.surface_get_material(surface)
 			var name: String = material.resource_name if material != null and material.resource_name != "" else "surface"
@@ -293,6 +351,70 @@ func _merge(pieces: Array[Array], basis: Basis) -> Dictionary[String, Array]:
 		tool.index()
 		merged[key] = [meta[key][0], tool.commit_to_arrays(), meta[key][1]]
 	return merged
+
+## `--colormap`: one surface of `mesh`, placed, split into the tools of the
+## swatch each triangle's UV centre lies on (renamed by --material), with the
+## swatch colour (sampled halfway to that centre, inside the swatch) baked into
+## every vertex.
+func _split_by_swatch(mesh: Mesh, surface: int, placed: Transform3D, node_name: String,
+		tools: Dictionary[String, SurfaceTool], meta: Dictionary[String, Array],
+		normals: Dictionary[String, bool]) -> void:
+	var arrays: Array = mesh.surface_get_arrays(surface)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var has_normals: bool = arrays[Mesh.ARRAY_NORMAL] != null
+	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if has_normals else PackedVector3Array()
+	if arrays[Mesh.ARRAY_TEX_UV] == null:
+		_drop("surface without UVs (colormap)")
+		return
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	var count: int = indices.size() if indices.size() > 0 else verts.size()
+	var normal_basis: Basis = placed.basis.inverse().transposed()
+	var material: Material = mesh.surface_get_material(surface)
+	for t: int in range(0, count, 3):
+		var ids: Array[int] = []
+		for k: int in 3:
+			ids.append(indices[t + k] if indices.size() > 0 else t + k)
+		var centre: Vector2 = (uvs[ids[0]] + uvs[ids[1]] + uvs[ids[2]]) / 3.0
+		var cell: String = _swatch(centre)
+		var name: String = cell
+		if _renames.has(name):
+			name = _renames[name]
+		elif _renames.has("*"):
+			name = _renames["*"]
+		var key: String = "%s|colormap" % name
+		if not tools.has(key):
+			var tool: SurfaceTool = SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[key] = tool
+			meta[key] = [name, material]
+			normals[key] = has_normals
+		var into: SurfaceTool = tools[key]
+		var colour: Color = _sample(centre)
+		for id: int in ids:
+			into.set_color(_sample(uvs[id].lerp(centre, 0.5)))
+			if has_normals:
+				into.set_normal((normal_basis * norms[id]).normalized())
+			into.set_uv(uvs[id])
+			into.add_vertex(placed * verts[id])
+		if not _swatch_use.has(cell):
+			_swatch_use[cell] = [0, Color(0, 0, 0, 0), ""]
+		var use: Array = _swatch_use[cell]
+		use[0] = int(use[0]) + 1
+		use[1] = (use[1] as Color) + colour
+		var where: String = node_name.get_slice("-", 0)
+		if not (" %s " % use[2]).contains(" %s " % where):
+			use[2] = ("%s %s" % [use[2], where]).strip_edges()
+
+func _swatch(uv: Vector2) -> String:
+	var u: float = fposmod(uv.x, 1.0)
+	var v: float = fposmod(uv.y, 1.0)
+	return "cm_%d_%d" % [mini(int(v * SWATCH_ROWS), SWATCH_ROWS - 1), mini(int(u * SWATCH_COLUMNS), SWATCH_COLUMNS - 1)]
+
+func _sample(uv: Vector2) -> Color:
+	var x: int = clampi(int(fposmod(uv.x, 1.0) * _colormap.get_width()), 0, _colormap.get_width() - 1)
+	var y: int = clampi(int(fposmod(uv.y, 1.0) * _colormap.get_height()), 0, _colormap.get_height() - 1)
+	return _colormap.get_pixel(x, y)
 
 func _bounds(groups: Dictionary[String, Array]) -> AABB:
 	var box: AABB = AABB()
