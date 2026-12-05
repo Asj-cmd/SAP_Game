@@ -2,11 +2,28 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-05, PT9-2, usage wrap-up):** head sweep, wall nudge, tests and DECISIONS lines are committed, plus an unrun fix in `MovementSystem._head_blocked` (a head already inside a blocker is not trapped, for escape-window drops). Still to do: run `node autobuild/run_test.mjs movement_system`, the full verify, the PROGRESS entry, tick PLAN (done-note already written), delete the PT9-2 BRIEF section (its deletion is left uncommitted in the tree).
-
 **UNFINISHED (2026-12-04, PT8-3, usage wrap-up):** bill card, `ResultsPanel.bill_lines`, words.cfg `bill_*` keys, HOW_TO_PLAY and the bill table test (+7 checks, pin 176) are written but NOT yet run. Still to do: run `node autobuild/run_test.mjs match_status`, the frames in `autobuild/frames/pt8_3/`, the full verify, the DECISIONS log line, tick PLAN, delete the BRIEF section.
 
-> **UNFINISHED (PT9-3):** session 5 was stopped by the loop (5-hour usage reached 75% (stop at 75%)) and the loop committed its files as they were. Look at the last commit, finish or fix it first, and run verify once at the end.
+> **PT9-3 not started (corrected 2026-12-05):** the loop's commit 0c8a710 "PT9-3 (part): stopped by the usage guard" holds no PT9-3 work. It only holds the PT9-2 BRIEF deletion and the old version of this note; the loop committed the tree while PT9-2's worker was still running. PT9-3 starts from its BRIEF section and PT8-3's commit 132e1fd as usual. PT9-2 is done and verified (entry below).
+
+## 2026-12-05 — PT9-2 Bodies and walls
+- **(a) Head through the door header: sim fix.** `MovementSystem._head_blocked`, called from `_can_traverse`: while airborne, every sideways move and every rise also sweeps a second sphere (same radius) at the top of the drawn body (`_drawn_height` − 2·radius above the centre). A jump at a doorway now stops at the header's face until the head is below it, then passes. Grounded moves skip it (headers ≥ 210 > 180). A head already inside a blocker is exempt.
+  - **Brief corrected:** `collision.contains()` is only the world shell, not the blockers, so the check uses `blocks_segment`. Sideways-only was not enough: from 30 short of the header the body slipped under with its head just below, then its rise carried the head 23 ticks into the header. So rises are checked too.
+  - **The exemption came from verify, not the brief.** The first full verify FAILED: the 1v1 bot match drew in regulation, and 3v3 moved 217 → 281 s. A probe found 928 head hits in one 1v1 match, all bots falling from about y 540, i.e. the escape-window drops. The drawn head leaves the window inside the wall above the opening, and blocks_segment's escape rule refused every sideways move, so bots slid straight down the wall. With the exemption both bot matches are back to PT9-1's numbers exactly.
+- **(b) Bodies through walls: presentation only.** `ContactShadows.wall_nudge` (static): at 60 % of the drawn height, probe ±x / ±z out to `figure_wall_clearance` (new ArtTheme field, 30; `default_theme.tres`). The body is pushed away by what is missing, capped at 30 − 20 = 10 per axis: a corner pushes on both axes, and a narrow gap cancels out.
+  - `GreyBoxMain._wall_nudge` eases the push (rate 12/s) for live actors only. Not for jailed bodies; lineup and end stand-ins never pass through it. Facing ignores the nudge.
+  - `actor_radius` stays 20; the sim is untouched.
+- **Tests:**
+  - `movement_system_test` 143 → 152 (+9). Door-header table, real body numbers: a standing jump under the header, a running jump from 60 short (held back by its head, then passes), a running jump from 30 short (rise cut, slips under), and a grounded walk (never leaves the floor). The head is checked on every tick. Without the sim fix, the two running jumps FAIL (head inside 5 ticks each).
+  - `match_status_test` 176 → 187 (+11): open floor, a wall on each of the four sides, flush, closer than the cap, beyond reach, corner, narrow gap, null and off.
+- **Full verify** (run twice: the first failed as above, the second on the fixed code): **healthy.**
+  - Suites at their pins; symmetry 190/190.
+  - Bot match identical to PT9-1: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks over budget: 1v1 0, 3v3 3, 4v4 15 (not gated).
+  - net_smoke: 1602 ticks agree.
+  - Render: draws 424 / 375 / 326 (unchanged).
+- **Incident:** a second autobuild worker (session cashgrab-auto-c2) ran PT9-2 in this same working tree at the same time. Our `git stash` push/pop crossed, and it added debug prints to the test. We coordinated over a session message: it stood down without committing, and its debug lines are removed. Worth checking why the loop started two workers.
+- **Left:** no frames (the task allows none). Nobody has watched a jump at a door or a body against a wall in the game itself. The nudge is 10 at most; if elbows still show, raise `figure_wall_clearance`.
 
 ## 2026-12-04 — PT9-1 Skin tone
 - **Why white:** the bare parts (head, neck, hands) are baked white (the `bare` paint), so they showed the plain putty albedo (0.74, 0.71, 0.66). The warm PT6-14 light had tinted that toward skin. Under PT8-2's neutral daylight, with PT8-1's rim off, it read as pale grey-white.
