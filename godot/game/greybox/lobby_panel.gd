@@ -1,41 +1,59 @@
 class_name LobbyPanel
 extends CanvasLayer
-## Shown before the match starts. On the host (a menu-hosted game): the join
-## code, a name box per family, a bots checkbox, Start and Cancel. On a seated
-## guest (PT3-3) the same panel without the code, bots and Start: the name boxes
-## and "Waiting for the host to start". Presentation only; the game starts the
-## match and owns what the names mean (FamilyNames, MatchLink.publish_names).
+## Shown before the match starts. A team-select lobby (PT8-4, REVIEW): the join
+## code at the top on a charcoal plate with a Copy button, the two families side
+## by side (each its name box, a family-colour stripe and one card per member:
+## head icon, role, who holds it), a "Fill empty seats with bots" switch and a big
+## "Start feud" for the host. A seated guest (PT3-3) sees the same panel without
+## the code, Copy, switch and Start, and "Waiting for the host to start".
+## Presentation only; the game starts the match and owns what the names and seats
+## mean (FamilyNames, MatchLink.publish_names, Lobby.choose).
+##
+## Seats: click a card to take that member. In your own family any member nobody
+## PICKED (an empty seat, a bot's, or a Random player's, who swaps with you); in
+## the other family only an empty or bot-held member (Lobby.choose). "Random"
+## gives your pick back. Cards you cannot take are greyed and say who holds them.
 ##
 ## Names (PT3-3): a player may type their OWN family's name; the host may also
-## clear either box. The boxes show the stored typed names (the host's copy).
-##
-## Look (PT2-6): the shared UiTheme; the code on a charcoal plate, large, since it
-## is read out loud to a friend.
+## type and clear the other one (PT7-1).
 
 signal start_pressed(bots: bool)
 signal cancelled
 signal name_edited(team_id: StringName, text: String)
 signal name_cleared(team_id: StringName)
-## The player picked a member of their own family (PT4-3): a slot, or Lobby.RANDOM.
-signal member_chosen(slot: int)
+## The player clicked member `slot` of `team_id` (PT8-4), or Random (slot
+## Lobby.RANDOM, team &"").
+signal member_chosen(team_id: StringName, slot: int)
+## The host flipped "Fill empty seats with bots".
+signal bots_toggled(on: bool)
+
+## The largest family (4v4).
+const MAX_MEMBERS: int = 4
+const CARD_SIZE: Vector2 = Vector2(116.0, 140.0)
+const CARD_HEAD: float = 25.0
+const COLUMN_GAP: float = 44.0
+const STRIPE_HEIGHT: float = 6.0
 
 var _root: Control = null
 var _code: Label = null
+var _copy: Button = null
 var _bots: CheckBox = null
 var _size: Label = null
 var _invite: Button = null
 var _steam_token: String = ""
 var _hint: Label = null
-var _plate: PanelContainer = null
+var _code_row: HBoxContainer = null
 var _start: Button = null
+var _random: Button = null
 var _waiting: Label = null
 var _name_boxes: Dictionary[StringName, FamilyNameBox] = {}
-var _pickers: Dictionary[StringName, OptionButton] = {}
-var _picker_rows: Dictionary[StringName, HBoxContainer] = {}
+## Seat cards per family, slot order; those past the team size are hidden.
+var _cards: Dictionary[StringName, Array] = {}
 var _member_note: Label = null
-var _rosters: Dictionary[StringName, Label] = {}
-## What the pickers were last built from, so they are rebuilt only on a change.
+## What the cards were last built from, so they are redrawn only on a change.
 var _members_shown: String = ""
+var _guest: bool = false
+var _own_team: StringName = &""
 
 func _ready() -> void:
 	layer = 9
@@ -49,33 +67,46 @@ func _ready() -> void:
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(centre)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.custom_minimum_size = Vector2(460.0, 0.0)
+	column.add_theme_constant_override("separation", 12)
 	centre.add_child(UiTheme.card(column))
 
+	var head: HBoxContainer = HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 18)
+	column.add_child(head)
 	var title: Label = Label.new()
-	title.text = "LOBBY"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.text = Words.say(&"lobby_title", "Lobby").to_upper()
 	title.theme_type_variation = UiTheme.TITLE
-	column.add_child(title)
+	head.add_child(title)
 	_size = Label.new()
-	_size.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_size.theme_type_variation = UiTheme.HEADING
-	column.add_child(_size)
+	head.add_child(_size)
+
 	_hint = Label.new()
-	_hint.text = "Give this code to the people joining (already copied):"
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.text = Words.say(&"lobby_code_note", "Give this code to the people joining:")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.theme_type_variation = UiTheme.NOTE
 	column.add_child(_hint)
-	_plate = PanelContainer.new()
-	_plate.theme_type_variation = UiTheme.PLATE
-	column.add_child(_plate)
+	_code_row = HBoxContainer.new()
+	_code_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_code_row.add_theme_constant_override("separation", 12)
+	column.add_child(_code_row)
+	var plate: PanelContainer = PanelContainer.new()
+	plate.theme_type_variation = UiTheme.PLATE
+	plate.custom_minimum_size = Vector2(420.0, 0.0)
+	_code_row.add_child(plate)
 	_code = Label.new()
 	_code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_code.add_theme_font_override("font", UiTheme.display_font())
 	_code.add_theme_font_size_override("font_size", 40)
 	_code.add_theme_color_override("font_color", UiTheme.CREAM)
-	_plate.add_child(_code)
+	plate.add_child(_code)
+	_copy = Button.new()
+	_copy.name = "Copy"
+	_copy.text = Words.say(&"lobby_copy", "Copy")
+	_copy.custom_minimum_size = Vector2(120.0, 0.0)
+	_copy.pressed.connect(_copy_code)
+	_code_row.add_child(_copy)
 	_invite = Button.new()
 	_invite.text = "Invite friends (Steam)"
 	_invite.custom_minimum_size = Vector2(0.0, 46.0)
@@ -84,64 +115,92 @@ func _ready() -> void:
 	column.add_child(_invite)
 
 	var names_note: Label = Label.new()
-	names_note.text = "Family names: type your own family's surname (the host can name both)"
-	names_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names_note.text = Words.say(&"lobby_names_note",
+		"Type your family's name (the host can name both). Click a member to play it.")
+	names_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	names_note.theme_type_variation = UiTheme.NOTE
 	column.add_child(names_note)
+	var families: HBoxContainer = HBoxContainer.new()
+	families.add_theme_constant_override("separation", int(COLUMN_GAP))
+	column.add_child(families)
 	for team_id: StringName in LobbyState.TEAMS:
-		var box: FamilyNameBox = FamilyNameBox.make(team_id)
-		box.edited.connect(func(team: StringName, text: String) -> void: name_edited.emit(team, text))
-		box.cleared.connect(func(team: StringName) -> void: name_cleared.emit(team))
-		column.add_child(box)
-		_name_boxes[team_id] = box
-		# PT5-1: who plays whom in this family, "Dad - Sam (you)".
-		var roster: Label = Label.new()
-		roster.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		roster.theme_type_variation = UiTheme.NOTE
-		column.add_child(roster)
-		_rosters[team_id] = roster
-		# PT4-3: "Play as" under the player's OWN family's box only.
-		var row: HBoxContainer = HBoxContainer.new()
-		var label: Label = Label.new()
-		label.text = "Play as"
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
-		var picker: OptionButton = OptionButton.new()
-		picker.custom_minimum_size = Vector2(260.0, 0.0)
-		picker.item_selected.connect(func(index: int) -> void:
-			member_chosen.emit(_picker_slot(picker.get_item_id(index))))
-		row.add_child(picker)
-		row.visible = false
-		column.add_child(row)
-		_picker_rows[team_id] = row
-		_pickers[team_id] = picker
+		families.add_child(_family_column(team_id))
+
 	_member_note = Label.new()
-	_member_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_member_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_member_note.add_theme_color_override("font_color", UiTheme.ERROR)
 	_member_note.visible = false
 	column.add_child(_member_note)
 
+	var options: HBoxContainer = HBoxContainer.new()
+	options.alignment = BoxContainer.ALIGNMENT_CENTER
+	options.add_theme_constant_override("separation", 40)
+	column.add_child(options)
+	_random = Button.new()
+	_random.name = "Random"
+	_random.text = Words.say(&"setup_random", "Random")
+	_random.toggle_mode = true
+	_random.theme_type_variation = UiTheme.SMALL_BUTTON
+	_random.custom_minimum_size = Vector2(120.0, 0.0)
+	_random.pressed.connect(func() -> void:
+		_random.set_pressed_no_signal(true)
+		member_chosen.emit(&"", Lobby.RANDOM))
+	options.add_child(_random)
 	_bots = CheckBox.new()
-	_bots.text = "Fill empty seats with bots"
+	_bots.name = "FillBots"
+	_bots.text = Words.say(&"lobby_fill_bots", "Fill empty seats with bots")
 	_bots.button_pressed = true
-	column.add_child(_bots)
+	_bots.toggled.connect(func(on: bool) -> void: bots_toggled.emit(on))
+	options.add_child(_bots)
+
 	_start = Button.new()
-	_start.text = "Start match"
-	_start.custom_minimum_size = Vector2(0.0, 46.0)
+	_start.name = "StartFeud"
+	_start.text = Words.say(&"lobby_start", "Start feud")
+	_start.theme_type_variation = UiTheme.PRIMARY_BUTTON
+	_start.custom_minimum_size = Vector2(0.0, 70.0)
 	_start.pressed.connect(func() -> void: start_pressed.emit(_bots.button_pressed))
 	column.add_child(_start)
 	_waiting = Label.new()
-	_waiting.text = "Waiting for the host to start"
+	_waiting.text = Words.say(&"lobby_wait", "Waiting for the host to start")
 	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_waiting.theme_type_variation = UiTheme.HEADING
 	_waiting.visible = false
 	column.add_child(_waiting)
 	var cancel: Button = Button.new()
-	cancel.text = "Cancel"
+	cancel.text = Words.say(&"lobby_cancel", "Leave")
 	cancel.theme_type_variation = UiTheme.SMALL_BUTTON
+	cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cancel.custom_minimum_size = Vector2(140.0, 0.0)
 	cancel.pressed.connect(func() -> void: cancelled.emit())
 	column.add_child(cancel)
 	UiTheme.animate_buttons(_root)
+
+## One family: its name box, a stripe in its colour (REVIEW), its seat cards.
+func _family_column(team_id: StringName) -> VBoxContainer:
+	var family: VBoxContainer = VBoxContainer.new()
+	family.add_theme_constant_override("separation", 8)
+	var box: FamilyNameBox = FamilyNameBox.make(team_id)
+	box.edited.connect(func(team: StringName, text: String) -> void: name_edited.emit(team, text))
+	box.cleared.connect(func(team: StringName) -> void: name_cleared.emit(team))
+	family.add_child(box)
+	_name_boxes[team_id] = box
+	var stripe: ColorRect = ColorRect.new()
+	stripe.color = ArtTheme.current().family_colours.get(team_id, UiTheme.GREY)
+	stripe.custom_minimum_size = Vector2(0.0, STRIPE_HEIGHT)
+	family.add_child(stripe)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	family.add_child(row)
+	var cards: Array[Button] = []
+	for slot: int in MAX_MEMBERS:
+		var card: Button = seat_card("Seat_%s_%d" % [team_id, slot])
+		card.pressed.connect(func() -> void: member_chosen.emit(team_id, slot))
+		row.add_child(card)
+		cards.append(card)
+	_cards[team_id] = cards
+	# Room for four cards even at a smaller size, so the panel does not jump.
+	family.custom_minimum_size = Vector2(MAX_MEMBERS * CARD_SIZE.x + (MAX_MEMBERS - 1) * 10.0, 0.0)
+	return family
 
 ## The host's lobby. `own_team` is the host's family; the host may type and
 ## clear both boxes (PT7-1). `steam_token` is the Steam lobby id when this is a Steam
@@ -150,24 +209,30 @@ func open(code: String, team_size: int, steam_token: String = "", own_team: Stri
 	_steam_token = steam_token
 	_invite.visible = steam_token != ""
 	_code.text = code
+	_copy.text = Words.say(&"lobby_copy", "Copy")
 	_set_guest(false)
-	_set_rights(own_team, true)
+	_set_rights(own_team)
 	_show(team_size)
 
 ## A seated guest's lobby: its own family's box editable, no Clear, no Start.
 func open_guest(team_size: int, own_team: StringName) -> void:
 	_invite.visible = false
 	_set_guest(true)
-	_set_rights(own_team, false)
+	_set_rights(own_team)
 	_show(team_size)
 
 ## Is this the guest's version (closed by the game when the match starts)?
 func is_guest() -> bool:
-	return _waiting.visible
+	return _guest
+
+## The bots switch as the game starts the lobby (the host's current choice).
+func set_bots(on: bool) -> void:
+	_bots.set_pressed_no_signal(on)
 
 func _set_guest(guest: bool) -> void:
+	_guest = guest
 	_hint.visible = not guest
-	_plate.visible = not guest
+	_code_row.visible = not guest
 	_bots.visible = not guest
 	_start.visible = not guest
 	_waiting.visible = guest
@@ -175,9 +240,10 @@ func _set_guest(guest: bool) -> void:
 ## PT7-1: the host may type BOTH families' names (its copy is the truth anyway),
 ## so a family with no human seated on it (bots only) can still be named; before,
 ## it could only ever show the default ("Orange Family"). A guest types its own.
-func _set_rights(own_team: StringName, host: bool) -> void:
+func _set_rights(own_team: StringName) -> void:
+	_own_team = own_team
 	for team_id: StringName in _name_boxes:
-		_name_boxes[team_id].set_rights(host or team_id == own_team, host)
+		_name_boxes[team_id].set_rights(not _guest or team_id == own_team, not _guest)
 
 func _show(team_size: int) -> void:
 	_size.text = "%d V %d" % [team_size, team_size]
@@ -187,54 +253,152 @@ func _show(team_size: int) -> void:
 	if not was_open:
 		UiTheme.open_layer(self, _root)
 
-## The "Play as" picker of the player's own family (PT4-3), from the lobby state:
-## Random, then each member at this team size. A member another player PICKED is
-## disabled and says who; the player's own pick is selected, or Random when they
-## have not picked. `notice` is why the last request was refused ("" = none).
+func _copy_code() -> void:
+	DisplayServer.clipboard_set(_code.text)
+	_copy.text = Words.say(&"lobby_copied", "Copied")
+
+## The seat cards from the lobby state: every member of both families at this
+## team size, who holds it, which the player may take. `my_slot` is the player's
+## slot in `own_team`; `notice` why the last request was refused ("" = none).
 func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: String,
 		own_name: String = "") -> void:
-	var key: String = "%s|%d|%s|%s" % [own_team, my_slot, notice, own_name]
+	var key: String = "%s|%d|%s|%s|%s" % [own_team, my_slot, notice, own_name, _guest]
 	if view != null:
 		for seat: LobbyState.Seat in view.seats:
 			key += "|%s:%d:%d:%d:%s" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name]
 	if key == _members_shown:
 		return
 	_members_shown = key
-	for team_id: StringName in _rosters:
-		var lines: Array[String] = FamilyLineup.roster(view, team_id, own_team, my_slot, own_name)
-		_rosters[team_id].text = "   ".join(PackedStringArray(lines))
-		_rosters[team_id].visible = not lines.is_empty()
+	if own_team != _own_team:
+		_set_rights(own_team)
 	_member_note.text = notice
 	_member_note.visible = notice != ""
-	for team_id: StringName in _pickers:
-		_picker_rows[team_id].visible = view != null and team_id == own_team
-	if view == null or not _pickers.has(own_team):
-		return
-	var picker: OptionButton = _pickers[own_team]
-	picker.clear()
-	picker.add_item("Random", 0)
-	var slots: Array[int] = []
-	for seat: LobbyState.Seat in view.seats:
-		if seat.team == own_team:
-			slots.append(seat.slot)
-	slots.sort()
-	var words: Array[String] = FamilyLineup.slot_words(own_team, slots.size())
-	var selected: int = 0
-	for i: int in slots.size():
-		var seat: LobbyState.Seat = view.seat_at(own_team, slots[i])
-		var text: String = words[i] if i < words.size() else "Member %d" % (i + 1)
-		var taken: bool = seat.occupant == LobbyState.Occupant.HUMAN and seat.chosen \
-			and seat.slot != my_slot
-		if taken:
-			text += "  (taken by %s)" % (seat.name if seat.name != "" else "a player")
-		picker.add_item(text, seat.slot + 1)
-		picker.set_item_disabled(picker.item_count - 1, taken)
-		if seat.slot == my_slot and seat.chosen:
-			selected = picker.item_count - 1
-	picker.select(selected)
+	var mine_picked: bool = false
+	for team_id: StringName in _cards:
+		var slots: Array[int] = []
+		if view != null:
+			for seat: LobbyState.Seat in view.seats:
+				if seat.team == team_id:
+					slots.append(seat.slot)
+		slots.sort()
+		var words: Array[String] = FamilyLineup.slot_words(team_id, slots.size())
+		var colour: Color = ArtTheme.current().family_colours.get(team_id, UiTheme.GREY)
+		var cards: Array = _cards[team_id]
+		for i: int in cards.size():
+			var card: Button = cards[i]
+			card.visible = i < slots.size()
+			if not card.visible:
+				continue
+			var seat: LobbyState.Seat = view.seat_at(team_id, slots[i])
+			var member: FamilyMember = ArtTheme.current().member_for(team_id, seat.slot, false)
+			var mine: bool = team_id == own_team and seat.slot == my_slot
+			var state: Dictionary = seat_state(seat, team_id == own_team, mine, own_name)
+			if mine and seat.chosen:
+				mine_picked = true
+			set_card(card, member.id if member != null else &"", colour,
+				words[i] if i < words.size() else "Member %d" % (i + 1), state["who"],
+				mine and seat.chosen, mine, state["open"], seat.occupant == LobbyState.Occupant.EMPTY)
+	_random.set_pressed_no_signal(not mine_picked)
 
-static func _picker_slot(item_id: int) -> int:
-	return Lobby.RANDOM if item_id == 0 else item_id - 1
+## What one seat card says and whether the player may click it (PT8-4): `who` is
+## the holder's name ("(you)" added on your own), "Bot" or "Empty"; `open` is
+## false on your own seat, on a member another player picked, and on any
+## person's seat of the other family (players never swap across families).
+static func seat_state(seat: LobbyState.Seat, own_family: bool, mine: bool, own_name: String) -> Dictionary:
+	var who: String = Words.say(&"seat_empty", "Empty")
+	var open: bool = true
+	if mine:
+		var shown: String = seat.name if seat.name != "" else own_name
+		who = "%s %s" % [shown, Words.say(&"seat_you", "(you)")] if shown != "" else Words.say(&"seat_you", "(you)")
+		open = not seat.chosen
+	elif seat.occupant == LobbyState.Occupant.HUMAN:
+		who = seat.name if seat.name != "" else "a player"
+		open = own_family and not seat.chosen
+	elif seat.occupant == LobbyState.Occupant.BOT:
+		who = Words.say(&"seat_bot", "Bot")
+	return {"who": who, "open": open}
+
+# ---- the member card (PT8-4; also the menu's single player card) ----
+
+## A clickable member card: a paper slab with the member's head icon
+## (MatchHud.draw_head) in the family colour, the role word in the display font and
+## who holds it in small text. Drawn over the button's own box; `set_card` says
+## what it shows.
+static func seat_card(node_name: String, size: Vector2 = CARD_SIZE) -> Button:
+	var card: Button = Button.new()
+	card.name = node_name
+	card.custom_minimum_size = size
+	card.focus_mode = Control.FOCUS_NONE
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_card_styles(card, false)
+	card.draw.connect(func() -> void: _draw_card(card))
+	return card
+
+## What a card shows: `member_id` picks the head, `colour` is the family's,
+## `picked` gives it the mustard edge (this player's chosen member), `mine` the
+## cream edge on the head, `open` whether it can be clicked, `faded` an empty seat.
+static func set_card(card: Button, member_id: StringName, colour: Color, role: String, who: String,
+		picked: bool, mine: bool, open: bool, faded: bool) -> void:
+	card.set_meta(&"seat", {"member": member_id, "colour": colour, "role": role, "who": who,
+		"mine": mine, "faded": faded})
+	card.disabled = not open
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if open else Control.CURSOR_ARROW
+	_card_styles(card, picked)
+	card.queue_redraw()
+
+static func _card_styles(card: Button, picked: bool) -> void:
+	var edge: Color = UiTheme.MUSTARD if picked else UiTheme.CHARCOAL
+	var fill: Color = Color(1.0, 0.93, 0.74) if picked else UiTheme.PAPER
+	var width: int = 4 if picked else 2
+	card.add_theme_stylebox_override("normal", _card_box(fill, edge, width))
+	card.add_theme_stylebox_override("hover", _card_box(fill, UiTheme.MUSTARD, 4))
+	card.add_theme_stylebox_override("pressed", _card_box(UiTheme.CREAM_DARK, UiTheme.MUSTARD_DARK, 4))
+	card.add_theme_stylebox_override("hover_pressed", _card_box(UiTheme.CREAM_DARK, UiTheme.MUSTARD_DARK, 4))
+	card.add_theme_stylebox_override("disabled", _card_box(fill if picked else UiTheme.CREAM_DARK,
+		edge if picked else UiTheme.GREY, width))
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+static func _card_box(fill: Color, edge: Color, width: int) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(UiTheme.CORNER)
+	box.anti_aliasing = true
+	box.shadow_color = UiTheme.SHADOW_COLOUR
+	box.shadow_size = 2
+	box.shadow_offset = Vector2(0.0, 2.0)
+	return box
+
+static func _draw_card(card: Button) -> void:
+	if not card.has_meta(&"seat"):
+		return
+	var shown: Dictionary = card.get_meta(&"seat")
+	var size: Vector2 = card.size
+	var dim: bool = shown["faded"] or card.disabled
+	var alpha: float = 0.45 if shown["faded"] else (0.75 if card.disabled else 1.0)
+	var colour: Color = shown["colour"]
+	var head: float = CARD_HEAD * size.y / CARD_SIZE.y
+	MatchHud.draw_head(card, Vector2(size.x * 0.5, size.y * 0.36), head, shown["member"],
+		Color(colour, alpha), alpha, shown["mine"])
+	var display: Font = UiTheme.display_font()
+	var body: Font = UiTheme.body_bold()
+	var ink: Color = Color(UiTheme.CHARCOAL, 0.6 if dim else 1.0)
+	card.draw_string(display, Vector2(4.0, size.y * 0.76), String(shown["role"]),
+		HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, 20, ink)
+	var who: String = _fit(String(shown["who"]), body, 13, size.x - 10.0)
+	card.draw_string(body, Vector2(5.0, size.y * 0.91), who, HORIZONTAL_ALIGNMENT_CENTER,
+		size.x - 10.0, 13, Color(UiTheme.CHARCOAL, 0.55 if dim else 0.8))
+
+## `text` cut with "..." to fit `width` at `font_size`.
+static func _fit(text: String, font: Font, font_size: int, width: float) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x <= width:
+		return text
+	var cut: String = text
+	while cut.length() > 1 and font.get_string_size(cut + "...", HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			font_size).x > width:
+		cut = cut.left(cut.length() - 1)
+	return cut.strip_edges() + "..."
 
 func close() -> void:
 	visible = false

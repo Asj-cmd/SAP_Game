@@ -117,7 +117,7 @@ var press_hold: PackedFloat32Array = PackedFloat32Array()
 ## winner picked for the picture; nothing reaches the simulation.
 var screen: String = ""
 ## `end` (PT2-7): the match end sequence, see GreyBoxMain._pose_screen.
-const SCREENS: PackedStringArray = ["menu", "settings", "setup", "join", "howto", "credits",
+const SCREENS: PackedStringArray = ["menu", "settings", "setup", "multi", "join", "howto", "credits",
 	"pause", "lobby", "hud", "results", "end"]
 
 ## How many shots this request will write.
@@ -140,7 +140,7 @@ func path_for(index: int) -> String:
 ##   --capture-clean           hide all on-screen text, so the shot is the world only
 ##   --capture-hud             with --capture-clean, keep the team tell's marker/minimap
 ##   --capture-screen=<name>   open a UI screen first: menu, settings, setup
-##                             (`--capture-setup=host` for a feud), join, howto,
+##                             (Single player), multi, join, howto,
 ##                             credits (all on the menu), pause, lobby, hud,
 ##                             results, end (over a solo match)
 ##   --capture-stats           print draw calls / triangles / objects per shot

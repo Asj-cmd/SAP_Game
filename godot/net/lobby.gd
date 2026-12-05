@@ -190,7 +190,12 @@ func _name_taken(shown: String, mine: LobbySeat) -> bool:
 ## member a Random player only sits on provisionally is not: the two swap, so
 ## the Random player lands on the asker's old seat. An empty member or one a
 ## filler bot holds is simply taken (the caller releases the bot and refills).
-func choose(identity: String, slot: int) -> String:
+##
+## `team` (PT8-4, REVIEW): a member of the OTHER family, from the lobby's seat
+## cards. Only an empty member or one a filler bot holds; a seat that is a
+## person's (picked or Random, or held for one) is refused, naming them: players
+## never swap across families. &"" or the player's own family = as above.
+func choose(identity: String, slot: int, team: StringName = &"") -> String:
 	if phase != Phase.GATHERING:
 		return "the match has started"
 	var mine: LobbySeat = seat_of(identity)
@@ -199,9 +204,12 @@ func choose(identity: String, slot: int) -> String:
 	if slot == RANDOM:
 		mine.chosen = false
 		return ""
-	var target: LobbySeat = seat_at(mine.team, slot)
+	var crossing: bool = team != &"" and team != mine.team
+	var target: LobbySeat = seat_at(team if crossing else mine.team, slot)
 	if target == null:
 		return "there is no such member at this team size"
+	if crossing and target.is_persons():
+		return "taken by %s" % (target.display_name if target.display_name != "" else "another player")
 	if target != mine:
 		if target.is_persons():
 			if target.chosen:

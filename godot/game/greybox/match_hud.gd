@@ -502,29 +502,38 @@ func _strip_icon(at: Vector2, entry: Dictionary, colour: Color) -> void:
 ## `fill` with a charcoal (or, `mine`, a thicker cream) edge, the hair in
 ## HAIR_TONE with a thin dark edge, then glasses, streaks and the band.
 func _head(at: Vector2, member_id: StringName, fill: Color, alpha: float, mine: bool) -> void:
+	draw_head(self, at, STRIP_RADIUS, member_id, fill, alpha, mine)
+
+## The head icon on any canvas at any size (PT8-4: the menu's and lobby's member
+## cards draw the same heads as the strip). `radius` is an elder member's unit.
+static func draw_head(canvas: CanvasItem, at: Vector2, radius: float, member_id: StringName,
+		fill: Color, alpha: float, mine: bool) -> void:
 	var id: String = String(member_id)
-	var unit: float = STRIP_RADIUS * (YOUNGER_SCALE if id.begins_with("younger") else 1.0)
+	var unit: float = radius * (YOUNGER_SCALE if id.begins_with("younger") else 1.0)
+	var weight: float = maxf(1.0, radius / STRIP_RADIUS)
 	var shape: Dictionary = HEAD_SHAPES.get(head_kind_of(member_id), {})
 	var hair: Color = Color(HAIR_TONE, alpha)
 	var line_edge: Color = Color(UiTheme.CHARCOAL, 0.9 * alpha)
 	for blob: Vector4 in shape.get("blobs", []):
 		var oval: PackedVector2Array = _oval(at + Vector2(blob.x, blob.y) * unit, Vector2(blob.z, blob.w) * unit)
-		draw_colored_polygon(oval, hair)
+		canvas.draw_colored_polygon(oval, hair)
 		oval.append(oval[0])
-		draw_polyline(oval, line_edge, 1.0, true)
+		canvas.draw_polyline(oval, line_edge, weight, true)
 	var egg: PackedVector2Array = _oval(at + HEAD_CENTRE * unit, HEAD_RADII * unit)
-	draw_colored_polygon(egg, fill)
+	canvas.draw_colored_polygon(egg, fill)
 	egg.append(egg[0])
-	draw_polyline(egg, Color(UiTheme.CREAM, alpha) if mine else line_edge, 2.5 if mine else 1.2, true)
+	canvas.draw_polyline(egg, Color(UiTheme.CREAM, alpha) if mine else line_edge,
+		(2.5 if mine else 1.2) * weight, true)
 	for outline: Array in shape.get("polys", []):
 		var placed: PackedVector2Array = PackedVector2Array()
 		for point: Vector2 in outline:
 			placed.append(at + point * unit)
-		draw_colored_polygon(placed, hair)
+		canvas.draw_colored_polygon(placed, hair)
 		placed.append(placed[0])
-		draw_polyline(placed, line_edge, 1.0, true)
+		canvas.draw_polyline(placed, line_edge, weight, true)
 	for ring: Vector3 in shape.get("rings", []):
-		draw_arc(at + Vector2(ring.x, ring.y) * unit, ring.z * unit, 0.0, TAU, 12, hair, 1.3, true)
+		canvas.draw_arc(at + Vector2(ring.x, ring.y) * unit, ring.z * unit, 0.0, TAU, 12, hair,
+			1.3 * weight, true)
 	for stroke: Array in shape.get("lines", []):
 		var tone: Color = HAIR_TONE
 		match stroke[2]:
@@ -532,7 +541,7 @@ func _head(at: Vector2, member_id: StringName, fill: Color, alpha: float, mine: 
 				tone = HAIR_HIGHLIGHT
 			&"band":
 				tone = UiTheme.CREAM
-		draw_line(at + (stroke[0] as Vector2) * unit, at + (stroke[1] as Vector2) * unit,
+		canvas.draw_line(at + (stroke[0] as Vector2) * unit, at + (stroke[1] as Vector2) * unit,
 			Color(tone, alpha), maxf(1.3, unit * 0.13), true)
 
 static func _oval(centre: Vector2, radii: Vector2) -> PackedVector2Array:

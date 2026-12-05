@@ -114,7 +114,10 @@ const FOV: float = 50.0
 ## PT7-5: smaller captions in a top band (the stack starts CAPTION_TOP down and,
 ## two lines each, ends inside the top ~20 % at 900 px), the winners' names on
 ## the bottom edge, so neither covers the figures.
-const TITLE_SIZE: int = 34
+## PT8-4 REDO: 34 -> 40 px and tilted like the HUD headline (PT7-6's caption read
+## as plain outlined text).
+const TITLE_SIZE: int = 40
+const TITLE_TILT_DEG: float = -2.5
 const SMALL_SIZE: int = 22
 const PLAYERS_SIZE: int = 18
 const CAPTION_TOP: float = 22.0
@@ -163,15 +166,36 @@ func _ready() -> void:
 	_small = _caption_label(UiTheme.HUD_BIG, SMALL_SIZE)
 	stack.add_child(_small)
 	_title = _caption_label(UiTheme.HUD_BIG, TITLE_SIZE)
-	# PT7-6: word art on the big caption, without the tilt (it keeps its top band).
-	UiTheme.word_art(_title, 0.0, maxi(6, roundi(TITLE_SIZE * 0.24)), 4)
-	stack.add_child(_title)
+	# PT7-6: word art on the big caption; PT8-4 REDO: with the HUD headline's tilt,
+	# so it sits in a plain holder (the stack would reset a rotation).
+	UiTheme.word_art(_title, TITLE_TILT_DEG, maxi(6, roundi(TITLE_SIZE * 0.24)), 4)
+	stack.add_child(_tilted_holder(_title))
 	# PT5-1: the winners by name, along the bottom during their shot.
 	_players = _caption_label(UiTheme.HUD, PLAYERS_SIZE)
 	_players.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_players.offset_top = -38.0
 	_players.offset_bottom = -10.0
 	root.add_child(_players)
+
+## A plain Control holding `label` across its whole width, as tall as the label's
+## wrapped text plus room for its tilt; the label keeps its rotation in it.
+static func _tilted_holder(label: Label) -> Control:
+	var holder: Control = Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(label)
+	var fit: Callable = func() -> void:
+		label.size = Vector2(holder.size.x, 0.0)
+		var need: float = label.get_combined_minimum_size().y
+		# The line's ends rise and fall by this much at most (text as wide as the holder).
+		var rise: float = ceilf(absf(sin(label.rotation)) * holder.size.x * 0.5)
+		label.size = Vector2(holder.size.x, need)
+		label.position = Vector2(0.0, rise)
+		label.pivot_offset = label.size * 0.5
+		if not is_equal_approx(holder.custom_minimum_size.y, need + rise * 2.0):
+			holder.custom_minimum_size = Vector2(0.0, need + rise * 2.0)
+	holder.resized.connect(fit)
+	label.minimum_size_changed.connect(fit)
+	return holder
 
 func _caption_label(variation: StringName, size: int) -> Label:
 	var made: Label = Label.new()

@@ -494,19 +494,39 @@ func crouch_rule() -> int:
 ## This machine's player asks to play member `slot` of their family, or
 ## `Lobby.RANDOM` (PT4-3). On the host it is decided at once (a refusal lands in
 ## `member_notice`); a guest asks the host, whose answer comes back as the state.
-func request_member(slot: int) -> void:
+## `team` (PT8-4): a member of that family (an empty or bot-held seat of the
+## other family may be taken); &"" = the player's own.
+func request_member(slot: int, team: StringName = &"") -> void:
 	member_notice = ""
 	match role:
 		Role.GUEST:
 			if transport != null and actor_id != SimEntity.NO_ENTITY:
 				transport.send(SessionTransport.HOST_PEER,
-					MatchChannel.frame_lobby(LobbyState.request(slot, player_name)))
+					MatchChannel.frame_lobby(LobbyState.request(slot, player_name, team)))
 		_:
 			if lobby == null:
 				return
-			member_notice = lobby.choose(identity, slot)
+			member_notice = lobby.choose(identity, slot, team)
 			if member_notice == "":
 				_after_seats_moved()
+
+## The lobby's "Fill empty seats with bots" switch (PT8-4), host and solo, while
+## gathering: on fills the empty seats now; off lets every filler bot go and
+## empties its seat (a bot holding a seat for an absent player stays). Everyone
+## hears the new state.
+func set_bots(on: bool) -> void:
+	if role == Role.GUEST or lobby == null or lobby.phase != Lobby.Phase.GATHERING:
+		return
+	lobby.bots_enabled = on
+	if on:
+		_refill()
+	else:
+		for seat: LobbySeat in lobby.seats:
+			if seat.occupancy == LobbySeat.Occupancy.BOT and seat.held_for == "":
+				if crew.drives(seat.actor_id):
+					crew.release(_authoritative, seat.actor_id)
+				seat.clear_occupant()
+	publish_lobby()
 
 ## Start: Random players draw their members (the host's own generator), seats
 ## settle, and choices are fixed. Called by the game just before the bot fill
@@ -594,7 +614,7 @@ func _receive_lobby(peer: int, body: PackedByteArray) -> void:
 					publish_lobby()
 				return
 			if state.wanted != LobbyState.NO_REQUEST:
-				var refused: String = lobby.choose(seat.identity, state.wanted)
+				var refused: String = lobby.choose(seat.identity, state.wanted, state.wanted_team)
 				if refused != "":
 					publish_lobby(peer, refused)
 				else:

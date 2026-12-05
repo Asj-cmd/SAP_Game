@@ -26,9 +26,15 @@ extends RefCounted
 ## little-endian, after the crouch rule. Every machine picks the lineup titles
 ## from it, so all show the same. A guest's own frames carry 0, ignored.
 ##
-## Layout, version 5: one version byte; for team_a and team_b in that order one
+## Version 6 (PT8-4): the family of a member request (`wanted_team`) as one byte
+## after `wanted`: 0 = the sender's own family (every frame that is not a request
+## to cross), 1 = team_a, 2 = team_b. The lobby's seat cards may take an empty or
+## bot-held member of the other family (`Lobby.choose`).
+##
+## Layout, version 6: one version byte; for team_a and team_b in that order one
 ## length byte and that many bytes of UTF-8; `wanted` as one byte (255 = no
-## request, 254 = Random, 253 = only the player's name, else the slot); `notice`
+## request, 254 = Random, 253 = only the player's name, else the slot);
+## `wanted_team` as one byte (0, or 1 + the index in TEAMS); `notice`
 ## as a length byte and UTF-8; `player` as a length byte and UTF-8; the crouch
 ## rule as one byte (0 or 1); the title seed as four bytes; a seat count
 ## byte, then per seat: team index (0 = team_a, 1 = team_b), slot,
@@ -37,7 +43,7 @@ extends RefCounted
 ## long, of another version, out of range or not UTF-8 decodes to null and is
 ## ignored, and every text that does decode is cleaned before anyone sees it.
 
-const VERSION: int = 5
+const VERSION: int = 6
 ## The largest crouch rule on the wire (GameModeDef.CrouchRule.LOW_CATCH).
 const MAX_CROUCH_RULE: int = 1
 const TEAMS: Array[StringName] = [&"team_a", &"team_b"]
@@ -93,6 +99,8 @@ class Seat:
 
 var names: Dictionary[StringName, String] = {}
 var wanted: int = NO_REQUEST
+## The family `wanted` is a member of (PT8-4); &"" = the sender's own.
+var wanted_team: StringName = &""
 var notice: String = ""
 ## The sender's typed player name (guest to host); "" on the host's copy.
 var player: String = ""
@@ -108,11 +116,13 @@ static func of_names(typed: Dictionary[StringName, String], typed_player: String
 	state.player = typed_player
 	return state
 
-## A guest asking to play member `slot` (or `Lobby.RANDOM`).
-static func request(slot: int, typed_player: String = "") -> LobbyState:
+## A guest asking to play member `slot` (or `Lobby.RANDOM`) of its own family,
+## or of `team` (PT8-4).
+static func request(slot: int, typed_player: String = "", team: StringName = &"") -> LobbyState:
 	var state: LobbyState = LobbyState.new()
 	state.wanted = slot
 	state.player = typed_player
+	state.wanted_team = team if TEAMS.has(team) else &""
 	return state
 
 ## A guest saying only what it is called (PT5-1), sent once it has a seat.
@@ -156,6 +166,7 @@ func encode() -> PackedByteArray:
 		body.append(_WIRE_PLAYER_ONLY)
 	else:
 		body.append(clampi(wanted, 0, MAX_SLOT))
+	body.append(TEAMS.find(wanted_team) + 1)
 	_put_text(body, clean_text(notice, MAX_NOTICE))
 	_put_text(body, clean_player(player))
 	body.append(clampi(crouch_rule, 0, MAX_CROUCH_RULE))
@@ -197,6 +208,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 		state.wanted = raw_wanted
 	else:
 		return null
+	if at[0] >= body.size() or body[at[0]] > TEAMS.size():
+		return null
+	state.wanted_team = TEAMS[body[at[0]] - 1] if body[at[0]] > 0 else &""
+	at[0] += 1
 	var said: Variant = _take_text(body, at, MAX_NOTICE_BYTES)
 	if said == null:
 		return null

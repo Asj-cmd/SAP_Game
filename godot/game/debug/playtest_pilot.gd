@@ -88,10 +88,10 @@ func _ready() -> void:
 func _run() -> void:
 	await _wait(1.5)
 	await _shot("menu")
-	await _menu_open("StartRaid")
-	await _menu_click("Go")
+	await _menu_open("SinglePlayer")
+	await _menu_click("StartFeud")
 	if not await _until(_match_started, 10.0):
-		_note("start", false, "no match after Start a raid, Go")
+		_note("start", false, "no match after Single player, Start feud")
 		_finish()
 		return
 	await _wait(0.3)
@@ -206,8 +206,8 @@ func _run_network() -> void:
 	await _wait(1.5)
 	await _shot("menu")
 	if host:
-		await _menu_open("StartFeud")
-		await _menu_click("Go")
+		await _menu_open("Multiplayer")
+		await _menu_click("Host")
 	else:
 		await _menu_join()
 	if not await _until(_in_network_match, 30.0):
@@ -251,7 +251,8 @@ func _menu_join() -> void:
 		return
 	await _wait(0.5)
 	var code: String = FileAccess.get_file_as_string(CODE_FILE).strip_edges()
-	await _menu_open("JoinFeud")
+	await _menu_open("Multiplayer")
+	await _menu_open("Join")
 	var box: LineEdit = null
 	for node: Node in _game.menu_screen().find_children("*", "LineEdit", true, false):
 		var candidate: LineEdit = node as LineEdit
@@ -755,8 +756,8 @@ func _click(button: MouseButton, at: Vector2 = Vector2.ZERO) -> void:
 		Input.parse_input_event(event)
 		await _frames(3)
 
-## The shown menu button named `label` (PT6-14: StartRaid, StartFeud, JoinFeud,
-## Go, JoinGo) or whose text starts with it; null when none is shown.
+## The shown menu button named `label` (PT8-4: SinglePlayer, Multiplayer,
+## StartFeud, Host, Join, JoinGo) or whose text starts with it; null when none is shown.
 func _menu_button(label: String) -> Button:
 	var button: Button = null
 	for node: Node in _game.menu_screen().find_children("*", "Button", true, false):

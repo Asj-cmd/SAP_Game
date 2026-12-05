@@ -12,12 +12,15 @@ extends CanvasLayer
 ## game needs: it reports what was chosen and the game starts it, exactly as the
 ## command-line flags still do for the tools and the frame capture.
 ##
-## Look (PT6-14): a title screen. The logo and four big buttons on the left (Start
-## a raid, Start a feud, Join a feud, Settings) with three small links under them,
-## over the two families standing on their lawns (GreyBoxMain's MenuBackdrop) and
-## a soft vignette. Every other screen is one cream card on the right: Setup
-## (shared by solo and host, opened by Start a raid / Start a feud, one big Go),
-## Join, Settings, How to play, Credits. The words are in content/words.cfg.
+## Look (PT6-14, flow PT8-4, REVIEW): a title screen. The logo and three big
+## buttons on the left (Single player, Multiplayer, Settings) with three small
+## links under them (How to play, Credits, Quit), over the two families standing
+## on their lawns (GreyBoxMain's MenuBackdrop) and a soft vignette. Every other
+## screen is one cream card on the right: Single player (your name, both family
+## names, four member cards, team size, a big Start feud), Multiplayer (your name,
+## team size, the host address behind Advanced, Host and Join), Join (one code
+## box and Join), Settings, How to play, Credits. Host goes straight to the lobby
+## (LobbyPanel). The words are in content/words.cfg.
 
 ## `member`: the "Play as" choice, a slot of the family or Lobby.RANDOM (PT4-3).
 signal solo_chosen(team_size: int, member: int)
@@ -53,13 +56,19 @@ void fragment() {
 """
 ## The vignette: clear in the middle, this dark at the corners.
 const VIGNETTE_ALPHA: float = 0.6
+## A member card on the Single player card: four fit its width.
+const MEMBER_CARD: Vector2 = Vector2(108.0, 124.0)
 
 var _address: LineEdit = null
-## Bodies a side for a solo or hosted match. A guest does not choose: it plays
-## at the host's size.
+## Bodies a side for a solo match (Single player card) and a hosted one
+## (Multiplayer card). A guest does not choose: it plays at the host's size.
 var _team_size: OptionButton = null
-## "Play as" for a solo game (PT4-3).
-var _member: OptionButton = null
+var _multi_size: OptionButton = null
+## "Play as" for a solo game (PT4-3; cards since PT8-4): a slot of the player's
+## family, or Lobby.RANDOM.
+var _solo_member: int = Lobby.RANDOM
+var _member_cards: Array[Button] = []
+var _member_random: Button = null
 var _code: LineEdit = null
 var _note: Label = null
 var _error: Label = null
@@ -68,11 +77,7 @@ var _root: Control = null
 ## The buttons and links under the logo; shown only while no card is open.
 var _title_box: VBoxContainer = null
 var _setup: PanelContainer = null
-var _setup_title: Label = null
-## True while Setup was opened by "Start a feud": Go hosts.
-var _setup_host: bool = false
-var _solo_rows: Array[Control] = []
-var _host_rows: Array[Control] = []
+var _multi: PanelContainer = null
 var _join: PanelContainer = null
 var _settings: SettingsPanel = null
 var _settings_card: PanelContainer = null
@@ -101,16 +106,14 @@ func show_settings() -> void:
 	_settings.refresh()
 	_show(_settings_card)
 
-## Setup, as "Start a raid" (`host` false) or "Start a feud" (true) opens it.
-func show_setup(host: bool) -> void:
-	_setup_host = host
-	_setup_title.text = (Words.say(&"menu_feud", "Start a feud") if host \
-		else Words.say(&"menu_raid", "Start a raid")).to_upper()
-	for row: Control in _solo_rows:
-		row.visible = not host
-	for row: Control in _host_rows:
-		row.visible = host
+## The Single player card, as its title button opens it.
+func show_setup() -> void:
+	_refresh_members()
 	_show(_setup)
+
+## The Multiplayer card: Host or Join.
+func show_multi() -> void:
+	_show(_multi)
 
 func show_join() -> void:
 	_join_error.visible = false
@@ -124,7 +127,7 @@ func show_credits() -> void:
 
 ## One card on the right at a time; `card` null = the title screen's buttons.
 func _show(card: Control) -> void:
-	for each: Control in [_setup, _join, _settings_card, _howto, _credits]:
+	for each: Control in [_setup, _multi, _join, _settings_card, _howto, _credits]:
 		if each != null:
 			each.visible = each == card
 	if _title_box != null:
@@ -168,6 +171,8 @@ func _build() -> void:
 
 	_setup = UiTheme.card(_build_setup())
 	stack.add_child(_setup)
+	_multi = UiTheme.card(_build_multi())
+	stack.add_child(_multi)
 	_join = UiTheme.card(_build_join())
 	stack.add_child(_join)
 	_settings = SettingsPanel.new()
@@ -208,7 +213,7 @@ static func _vignette() -> TextureRect:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
 
-## The four big buttons, top to bottom, and the row of small links (REVIEW).
+## The three big buttons, top to bottom, and the row of small links (REVIEW).
 func _build_title_buttons() -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
@@ -220,17 +225,14 @@ func _build_title_buttons() -> VBoxContainer:
 	_error.visible = false
 	box.add_child(_error)
 
-	var raid: Button = _title_button("StartRaid", Words.say(&"menu_raid", "Start a raid"),
-		Words.say(&"menu_raid_note", "you and bots against the other family"), true)
-	raid.pressed.connect(func() -> void: show_setup(false))
-	box.add_child(raid)
-	var feud: Button = _title_button("StartFeud", Words.say(&"menu_feud", "Start a feud"),
-		Words.say(&"menu_feud_note", "host a game for friends"), false)
-	feud.pressed.connect(func() -> void: show_setup(true))
-	box.add_child(feud)
-	var join: Button = _title_button("JoinFeud", Words.say(&"menu_join", "Join a feud"), "", false)
-	join.pressed.connect(show_join)
-	box.add_child(join)
+	var single: Button = _title_button("SinglePlayer", Words.say(&"menu_single", "Single player"),
+		Words.say(&"menu_single_note", "you and bots against the other family"), true)
+	single.pressed.connect(show_setup)
+	box.add_child(single)
+	var multi: Button = _title_button("Multiplayer", Words.say(&"menu_multi", "Multiplayer"),
+		Words.say(&"menu_multi_note", "host a feud for friends, or join one"), false)
+	multi.pressed.connect(show_multi)
+	box.add_child(multi)
 	var settings: Button = _title_button("Settings", Words.say(&"menu_settings", "Settings"), "", false)
 	settings.pressed.connect(show_settings)
 	box.add_child(settings)
@@ -265,52 +267,76 @@ func _link(text: String, row: HBoxContainer) -> Button:
 	row.add_child(made)
 	return made
 
-## Setup: one card for a solo raid and a hosted feud (REVIEW). Your name and team
-## size for both; Play as and the family names for solo only (a hosted game types
-## them in the lobby, which starts with empty boxes); the host address behind
-## "Advanced" and the Steam host for host only. Go starts it.
+## Single player (PT8-4, REVIEW): your name, both family names (empty = the
+## default from content/family_names.cfg; typed here because a solo game has no
+## lobby, not saved), the member you play as four clickable cards (Random by
+## default, the small link under them), team size, and a big Start feud.
 func _build_setup() -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	_setup_title = _title_label("Start a raid")
-	column.add_child(_setup_title)
+	column.add_child(_title_label(Words.say(&"menu_single", "Single player")))
 	column.add_child(_name_row())
 
-	# One choice for both solo and hosting: the size is the match, not the way
-	# you reach it. Empty seats are filled with bots.
-	_team_size = OptionButton.new()
-	_team_size.custom_minimum_size = Vector2(150.0, 0.0)
-	for size: int in GreyBoxLevel.TEAM_SIZES:
-		_team_size.add_item(_size_name(size), size)
-	_team_size.select(GreyBoxLevel.TEAM_SIZES.find(GreyBoxLevel.DEFAULT_TEAM_SIZE))
-	column.add_child(_row(Words.say(&"setup_team_size", "Team size"), _team_size))
-
-	# PT4-3: which family member a solo player plays. Random by default; only
-	# the members that exist at the chosen size, so rebuilt when it changes.
-	_member = OptionButton.new()
-	_member.custom_minimum_size = Vector2(150.0, 0.0)
-	var member_row: HBoxContainer = _row(Words.say(&"setup_play_as", "Play as"), _member)
-	column.add_child(member_row)
-	_solo_rows.append(member_row)
-	_fill_members()
-	_team_size.item_selected.connect(func(_index: int) -> void: _fill_members())
-
-	# Solo (PT3-3): both families' names, typed here because a solo game has no
-	# lobby. Empty = the default from content/family_names.cfg. Not saved.
-	var names_note: Label = _note_label(Words.say(&"setup_families", "Family names (empty = the default)"))
-	column.add_child(names_note)
-	_solo_rows.append(names_note)
+	column.add_child(_note_label(Words.say(&"setup_families", "Family names (empty = the default)")))
 	for team_id: StringName in LobbyState.TEAMS:
 		var name_box: FamilyNameBox = FamilyNameBox.make(team_id)
 		name_box.edited.connect(func(team: StringName, text: String) -> void:
 			FamilyNames.set_typed(team, text))
 		name_box.cleared.connect(func(team: StringName) -> void: FamilyNames.set_typed(team, ""))
 		column.add_child(name_box)
-		_solo_rows.append(name_box)
 
-	var host_note: Label = _note_label(Words.say(&"setup_families_host", "Family names are typed in the lobby."))
-	column.add_child(host_note)
-	_host_rows.append(host_note)
+	# PT4-3: which family member a solo player plays; PT8-4: one card per member
+	# at the chosen size (the lobby's seat card), the picked one in mustard.
+	column.add_child(_note_label(Words.say(&"setup_play_as", "Play as")))
+	var cards: HBoxContainer = HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 10)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(cards)
+	for slot: int in LobbyPanel.MAX_MEMBERS:
+		var card: Button = LobbyPanel.seat_card("Member_%d" % slot, MEMBER_CARD)
+		card.pressed.connect(func() -> void:
+			_solo_member = slot
+			_refresh_members())
+		cards.add_child(card)
+		_member_cards.append(card)
+	_member_random = Button.new()
+	_member_random.name = "MemberRandom"
+	_member_random.text = Words.say(&"setup_random", "Random")
+	_member_random.toggle_mode = true
+	_member_random.theme_type_variation = UiTheme.SMALL_BUTTON
+	_member_random.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_member_random.custom_minimum_size = Vector2(120.0, 0.0)
+	_member_random.pressed.connect(func() -> void:
+		_solo_member = Lobby.RANDOM
+		_refresh_members())
+	column.add_child(_member_random)
+
+	# The size is the match, not the way you reach it. Empty seats are bots.
+	_team_size = _size_picker()
+	_team_size.item_selected.connect(func(_index: int) -> void: _refresh_members())
+	column.add_child(_row(Words.say(&"setup_team_size", "Team size"), _team_size))
+	_refresh_members()
+
+	var start: Button = _button(Words.say(&"setup_start", "Start feud"))
+	start.name = "StartFeud"
+	start.theme_type_variation = UiTheme.PRIMARY_BUTTON
+	start.custom_minimum_size = Vector2(0.0, 70.0)
+	start.pressed.connect(func() -> void: solo_chosen.emit(_team_size.get_selected_id(), _chosen_member()))
+	column.add_child(start)
+	column.add_child(_back_button())
+	return column
+
+## Multiplayer (PT8-4, REVIEW): your name and the team size a hosted feud plays
+## at, the host address behind "Advanced" (and Host on Steam when the add-on is
+## there), then Host (straight to the lobby) and Join (the code card).
+func _build_multi() -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	column.add_child(_title_label(Words.say(&"menu_multi", "Multiplayer")))
+	column.add_child(_name_row())
+	_multi_size = _size_picker()
+	column.add_child(_row(Words.say(&"setup_team_size", "Team size"), _multi_size))
+
 	# Hosting: the address is pre-filled with the best guess, because the join
 	# code CONTAINS it and a wrong one produces a code nobody can reach - the
 	# most common way a first networked session fails. PT4-7: it and its note
@@ -323,7 +349,6 @@ func _build_setup() -> VBoxContainer:
 	advanced.size_flags_horizontal = Control.SIZE_SHRINK_END
 	advanced.custom_minimum_size = Vector2(120.0, 0.0)
 	column.add_child(advanced)
-	_host_rows.append(advanced)
 	var advanced_box: VBoxContainer = VBoxContainer.new()
 	advanced_box.visible = false
 	_address = LineEdit.new()
@@ -334,38 +359,40 @@ func _build_setup() -> VBoxContainer:
 	_note = _note_label(found["note"])
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	advanced_box.add_child(_note)
-	var advanced_holder: VBoxContainer = VBoxContainer.new()
-	advanced_holder.add_child(advanced_box)
-	column.add_child(advanced_holder)
-	_host_rows.append(advanced_holder)
+	column.add_child(advanced_box)
 	advanced.toggled.connect(func(on: bool) -> void: advanced_box.visible = on)
 	# Only when the Steam add-on is present; otherwise the card is unchanged.
 	if SteamTransport.available():
 		var host_steam: Button = _button("Host on Steam  (invite friends)")
-		host_steam.pressed.connect(func() -> void: host_steam_chosen.emit(_chosen_size()))
+		host_steam.pressed.connect(func() -> void: host_steam_chosen.emit(_multi_size.get_selected_id()))
 		column.add_child(host_steam)
-		_host_rows.append(host_steam)
 
-	var go: Button = _button(Words.say(&"setup_go", "Go"))
-	go.name = "Go"
-	go.theme_type_variation = UiTheme.PRIMARY_BUTTON
-	go.custom_minimum_size = Vector2(0.0, 70.0)
-	go.pressed.connect(_go)
-	column.add_child(go)
+	var pair: HBoxContainer = HBoxContainer.new()
+	pair.add_theme_constant_override("separation", 14)
+	column.add_child(pair)
+	var host: Button = _button(Words.say(&"multi_host", "Host"))
+	host.name = "Host"
+	host.theme_type_variation = UiTheme.PRIMARY_BUTTON
+	host.custom_minimum_size = Vector2(0.0, 70.0)
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host.pressed.connect(func() -> void:
+		host_chosen.emit(_address.text.strip_edges(), _multi_size.get_selected_id()))
+	pair.add_child(host)
+	var join: Button = _button(Words.say(&"multi_join", "Join"))
+	join.name = "Join"
+	join.theme_type_variation = UiTheme.BIG_BUTTON
+	join.custom_minimum_size = Vector2(0.0, 70.0)
+	join.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join.pressed.connect(show_join)
+	pair.add_child(join)
 	column.add_child(_back_button())
 	return column
 
-func _go() -> void:
-	if _setup_host:
-		host_chosen.emit(_address.text.strip_edges(), _chosen_size())
-	else:
-		solo_chosen.emit(_chosen_size(), _chosen_member())
-
+## Join: one code box and Join (the name was typed on the Multiplayer card).
 func _build_join() -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
-	column.add_child(_title_label(Words.say(&"menu_join", "Join a feud")))
-	column.add_child(_name_row())
+	column.add_child(_title_label(Words.say(&"join_title", "Join a feud")))
 	column.add_child(_note_label(Words.say(&"join_code", "Code from the host")))
 	_code = LineEdit.new()
 	_code.placeholder_text = "code from the host, e.g. 05ZG-0001-W5FG"
@@ -383,8 +410,41 @@ func _build_join() -> VBoxContainer:
 	join.custom_minimum_size = Vector2(0.0, 70.0)
 	join.pressed.connect(_join_pressed)
 	column.add_child(join)
-	column.add_child(_back_button())
+	column.add_child(_back_button(show_multi))
 	return column
+
+## A team size picker: every size, the default selected.
+static func _size_picker() -> OptionButton:
+	var picker: OptionButton = OptionButton.new()
+	picker.custom_minimum_size = Vector2(150.0, 0.0)
+	for size: int in GreyBoxLevel.TEAM_SIZES:
+		picker.add_item(_size_name(size), size)
+	picker.select(GreyBoxLevel.TEAM_SIZES.find(GreyBoxLevel.DEFAULT_TEAM_SIZE))
+	return picker
+
+## The member cards at the chosen size: one per member of the player's family
+## (team_a), the picked one in mustard and "(you)"; Random pressed when none is.
+## A pick the new size does not have goes back to Random.
+func _refresh_members() -> void:
+	if _team_size == null:
+		return
+	var size: int = _team_size.get_selected_id()
+	if _solo_member >= size:
+		_solo_member = Lobby.RANDOM
+	var words: Array[String] = FamilyLineup.slot_words(&"team_a", size)
+	var colour: Color = ArtTheme.current().family_colours.get(&"team_a", UiTheme.GREY)
+	for slot: int in _member_cards.size():
+		var card: Button = _member_cards[slot]
+		card.visible = slot < size
+		if not card.visible:
+			continue
+		var member: FamilyMember = ArtTheme.current().member_for(&"team_a", slot, false)
+		var picked: bool = slot == _solo_member
+		LobbyPanel.set_card(card, member.id if member != null else &"", colour,
+			words[slot] if slot < words.size() else "Member %d" % (slot + 1),
+			Words.say(&"seat_you", "(you)") if picked else "", picked, false, true, false)
+	if _member_random != null:
+		_member_random.set_pressed_no_signal(_solo_member == Lobby.RANDOM)
 
 ## PT5-1: the player's own name, typed once and saved with the settings; used
 ## for a raid, a feud and a join. Empty = "Player". On Setup and on Join, each
@@ -419,11 +479,16 @@ static func _row(text: String, field: Control) -> HBoxContainer:
 	row.add_child(field)
 	return row
 
-func _back_button() -> Button:
+## Back to the title screen, or `to` (the Join card goes back to Multiplayer).
+func _back_button(to: Callable = Callable()) -> Button:
 	var back: Button = Button.new()
 	back.text = Words.say(&"menu_back", "Back")
 	back.theme_type_variation = UiTheme.SMALL_BUTTON
-	back.pressed.connect(func() -> void: _show(null))
+	back.pressed.connect(func() -> void:
+		if to.is_valid():
+			to.call()
+		else:
+			_show(null))
 	return back
 
 ## The game's name as a banknote wordmark (PT7-6, REVIEW; was PT6-14's painted
@@ -581,26 +646,11 @@ func _join_pressed() -> void:
 		return
 	join_chosen.emit(code)
 
-func _chosen_size() -> int:
-	return _team_size.get_selected_id()
-
-## Random, then the solo player's family's members at the chosen size. Keeps the
-## member picked before when it still exists.
-func _fill_members() -> void:
-	var kept: int = _chosen_member()
-	_member.clear()
-	_member.add_item("Random", 0)
-	var words: Array[String] = FamilyLineup.slot_words(&"team_a", _chosen_size())
-	for slot: int in words.size():
-		_member.add_item(words[slot], slot + 1)
-	var index: int = _member.get_item_index(kept + 1) if kept != Lobby.RANDOM else 0
-	_member.select(maxi(0, index))
-
-## The "Play as" choice: a slot, or Lobby.RANDOM.
+## The "Play as" choice: a slot that exists at the chosen size, or Lobby.RANDOM.
 func _chosen_member() -> int:
-	if _member == null or _member.item_count == 0 or _member.selected <= 0:
+	if _team_size == null or _solo_member >= _team_size.get_selected_id():
 		return Lobby.RANDOM
-	return _member.get_selected_id() - 1
+	return _solo_member
 
 ## `LobbyState.clean_player`'s character rule for a name still being typed: no
 ## leading or double space, but one trailing space is kept ("Sam Lee").

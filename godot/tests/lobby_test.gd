@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 154
+const EXPECTED_CHECKS: int = 186
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_member_choice()
 	_test_random_is_fair()
 	_test_player_names()
+	_test_seat_taking()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -262,15 +263,16 @@ func _test_lobby_state() -> void:
 		var raw: PackedByteArray = text.to_utf8_buffer()
 		dirty.append(raw.size())
 		dirty.append_array(raw)
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0]))
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
+	# Version 6 bodies below carry the request's family byte (0) after the request.
 	var v: int = LobbyState.VERSION
-	var bad_utf8: PackedByteArray = PackedByteArray([v, 2, 0xC3, 0x28, 0, 255, 0, 0, 0])
+	var bad_utf8: PackedByteArray = PackedByteArray([v, 2, 0xC3, 0x28, 0, 255, 0, 0, 0, 0])
 	var too_long: PackedByteArray = PackedByteArray([v, LobbyState.MAX_NAME_BYTES + 1])
-	too_long.resize(2 + LobbyState.MAX_NAME_BYTES + 1 + 5)
-	var long_player: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, LobbyState.MAX_PLAYER_BYTES + 1])
-	long_player.resize(6 + LobbyState.MAX_PLAYER_BYTES + 1 + 1)
+	too_long.resize(2 + LobbyState.MAX_NAME_BYTES + 1 + 6)
+	var long_player: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, LobbyState.MAX_PLAYER_BYTES + 1])
+	long_player.resize(7 + LobbyState.MAX_PLAYER_BYTES + 1 + 1)
 	var malformed: Array[Array] = [
 		["empty body", PackedByteArray()],
 		["version only", PackedByteArray([v])],
@@ -279,25 +281,29 @@ func _test_lobby_state() -> void:
 		["version 2 (no player name)", PackedByteArray([2, 0, 0, 255, 0, 0])],
 		# PT6-5: a version-3 body (no crouch rule) is refused too.
 		["version 3 (no crouch rule)", PackedByteArray([3, 0, 0, 255, 0, 0, 0])],
-		["wrong version", PackedByteArray([v + 1, 0, 0, 255, 0, 0, 0, 0])],
+		["wrong version", PackedByteArray([v + 1, 0, 0, 255, 0, 0, 0, 0, 0])],
 		["version zero", PackedByteArray([0, 0, 0])],
 		["length past the end", PackedByteArray([v, 5, 65, 66])],
 		["second name missing", PackedByteArray([v, 1, 65])],
 		["no request byte", PackedByteArray([v, 0, 0])],
-		["request out of range", PackedByteArray([v, 0, 0, 9, 0, 0, 0, 0])],
-		["no player name", PackedByteArray([v, 0, 0, 255, 0])],
+		["request out of range", PackedByteArray([v, 0, 0, 9, 0, 0, 0, 0, 0])],
+		# PT8-4: a version-5 body (no request family) is refused, and so is a third family.
+		["version 5 (no request family)", PackedByteArray([5, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["no request family byte", PackedByteArray([v, 0, 0, 255])],
+		["request family out of range", PackedByteArray([v, 0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["no player name", PackedByteArray([v, 0, 0, 255, 0, 0])],
 		["player name longer than allowed", long_player],
-		["no crouch rule byte", PackedByteArray([v, 0, 0, 255, 0, 0])],
-		["crouch rule out of range", PackedByteArray([v, 0, 0, 255, 0, 0, 2, 0])],
+		["no crouch rule byte", PackedByteArray([v, 0, 0, 255, 0, 0, 0])],
+		["crouch rule out of range", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 2, 0])],
 		# PT6-9: a version-4 body (no title seed) is refused, and so is a cut seed.
 		["version 4 (no title seed)", PackedByteArray([4, 0, 0, 255, 0, 0, 0, 0])],
-		["title seed cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 1, 2])],
-		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0])],
-		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 9])],
-		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
-		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
-		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
-		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
+		["title seed cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 1, 2])],
+		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
+		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
+		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
+		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
+		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
 	]
@@ -433,6 +439,100 @@ func _in_band(counts: Dictionary, size: int) -> bool:
 		if n < band[0] or n > band[1]:
 			return false
 	return counts.size() == size
+
+## Every seat in order as "<a|b><slot>=<who>": "-" empty, "bot", or the
+## player's identity with "!" when they picked it.
+func _seats_line(lobby: Lobby) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for seat: LobbySeat in lobby.seats:
+		var who: String = "-"
+		if seat.occupancy == LobbySeat.Occupancy.BOT:
+			who = "bot"
+		elif seat.occupancy == LobbySeat.Occupancy.HUMAN:
+			who = seat.identity + ("!" if seat.chosen else "")
+		parts.append("%s%d=%s" % [String(seat.team).right(1), seat.slot, who])
+	return " ".join(parts)
+
+## PT8-4: the lobby's seat cards. Players arrive on Random (p1 team_a, p2
+## team_b, p3 team_a, ...); "fill" runs the bot fill first; the `choose` steps
+## [identity, slot, family] run in order; then the host's refill runs, which only
+## places bots while the switch ("bots") is on. The last answer and every seat
+## are checked.
+func _test_seat_taking() -> void:
+	var r: int = Lobby.RANDOM
+	var cases: Array[Dictionary] = [
+		{"name": "an empty seat is taken", "size": 2, "players": 1, "fill": false, "bots": false,
+			"choose": [["p1", 1, &"team_a"]],
+			"answer": "", "seats": "a0=- a1=p1! b0=- b1=-"},
+		{"name": "a bot-held seat is taken, a bot refills the old one", "size": 2, "players": 1,
+			"fill": true, "bots": true, "choose": [["p1", 1, &"team_a"]],
+			"answer": "", "seats": "a0=bot a1=p1! b0=bot b1=bot"},
+		{"name": "a bot-held seat is taken with the switch off: nothing refills", "size": 2,
+			"players": 1, "fill": true, "bots": false, "choose": [["p1", 1, &"team_a"]],
+			"answer": "", "seats": "a0=- a1=p1! b0=bot b1=bot"},
+		{"name": "a picked seat is refused, naming its holder", "size": 2, "players": 3,
+			"fill": false, "bots": false, "choose": [["p1", 1, &"team_a"], ["p3", 1, &"team_a"]],
+			"answer": "taken by P1", "seats": "a0=p3 a1=p1! b0=p2 b1=-"},
+		{"name": "a Random holder swaps", "size": 2, "players": 3, "fill": false, "bots": false,
+			"choose": [["p1", 1, &"team_a"]],
+			"answer": "", "seats": "a0=p3 a1=p1! b0=p2 b1=-"},
+		{"name": "back to Random keeps the seat", "size": 2, "players": 1, "fill": false,
+			"bots": false, "choose": [["p1", 1, &"team_a"], ["p1", r, &""]],
+			"answer": "", "seats": "a0=- a1=p1 b0=- b1=-"},
+		{"name": "across: an empty seat of the other family", "size": 2, "players": 2,
+			"fill": false, "bots": false, "choose": [["p1", 1, &"team_b"]],
+			"answer": "", "seats": "a0=- a1=- b0=p2 b1=p1!"},
+		{"name": "across: a bot's seat, a bot refills the old one", "size": 2, "players": 1,
+			"fill": true, "bots": true, "choose": [["p1", 0, &"team_b"]],
+			"answer": "", "seats": "a0=bot a1=bot b0=p1! b1=bot"},
+		{"name": "across: never onto a Random player", "size": 2, "players": 2, "fill": false,
+			"bots": false, "choose": [["p1", 0, &"team_b"]],
+			"answer": "taken by P2", "seats": "a0=p1 a1=- b0=p2 b1=-"},
+		{"name": "across: never onto a picked player", "size": 3, "players": 2, "fill": false,
+			"bots": false, "choose": [["p2", 2, &"team_b"], ["p1", 2, &"team_b"]],
+			"answer": "taken by P2", "seats": "a0=p1 a1=- a2=- b0=- b1=- b2=p2!"},
+		{"name": "across: a member the size does not have", "size": 2, "players": 1,
+			"fill": false, "bots": false, "choose": [["p1", 3, &"team_b"]],
+			"answer": "there is no such member at this team size", "seats": "a0=p1 a1=- b0=- b1=-"},
+		{"name": "across and back home", "size": 2, "players": 1, "fill": false, "bots": false,
+			"choose": [["p1", 1, &"team_b"], ["p1", 0, &"team_a"]],
+			"answer": "", "seats": "a0=p1! a1=- b0=- b1=-"},
+	]
+	for case: Dictionary in cases:
+		var lobby: Lobby = _sized(case["size"], true)
+		for i: int in case["players"]:
+			var who: String = "p%d" % (i + 1)
+			lobby.admit(who, 0, who.to_upper(), 0, r)
+		if case["fill"]:
+			_fill_bots(lobby)
+		lobby.bots_enabled = case["bots"]
+		var answer: String = ""
+		for step: Array in case["choose"]:
+			answer = lobby.choose(step[0], step[1], step[2])
+		if lobby.bots_enabled:
+			_fill_bots(lobby)
+		_check("seats/%s: answer" % case["name"], answer, case["answer"])
+		_check("seats/%s: seats" % case["name"], _seats_line(lobby), case["seats"])
+
+	# Not once the match has started, across or not.
+	var started: Lobby = _sized(2)
+	started.admit("p1", 0, "P1", 0)
+	started.begin()
+	_check("seats/across refused once started", started.choose("p1", 1, &"team_b"),
+		"the match has started")
+
+	# The request on the wire (version 6): the family travels with the member;
+	# a plain request and the host's copy say "own family".
+	var across: LobbyState = LobbyState.decode(LobbyState.request(1, "Sam", &"team_b").encode())
+	_check("seats/v6 request across round trip", [across.wanted, across.wanted_team, across.player],
+		[1, &"team_b", "Sam"])
+	_check("seats/v6 plain request is own family",
+		LobbyState.decode(LobbyState.request(0, "Sam").encode()).wanted_team, &"")
+	var no_names: Dictionary[StringName, String] = {}
+	_check("seats/v6 host copy is own family",
+		LobbyState.decode(LobbyState.of_lobby(started, no_names).encode()).wanted_team, &"")
+	_check("seats/v6 an unknown family is not sent",
+		LobbyState.decode(LobbyState.request(0, "", &"team_c").encode()).wanted_team, &"")
 
 ## Fills every open seat with a filler bot, as the host's bot fill does.
 func _fill_bots(lobby: Lobby) -> void:

@@ -307,6 +307,7 @@ func _ready() -> void:
 	_lobby.name_edited.connect(_on_family_name_edited)
 	_lobby.name_cleared.connect(_on_family_name_cleared)
 	_lobby.member_chosen.connect(_on_member_chosen)
+	_lobby.bots_toggled.connect(_on_lobby_bots)
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_pause.resumed.connect(func() -> void: _set_paused(false))
@@ -371,7 +372,7 @@ func _take_lineup_shots(elapsed: float) -> void:
 ## says what to do - a role, a frame capture, the debug split - skips it, which
 ## is what keeps every tool and unattended capture working unchanged.
 ## The `--capture-screen` names that are cards of the menu (PT6-14).
-const MENU_SCREENS: PackedStringArray = ["menu", "settings", "setup", "join", "howto", "credits"]
+const MENU_SCREENS: PackedStringArray = ["menu", "settings", "setup", "multi", "join", "howto", "credits"]
 
 func _wants_menu() -> bool:
 	if OS.get_cmdline_user_args().has("--menu"):
@@ -439,12 +440,25 @@ func _on_join(code: String) -> void:
 	_wanted_member = Lobby.RANDOM
 	_launch(MatchLink.Role.GUEST, code, "")
 
-## The lobby's "Play as" picker (PT4-3): the host decides at once, a guest asks.
-func _on_member_chosen(slot: int) -> void:
+## A lobby seat card or Random (PT4-3, PT8-4): the host decides at once, a guest asks.
+func _on_member_chosen(team_id: StringName, slot: int) -> void:
 	if link != null and link.in_lobby():
-		link.request_member(slot)
+		link.request_member(slot, team_id)
 
-## Keeps the open lobby panel's member picker in step with the lobby state.
+## The host's "Fill empty seats with bots" switch (PT8-4): live, so the seat cards
+## show bots or empty seats as they will start.
+func _on_lobby_bots(on: bool) -> void:
+	if link == null or link.role == MatchLink.Role.GUEST or not link.in_lobby():
+		return
+	_bots_enabled = on
+	link.set_bots(on)
+
+## Is the title screen, one of its cards or the lobby up (PT8-4)? Then nothing of
+## the match HUD shows: score bar, strips, headline, guide, minimap, hint, banner.
+func _menu_or_lobby_open() -> bool:
+	return (_menu != null and _menu.visible) or _lobby_wait or (_lobby != null and _lobby.is_open())
+
+## Keeps the open lobby panel's seat cards in step with the lobby state.
 func _lobby_members() -> void:
 	if link == null or _lobby == null or not _lobby.is_open():
 		return
@@ -509,7 +523,9 @@ func _launch(role: MatchLink.Role, code: String, address: String) -> void:
 			if _backend == "steam":
 				steam_token = LobbyCode.decode(link.session_code()).token
 			_lobby.open(link.session_code(), _team_size, steam_token, link.own_team())
-			DisplayServer.clipboard_set(link.session_code())
+			# PT8-4: the switch is live; the seat cards show the bots it will start with.
+			_lobby.set_bots(_bots_enabled)
+			link.set_bots(_bots_enabled)
 		else:
 			_lobby_wait = false
 		return
@@ -788,7 +804,9 @@ func _pose_screen(screen: String) -> void:
 		"settings":
 			_menu.show_settings()
 		"setup":
-			_menu.show_setup(_argument("--capture-setup=", "solo") == "host")
+			_menu.show_setup()
+		"multi":
+			_menu.show_multi()
 		"join":
 			_menu.show_join()
 		"howto":
@@ -3427,9 +3445,12 @@ func _update_hud() -> void:
 	# The debug HUD carries the same numbers, on the same rows of screen.
 	# The end sequence (PT2-7) has the screen to itself: no HUD, no headline.
 	var sequence: bool = _end.running
-	_status.visible = link.is_ready() and _debug_hud_visible and not sequence
-	_match_hud.visible = link.is_ready() and not _debug_hud_visible and not sequence
-	_headline.visible = link.is_ready() and not sequence
+	# PT8-4: nothing of the match behind the title, a menu card or the lobby.
+	var behind: bool = _menu_or_lobby_open()
+	_status.visible = link.is_ready() and _debug_hud_visible and not sequence and not behind
+	_match_hud.visible = link.is_ready() and not _debug_hud_visible and not sequence and not behind
+	_headline.visible = link.is_ready() and not sequence and not behind
+	_banner.visible = not behind
 	# PT6-2: in the top band, just under the cash bar's block, not a fixed 180 px
 	# down (that put a two-line round result over the lineup's heads on a 720p
 	# window). 6 % of the screen's height on a tall screen, never over the bar.
@@ -3456,24 +3477,23 @@ func _update_hud() -> void:
 	# PT6-11 REDO: the receipt has the screen below the bar; no clock, strips or event lines over it.
 	_match_hud.compact = _results.visible
 	# PT7-1 (c): nor over the lineup, whose labels sit at the bottom left too.
-	feedback.show_lines(not _results.visible and not _lineup.active)
+	feedback.show_lines(not _results.visible and not _lineup.active and not behind)
 	if link.is_ready():
 		var mine: SimEntity = truth.get_entity(_local_actor())
 		_status.text = MatchStatus.line(truth, level, mine)
 		if _match_hud.visible:
 			_match_hud.refresh(truth, level, mine, players[0] if not players.is_empty() else null,
 				link.predicted_world().get_entity(_local_actor()))
-		_guide.visible = not _debug_hud_visible and not _lobby_wait and not _lobby.is_open() \
-			and not sequence
+		_guide.visible = not _debug_hud_visible and not behind and not sequence
 		if _guide.visible:
 			_guide.refresh(truth, mine, get_process_delta_time())
 		_headline.text = MatchStatus.headline(truth, level, link.role != MatchLink.Role.GUEST)
 	# The minimap is match HUD: not under the lobby, the results or a match that ended.
 	_tell_overlay.in_match = link.is_ready() and not ended and not _results.visible \
-		and not _lobby_wait and not _lobby.is_open() and not sequence \
+		and not behind and not sequence \
 		and truth.match_phase != SimWorld.MatchPhase.MATCH_END
-	_hud.visible = _debug_hud_visible
-	_hud_hint.visible = not _debug_hud_visible
+	_hud.visible = _debug_hud_visible and not behind
+	_hud_hint.visible = not _debug_hud_visible and not behind
 	if not _debug_hud_visible:
 		# A release build (the exe friends play) keeps F1 but shows no hint for
 		# it; a host or guest still gets the network line (PT4-4).
