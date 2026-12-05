@@ -2,6 +2,9 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-05 — PLAN.md has no open tasks
+- After PT9-6, every task in PLAN.md is either done `[x]` or deferred by the user `[-]`; none are blocked or open. The loop is waiting for a new plan or playtest notes.
+
 ## 2026-12-05 — PT9-6 Real cars and street
 - **Packs** (`fetch_kenney.mjs`, all CC0, sha256 in ASSETS.md): car-kit, city-kit-suburban, city-kit-roads.
   - **Brief facts that were wrong:** Suburban has no street furniture at all. Roads has lamps and signs but no mailbox, bin or hydrant. Its lamp post comes out ~46 cm thick at lamp height, so the import was dropped.
