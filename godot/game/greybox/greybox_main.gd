@@ -531,14 +531,10 @@ func _launch(role: MatchLink.Role, code: String, address: String) -> void:
 		return
 	# The code is what the host has to give somebody, and reading fourteen
 	# characters off a screen to a friend is where they get mistyped.
+	# PT8-5: copied quietly; the "Code copied" banner was debug text over the
+	# match (the lobby's Copy button is the player-facing way, PT8-4).
 	if link != null and link.failure == "" and link.role == MatchLink.Role.HOST:
 		DisplayServer.clipboard_set(link.session_code())
-		_banner.text = "Code copied - paste it to whoever is joining.\n%s" % link.session_code()
-		get_tree().create_timer(6.0).timeout.connect(_clear_code_banner)
-
-func _clear_code_banner() -> void:
-	if _banner.text.begins_with("Code copied"):
-		_banner.text = ""
 
 ## Back to the menu, closing the session cleanly - a host's port is released
 ## and a guest's peer goes quiet rather than timing out on the far end.
@@ -2601,6 +2597,9 @@ func _toggle_tell(option: StringName) -> void:
 	if option == &"wristband" or option == &"kid_swap":
 		_rebuild_views()
 		_previous = _snapshot()
+	# PT8-5: the F5-F8 line is debug text, shown only with the debug HUD on.
+	if not _debug_hud_visible:
+		return
 	_banner.text = "Team tell: %s" % tell.describe()
 	get_tree().create_timer(3.0).timeout.connect(func() -> void:
 		if _banner.text.begins_with("Team tell:"):
@@ -3495,16 +3494,9 @@ func _update_hud() -> void:
 	_hud.visible = _debug_hud_visible and not behind
 	_hud_hint.visible = not _debug_hud_visible and not behind
 	if not _debug_hud_visible:
-		# A release build (the exe friends play) keeps F1 but shows no hint for
-		# it; a host or guest still gets the network line (PT4-4).
-		var parts: PackedStringArray = PackedStringArray()
-		if link.role != MatchLink.Role.LOCAL:
-			parts.append(_network_line())
-		# PT6-14: only when run from the editor binary ("template" is a feature of
-		# every exported build, debug or release).
-		if not OS.has_feature("template"):
-			parts.append("[F1] debug HUD")
-		_hud_hint.text = "     ".join(parts)
+		# PT8-5: no debug text unless F1 is on, in every build; only a guest still
+		# connecting sees its line (MatchStatus.hint_text).
+		_hud_hint.text = MatchStatus.hint_text(false, link.role, link.is_ready(), _network_line())
 		return
 	var zone: ZoneDef = level.sheltered_zone()
 	var lines: PackedStringArray = PackedStringArray()

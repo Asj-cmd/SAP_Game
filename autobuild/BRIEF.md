@@ -2,31 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT8-5 — Debug text
-
-**Approach**
-1. In `greybox_main.gd` around the hint (`_hud_hint`, ~line 3476) the line shows the network line (HOSTING code … tick …) for host/guest and "[F1] debug HUD" outside exports. Move that decision into one pure static function, e.g. `MatchStatus.hint_text(debug_on: bool, role: int, link_ready: bool, network: String) -> String`.
-2. Rule: with F1 off the hint is "" in every build, except a guest whose link is not ready yet, which sees the plain "Connecting to the host...   [F10] cancel" (no match exists yet, so nothing overlaps). With F1 on, the hint is hidden as today and the network line is already the first line of the debug HUD.
-3. The banner (`_banner`): the F5–F8 "Team tell: …" line and the "Code copied …" line (~line 520) are debug/dev text: show them only while the debug HUD is on (or drop "Code copied" if PT8-4's lobby Copy button already replaces it). Error banners stay always visible: NO BAKED LEVEL, CONTENT REJECTED, NETWORK failure with [F10].
-4. Remove the `OS.has_feature("template")` branch: the rule is the same in every build.
-5. Table test in `match_status_test.gd`, ratchet `test_baseline.json` (`match_status_test` is 188 now), verify once, commit.
-
-**Already decided**
-- Debug text = the hint line, the network status line, the team-tell banner, the code-copied banner. Player-facing = guest connecting before the match, error banners. Log this split in DECISIONS.md (plain log line, not REVIEW); it supersedes PT6-14's "hint shows outside template builds" row.
-- F1 still toggles the debug HUD in every build, including exports.
-
-**Files likely touched**
-- `godot/game/greybox/greybox_main.gd`, `godot/game/greybox/match_status.gd`, `godot/tests/match_status_test.gd`, `autobuild/test_baseline.json`, `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
-
-**Done means**
-- One table in `match_status_test`: F1 off × {local, host, guest ready, guest not ready} → "" except guest-not-ready; F1 on × each role → "" (the hint hides; the HUD carries the line); no case returns text containing "tick", "HOSTING" or "[F1]" with F1 off. Pin ratcheted.
-- Full `node autobuild/verify.mjs` ONCE at the end, before the commit: healthy, everything else unchanged. No frames.
-
-**Do NOT**
-- Capture frames, change the debug HUD's contents, or touch the match HUD layout.
-- Hide error banners or the guest's connecting line.
-- Touch `sim/` or net code.
-
 ## PT9-4 — Lineup gestures and son's hair
 
 **Approach**

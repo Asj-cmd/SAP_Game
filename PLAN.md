@@ -251,7 +251,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   passing and add a table test for seat taking (taken seat, swap, bot fill). Words from `words.cfg`.
   **Nothing from the match HUD may show behind any menu or lobby screen.** **Frames allowed: title, single
   player setup, host lobby, join; one set at the end, at most one redo.**
-- [ ] **PT8-5 Debug text.** The "HOSTING code ... tick ... [F1] debug HUD" line overlaps the score bar in
+- [x] **PT8-5 Debug text.** *(Done 2026-12-05: `MatchStatus.hint_text`: no hint text with F1 off in any build, except a guest's connecting line; team-tell and code-copied banners gone unless F1; error banners stay. `match_status_test` 188 -> 202. See PROGRESS.md.)* The "HOSTING code ... tick ... [F1] debug HUD" line overlaps the score bar in
   matches. Hide all debug text unless F1 is pressed, in every build (debug runs and the exported game).
   Table test of when it shows. No frames.
 - [ ] **PT9-4 Lineup gestures and son's hair.** During the lineup only the dad gestures: every member must

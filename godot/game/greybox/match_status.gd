@@ -49,6 +49,18 @@ static func headline(world: SimWorld, level: GreyBoxLevel, can_rematch: bool) ->
 				_rounds(world, level), way_on]
 	return ""
 
+## PT8-5: the small hint line at the top left. Debug text (the network status,
+## "[F1] debug HUD") never shows unless the debug HUD is on, in every build; with
+## it on, the hint hides and the HUD's first line carries the network status. The
+## one exception is a guest still connecting: no match exists yet, so its
+## "connecting ... [F10] cancel" line (`network`) overlaps nothing.
+static func hint_text(debug_on: bool, role: MatchLink.Role, link_ready: bool, network: String) -> String:
+	if debug_on:
+		return ""
+	if role == MatchLink.Role.GUEST and not link_ready:
+		return network
+	return ""
+
 ## The first family's share of the top bar: 0.5 when both have nothing banked,
 ## otherwise first / (first + second). A pure function of the two counts.
 static func cash_split(first: int, second: int) -> float:

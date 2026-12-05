@@ -2,6 +2,23 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-05 — PT8-5 Debug text
+- **Rule (one pure function, `MatchStatus.hint_text(debug_on, role, link_ready, network)`):** with F1 off, the top-left hint is empty in every build and every role. The one exception is a guest still connecting, who sees "CONNECTING to the host...   [F10] cancel": no match exists yet, so it overlaps nothing. With F1 on, the hint hides as before and the debug HUD's first line carries the network status.
+- **Removed:**
+  - The `OS.has_feature("template")` branch and the "[F1] debug HUD" text.
+  - The HOSTING / JOINED network line from the hint, which was what overlapped the score bar.
+  - The "Code copied" banner and its timer: the lobby's Copy button (PT8-4) replaces it, and a direct host still gets the code copied quietly.
+- **Now debug-only:** the F5–F8 "Team tell: …" banner shows only while the debug HUD is on (F5–F8 themselves still work).
+- **Unchanged:** the error banners (NO BAKED LEVEL, CONTENT REJECTED, NETWORK … [F10]); F1 works in every build, exports included.
+- **Test:** `match_status_test` 188 → 202. A 9-row table: F1 off × local / host / host not ready / guest ready / guest connecting, and F1 on × local / host / guest ready / guest connecting. A second check confirms no F1-off case shows "tick", "HOSTING" or "[F1]". Passed first run.
+- **Full verify (once):** **healthy.**
+  - Suites at their pins; symmetry 190/190.
+  - Bot match identical to PT8-4: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks over budget: 1v1 0, 3v3 1, 4v4 15 (not gated).
+  - net_smoke: 1608 ticks agree.
+  - Render draws 424 / 375 / 326 (unchanged).
+- **Left:** no frames (the task allows none). A host now has no on-screen code during a match; the code is in the lobby (Copy) and on the F1 HUD.
+
 ## 2026-12-05 — PT8-4 Standard menu flow
 - Done over two sessions: the first did the work and the frames (commits 15c76e5, 54fffcd) and was cut off mid-verify. This one ran the full verify and closed the task.
 - **Brief REDOs (from PT7-6):**

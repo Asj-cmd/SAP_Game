@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 188
+const EXPECTED_CHECKS: int = 202
 
 var _passed: int = 0
 var _failed: int = 0
@@ -36,6 +36,7 @@ func _initialize() -> void:
 	_test_closing_line()
 	_test_bill_lines()
 	_test_wall_nudge()
+	_test_hint_text()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -681,6 +682,34 @@ func _test_wall_nudge() -> void:
 	_count(ContactShadows.wall_nudge(null, chest, 20.0, 30.0) == Vector3.ZERO
 		and ContactShadows.wall_nudge(WorldCollisionDef.new(), chest, 20.0, 20.0) == Vector3.ZERO,
 		"wall nudge: no collision, or clearance = radius, gives zero")
+
+## PT8-5: the top-left hint. With F1 off it is empty in every role except a
+## guest still connecting; with F1 on it is always empty (the debug HUD carries
+## the network line). No F1-off case may show debug words.
+func _test_hint_text() -> void:
+	print("=== Hint line ===")
+	var connecting: String = "CONNECTING to the host...   [F10] cancel"
+	var local: MatchLink.Role = MatchLink.Role.LOCAL
+	var host: MatchLink.Role = MatchLink.Role.HOST
+	var guest: MatchLink.Role = MatchLink.Role.GUEST
+	# name, debug on, role, link ready, network line given, expected
+	var cases: Array[Array] = [
+		["F1 off, local", false, local, true, "LOCAL   one machine, no network", ""],
+		["F1 off, host", false, host, true, "HOSTING   code 05ZG-0001-W5FG   1 connected   tick 900", ""],
+		["F1 off, host before ready", false, host, false, "HOSTING   code 05ZG-0001-W5FG   0 connected   tick 0", ""],
+		["F1 off, guest ready", false, guest, true, "JOINED   confirmed 880   predicting +4   remote -6 ticks", ""],
+		["F1 off, guest connecting", false, guest, false, connecting, connecting],
+		["F1 on, local", true, local, true, "LOCAL   one machine, no network", ""],
+		["F1 on, host", true, host, true, "HOSTING   code 05ZG-0001-W5FG   1 connected   tick 900", ""],
+		["F1 on, guest ready", true, guest, true, "JOINED   confirmed 880   predicting +4   remote -6 ticks", ""],
+		["F1 on, guest connecting", true, guest, false, connecting, ""],
+	]
+	for case: Array in cases:
+		var got: String = MatchStatus.hint_text(case[1], case[2], case[3], case[4])
+		_count(got == case[5], "hint %s: expected '%s', got '%s'" % [case[0], case[5], got])
+		if not case[1]:
+			_count(not got.contains("tick") and not got.contains("HOSTING") and not got.contains("[F1]"),
+				"hint %s shows debug words: '%s'" % [case[0], got])
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:
