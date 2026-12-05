@@ -6,8 +6,8 @@ extends CanvasLayer
 ## strip of cream paper with torn edges, charcoal ink: "<NAME> WIN THE FEUD"
 ## (words.cfg; PT7-1: a family name is plural) over a band in the winners' colour,
 ## then one block per family (`bill_lines`): its name as typed, in its colour; four
-## line items with plain numbers (bundles stolen, bundles stashed, busts, rescues);
-## a dashed rule; "TOTAL: N BUNDLES". At the bottom "WINNER: <family>", a barcode,
+## line items with plain numbers (PT9-3: raids won, busts made, times busted,
+## rescues). At the bottom a dashed rule, "WINNER: <family>", a barcode,
 ## then the Another raid / Back to the street buttons below the paper. No awards,
 ## no player lines, no closing joke: the PT7-3 closing-line functions and
 ## `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
@@ -25,19 +25,17 @@ const HEAD_SIZE: int = 24
 const WINNER_SIZE: int = 22
 const TOOTH: float = 9.0
 
-## The bill's line items (PT8-3): the MatchTally stat summed over a family's
-## members, the words.cfg key and its fallback. "Busts" is the family's own
-## members caught (MatchTally's `caught` is per victim).
+## The bill's line items (PT9-3), in order: the row id, the words.cfg key and its
+## fallback. How each is counted is in `bill_lines`.
 const BILL_ITEMS: Array[Array] = [
-	[&"stolen", &"bill_stolen", "Bundles stolen"],
-	[&"stashed", &"bill_stashed", "Bundles stashed"],
-	[&"caught", &"bill_busts", "Busts"],
+	[&"raids", &"bill_raids", "Raids won"],
+	[&"busts_made", &"bill_busts_made", "Busts made"],
+	[&"busted", &"bill_busted", "Times busted"],
 	[&"rescues", &"bill_rescues", "Rescues"],
 ]
 ## Row kinds `bill_lines` returns.
 const ROW_HEADER: StringName = &"header"
 const ROW_ITEM: StringName = &"item"
-const ROW_TOTAL: StringName = &"total"
 const ROW_WINNER: StringName = &"winner"
 
 ## The closing lines (PT7-3): `[lines]`, one per line, `{winner}` / `{loser}`
@@ -245,37 +243,47 @@ static func closing_line(lines: PackedStringArray, seed_value: int, winner_name:
 	var picked: String = pool[rng.randi_range(0, pool.size() - 1)]
 	return picked.replace("{winner}", winner_name).replace("{loser}", loser_name)
 
-## The bill's rows (PT8-3), a pure function so the test needs no UI. Per family in
-## `order`: a header (its display name as typed, `team`), the BILL_ITEMS line
-## items summed over `members[team]` (entity ids) from `stats` (entity id ->
-## MatchTally counts; a missing player or count is 0), then the total ("TOTAL: N
-## BUNDLES", N the bundles its players stashed over the feud, the number PT7-3
-## printed). Last, the winner row: "WINNER: <name>", or "WINNER: NOBODY (DRAW)"
-## when `won` is empty or not one of `order`. Each row is {kind, label, value,
-## team}; value is -1 where the row has no number column.
+## The bill's rows (PT9-3), a pure function so the test needs no UI. Per family in
+## `order`: a header (its display name as typed, `team`), then the four BILL_ITEMS:
+## raids won (`raids[team]`, the world's round wins; missing is 0), busts made (the
+## `caught` count summed over every OTHER family's members: with two families that
+## is exactly the seizures this family made), times busted (`caught` over its own
+## members) and rescues (`rescues` over its own members). `members[team]` lists
+## entity ids; `stats` maps an entity id to its MatchTally counts (a missing player
+## or count is 0). Last, the winner row: "WINNER: <name>", or "WINNER: NOBODY
+## (DRAW)" when `won` is empty or not one of `order`. Each row is {kind, label,
+## value, team}; value is -1 where the row has no number column. No total row.
 static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dictionary,
-		won: StringName) -> Array[Dictionary]:
+		raids: Dictionary, won: StringName) -> Array[Dictionary]:
+	var caught: Dictionary = {}
+	var rescues: Dictionary = {}
+	for team: StringName in order:
+		caught[team] = _sum_stat(members.get(team, []), stats, &"caught")
+		rescues[team] = _sum_stat(members.get(team, []), stats, &"rescues")
 	var rows: Array[Dictionary] = []
 	for team: StringName in order:
 		rows.append({&"kind": ROW_HEADER, &"label": FamilyNames.name_of(team), &"value": -1, &"team": team})
-		var sums: Dictionary = {}
+		var busts_made: int = 0
+		for other: StringName in order:
+			if other != team:
+				busts_made += int(caught[other])
+		var values: Dictionary = {&"raids": int(raids.get(team, 0)), &"busts_made": busts_made,
+			&"busted": int(caught[team]), &"rescues": int(rescues[team])}
 		for item: Array in BILL_ITEMS:
-			sums[item[0]] = 0
-		for entity_id: int in members.get(team, []):
-			var counted: Dictionary = stats.get(entity_id, {})
-			for item: Array in BILL_ITEMS:
-				sums[item[0]] += int(counted.get(item[0], 0))
-		for item: Array in BILL_ITEMS:
-			rows.append({&"kind": ROW_ITEM, &"label": Words.say(item[1], item[2]), &"value": sums[item[0]],
+			rows.append({&"kind": ROW_ITEM, &"label": Words.say(item[1], item[2]), &"value": values[item[0]],
 				&"team": team})
-		rows.append({&"kind": ROW_TOTAL,
-			&"label": Words.fill(&"bill_total", "TOTAL: %d BUNDLES", [sums[&"stashed"]]),
-			&"value": sums[&"stashed"], &"team": team})
 	var winner_line: String = Words.say(&"bill_draw", "WINNER: NOBODY (DRAW)")
 	if won != &"" and order.has(won):
 		winner_line = Words.fill(&"bill_winner", "WINNER: %s", [FamilyNames.name_of(won)])
 	rows.append({&"kind": ROW_WINNER, &"label": winner_line, &"value": -1, &"team": won})
 	return rows
+
+## One MatchTally count summed over `entity_ids` (a missing player or count is 0).
+static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) -> int:
+	var total: int = 0
+	for entity_id: int in entity_ids:
+		total += int((stats.get(entity_id, {}) as Dictionary).get(stat, 0))
+	return total
 
 ## Fills and shows the bill from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).
@@ -301,7 +309,10 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 	_again.visible = can_rematch
 	_wait.visible = not can_rematch
 	# Called every frame while the feud is over: rebuild only when something shown changed.
-	var rows: Array[Dictionary] = bill_lines(order, members, stats, won)
+	var raids: Dictionary = {}
+	for team_id: StringName in order:
+		raids[team_id] = world.round_wins_for(team_id)
+	var rows: Array[Dictionary] = bill_lines(order, members, stats, raids, won)
 	var key: String = str([won, rows])
 	if visible and key == _shown_key:
 		return
@@ -318,8 +329,8 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 		UiTheme.open_layer(self, _root)
 
 ## One bill row on the paper. A header: the family name as typed, in its colour,
-## in the display font. An item: label left, plain number right-aligned. A total:
-## a dashed rule, then the total line in bold. The winner: a centred bold line.
+## in the display font. An item: label left, plain number right-aligned. The
+## winner: a dashed rule, then a centred bold line.
 func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 	var kind: StringName = row[&"kind"]
 	var label: String = str(row[&"label"])
@@ -342,12 +353,6 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		number.custom_minimum_size = Vector2(60.0, 0.0)
 		line.add_child(number)
 		_blocks.add_child(line)
-	elif kind == ROW_TOTAL:
-		_blocks.add_child(_dashed())
-		var total: Label = _text(label, ROW_SIZE, false, INK)
-		total.add_theme_font_override("font", UiTheme.body_bold())
-		total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_blocks.add_child(total)
 	else:
 		_blocks.add_child(_dashed())
 		var winner_label: Label = _text(label, WINNER_SIZE, false, INK)
