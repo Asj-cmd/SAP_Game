@@ -273,6 +273,81 @@ may also render its comparison sheet. Every other task is checked by tests and n
   the exact download link and the folder to put it in into `BLOCKED.md` for the user and carry on with the
   rest. **Frames allowed: one set at the end, at most one redo.**
 
+## Playtest 10 (user, 2026-12-05): do these next, in this order
+
+Written from the user's ninth playtest (with screenshots). Order: PT10-1 to PT10-11 as listed. Weekly usage
+was at 75% when this was written, so **PT10-1 to PT10-7 come first**: they are the fixes and the multiplayer
+walkthrough. Planner and workers are Opus. **Each task is checked as written: never tick a task the user would
+still see broken.** Frames: only PT10-5, PT10-6, PT10-7, PT10-8, PT10-9, PT10-10 and PT10-11 may capture them,
+one set at the end and at most one redo (`PROMPT.md`). PT10-7's set is one frame per screen for both
+instances, and PT10-9's is its comparison sheet. Every other task is checked by tests and numbers, with the
+full `verify.mjs` once at the end. **PT10-10 and PT10-11 are marked `[B]` until the user picks the character
+set** (PT10-9 asks in `BLOCKED.md`). Only the user, or a session they ask, reopens them after the pick is
+recorded in `DECISIONS.md`.
+
+- [ ] **PT10-1 Crouch bugs.** (a) As the daughter the user cannot crouch at all. (b) Crouching right next to
+  the boundary fence and letting go of Shift leaves the player stuck low until they back away: the stand-up
+  headroom check is blocked by the fence cap or a wall. Stand up whenever the drawn body fits, and never test
+  headroom against things beside the body. (c) The daughter bot moves crouched most of the time. Find out if
+  that is bot logic or a bug, and make bots crouch only when the active Crouch rule (PT6-5) makes it useful.
+  Say in `PROGRESS.md` what each cause was. Deterministic; table tests for each member (crouch allowed, stand
+  up beside the fence and a wall, bot crouch choice under both rules). No frames.
+- [ ] **PT10-2 Low catch logic.** Confirm by a table test that under Low catch a crouched player can be
+  seized by a crouched defender and not by a standing one (bots and players alike). Fix it if not. Change
+  the HUD label from "CROUCHED · PROTECTED" to **"CROUCHED · SAFE FROM STANDERS"**, through `words.cfg`. No
+  frames.
+- [ ] **PT10-3 Controls: E only.** Today E seizes and R frees jailed teammates. Make **E** seize or free
+  depending on context (a stated rule for when both are possible, in `PROGRESS.md`). Remove R from the
+  bindings, settings, controls help, the Rules page and `HOW_TO_PLAY.md`. Bots unchanged. Table test of the
+  context choice. No frames.
+- [ ] **PT10-4 Standing on props.** A player standing on an outside table or box in the other family's yard
+  is never caught, because bots cannot get up there. Let a defender standing next to a prop seize a player on
+  it if within reach, with the height included in the reach. Bots route to the prop's side. Deterministic,
+  numbers in content data. Table test (player on a table, defender beside it, in and out of reach), then
+  `verify.mjs`. No frames.
+- [ ] **PT10-5 Lineup blank before raids 2 and 3.** The lineup screen shows a dark blank background with only
+  labels. Either the camera shows the families as in raid 1, or the lineup is skipped after raid 1 and a short
+  **"RAID N"** card shows over the live view. Say which in `PROGRESS.md`. Test what each raid's lineup draws.
+  **Frames allowed: one set at the end (raid 2 and raid 3 starts), at most one redo.**
+- [ ] **PT10-6 Rug flicker.** Area rugs and carpets flicker or merge with the floor (z-fighting). Lift them
+  slightly or use a depth offset; check every room in both houses (a test listing every rug and its gap
+  above the floor). Art never feeds collision. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT10-7 Multiplayer walkthrough.** The user has not played online yet. Run two instances of the game
+  (host and guest) on this PC and go through the whole flow: Multiplayer > Host; Join with the code; both pick
+  members and family names in the lobby; fill seats with bots; Start feud; lineup; raids; results; Another
+  raid; Back to the street. Fix anything broken or confusing, and list what you fixed in `PROGRESS.md`. Save
+  one frame per screen for both instances to `autobuild/slice/mp_walkthrough/`. Write the exact steps in
+  `HOW_TO_PLAY.md` (how to host, how a friend joins, what each screen does). The net smoke test must still
+  pass. **Frames allowed: one frame per screen for both instances, at most one redo of what looks wrong.**
+- [ ] **PT10-8 Receipt.** The winner appears twice (the stamp and the "WINNER:" line): keep only the stamp.
+  Add a raid-by-raid tally (who won each raid and by how many bundles) and one MVP line per family (most busts,
+  rescues or cash moved; the rule in content data). It must stay short and readable at 1600x900.
+  **Capitalise the first letter of each family name everywhere** (players type lowercase). This replaces
+  PT7-1 (b)'s "exactly as typed"; all-caps headlines stay all caps. Table test of the tally, the MVP pick and
+  the capitalising. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT10-9 Character art choice (the user decides).** The figures look blocky and crude, "like AI slop".
+  Hair and accessories built from shapes clip: the daughter's bag straps pass through her chest, the mom's
+  dress breaks, and the mohawk looks wrong. Build the family of four from the **Quaternius Ultimate Modular
+  Men and Women** packs already in `autobuild/Incoming` (modelled hair, clothes, accessories), and one more
+  CC0 option (**KayKit** or similar; if it can't be fetched, its exact link and folder go in `BLOCKED.md`).
+  Keep the silly mannequin tone: blank or simple faces, distinct members (dad belly and comb-over, mom manager
+  bob, son mohawk shaped like real hair, daughter pigtails). Render a comparison sheet to
+  `autobuild/slice/characters_compare.png`: current vs option A vs option B, close and at 20 m. Log the packs
+  in `ASSETS.md`. Do not swap the game's figures yet. Add a `BLOCKED.md` entry asking the user to pick (A, B
+  or keep current), pointing to the sheet. **Frames allowed: the comparison sheet, at most one redo.**
+- [B] **PT10-10 Character rebuild in the chosen set.** *(Blocked until the user's pick from PT10-9 is recorded
+  in `DECISIONS.md`.)* Rebuild the family in the chosen set: rig, the existing animations, family outfits,
+  accessories that do not clip, a proper hair-shaped mohawk, and a natural two-handed overhead carry (the hands
+  on top look unfinished). Stay inside the P1-1 budgets; the elder/younger variants follow the same idea; the
+  strip head icons (PT7-5) follow the new hair. Log in `ASSETS.md` and `CREDITS.md`. **Frames allowed: one
+  lineup and one carry close-up at the end, at most one redo.**
+- [B] **PT10-11 Ending redo.** *(Blocked until PT10-10 can start: it uses the new characters.)* The end
+  sequence is blocky and not cohesive. Losers sit on the kerb of the street with their belongings and a
+  **"SOLD"** sign on their house; winners by the pool with cash bundles that never sink into the pool edge. Use
+  the new characters and better CC0 props (logged in `ASSETS.md`); one consistent look. Captions as in PT6-11
+  / PT7-5. **Skippable only with Space, and only after 3 s.** Presentation only. **Frames allowed: one set at
+  the end, at most one redo.**
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,

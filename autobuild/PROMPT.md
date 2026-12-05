@@ -17,8 +17,8 @@ Milestone: a friends playtest. Prefer a working, simple version over a polished 
 - Run the full `node autobuild/verify.mjs` ONCE per task, at the end, just before committing. Never
   at the start of a session. Run `node autobuild/verify.mjs --quick` only if you suspect you broke
   something.
-- No frame captures, contact sheets, sweeps or probes, unless the task is PT9-1, PT7-6, PT8-4, PT9-4, PT9-5 or PT9-6.
-  For those six (PT7-6 may also render its font comparison sheet; PT9-5 only for its camera check): ONE capture set, at the end, opened with the Read tool and described in
+- No frame captures, contact sheets, sweeps or probes, unless the task is PT10-5, PT10-6, PT10-7, PT10-8, PT10-9, PT10-10 or PT10-11.
+  For those seven (PT10-7: one frame per screen for both instances; PT10-9: its comparison sheet): ONE capture set, at the end, opened with the Read tool and described in
   `PROGRESS.md` as what each frame actually showed (not what it should have shown), and at most ONE
   redo of what looks wrong. Every other task is verified by tests and numbers only.
 - While working you may run the one test file for what you changed (`tests/*_test.gd`, with Godot).
