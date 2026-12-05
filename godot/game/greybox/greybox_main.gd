@@ -1681,17 +1681,17 @@ func _update_lineup() -> void:
 		rows[team_id] = {"middle": stand[team_id], "name": FamilyNames.name_of(team_id),
 			"colour": theme.family_colour(team_id), "bodies": bodies}
 
-	# The shot, and how far into its own close shot the local family is
-	# (gestures). PT7-4: the other family is only ever in the wide shot, so it
-	# never gestures.
+	# The shot, and how far into its gesture clock each family is (PT9-4: both
+	# families gesture in the wide shot, the own family again in its close shot).
 	var viewport: Node = _cameras[0].rig.get_parent()
-	var into_shot: Dictionary[StringName, float] = {own.team: elapsed, other: -1.0}
+	var wide: float = level.mode.lineup_wide_seconds
+	var into_shot: Dictionary[StringName, float] = {
+		own.team: FamilyLineup.gesture_into(true, elapsed, wide, staged),
+		other: FamilyLineup.gesture_into(false, elapsed, wide, staged)}
 	if not staged:
 		_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
 		_lineup.label([rows[own.team]] as Array[Dictionary], true)
 	else:
-		var wide: float = level.mode.lineup_wide_seconds
-		into_shot[own.team] = elapsed - wide
 		if FamilyLineup.shot_at(elapsed, wide) == 0:
 			var back: Vector3 = fence_along * signf(fence_along.dot(along[own.team]))
 			_lineup.shoot(viewport, centre - back * FamilyLineup.WIDE_BACK

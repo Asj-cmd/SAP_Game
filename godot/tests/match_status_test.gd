@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 202
+const EXPECTED_CHECKS: int = 241
 
 var _passed: int = 0
 var _failed: int = 0
@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_test_bill_lines()
 	_test_wall_nudge()
 	_test_hint_text()
+	_test_lineup_gestures()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -710,6 +711,74 @@ func _test_hint_text() -> void:
 		if not case[1]:
 			_count(not got.contains("tick") and not got.contains("HOSTING") and not got.contains("[F1]"),
 				"hint %s shows debug words: '%s'" % [case[0], got])
+
+## PT9-4: every member gestures in the lineup. Raid 1 (staged): both families
+## part-way through a gesture during the wide shot, only the own family during
+## its close shot; a later raid's single shot: the own family. Within a family
+## the members start at different times. Every member has its own gesture, and
+## the gesture shows nothing at its two ends (stiff, no overshoot).
+func _test_lineup_gestures() -> void:
+	print("=== Lineup gestures ===")
+	var mode: GameModeDef = load("res://content/modes/house_4v4.tres") as GameModeDef
+	var wide: float = mode.lineup_wide_seconds
+	# name, staged, lineup length
+	var shots: Array[Array] = [["raid 1", true, mode.first_pre_round_seconds],
+		["later raid", false, mode.pre_round_seconds]]
+	for shot: Array in shots:
+		var staged: bool = shot[1]
+		var length: float = shot[2]
+		for own: bool in [true, false]:
+			var family: String = "%s %s" % [shot[0], "own" if own else "other"]
+			var starts_wide: Array[float] = []
+			var starts_close: Array[float] = []
+			for slot: int in 4:
+				var moved_wide: bool = false
+				var moved_close: bool = false
+				var start_wide: float = -1.0
+				var start_close: float = -1.0
+				var steps: int = int(round(length / 0.05))
+				for i: int in steps + 1:
+					var t: float = 0.05 * float(i)
+					var p: float = FamilyLineup.gesture_progress(slot,
+						FamilyLineup.gesture_into(own, t, wide, staged))
+					var moving: bool = p > 0.0 and p < 1.0
+					var in_wide: bool = staged and t < wide
+					if in_wide and moving:
+						moved_wide = true
+						if start_wide < 0.0:
+							start_wide = t
+					elif not in_wide and moving:
+						moved_close = true
+						if start_close < 0.0:
+							start_close = t
+				starts_wide.append(start_wide)
+				starts_close.append(start_close)
+				if staged:
+					_count(moved_wide, "gesture %s slot %d: never moves in the wide shot" % [family, slot])
+				_count(moved_close == own, "gesture %s slot %d: moves in its close shot %s, expected %s" % [
+					family, slot, moved_close, own])
+			for starts: Array[float] in [starts_wide, starts_close]:
+				if starts.has(-1.0):
+					continue
+				var distinct: Dictionary = {}
+				for start: float in starts:
+					distinct[snappedf(start, 0.01)] = true
+				_count(distinct.size() == starts.size(), "gesture %s: members start together %s" % [
+					family, starts])
+	for group: StringName in [&"dad", &"mom", &"son", &"daughter"]:
+		_count(FamilyLineup.gesture_kind(group) != &"", "gesture: %s has none" % group)
+	var f: Vector3 = Vector3.FORWARD
+	var right: Vector3 = f.cross(Vector3.UP)
+	# group, out, right arm, moves
+	var arms: Array[Array] = [[&"mom", right, true, true], [&"mom", -right, false, true],
+		[&"son", right, true, true], [&"son", -right, false, false],
+		[&"daughter", -right, false, true], [&"dad", right, true, false]]
+	for arm: Array in arms:
+		var aim: Dictionary = FamilyLineup.arm_targets(arm[0], f, arm[1], arm[2])
+		_count(aim.is_empty() != arm[3], "gesture: %s %s arm moves %s, expected %s" % [
+			arm[0], "right" if arm[2] else "left", not aim.is_empty(), arm[3]])
+	_count(FamilyLineup.gesture_weight(0.0) == 0.0 and FamilyLineup.gesture_weight(1.0) == 0.0
+		and FamilyLineup.gesture_weight(0.5) == 1.0, "gesture weight not 0 / 1 / 0")
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:
