@@ -696,9 +696,12 @@ static func street_material(key: StringName, theme: ArtTheme) -> Material:
 		return listed
 	var made: StandardMaterial3D = StandardMaterial3D.new()
 	if key == &"street_glass":
-		made.albedo_color = Color(0.09, 0.11, 0.13)
-		made.roughness = 0.12
-		made.metallic_specular = 0.8
+		# Smooth glass with a strong specular mirrors the bright sky and reads
+		# white on the Compatibility renderer (first PT9-6 frames): darker,
+		# satin, a weak specular.
+		made.albedo_color = Color(0.06, 0.07, 0.085)
+		made.roughness = 0.35
+		made.metallic_specular = 0.25
 	else:
 		made.vertex_color_use_as_albedo = true
 		made.vertex_color_is_srgb = true

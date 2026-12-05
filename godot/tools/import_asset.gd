@@ -157,6 +157,7 @@ func _run() -> int:
 		return 1
 	_swatch_use.clear()
 	var groups: Dictionary[String, Array] = _merge(pieces, Basis.from_scale(scale) * turn)
+	var box: AABB = _bounds(groups)
 	if _opts.has("colormap-report"):
 		var cells: Array[String] = []
 		for cell: String in _swatch_use:
@@ -165,8 +166,8 @@ func _run() -> int:
 		for cell: String in cells:
 			var use: Array = _swatch_use[cell]
 			var mean: Color = (use[1] as Color) / float(use[0])
-			print("swatch    %s  %4d tris  #%s  %s" % [cell, use[0], mean.to_html(false), use[2]])
-	var box: AABB = _bounds(groups)
+			print("swatch    %s  %4d tris  #%s  mean height %.0f (model %.0f..%.0f)  %s" % [cell, use[0],
+				mean.to_html(false), float(use[3]) / float(use[0]), box.position.y, box.end.y, use[2]])
 
 	# 4. Pivot.
 	var pivot: String = _opts.get("pivot", "base")
@@ -398,10 +399,11 @@ func _split_by_swatch(mesh: Mesh, surface: int, placed: Transform3D, node_name: 
 			into.set_uv(uvs[id])
 			into.add_vertex(placed * verts[id])
 		if not _swatch_use.has(cell):
-			_swatch_use[cell] = [0, Color(0, 0, 0, 0), ""]
+			_swatch_use[cell] = [0, Color(0, 0, 0, 0), "", 0.0]
 		var use: Array = _swatch_use[cell]
 		use[0] = int(use[0]) + 1
 		use[1] = (use[1] as Color) + colour
+		use[3] = float(use[3]) + (placed * ((verts[ids[0]] + verts[ids[1]] + verts[ids[2]]) / 3.0)).y
 		var where: String = node_name.get_slice("-", 0)
 		if not (" %s " % use[2]).contains(" %s " % where):
 			use[2] = ("%s %s" % [use[2], where]).strip_edges()

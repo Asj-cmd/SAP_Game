@@ -9,6 +9,6 @@
     "--role=street",
     "--pivot=base",
     "--fit=175,145,400",
-    "--material=cm_1_7:car_paint,cm_2_7:car_glass,cm_2_5:car_tyre,*:car_trim"
+    "--material=cm_1_7:car_paint,cm_3_1:car_glass,cm_2_5:car_tyre,cm_2_7:car_tyre,*:car_trim"
   ]
 }
