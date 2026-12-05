@@ -2,14 +2,15 @@ class_name ResultsPanel
 extends CanvasLayer
 ## Shown at MATCH_END in place of the headline. Reads the confirmed world only.
 ##
-## PT6-10: a till receipt. PT7-3: a simpler one. A narrow strip of cream paper
-## with torn edges, charcoal ink: "<NAME> WIN THE FEUD" (words.cfg; PT7-1: a family
-## name is plural) over a band in the winners' colour, then one block per family:
-## its name in its colour and "<n> BUNDLES" (what its players stashed over the
-## feud), one line per player ("Dad - Sam (you)") with their award's name on the
-## right, a dashed rule. One closing line from `content/receipt_lines.cfg` (the
-## host's seed, so every machine prints the same), a barcode, then the
-## Another raid / Back to the street buttons below the paper. No confetti (D2).
+## PT6-10: a till receipt. PT7-3: a simpler one. PT8-3: a plain bill. A narrow
+## strip of cream paper with torn edges, charcoal ink: "<NAME> WIN THE FEUD"
+## (words.cfg; PT7-1: a family name is plural) over a band in the winners' colour,
+## then one block per family (`bill_lines`): its name as typed, in its colour; four
+## line items with plain numbers (bundles stolen, bundles stashed, busts, rescues);
+## a dashed rule; "TOTAL: N BUNDLES". At the bottom "WINNER: <family>", a barcode,
+## then the Another raid / Back to the street buttons below the paper. No awards,
+## no player lines, no closing joke: the PT7-3 closing-line functions and
+## `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
 
 signal play_again
 signal main_menu
@@ -21,8 +22,23 @@ const INK: Color = Color(0.16, 0.15, 0.14)
 const INK_SOFT: Color = Color(0.16, 0.15, 0.14, 0.66)
 const ROW_SIZE: int = 18
 const HEAD_SIZE: int = 24
-const CLOSING_SIZE: int = 16
+const WINNER_SIZE: int = 22
 const TOOTH: float = 9.0
+
+## The bill's line items (PT8-3): the MatchTally stat summed over a family's
+## members, the words.cfg key and its fallback. "Busts" is the family's own
+## members caught (MatchTally's `caught` is per victim).
+const BILL_ITEMS: Array[Array] = [
+	[&"stolen", &"bill_stolen", "Bundles stolen"],
+	[&"stashed", &"bill_stashed", "Bundles stashed"],
+	[&"caught", &"bill_busts", "Busts"],
+	[&"rescues", &"bill_rescues", "Rescues"],
+]
+## Row kinds `bill_lines` returns.
+const ROW_HEADER: StringName = &"header"
+const ROW_ITEM: StringName = &"item"
+const ROW_TOTAL: StringName = &"total"
+const ROW_WINNER: StringName = &"winner"
 
 ## The closing lines (PT7-3): `[lines]`, one per line, `{winner}` / `{loser}`
 ## the families' display names. A missing or empty file uses BUILT_IN_LINES.
@@ -54,7 +70,6 @@ var _root: Control = null
 var _title: Label = null
 var _band: ColorRect = null
 var _blocks: VBoxContainer = null
-var _closing: Label = null
 var _again: Button = null
 var _wait: Label = null
 ## What the receipt was last built from (show_for runs every frame).
@@ -104,11 +119,6 @@ func _ready() -> void:
 	_blocks = VBoxContainer.new()
 	_blocks.add_theme_constant_override("separation", 4)
 	column.add_child(_blocks)
-	_closing = _text("", CLOSING_SIZE, false, INK)
-	_closing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_closing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_closing.custom_minimum_size = Vector2(CARD_WIDTH - 60.0, 0.0)
-	column.add_child(_closing)
 	column.add_child(_barcode())
 
 	# Buttons below the paper, the main one first, equal widths.
@@ -235,13 +245,44 @@ static func closing_line(lines: PackedStringArray, seed_value: int, winner_name:
 	var picked: String = pool[rng.randi_range(0, pool.size() - 1)]
 	return picked.replace("{winner}", winner_name).replace("{loser}", loser_name)
 
-## Fills and shows the receipt from the confirmed world. `winner` overrides the
+## The bill's rows (PT8-3), a pure function so the test needs no UI. Per family in
+## `order`: a header (its display name as typed, `team`), the BILL_ITEMS line
+## items summed over `members[team]` (entity ids) from `stats` (entity id ->
+## MatchTally counts; a missing player or count is 0), then the total ("TOTAL: N
+## BUNDLES", N the bundles its players stashed over the feud, the number PT7-3
+## printed). Last, the winner row: "WINNER: <name>", or "WINNER: NOBODY (DRAW)"
+## when `won` is empty or not one of `order`. Each row is {kind, label, value,
+## team}; value is -1 where the row has no number column.
+static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dictionary,
+		won: StringName) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for team: StringName in order:
+		rows.append({&"kind": ROW_HEADER, &"label": FamilyNames.name_of(team), &"value": -1, &"team": team})
+		var sums: Dictionary = {}
+		for item: Array in BILL_ITEMS:
+			sums[item[0]] = 0
+		for entity_id: int in members.get(team, []):
+			var counted: Dictionary = stats.get(entity_id, {})
+			for item: Array in BILL_ITEMS:
+				sums[item[0]] += int(counted.get(item[0], 0))
+		for item: Array in BILL_ITEMS:
+			rows.append({&"kind": ROW_ITEM, &"label": Words.say(item[1], item[2]), &"value": sums[item[0]],
+				&"team": team})
+		rows.append({&"kind": ROW_TOTAL,
+			&"label": Words.fill(&"bill_total", "TOTAL: %d BUNDLES", [sums[&"stashed"]]),
+			&"value": sums[&"stashed"], &"team": team})
+	var winner_line: String = Words.say(&"bill_draw", "WINNER: NOBODY (DRAW)")
+	if won != &"" and order.has(won):
+		winner_line = Words.fill(&"bill_winner", "WINNER: %s", [FamilyNames.name_of(won)])
+	rows.append({&"kind": ROW_WINNER, &"label": winner_line, &"value": -1, &"team": won})
+	return rows
+
+## Fills and shows the bill from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).
-## `rosters` maps team id -> that family's "Dad - Sam (you)" lines in slot order
-## (PT5-1); `tally` the per-player counts (PT6-10; none prints zeros); `seed_value`
-## the host's title seed for the closing line (PT7-3).
+## `tally` the per-player counts (PT6-10; none prints zeros). `_rosters` and
+## `_seed_value` fed the PT7-3 player lines and closing line; the bill uses neither.
 func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: StringName = &"",
-		rosters: Dictionary = {}, tally: MatchTally = null, seed_value: int = 0) -> void:
+		_rosters: Dictionary = {}, tally: MatchTally = null, _seed_value: int = 0) -> void:
 	var won: StringName = winner if winner != &"" else world.match_winner
 	var colours: Dictionary[StringName, Color] = ArtTheme.current().family_colours
 	var order: Array[StringName] = []
@@ -250,78 +291,70 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 	var seats: Array[int] = MatchTally.seat_order(world, order)
 	var counted: MatchTally = tally if tally != null else MatchTally.new()
 	var stats: Dictionary = {}
+	var members: Dictionary = {}
 	for entity_id: int in seats:
 		stats[entity_id] = counted.stats_of(entity_id)
+		var team_id: StringName = world.get_entity(entity_id).team
+		if not members.has(team_id):
+			members[team_id] = []
+		(members[team_id] as Array).append(entity_id)
 	_again.visible = can_rematch
 	_wait.visible = not can_rematch
 	# Called every frame while the feud is over: rebuild only when something shown changed.
-	var key: String = str([won, stats, rosters, seed_value])
+	var rows: Array[Dictionary] = bill_lines(order, members, stats, won)
+	var key: String = str([won, rows])
 	if visible and key == _shown_key:
 		return
 	_shown_key = key
 	_title.text = title_for(won)
 	_band.color = colours.get(won, INK)
-	var awards: Dictionary = MatchTally.pick_awards(MatchTally.awards(), seats, stats)
 	for child: Node in _blocks.get_children():
 		_blocks.remove_child(child)
 		child.queue_free()
-	var lost: StringName = &""
-	for team: TeamDef in level.teams:
-		if team.id != won:
-			lost = team.id
-		var members: Array[int] = []
-		for entity_id: int in seats:
-			if world.get_entity(entity_id).team == team.id:
-				members.append(entity_id)
-		_add_family(world, team.id, members, rosters.get(team.id, []), stats, awards,
-			colours.get(team.id, INK))
-	if won == &"" or lost == &"":
-		_closing.text = Words.say(&"receipt_draw_line",
-			"Nobody won. Both families have been asked to keep the noise down.")
-	else:
-		_closing.text = closing_line(closing_lines(), seed_value, FamilyNames.name_of(won),
-			FamilyNames.name_of(lost))
+	for row: Dictionary in rows:
+		_add_row(row, colours)
 	if not visible:
 		visible = true
 		UiTheme.open_layer(self, _root)
 
-## One family's block: its name and the bundles its players stashed over the feud,
-## one line per player (who on the left, the award's name on the right), a dashed rule.
-func _add_family(world: SimWorld, team_id: StringName, members: Array[int], lines: Array,
-		stats: Dictionary, awards: Dictionary, colour: Color) -> void:
-	var stashed: int = 0
-	for entity_id: int in members:
-		stashed += int((stats.get(entity_id, {}) as Dictionary).get(&"stashed", 0))
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
-	var name_label: Label = _text(FamilyNames.name_of(team_id).to_upper(), HEAD_SIZE, true, _ink(colour))
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.clip_text = true
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(name_label)
-	head.add_child(_text(Words.fill(&"receipt_bundles", "%d BUNDLES", [stashed]), HEAD_SIZE, true, INK))
-	_blocks.add_child(head)
-	for i: int in members.size():
-		var entity: SimEntity = world.get_entity(members[i])
-		var who: String = str(lines[i]) if i < lines.size() else "Member %d" % (entity.slot + 1)
-		var award: Dictionary = awards.get(members[i], {})
-		_blocks.add_child(_player_line(who, str(award.get(&"name", "")).to_upper()))
-	_blocks.add_child(_dashed())
-
-## "Dad - Sam (you)" on the left, "STICKY FINGERS" right-aligned on the same line.
-func _player_line(who: String, award: String) -> HBoxContainer:
-	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
-	var named: Label = _text(who, ROW_SIZE, false, INK)
-	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	named.clip_text = true
-	named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	line.add_child(named)
-	var prize: Label = _text(award, ROW_SIZE, false, INK)
-	prize.add_theme_font_override("font", UiTheme.body_bold())
-	prize.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	line.add_child(prize)
-	return line
+## One bill row on the paper. A header: the family name as typed, in its colour,
+## in the display font. An item: label left, plain number right-aligned. A total:
+## a dashed rule, then the total line in bold. The winner: a centred bold line.
+func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
+	var kind: StringName = row[&"kind"]
+	var label: String = str(row[&"label"])
+	if kind == ROW_HEADER:
+		var top: Control = Control.new()
+		top.custom_minimum_size = Vector2(0.0, 6.0)
+		_blocks.add_child(top)
+		var name_label: Label = _text(label, HEAD_SIZE, true, _ink(colours.get(row[&"team"], INK)))
+		name_label.clip_text = true
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_blocks.add_child(name_label)
+	elif kind == ROW_ITEM:
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 14)
+		var named: Label = _text(label, ROW_SIZE, false, INK)
+		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(named)
+		var number: Label = _text(str(row[&"value"]), ROW_SIZE, false, INK)
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		number.custom_minimum_size = Vector2(60.0, 0.0)
+		line.add_child(number)
+		_blocks.add_child(line)
+	elif kind == ROW_TOTAL:
+		_blocks.add_child(_dashed())
+		var total: Label = _text(label, ROW_SIZE, false, INK)
+		total.add_theme_font_override("font", UiTheme.body_bold())
+		total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_blocks.add_child(total)
+	else:
+		_blocks.add_child(_dashed())
+		var winner_label: Label = _text(label, WINNER_SIZE, false, INK)
+		winner_label.add_theme_font_override("font", UiTheme.body_bold())
+		winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_blocks.add_child(winner_label)
 
 ## A family colour darkened enough to read as text on the paper.
 static func _ink(colour: Color) -> Color:

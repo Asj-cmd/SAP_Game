@@ -180,24 +180,24 @@ The Settings screen, the main menu and the lobby keep their standard words. The 
 from the lobby boxes (see above), not from this file, and the rules page from
 `godot/content/rules.txt`.
 
-## The results receipt and its awards
+## The results bill
 
-When a feud ends, the results come as a till receipt: the headline, then for each family its name
-and the **bundles** its players stashed over the whole feud, and one line per player with their role,
-name and award. One dry closing line sits at the bottom. Every machine prints the same receipt.
+When a feud ends, the results come as a plain bill on receipt paper. Under the headline, each family
+has its name (as typed in the lobby), four lines with plain numbers, and a total:
 
-The game still counts, per player, the bundles they took and stashed, how often they got busted, how
-many teammates they freed and how many metres they walked: the awards are picked from those counts. A
-freed teammate is credited to the nearest teammate standing in that jail when the door opened (a
-sentence that simply runs out credits nobody).
+- **Bundles stolen**: bundles of the other family its players picked up.
+- **Bundles stashed**: bundles its players brought home to a cash room.
+- **Busts**: how often its own players got busted (seized).
+- **Rescues**: how many teammates its players freed. A freed teammate is credited to the nearest
+  teammate standing in that jail when the door opened. A sentence that simply runs out credits nobody.
+- **TOTAL: N BUNDLES**: the bundles stashed over the whole feud.
 
-The closing lines are in `godot/content/receipt_lines.cfg`: one per line under `[lines]`, with
-`{winner}` and `{loser}` for the two family names (a family is plural: "The {loser} have", not
-"has"). An empty file uses the built-in lines; a drawn feud prints `receipt_draw_line` from
-`words.cfg`.
+At the bottom is one line: **WINNER: <family>**, or **WINNER: NOBODY (DRAW)**. Every machine prints
+the same bill. Its words are in `words.cfg` under the `bill_` keys.
 
-Each player gets one award, its name printed at the end of their line. The awards come from
-`godot/content/awards.cfg`:
+The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) and the PT7-3
+closing lines (`godot/content/receipt_lines.cfg`) still exist. None of them is shown on the bill now;
+the files are kept in case they come back. For the record, the awards file works like this:
 
 - One `[section]` per award, tried top to bottom: the order is the priority, and nobody gets two.
 - `name` is printed in capitals; `line` is a dry description (no longer printed on the receipt).
@@ -206,8 +206,6 @@ Each player gets one award, its name printed at the end of their line. The award
   `and_min` of `and_stat`), or `fallback` (everyone left over).
 - Ties go to the first player in seat order. A broken or missing file uses the built-in set (the
   same as the shipped file). The comments at the top of the file say the same.
-- The receipt's other words ("<n> BUNDLES", the draw line) are in `words.cfg` under the
-  `receipt_` keys.
 - Save, restart the game (rebuild the exe with `node autobuild/build.mjs`).
 
 ## Changing the jail sound

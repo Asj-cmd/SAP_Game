@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-04, PT8-3, usage wrap-up):** bill card, `ResultsPanel.bill_lines`, words.cfg `bill_*` keys, HOW_TO_PLAY and the bill table test (+7 checks, pin 176) are written but NOT yet run. Still to do: run `node autobuild/run_test.mjs match_status`, the frames in `autobuild/frames/pt8_3/`, the full verify, the DECISIONS log line, tick PLAN, delete the BRIEF section.
+
 ## 2026-12-04 — PT8-2 Daylight back
 - **Case 4 of the brief (the theme's own light), not case 3 (a leak).** Measured with a temporary hook (removed) that drove the real calls: menu -> `_on_solo` (Start a raid) -> `_return_to_menu` -> raid again -> `_on_host` (lobby) -> menu, printing the live sun and environment:
   - menu: sun (-21, -112, 0), colour (1, 0.76, 0.52), energy 0.551; ambient (0.9, 0.75, 0.62) at 0.712; haze from 9500.
