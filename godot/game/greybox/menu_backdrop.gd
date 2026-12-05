@@ -11,8 +11,9 @@ extends Node3D
 ## - The menu camera stands at the front of the lot and sways slowly from side
 ##   to side round them (a full orbit this close would pass through the
 ##   houses), aimed so the families stand to the right of the menu's buttons.
-## - A few flat, unshaded clouds drifting along the horizon, and a car (boxes)
-##   driving along the back street, seen through the gap, every 20 to 40 s.
+## - A few flat, unshaded clouds drifting along the horizon, and a car driving
+##   along the back street, seen through the gap, every 20 to 40 s: one of the
+##   street's Kenney cars (PT9-6) at random, in a random theme car colour.
 ## The warm low sun and ambient light are WorldBackdrop.apply_mood (Mood.MENU).
 
 const MEMBERS: int = 4
@@ -47,21 +48,19 @@ const CLOUD_HIGH: float = 2300.0
 const CLOUD_SPAN: float = 16000.0 ## the strip they wrap round in, centred on the lot
 const CLOUD_SPEED: float = 70.0
 
-## The car, on the back street's road (ExteriorBuilder: pavement 220, road 700).
+## The car, on the back street's road (ExteriorBuilder: pavement 220, road
+## 700). Cars are parked along both kerbs, so it drives down the middle.
 const CAR_EVERY_MIN: float = 20.0
 const CAR_EVERY_MAX: float = 40.0
 const CAR_FIRST: float = 4.0
 const CAR_SPEED: float = 1100.0
-const CAR_COLOURS: Array[Color] = [Color(0.62, 0.18, 0.15), Color(0.2, 0.32, 0.5),
-	Color(0.86, 0.83, 0.74), Color(0.42, 0.44, 0.45), Color(0.25, 0.4, 0.3)]
 
 var _cast: Array[Dictionary] = []
 var _centre: Vector3 = Vector3.ZERO
 var _sway: float = 0.0
 var _time: float = 0.0
 var _clouds: Array[Node3D] = []
-var _car: Node3D = null
-var _car_body: StandardMaterial3D = null
+var _car: MeshInstance3D = null
 var _car_wait: float = CAR_FIRST
 var _car_dir: float = 1.0
 var _car_from: float = 0.0
@@ -200,37 +199,36 @@ func _build_car(level: GreyBoxLevel) -> void:
 	var outward: float = 1.0
 	_car_from = lot.position.x - 1500.0
 	_car_to = lot.end.x + 1500.0
-	_car = Node3D.new()
+	_car = MeshInstance3D.new()
 	_car.visible = false
-	_car.set_meta(&"lanes", Vector2(back_z + outward * (ExteriorBuilder.PAVEMENT_WIDTH + 175.0),
-		back_z + outward * (ExteriorBuilder.PAVEMENT_WIDTH + ExteriorBuilder.ROAD_WIDTH - 175.0)))
-	_car_body = StandardMaterial3D.new()
-	_car_body.roughness = 0.45
-	var glass: StandardMaterial3D = StandardMaterial3D.new()
-	glass.albedo_color = Color(0.2, 0.24, 0.28)
-	glass.roughness = 0.2
-	var tyre: StandardMaterial3D = StandardMaterial3D.new()
-	tyre.albedo_color = Color(0.1, 0.1, 0.1)
-	tyre.roughness = 0.9
-	var wheel: float = 32.0
-	# Length along x, width along z; the car's floor sits on its wheels.
-	_car_box(Vector3(0.0, wheel + 45.0, 0.0), Vector3(430.0, 70.0, 180.0), _car_body)
-	_car_box(Vector3(-20.0, wheel + 110.0, 0.0), Vector3(230.0, 62.0, 166.0), glass)
-	_car_box(Vector3(-20.0, wheel + 143.0, 0.0), Vector3(214.0, 6.0, 168.0), _car_body)
-	for x: float in [-140.0, 140.0]:
-		for z: float in [-80.0, 80.0]:
-			_car_box(Vector3(x, wheel, z), Vector3(wheel * 2.0, wheel * 2.0, 24.0), tyre)
-	_car.position.y = _centre.y + ExteriorBuilder.ROAD_LIFT
+	_car.layers = WorldBackdrop.OUTDOOR_LAYER
+	_car.position = Vector3(0.0, _centre.y + ExteriorBuilder.ROAD_LIFT,
+		back_z + outward * (ExteriorBuilder.PAVEMENT_WIDTH + ExteriorBuilder.ROAD_WIDTH * 0.5))
 	add_child(_car)
 
-func _car_box(at: Vector3, size: Vector3, look: StandardMaterial3D) -> void:
-	var part: MeshInstance3D = MeshInstance3D.new()
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = size
-	part.mesh = mesh
-	part.material_override = look
-	part.position = at
-	_car.add_child(part)
+## A new car for the next pass: a random model in a random theme car colour,
+## painted the way ExteriorBuilder paints the parked ones. False if no model.
+func _paint_car() -> bool:
+	var theme: ArtTheme = ArtTheme.current()
+	var mesh: Mesh = ExteriorBuilder.street_model(
+		ExteriorBuilder.ALL_CARS[_rng.randi() % ExteriorBuilder.ALL_CARS.size()])
+	if mesh == null:
+		return false
+	var colours: Array[Color] = theme.car_colours
+	var paint_colour: Color = colours[_rng.randi() % colours.size()] if not colours.is_empty() \
+		else Color(0.6, 0.6, 0.6)
+	var paint: SurfaceTool = SurfaceTool.new()
+	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glass: SurfaceTool = SurfaceTool.new()
+	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ExteriorBuilder.append_street_model(mesh, Transform3D.IDENTITY, paint_colour, theme, paint, glass)
+	var built: ArrayMesh = ArrayMesh.new()
+	paint.set_material(ExteriorBuilder.street_material(&"street_paint", theme))
+	paint.commit(built)
+	glass.set_material(ExteriorBuilder.street_material(&"street_glass", theme))
+	glass.commit(built)
+	_car.mesh = built
+	return built.get_surface_count() > 0
 
 func _drive(delta: float) -> void:
 	if _car == null:
@@ -240,11 +238,12 @@ func _drive(delta: float) -> void:
 		if _car_wait > 0.0:
 			return
 		_car_dir = 1.0 if _rng.randf() < 0.5 else -1.0
-		var lanes: Vector2 = _car.get_meta(&"lanes")
-		_car.position.z = lanes.x if _car_dir < 0.0 else lanes.y
+		if not _paint_car():
+			_car = null
+			return
 		_car.position.x = _car_from if _car_dir > 0.0 else _car_to
-		_car.rotation.y = 0.0 if _car_dir > 0.0 else PI
-		_car_body.albedo_color = CAR_COLOURS[_rng.randi() % CAR_COLOURS.size()]
+		# The models face +z.
+		_car.rotation.y = PI * 0.5 * _car_dir
 		_car.visible = true
 		return
 	_car.position.x += _car_dir * CAR_SPEED * delta

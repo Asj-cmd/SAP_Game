@@ -20,6 +20,9 @@ extends RefCounted
 ##   it; then pavement, road, far pavement and a tall hedge. Each street is a
 ##   dead end: shut by the garden hedge at one end, at the other it runs out
 ##   through a gap in the hedge, down a short hedged lane into the trees.
+##   PT9-6: three parked cars (Kenney car kit, CC0) and the street furniture
+##   (two lamps, a mailbox, two wheelie bins, a hydrant, a street sign) on each,
+##   all outside the lot (`_street_dressing`, the `street` group).
 ## - Garden sides: a close-board timber fence seen from its rail side, a tall
 ##   hedge right behind it (cut away for a camera backed out through it, like
 ##   the fence).
@@ -135,6 +138,7 @@ func _build(level: GreyBoxLevel, theme: ArtTheme, ground_y: float) -> Array[Node
 		_rng.seed = 71
 		_railings(streets[i], _gates_south if i == 0 else _gates_north)
 		_street(streets[i])
+		_street_dressing(streets[i], _gates_south if i == 0 else _gates_north)
 	var gardens: Array[Frame] = [west, east]
 	for garden: Frame in gardens:
 		_rng.seed = 72
@@ -536,6 +540,258 @@ func _street(f: Frame) -> void:
 			_rng.randf_range(320.0, 390.0))
 		along += _rng.randf_range(560.0, 700.0)
 
+# ---- a street's dressing: parked cars and street furniture (PT9-6) ----
+
+## The parked cars by slot: two nose to tail along the far kerb, one on the
+## near side. Each is a Kenney car-kit model (CC0, imported by
+## tools/import_asset.gd with its surfaces named car_paint / car_glass /
+## car_tyre / car_trim), painted `ArtTheme.car_colours[slot]`.
+const STREET_CARS: Array[String] = ["res://art/props/kenney/car_sedan.glb",
+	"res://art/props/kenney/car_van.glb", "res://art/props/kenney/car_suv.glb"]
+## Every car model, for the menu's passing car.
+const ALL_CARS: Array[String] = ["res://art/props/kenney/car_sedan.glb",
+	"res://art/props/kenney/car_van.glb", "res://art/props/kenney/car_suv.glb",
+	"res://art/props/kenney/car_hatchback.glb"]
+const STREET_SIGN: String = "res://art/props/kenney/street_sign.glb"
+## A parked car's side stands this far off its kerb.
+const PARK_GAP: float = 22.0
+## Built-in street colours (sRGB) for names `ArtTheme.street_colours` lacks.
+const STREET_FALLBACK: Dictionary[StringName, Color] = {
+	&"tyre": Color(0.09, 0.09, 0.1), &"street_metal": Color(0.2, 0.22, 0.22),
+	&"lamp_glass": Color(0.93, 0.91, 0.84), &"bin": Color(0.17, 0.27, 0.19),
+	&"bin_lid": Color(0.13, 0.21, 0.15), &"mailbox": Color(0.13, 0.13, 0.14),
+	&"mailbox_post": Color(0.42, 0.32, 0.22), &"hydrant": Color(0.6, 0.17, 0.13),
+}
+
+static var _models: Dictionary[String, Mesh] = {}
+
+## One street's dressing, on the pavements and at the kerbs, all OUTSIDE the
+## lot (the near pavement starts at the railings). Nothing here has collision.
+## Merged into the `street` group: one vertex-coloured paint surface (car
+## bodies, tyres, trim, every piece of street furniture) and one glass surface.
+## Laid out from the street's own gate, so both streets match by construction.
+func _street_dressing(f: Frame, gates: Array[Vector2]) -> void:
+	var gate: float = gates[0].x if not gates.is_empty() else f.length * 0.5
+	var gate_half: float = gates[0].y * 0.5 if not gates.is_empty() else 0.0
+	# The two far cars go on the side of the gate with more street, nose to tail;
+	# the near car on the other side, clear of the gate path.
+	var away: float = 1.0 if f.length - gate >= gate else -1.0
+	var far_kerb: float = PAVEMENT_WIDTH + ROAD_WIDTH
+	var along: float = gate + away * (gate_half + 520.0)
+	for slot: int in 2:
+		var mesh: Mesh = street_model(STREET_CARS[slot])
+		if mesh == null:
+			continue
+		var size: Vector3 = mesh.get_aabb().size
+		along += away * size.z * 0.5
+		# A far-kerb car faces the way traffic on that side drives (on the right).
+		_park(f, mesh, along, far_kerb - PARK_GAP - size.x * 0.5, -f.dir, slot)
+		along += away * (size.z * 0.5 + 130.0)
+	var near: Mesh = street_model(STREET_CARS[2])
+	if near != null:
+		var size: Vector3 = near.get_aabb().size
+		_park(f, near, gate - away * (gate_half + 480.0 + size.z * 0.5),
+			PAVEMENT_WIDTH + PARK_GAP + size.x * 0.5, f.dir, 2)
+
+	# Street furniture on the near pavement, between the railings (0 .. 34 out
+	# with the piers) and the kerb (206 .. 220).
+	var pave: float = PAVEMENT_RISE
+	var by_rail: float = 72.0
+	var by_kerb: float = PAVEMENT_WIDTH - 38.0
+	_mailbox(f.at(gate + away * (gate_half + 75.0), pave, by_rail - 10.0), f)
+	for k: int in 2:
+		_wheelie_bin(f.at(gate - away * (gate_half + 95.0 + 75.0 * float(k)), pave, by_rail), f)
+	_hydrant(f.at(gate + away * (gate_half + 380.0), pave, by_kerb + 8.0), f)
+	for share: float in [0.22, 0.78]:
+		var at: float = f.length * share
+		if absf(at - gate) < gate_half + 300.0:
+			at = gate + signf(at - gate) * (gate_half + 300.0)
+		_street_lamp(f.at(at, pave, by_kerb), f)
+	var street_sign: Mesh = street_model(STREET_SIGN)
+	if street_sign != null:
+		# At the street's open end (along-low), by the kerb.
+		_append_model(street_sign, Transform3D(Basis(Vector3.UP, atan2(f.out.x, f.out.z)),
+			f.at(140.0, pave, by_kerb)), Color.WHITE)
+
+func _park(f: Frame, mesh: Mesh, along: float, outward: float, facing: Vector3, slot: int) -> void:
+	var colours: Array[Color] = _theme.car_colours
+	var paint: Color = colours[slot % colours.size()] if not colours.is_empty() else Color(0.6, 0.6, 0.6)
+	_append_model(mesh, Transform3D(Basis(Vector3.UP, atan2(facing.x, facing.z)),
+		f.at(along, ROAD_LIFT, outward)), paint)
+
+func _append_model(mesh: Mesh, place: Transform3D, paint: Color) -> void:
+	append_street_model(mesh, place, paint, _theme, _tool(&"street", &"street_paint"),
+		_tool(&"street", &"street_glass"))
+
+## The imported mesh at `path` (cached), or null if it is missing: art stays
+## optional, a missing car is simply not drawn.
+static func street_model(path: String) -> Mesh:
+	if _models.has(path):
+		return _models[path]
+	var found: Mesh = null
+	if ResourceLoader.exists(path):
+		var scene: PackedScene = load(path) as PackedScene
+		if scene != null:
+			var root: Node = scene.instantiate()
+			var views: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+			if root is MeshInstance3D:
+				views.push_front(root)
+			if not views.is_empty():
+				found = (views[0] as MeshInstance3D).mesh
+			root.free()
+	_models[path] = found
+	return found
+
+## A street colour (sRGB) by name: the theme's, else the built-in one.
+static func street_colour(theme: ArtTheme, name: StringName) -> Color:
+	if theme != null and theme.street_colours.has(name):
+		return theme.street_colours[name]
+	return STREET_FALLBACK.get(name, Color(0.5, 0.5, 0.5))
+
+## Appends an imported street model, placed, to `paint` (vertex colour) and
+## `glass`. Each source surface is coloured by its name: car_paint takes
+## `paint_colour`, car_tyre and street_metal the theme's colours, anything else
+## (lamps, grilles, the sign's plate) keeps its baked swatch colour, muted.
+static func append_street_model(mesh: Mesh, place: Transform3D, paint_colour: Color, theme: ArtTheme,
+		paint: SurfaceTool, glass: SurfaceTool) -> void:
+	var turn: Basis = place.basis
+	for s: int in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(s)
+		var name: String = material.resource_name if material != null else ""
+		var arrays: Array = mesh.surface_get_arrays(s)
+		if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null:
+			continue
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null \
+			else PackedVector3Array()
+		var baked: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null \
+			else PackedColorArray()
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+			else PackedInt32Array()
+		var into: SurfaceTool = glass if name == "car_glass" else paint
+		var fixed: Color = Color(-1, 0, 0)
+		match name:
+			"car_paint": fixed = paint_colour
+			"car_tyre": fixed = street_colour(theme, &"tyre")
+			"street_metal": fixed = street_colour(theme, &"street_metal")
+			"car_glass": fixed = Color.WHITE
+		var count: int = indices.size() if indices.size() > 0 else verts.size()
+		for n: int in count:
+			var i: int = indices[n] if indices.size() > 0 else n
+			var colour: Color = fixed
+			if colour.r < 0.0:
+				var source: Color = baked[i] if i < baked.size() else Color(0.6, 0.6, 0.6)
+				# Half way to its own grey: a toy-bright swatch reads as a real part.
+				colour = source.lerp(Color(source.get_luminance(), source.get_luminance(),
+					source.get_luminance()), 0.5)
+			into.set_color(colour)
+			into.set_normal((turn * norms[i]).normalized() if i < norms.size() else Vector3.UP)
+			into.set_uv(Vector2.ZERO)
+			into.add_vertex(place * verts[i])
+
+## The street group's two materials (also the menu car's).
+static func street_material(key: StringName, theme: ArtTheme) -> Material:
+	var listed: StandardMaterial3D = theme.exterior_materials.get(key, null) if theme != null else null
+	if listed != null:
+		return listed
+	var made: StandardMaterial3D = StandardMaterial3D.new()
+	if key == &"street_glass":
+		made.albedo_color = Color(0.09, 0.11, 0.13)
+		made.roughness = 0.12
+		made.metallic_specular = 0.8
+	else:
+		made.vertex_color_use_as_albedo = true
+		made.vertex_color_is_srgb = true
+		made.roughness = 0.5
+	return made
+
+## A plain quad into the street paint, wound to face along `normal`.
+func _paint_quad(corners: Array[Vector3], normal: Vector3, colour: Color) -> void:
+	var tool: SurfaceTool = _tool(&"street", &"street_paint")
+	var turning: float = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal)
+	var order: Array[int] = ShellBuilder.QUAD_TURNED if turning > 0.0 else ShellBuilder.QUAD_AS_IS
+	for index: int in order:
+		tool.set_color(colour)
+		tool.set_normal(normal)
+		tool.set_uv(Vector2.ZERO)
+		tool.add_vertex(corners[index])
+
+## A box centred at `c`, half sizes `h` along `ax`, up and `az`.
+func _paint_box(c: Vector3, ax: Vector3, az: Vector3, h: Vector3, colour: Color) -> void:
+	var up: Vector3 = Vector3.UP
+	for axis: int in 3:
+		var n: Vector3 = [ax, up, az][axis]
+		var u: Vector3 = [up, az, ax][axis]
+		var v: Vector3 = [az, ax, up][axis]
+		var hn: float = h[axis]
+		var hu: float = h[(axis + 1) % 3]
+		var hv: float = h[(axis + 2) % 3]
+		for side: float in [-1.0, 1.0]:
+			var mid: Vector3 = c + n * hn * side
+			_paint_quad([mid - u * hu - v * hv, mid + u * hu - v * hv, mid + u * hu + v * hv,
+				mid - u * hu + v * hv], n * side, colour)
+
+## A (tapered) cylinder from `base` along `axis`, `sides` faces, the far end capped.
+func _paint_cylinder(base: Vector3, axis: Vector3, r0: float, r1: float, length: float, sides: int,
+		colour: Color) -> void:
+	var u: Vector3 = axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v: Vector3 = axis.cross(u).normalized()
+	var top: Vector3 = base + axis * length
+	for i: int in sides:
+		var a0: float = TAU * float(i) / float(sides)
+		var a1: float = TAU * float(i + 1) / float(sides)
+		var n0: Vector3 = u * cos(a0) + v * sin(a0)
+		var n1: Vector3 = u * cos(a1) + v * sin(a1)
+		_paint_quad([base + n0 * r0, base + n1 * r0, top + n1 * r1, top + n0 * r1],
+			((n0 + n1) * 0.5).normalized(), colour)
+		_paint_quad([top, top + n0 * r1, top + n1 * r1, top + n1 * r1], axis, colour)
+
+## A street lamp at `foot` by the kerb: a tapered pole, an arm reaching out over
+## the road, a flat head with a pale lens underneath.
+func _street_lamp(foot: Vector3, f: Frame) -> void:
+	var metal: Color = street_colour(_theme, &"street_metal")
+	var tall: float = 560.0
+	_paint_box(foot + Vector3.UP * 20.0, f.dir, f.out, Vector3(13.0, 20.0, 13.0), metal)
+	_paint_cylinder(foot, Vector3.UP, 8.0, 5.0, tall, 8, metal)
+	var arm_from: Vector3 = foot + Vector3.UP * (tall - 20.0)
+	var arm: Vector3 = (f.out * 150.0 + Vector3.UP * 22.0)
+	_paint_cylinder(arm_from, arm.normalized(), 4.0, 3.5, arm.length(), 6, metal)
+	var head: Vector3 = arm_from + arm + f.out * 18.0 - Vector3.UP * 4.0
+	_paint_box(head, f.dir, f.out, Vector3(16.0, 6.0, 30.0), metal)
+	_paint_box(head - Vector3.UP * 6.5, f.dir, f.out, Vector3(12.0, 1.0, 24.0),
+		street_colour(_theme, &"lamp_glass"))
+
+## A kerbside mailbox on a wooden post: a box with a rounded top, its door to the road.
+func _mailbox(foot: Vector3, f: Frame) -> void:
+	_paint_box(foot + Vector3.UP * 52.0, f.dir, f.out, Vector3(5.0, 52.0, 5.0),
+		street_colour(_theme, &"mailbox_post"))
+	var box: Color = street_colour(_theme, &"mailbox")
+	var centre: Vector3 = foot + Vector3.UP * 114.0
+	_paint_box(centre, f.dir, f.out, Vector3(11.0, 10.0, 25.0), box)
+	_paint_cylinder(centre + Vector3.UP * 10.0 - f.out * 25.0, f.out, 11.0, 11.0, 50.0, 10, box)
+	# The back end's cap (a cylinder caps only its far end).
+	_paint_cylinder(centre + Vector3.UP * 10.0 - f.out * 24.5, -f.out, 11.0, 11.0, 0.5, 10, box)
+
+## A wheelie bin against the railings, lid hinge to the rail, wheels at the back.
+func _wheelie_bin(foot: Vector3, f: Frame) -> void:
+	var body: Color = street_colour(_theme, &"bin")
+	_paint_box(foot + Vector3.UP * 52.0, f.dir, f.out, Vector3(29.0, 47.0, 34.0), body)
+	_paint_box(foot + Vector3.UP * 102.0, f.dir, f.out, Vector3(31.0, 3.0, 37.0),
+		street_colour(_theme, &"bin_lid"))
+	var tyre: Color = street_colour(_theme, &"tyre")
+	for side: float in [-1.0, 1.0]:
+		_paint_cylinder(foot + Vector3.UP * 10.0 - f.out * 28.0 + f.dir * side * 27.0, f.dir * side,
+			10.0, 10.0, 6.0, 8, tyre)
+
+## A fire hydrant by the kerb: flange, barrel, bonnet, two side nozzles.
+func _hydrant(foot: Vector3, f: Frame) -> void:
+	var red: Color = street_colour(_theme, &"hydrant")
+	_paint_cylinder(foot, Vector3.UP, 15.0, 15.0, 6.0, 10, red)
+	_paint_cylinder(foot + Vector3.UP * 6.0, Vector3.UP, 11.0, 10.0, 50.0, 10, red)
+	_paint_cylinder(foot + Vector3.UP * 56.0, Vector3.UP, 12.0, 4.0, 12.0, 10, red)
+	for side: Vector3 in [f.dir, -f.dir, f.out]:
+		_paint_cylinder(foot + Vector3.UP * 40.0 + side * 9.0, side, 4.5, 4.5, 9.0, 8, red)
+
 # ---- a garden side: the timber fence, then the hedge ----
 
 func _timber_fence(f: Frame) -> void:
@@ -763,7 +1019,7 @@ func _commit() -> Array[Node3D]:
 		view.name = "exterior_%s" % group
 		view.mesh = mesh
 		view.layers = WorldBackdrop.OUTDOOR_LAYER
-		if group != &"solid" and not String(group).begins_with("trees_"):
+		if group != &"solid" and group != &"street" and not String(group).begins_with("trees_"):
 			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		nodes.append(view)
 		if group == &"fence":
@@ -795,6 +1051,9 @@ func _material(group: StringName, key: StringName) -> Material:
 	# One material per key, except the fence's cut-away copies.
 	var id: StringName = StringName("%s/%s" % [group, key]) if group == &"fence" else key
 	if _materials.has(id):
+		return _materials[id]
+	if key == &"street_paint" or key == &"street_glass":
+		_materials[id] = street_material(key, _theme)
 		return _materials[id]
 	var source: StandardMaterial3D = null
 	match key:

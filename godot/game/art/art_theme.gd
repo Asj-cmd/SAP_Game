@@ -210,6 +210,16 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## Both boundary fences stand this tall: over the 210 "blocks, looks tall"
 ## threshold (WORLD_AUTHORING §12), because the level's bounds stop a body there.
 @export var fence_height: float = 210.0
+## PT9-6: the parked cars' paint (sRGB), muted real-car colours. A street's
+## cars take them in slot order (the same in both streets and on every
+## machine); the menu's passing car picks one at random.
+@export var car_colours: Array[Color] = [Color(0.66, 0.67, 0.68), Color(0.86, 0.86, 0.84),
+	Color(0.14, 0.18, 0.3), Color(0.26, 0.27, 0.28), Color(0.48, 0.15, 0.13), Color(0.72, 0.66, 0.55)]
+## PT9-6: the street furniture's and the cars' fixed colours (sRGB), by name:
+## tyre, street_metal (lamp posts, sign post), lamp_glass, bin, bin_lid,
+## mailbox, mailbox_post, hydrant. A name not listed uses the built-in
+## table in ExteriorBuilder.
+@export var street_colours: Dictionary[StringName, Color] = {}
 ## Soft cloud cover on the sky, 0 = clear.
 @export_range(0.0, 1.0) var sky_clouds: float = 0.5
 ## Distance haze in the sky's horizon colour: it starts this far from the eye
