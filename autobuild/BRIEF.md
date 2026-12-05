@@ -2,46 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT8-3 — Bill-style receipt
-
-**Approach**
-1. `ResultsPanel` (`results_panel.gd`) builds the receipt today in `show_for` / `_add_family` / `_player_line`, using `MatchTally` stats (`took`, `stashed`, `busted`, `freed`, `metres`) and awards. Keep the paper, the torn edges (`_torn_edge`), the dashed rule and the barcode.
-2. Write ONE pure static function, `ResultsPanel.bill_lines(world, family order, stats) -> Array` of {label, value} rows (or similar), so the test needs no UI. Per family, in feud order:
-   - a header: the family display name via `FamilyNames.name_of`, exactly as typed;
-   - four line items, each label left and number right, summed over that family's members: "Bundles stolen" (took), "Bundles stashed" (stashed), "Busts" (busted: times this family's members were caught), "Rescues" (freed);
-   - a dashed rule, then "TOTAL: N BUNDLES", where N is the same banked total PT7-3 printed (the family's score).
-3. At the bottom: one line "WINNER: <family display name>". On a draw: "WINNER: NOBODY (DRAW)".
-4. Remove from the card: awards, role names, player lines, "PRESENT", the closing line and the draw joke line. Leave `content/receipt_lines.cfg`, `content/awards.cfg`, `MatchTally.pick_awards` and their tests in place, unused by the card, and say so in `PROGRESS.md`. Their test pins stay.
-5. Put the new words in `words.cfg` (receipt section) with fallbacks in code: `bill_stolen`, `bill_stashed`, `bill_busts`, `bill_rescues`, `bill_total = TOTAL: %d BUNDLES`, `bill_winner = WINNER: %s`, `bill_draw = WINNER: NOBODY (DRAW)`. Remove `receipt_draw_line` only if nothing else reads it.
-6. Lay out in a monospace-looking way: a label on the left, the number right-aligned in a fixed column. Body font Inter, rows 18 px, family header in the display font at 22-24 px. The card must fit at 1600x900 with 4v4 (two headers, 8 item rows, 2 totals, the winner line). That is far fewer rows than PT7-3's player lines, so it will fit.
-7. Add a table test in `match_status_test.gd` for `bill_lines`: mixed-case typed names kept as typed, default names, sums across 1 / 3 / 4 members, zero stats, draw vs win line. Bump the pin.
-
-**Already decided**
-- Line order and labels as in step 2. "Busts" counts the family's own members caught, because MatchTally's `busted` is per victim.
-- Numbers are plain integers, with no "x" and no currency sign.
-- Rematch / menu buttons under the card stay as they are.
-- No REVIEW entry needed beyond one DECISIONS log line: "bill replaces receipt layout; awards / closing lines unused, files kept".
-
-**Files likely touched**
-- `godot/game/greybox/results_panel.gd`
-- `godot/content/words.cfg`
-- `godot/tests/match_status_test.gd`
-- `autobuild/test_baseline.json`
-- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
-- `godot/game/greybox/match_tally.gd` only if a family-sum helper belongs there (do not change what it counts).
-
-**Done means**
-- The bill table test passes, and the `match_status_test` pin is raised by exactly the added checks. Every other suite keeps its pin.
-- Full `node autobuild/verify.mjs` ONCE at the end, before the commit.
-- **Frames: one set at the end, at most one redo**, in `autobuild/frames/pt8_3/`, at 1600x900, shot the way PT7-3 shot the results (see its PROGRESS entry): (1) a 4v4 win, (2) a 1v1 or 2v2 result. Each must show the paper with the zigzag edges and barcode, two family blocks with four numbered lines and a TOTAL line each, and "WINNER: <name>" at the bottom, with nothing clipped or overlapping and no award, role, PRESENT or joke text. Open each with Read and describe it.
-
-**Do NOT**
-- Do not change what MatchTally counts, and do not touch the sim.
-- Do not delete content files or the award tests.
-- Do not restyle fonts or add a stamp: the stamped headline is PT7-6's.
-- Do not touch the end sequence.
-- No new test files: extend `match_status_test.gd`.
-
 ## PT7-6 — Fonts and word art
 
 **Approach**
@@ -92,4 +52,153 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 - Do not change the HUD layout and do not resize the cash bar.
 - No word art on body text or settings.
 - Do not delete Anton.
+- No new test files.
+
+## PT9-1 — Skin tone
+
+**Approach**
+1. Why the figures look white: the figure material (`figure` in `godot/art/theme/default_theme.tres`, albedo (0.74, 0.71, 0.66), vertex colour on) multiplies the baked vertex paint. The bare parts (head, neck, hands) are painted white (`ArtTheme.OUTFIT_REGIONS[&"bare"]`), so they show the plain putty albedo. Until PT8-2, the warm sun, the peach sky fill and the beige ambient tinted that putty toward skin. PT8-1 also turned the rim off and raised the specular. Under neutral daylight it reads as pale grey-white.
+2. Do NOT warm the shared `figure` albedo. `ArtTheme` (`art_theme.gd` ~556) divides every outfit colour by that albedo and clamps each channel at 1.0, so a warm, low-blue albedo would clip the blue and mint outfits.
+3. Instead, add one theme export, `figure_skin: Color`, beside the figure exports, with a matching field in `default_theme.tres`. In the outfit recolour (`art_theme.gd` ~545-560, where `asked` / `wear` are built), add `asked[&"bare"] = figure_skin` when `figure_skin.a > 0`. The bare region is then recoloured like the others (divided by the albedo, so it shows as asked). Head, neck and hands all follow.
+4. Check that the match bodies, the lineup and end-sequence stand-ins and the menu-backdrop figures all go through that recolour (`_figure_instance` / `_cast_lineup_figure` / `_cast_end_figure` in `greybox_main.gd`, and `menu_backdrop.gd`). Route any path that skips it through it.
+5. Starting value: `figure_skin = Color(0.80, 0.68, 0.57)`. That is a warm putty leaning toward skin, not a realistic flesh tone and not orange.
+6. Shoot the lineup once and compare the bare head and hands with `autobuild/slice/turnaround_dad.png` and `turnaround_mom.png`. Nudge the value at most once. In `PROGRESS.md`, say which turnaround frame you matched and give the final value.
+7. Keep PT8-1's crisp material: rim off, roughness 0.55, specular 0.5, no outline.
+
+**Already decided**
+- The tint is a theme colour on the bare region only. It is not a lighting change and not a change to the shared albedo. Log it in `DECISIONS.md` as **REVIEW**: "figure_skin warm putty on bare parts; undo: alpha 0".
+- Every member in both families gets the same skin (D2: blank, identical bodies; the outfits are the tell).
+- Hair, accessories, apron and outfit colours stay as they are.
+
+**Files likely touched**
+- `godot/game/art/art_theme.gd`
+- `godot/art/theme/default_theme.tres`
+- `godot/game/greybox/greybox_main.gd` and `godot/game/greybox/menu_backdrop.gd`, only if a figure path skips the recolour
+- `STYLE.md` §2.3: one line on the skin tint
+- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
+
+**Done means**
+- Every suite at its pin. No new tests: this is presentation.
+- The full `node autobuild/verify.mjs` ONCE at the end, before the commit. The render budgets hold (no new draws).
+- **Frames: ONE set at the end, at most one redo.** Use `node autobuild/family_teams.mjs` (both families in daylight at 9 m / 20 m / 40 m), as PT8-1 did, into `autobuild/frames/pt9_1/`.
+  - The 9 m view, plus a 2x crop: heads and hands are warm putty / skin, clearly not white or grey, and distinct from mom's pale apron and the white house trim. The outfit colours match `autobuild/frames/pt8_1/crop_9m.png`. No dark outline anywhere.
+  - The 20 m view: the figures still read warm, not chalky.
+  - Open each frame with Read and describe what you actually see, side by side with the turnaround frame you matched.
+
+**Do NOT**
+- Do not touch the lights, ambient or tonemap: PT8-2 settled neutral daylight.
+- Do not change the shared `figure` albedo, re-bake the figures, or edit the `figure_bake.mjs` PAINT.
+- Do not bring back the rim light or the outline.
+- No team-coloured skin.
+- No new test files.
+
+## PT9-2 — Bodies and walls
+
+**Approach**
+1. **(a) Head through the door header.** The sim body is a sphere (`actor_radius` 20, `content/tuning/tuning_def.gd`). The jump is capped only at takeoff: `MovementSystem._jump_speed_under_ceiling` (`sim/systems/movement_system.gd` ~556) sweeps straight up from the takeoff point. So a body that jumps beside a doorway and drifts under the header in mid-air has no ceiling above its takeoff point, and nothing stops its 180-tall drawn head from entering the header.
+2. **Sim fix for (a).** While an actor is NOT grounded, a horizontal move is also illegal if the HEAD would be inside a blocker.
+   - Head point: the feet (`position.y - _radius_for(...)`) plus `_drawn_height(world, actor)` (exists, ~224) minus one radius.
+   - Test it with `world.collision.contains(head_point, radius)` (`content/collision/world_collision_def.gd` line 42).
+   - Put the check where the horizontal sweep asks whether a point may be reached (`_apply_displacement` / `_can_traverse`), so the bisection stops the body at the header face like a wall.
+   - Grounded actors skip the check. Headers are ≥ 210 > 180 (§12), and grounded movement keeps its tick cost.
+3. **(b) Drawn bodies through walls.** The drawn figure is wider than the 20-radius sphere. Do NOT change `actor_radius`: that moves crawl gaps, nav, the baked level and every bot number. Nudge the DRAWN body only, in `GreyBoxMain._render` (`game/greybox/greybox_main.gd` ~2364, where `placed` is computed; actors only, not carriables).
+   - Write a pure static function, e.g. `wall_nudge(collision, centre, sim_radius, drawn_radius, chest_y) -> Vector3`.
+   - Probe the four axis directions at chest height: +x, −x, +z, −z. The houses are axis-aligned and mirrored by a half turn, so four directions are exact.
+   - In each direction, bisect for how far a point at `drawn_radius` reaches into a blocker, and push the opposite way by that depth.
+   - Cap the total push at `drawn_radius - sim_radius`.
+   - Smooth the push per frame with a short lerp so it never pops.
+   - Skip the nudge for drawn-only stand-ins (lineup and end sequence).
+4. Add `figure_wall_clearance` (drawn half-width, start at 30) to `ArtTheme` and `default_theme.tres`. It is a presentation number, not tuning.
+5. **Tests**, table-driven, extending existing suites:
+   - `movement_system_test.gd`, in a fixture with a doorway header box:
+     - a standing jump under the header never puts the head inside it (the existing cap);
+     - a running jump from beside the doorway into it: the head is never inside the header on any tick, and the body passes through the door once it has landed;
+     - a grounded walk through the doorway behaves as before.
+   - `match_status_test.gd`, the `wall_nudge` cases: open floor gives zero; a wall on each of the four sides pushes the body away, capped; a corner pushes on both axes.
+6. Then run the full verify. If the bot_match numbers move (a falling bot can now be held back by its head), report it. Do not tune the bots.
+
+**Already decided**
+- (a) is a sim rule: head clearance on airborne horizontal moves, at the stance's drawn height. Deterministic, no new tuning numbers, no snapshot format change. Log it in `DECISIONS.md` as a bug fix, no REVIEW.
+- (b) is presentation only. `actor_radius` stays 20. Log it in `DECISIONS.md`: "drawn body nudged off walls by up to clearance − radius; sim untouched; undo: clearance = 20".
+- Prefer a static function on an existing class. If `wall_nudge` needs a new `class_name` file, run the headless `--import` (memory note) and commit its `.uid`.
+
+**Files likely touched**
+- `godot/sim/systems/movement_system.gd`
+- `godot/game/greybox/greybox_main.gd`
+- `godot/game/art/art_theme.gd`
+- `godot/art/theme/default_theme.tres`
+- `godot/tests/movement_system_test.gd` (pin 143)
+- `godot/tests/match_status_test.gd` (pin 176; PT9-3 also edits it)
+- `autobuild/test_baseline.json`
+- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
+
+**Done means**
+- The new cases pass, and each pin is raised by exactly the added checks. Every other suite stays at its pin.
+- The full `node autobuild/verify.mjs` ONCE at the end:
+  - symmetry 190/190;
+  - net_smoke 0 mismatched ticks;
+  - tick budget ≤ 5 over at 1v1 and 3v3;
+  - bot_match stalls within the gate budgets.
+- If the 3v3 tick budget fails once while the sim numbers are identical, rerun once (memory: load vs regression).
+- No frames.
+
+**Do NOT**
+- Do not change `actor_radius`, `actor_height`, `crouch_gap`, the house geometry or the bake.
+- Do not refuse jumps outright under low ceilings (the code comment says why).
+- No head check on grounded movement.
+- No bot tuning, sweeps or frames.
+
+## PT9-3 — Receipt stats
+
+**Approach**
+1. Start from PT8-3's partial work (commit 132e1fd). These already exist but were NEVER RUN:
+   - `ResultsPanel.bill_lines` (`game/greybox/results_panel.gd` ~256) and `BILL_ITEMS`;
+   - the bill card in `show_for`;
+   - the `bill_*` keys in `content/words.cfg`;
+   - `_test_bill_lines` in `tests/match_status_test.gd` (~544).
+   First run `node autobuild/run_test.mjs match_status` once to see where it stands.
+2. Replace the four line items. Per family, in feud order:
+   - **Raids won**: `world.round_wins_for(team)` (`sim/core/sim_world.gd` 373; part of the confirmed world, so it is the same on every machine).
+   - **Busts made**: the sum of MatchTally `caught` over the OTHER family's members. With two families this is exactly the seizures this family made, so MatchTally needs no captor credit.
+   - **Times busted**: the sum of `caught` over the family's own members.
+   - **Rescues**: the sum of `rescues` over its members.
+3. Remove the TOTAL row (`ROW_TOTAL` and its words). Keep the header, the name as typed via `FamilyNames.name_of`, and the final "WINNER: <family>" row ("WINNER: NOBODY (DRAW)" on a draw).
+4. Keep it pure by passing the raids per team in, e.g. `bill_lines(order, members, stats, raids: Dictionary, won)`. `show_for` fills `raids` from the world. The rows are no longer a plain per-member sum, so compute each one explicitly; `BILL_ITEMS` can stay as the list of {words key, fallback}.
+5. `words.cfg`: `bill_raids = Raids won`, `bill_busts_made = Busts made`, `bill_busted = Times busted`, `bill_rescues = Rescues`, with the same fallbacks in code. Delete `bill_stolen`, `bill_stashed`, `bill_busts` and `bill_total` after a grep shows nothing else reads them.
+6. Card: keep the paper, the zigzag edges (`_torn_edge`), the dashed rule and the barcode. Each family block is its header plus 4 rows. It must fit at 1600x900 without crowding; it has fewer rows than PT8-3's card.
+7. Rewrite `_test_bill_lines` for the new rows. Cases:
+   - mixed-case typed names kept as typed, and the default names;
+   - busts made equals the other family's caught;
+   - raids from the dict, with a missing team counted as 0;
+   - sums over 1 / 3 / 4 members, and zero stats;
+   - no TOTAL row;
+   - draw vs win line.
+   Set the pin to the real count.
+8. Leave `awards.cfg`, `receipt_lines.cfg`, `MatchTally.pick_awards` and their tests in place, unused by the card, and say so in `PROGRESS.md`. Replace the "UNFINISHED (PT8-3)" note at the top of `PROGRESS.md` with this task's entry.
+
+**Already decided**
+- The stats are as defined in step 2. Labels in order: "Raids won", "Busts made", "Times busted", "Rescues". Plain integers.
+- Nothing else goes on the card: no awards, roles, player lines, jokes or TOTAL.
+- One `DECISIONS.md` log line: "bill stats = raids won / busts made / times busted / rescues; busts made = other family's caught". No REVIEW.
+
+**Files likely touched**
+- `godot/game/greybox/results_panel.gd`
+- `godot/content/words.cfg`
+- `godot/tests/match_status_test.gd`
+- `autobuild/test_baseline.json`
+- `HOW_TO_PLAY.md`, if it describes the bill
+- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
+- Not `godot/game/greybox/match_tally.gd`'s counting rules.
+
+**Done means**
+- The bill cases pass, the `match_status_test` pin is set to the actual count, and every other suite stays at its pin.
+- A grep finds no `bill_total`, `bill_stolen` or `bill_stashed` left in the code or in `words.cfg`.
+- The full `node autobuild/verify.mjs` ONCE at the end, before the commit.
+- No frames.
+
+**Do NOT**
+- Do not touch the sim, the snapshot or MatchTally's counting rules.
+- Do not delete content files or the award tests.
+- No stamp or font work (that is PT7-6).
+- No end-sequence changes.
 - No new test files.
