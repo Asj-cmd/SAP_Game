@@ -160,7 +160,7 @@ Every other task is checked by tests and numbers, with the full `verify.mjs` onc
   (the timings in content data). Remove the per-member captions (the PT6-9 titles); the role and player name
   stay. The feed stays hidden (PT7-1 c) and the marker triangles stay hidden (PT6-2 b). Keep loading and
   warming in the background during it (PT6-3). **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT7-5 Member icons and end sequence quality.** (a) Replace the shape icons in the family strip
+- [x] **PT7-5 Member icons and end sequence quality.** *(Done 2026-12-04: strip heads drawn in code from each member's hair silhouette (`MatchHud.HEAD_SHAPES`, ~22 px), states on top; end sequence with the real figures (dad sits on a box, `sit` re-baked), Kenney boxes / armchair / gold bathtub / plants, captions 34 / 22 / 18 in a top band. Frames in `autobuild/frames/pt7_5/`, one redo (FOR SALE sign moved clear of dad). See PROGRESS.md.)* (a) Replace the shape icons in the family strip
   (square, diamond, circle, triangle; the user can't tell who is who) with tiny head icons drawn from each
   member's real hair silhouette (including mom's bob from PT6-12), in the family colour, with the jailed /
   carrying state on top. If they are still unreadable at that size in the frames, remove the icons and say

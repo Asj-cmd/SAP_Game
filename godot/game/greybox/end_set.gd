@@ -329,8 +329,9 @@ func _squalor() -> void:
 			Vector2(360, 75), Vector2(-260, 110)]:
 		_cup(Transform3D(Basis(), Vector3(at.x, 0.0, at.y)))
 	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(120.0, 7.0, 140.0)))
-	# FOR SALE on a post in the lawn, behind the family, facing out.
-	_sign(Vector3(-250.0, 0.0, -230.0))
+	# FOR SALE on a post in the lawn, behind the family, facing out, in the
+	# gap between the seated dad and mom so neither covers it (PT7-5 redo).
+	_sign(Vector3(-50.0, 0.0, -230.0))
 
 func _luxury() -> void:
 	# The pool: a low box, stone rim, blue water just under the rim.

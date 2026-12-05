@@ -2,9 +2,42 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-- **2026-12-04 PT7-5 unfinished (wrap-up, part commit):** the code is in, but nothing has been seen and it is not verified. Done: strip heads (`MatchHud.HEAD_SHAPES`, R 11), the `sit` clip (fixed by `rest_fill`: Sitting_Idle_Loop has no pelvis track; the probe pose is upright, hips 46 / head 126), Kenney box / armchair / bathtub / plant in `EndSet` fitted to measured hips and knees (`_end_sit_measure`), captions 34 / 22 / 18 in a top band. Left: the frames in `autobuild/frames/pt7_5/` (brief list), the DECISIONS rows, the full verify, ticking the task. Delete the untracked scratch files `autobuild/_pt75_dry.mjs` and `godot/tools/_pt75_probe.gd`.
-
-> **UNFINISHED (PT7-5):** session 11 was stopped by the loop (5-hour usage reached 75% (stop at 75%)) and the loop committed its files as they were. Look at the last commit, finish or fix it first, and run verify once at the end.
+## 2026-12-04 — PT7-5 Member icons and end sequence quality
+- **Code** came from the part commit `cf3a671` (previous session). The brief was followed.
+  - Strip heads: `MatchHud.HEAD_SHAPES`, `STRIP_RADIUS` 11, so about 22 px heads.
+  - `sit` clip from `Sitting_Idle_Loop`, re-baked with `rest_fill`, because the clip has no pelvis track.
+  - Kenney box, open box, lounge chair, bathtub and plants in `EndSet`.
+  - Captions 34 / 22 / 18 in a top band.
+- **This session:**
+  - Removed the scratch files the loop had committed (`autobuild/_pt75_dry.mjs`, `godot/tools/_pt75_probe.gd` + `.uid`).
+  - Took the frames and made one redo: the FOR SALE sign moved from x −250 to −50 in `end_set.gd`.
+  - Wrote the DECISIONS rows (two, REVIEW) and emptied the brief.
+- **Frames** (`autobuild/frames/pt7_5/`, `shoot.mjs`, solo 4v4, 1600x900):
+  - `strip.png` (play, mom of the green family jailed, dad of the orange family carrying). The countdown "RAID 1 / 2" still shows, and the own dad is faded in the foreground.
+    - Under each end of the bar, four small heads sit on a dark plate.
+    - Zoomed 2x they read as four people: dad has glasses frames and a mustache on a blank face, mom the bob with blond streaks, the daughter pigtails, the son a mohawk with a sweatband.
+    - Green mom is greyed with "30" under her. Orange dad has the banknote badge above him. Your own dad sits on a dark disc.
+    - The heads are in family colours (sage, rust). Nothing overlaps the bar or the names, and the heads were kept.
+    - Readable, but small: at 1x the hair is clear while the glasses are only a dark band.
+  - `end_squalor.png` (win view, 1.5 s): the orange family as real animated figures in their outfits.
+    - Dad sits upright on a Kenney cardboard box, seen whole and not tipped over. Mom and the daughter stand stiffly; the son stands left by the stairs.
+    - Props: a wire shopping cart with a box in it, open and stacked Kenney boxes on the right, noodle cups on the lawn, a grey drum with orange flame cones and two grey smoke puffs.
+    - The caption is one line in the top band, clear of every head.
+    - Fault: the seated dad's head covered the FOR SALE sign ("FOR S").
+  - `end_luxury.png` (7.0 s): the green family in sunglasses.
+    - Dad stands mid-dance and mom holds a bundle overhead. The daughter sits in the white Kenney lounge chair and the son stands in the gold Kenney bathtub.
+    - Two white potted plants, cash piles, and a heavy rain of big bundles. The blue pool fills the bottom third.
+    - The caption is in the top band. The players' line "Dad - Player (you) Mom - Bot Daughter - Bot Son - Bot" is small on the bottom edge, over the pool. No figure is covered.
+  - `end_squalor_lose.png` (lose view, 3.0 s): the same squalor set in green. Both captions sit stacked in the top band (the small winners' line over the larger losers' line), clear of the scene. Same FOR SALE fault.
+  - **Redo** (`*_redo.png`): the sign now stands in the gap between dad and mom and reads "FOR SALE" in both views. Mom's hair just touches the board's right edge, but the words are clear. Nothing else changed.
+- **Not done:** the bin is still the primitive grey drum, not the Kenney trash can. The kitchen bin is too small for a fire drum, and the drum reads fine.
+- **Full verify (once, before the commit): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match: 3v3 team_b, 217 s, 21 s of stalls; 1v1 team_b, 256 s, 5 s. Identical to PT7-4.
+  - Tick budget (over budget, of 600 ticks): 1v1 1, 3v3 2, 4v4 7 (4v4 not gated).
+  - net_smoke: 1,618 ticks agree.
+  - Render: approach 436 draws, railing 387, kitchen 329, unchanged.
+- **Left:** nothing for PT7-5. The `sit` and shiver motion was seen only in stills.
 
 ## 2026-12-04 — PT7-4 Lineup timing
 - **Raid 1 is now two shots.** 0 to 2 s: the wide shot of both families at the gate. 2 to 7 s: the viewer's own family close, a hard cut. The other-family close shot is gone. The brief was followed.
