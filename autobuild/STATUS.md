@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Sat, Dec 5, 9:43 AM New York time
 
-- Doing: session 7 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 77% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT8-4
 - Model: opus
 - Session: 7
-- Usage: 5-hour 75%, weekly 59%
-- Last commit: PT8-4 (part): title Single player/Multiplayer/Settings, member cards, team-select lobby, cross-family seats (LobbyState v6), no match HUD behind menus
-- Updated: 2026-12-05T10:26:48.775Z (Sat, Dec 5, 5:26 AM, New York)
+- Usage: 5-hour 77%, weekly 60%
+- Last commit: PT8-4 (part): own seat card never greyed, docs, decisions; full verify still to run
+- Updated: 2026-12-05T10:27:21.427Z (Sat, Dec 5, 5:27 AM, New York)
