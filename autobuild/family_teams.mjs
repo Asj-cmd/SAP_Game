@@ -46,11 +46,15 @@ const SHOTS = BEHIND ? [["back5m", -540, 60]] : FAR ? [["far20m", 2000, 120], ["
   : [["9m", 900, 110], ["20m", 2000, 170], ["40m", 4000, 300]];
 const DIR = FAR ? (() => { const l = Math.hypot(4000, 550); return [4000 / l, 550 / l]; })() : [0, 1];
 const YAW = (Math.atan2(DIR[0], DIR[1]) * 180) / Math.PI;
+// PT8-2: the --far row's middle moved z 3000 -> 3150 and packed 70/120 -> 60/100,
+// so its south end (z ~2800) is clear of House A's back stair (z 2440..2720,
+// x 730..1606); at 3000 the green dad and mom stood inside it.
+const ZF = FAR ? 3150 : Z;
 if (FAR) {
   // Packed closer so the row fits between the house's back wall and the lot edge.
   row.length = 0;
-  const step = 70, gap = 120, n = MEMBERS.length;
-  const at = (k) => ({ x: X - DIR[1] * k, z: Z + DIR[0] * k });
+  const step = 60, gap = 100, n = MEMBERS.length;
+  const at = (k) => ({ x: X - DIR[1] * k, z: ZF + DIR[0] * k });
   MEMBERS.forEach((m, i) => row.push({ who: `team_a/${m}`, ...at(-gap / 2 - (n - 1 - i) * step) }));
   MEMBERS.forEach((m, i) => row.push({ who: `team_b/${m}`, ...at(gap / 2 + i * step) }));
 }
@@ -61,8 +65,8 @@ const a = ["--rendering-driver", "opengl3", "--path", join(ROOT, "godot"), "--",
   `--art-theme=${THEME}`, `--team-tell=${TELL}`, "--capture", "--capture-clean", "--capture-delay=3",
   `--capture-path=${stem}`];
 for (const f of row) a.push(`--capture-figure=${f.x.toFixed(1)},${Y},${(f.z ?? Z).toFixed(1)},${YAW.toFixed(1)},${f.who}${CLIP ? `,${CLIP}` : ""}`);
-for (const [, d, up] of SHOTS) a.push(`--capture-at=${(X + DIR[0] * d).toFixed(1)},${Y + up},${(Z + DIR[1] * d).toFixed(1)}`,
-  `--capture-look=${X},${Y + 90},${Z}`);
+for (const [, d, up] of SHOTS) a.push(`--capture-at=${(X + DIR[0] * d).toFixed(1)},${Y + up},${(ZF + DIR[1] * d).toFixed(1)}`,
+  `--capture-look=${X},${Y + 90},${ZF}`);
 const r = spawnSync(GODOT, a, { cwd: ROOT, encoding: "utf8", timeout: 240000, maxBuffer: 1 << 26 });
 const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
 SHOTS.forEach(([name], i) => {

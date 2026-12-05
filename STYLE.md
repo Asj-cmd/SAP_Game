@@ -399,7 +399,8 @@ treetops and sky, so the only buildings are the two families' houses.
 The Compatibility renderer has no GI, SSAO or SSR (D6), so the lighting is built from a few
 cheap parts, each measured (P1-1's rule: run `render_stats.mjs --views=room_` before and after).
 
-- **Outside:** one sun, warm late-morning white `(1.0, 0.95, 0.86)`, high enough that every room
+- **Outside:** one sun, neutral daylight white `(1.0, 0.98, 0.95)` (PT8-2; the sky fill and
+  ambient are neutral too, and the warm low sun is the title screen's only), high enough that every room
   with a window gets a patch of it. Sky as now (`world_backdrop.gd`: procedural, horizon fog).
   The shadowless cool fill from the opposite side stays (P0-7) so unlit faces still differ.
 - **Inside:** warm lamp light, **2700–3000 K** `(1.0, 0.84, 0.66)`, from fittings that exist

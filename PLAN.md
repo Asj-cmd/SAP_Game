@@ -185,7 +185,7 @@ PT8-5 is checked by tests and numbers, with the full `verify.mjs` once at the en
   removed). Instead make the figures sharper: clean silhouettes, better shading and normals, crisper material
   colours, no blur. Stay inside the P1-1 budgets. Keep the PT6-12 accessories and mom's bob. **Frames allowed:
   one lineup at close, 20 m and 40 m, at most one redo.**
-- [ ] **PT8-2 Daylight back.** After PT6-14 the in-game light turned a warm, yellowish afternoon. Restore
+- [x] **PT8-2 Daylight back.** *(Done 2026-12-04: measured through the real menu -> raid -> menu -> raid and host -> lobby calls, every match already got the theme's light back exactly; the warmth was the theme's own daylight. Theme sun, sky fill and ambient made neutral (REVIEW); one switch `WorldBackdrop.apply_mood` (MATCH / MENU) sets every field; `player_settings_test` 72 -> 109. REDO: the `--far` row moved clear of the back stair. Frames in `autobuild/frames/pt8_2/`, no redo. See PROGRESS.md.)* After PT6-14 the in-game light turned a warm, yellowish afternoon. Restore
   neutral daylight in matches (as before PT6-14). The warm grade and vignette may stay on the main menu
   backdrop only; make sure leaving the menu for a match (and returning) switches the light every time. Test
   that the match environment is the neutral one. **Frames allowed: one set at the end (a match in both

@@ -2,6 +2,34 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-04 — PT8-2 Daylight back
+- **Case 4 of the brief (the theme's own light), not case 3 (a leak).** Measured with a temporary hook (removed) that drove the real calls: menu -> `_on_solo` (Start a raid) -> `_return_to_menu` -> raid again -> `_on_host` (lobby) -> menu, printing the live sun and environment:
+  - menu: sun (-21, -112, 0), colour (1, 0.76, 0.52), energy 0.551; ambient (0.9, 0.75, 0.62) at 0.712; haze from 9500.
+  - match 1, match 2 after the menu, host lobby: sun (-55, -40, 0), colour (1, 0.95, 0.86), 0.380; ambient (0.8, 0.76, 0.7) at 0.750; haze from 5000. These are exactly the theme's values, every time.
+  - So no menu light reached a match. What the user saw as warm was the theme's warm-neutral daylight: a yellowish sun, a peach sky fill (1, 0.9, 0.78) at 0.5 and a beige ambient.
+- **Changed:**
+  - `default_theme.tres` and the `ArtTheme` defaults are now neutral (REVIEW): sun (1, 0.98, 0.95), sky fill (0.95, 0.96, 1.0), ambient (0.76, 0.76, 0.76). Energies, shadows, lamps, tonemap and presets are unchanged.
+  - One switch, `WorldBackdrop.apply_mood(holder, far, theme, Mood.MATCH | MENU)`, sets sun rotation / colour / energy, ambient colour / energy and the haze start. `menu_haze` and `menu_mood` are folded into it. It is still called from `_show_menu_backdrop` (menu open, `_start`, `_return_to_menu`; rematch and guest rejoin go through `_start`).
+  - `_sun` is set only by the one `environment()` call in `_ready`, so it cannot go stale.
+  - The vignette lives in the menu's own root, so it hides with the menu.
+  - The lobby stays on the match light: it opens over the already-started match world.
+- **Test:** `player_settings_test` 72 -> 109 (+37). The light goes menu -> match -> menu -> match -> results -> menu -> match. After each match step it checks sun rotation, colour and energy, ambient colour and energy, haze, and that the sky fill is untouched. After each menu step it checks the menu sun and haze. It also checks that the three daylight colours are neutral (channel spread ≤ 0.06).
+- **REDO (PT8-1):** in `family_teams.mjs --far` the row's middle moved z 3000 -> 3150 and its spacing packed 70/120 -> 60/100. The green dad and mom had stood inside House A's back stair footprint (z 2440..2720).
+- **Frames** (`autobuild/frames/pt8_2/`, 1600x900, no redo):
+  - `match1_yard_a.png`: menu -> Start a raid, 11 s in. Own faded body (daughter) on the front lawn facing the street fence. The lawn is plain green, the sky blue with white clouds, and the brick pillars red-brown with no yellow cast.
+  - `match2_after_menu.png`: after returning to the menu and starting again. The same view and the same neutral light as match 1.
+  - `chase_yard_b.png` / `chase_yard_a.png` (capture path, chase rig): a green dad in each yard facing the house. House B's west wall is in sun and House A's east wall in shade. Both are neutral brick with white trim. The lawn is green, not olive, and the horizon haze is pale grey-blue.
+  - `menu.png`: still the warm low sun, with long shadows across the lawns and warm-lit figures. The corners are darker (vignette), and both families stand on the lawns either side of the fence.
+  - `far_far20m.png` + `crop_far20m.png` (4x): all twelve figures stand whole in front of the back fence, orange on the left and green on the right. Green mom (bob, apron) and green dad (glasses frames, teal shirt) are visible head to feet beside the stair. There is no dark line and no halo on any figure.
+  - Not compared side by side with `pt6_13/`: those are interior room shots, not the same kind of view.
+- **Full verify (once): healthy.**
+  - Suites all at pin. Symmetry 190/190.
+  - Bot match identical to PT8-1: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks: 1v1 0, 3v3 3, 4v4 9 over (4v4 not gated).
+  - net_smoke: 1,575 ticks agree.
+  - Render: approach 424, railing 375, kitchen 326 draws.
+- **Left:** the "[F1] debug HUD" line still shows in editor-binary runs (PT8-5). Nobody has looked at the neutral light in the exported exe.
+
 ## 2026-12-04 — PT8-1 Remove the figure outline
 - **Removed:**
   - `godot/game/art/figure_outline.gdshader` and its `.uid`.

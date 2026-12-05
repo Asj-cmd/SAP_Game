@@ -2,53 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT8-2 — Daylight back
-
-REDO (from PT8-1):
-REDO: the green dad and green mom were never seen at 20 m or 40 m. In `far_far20m` / `crop_20m` / `crop_40m` they stand behind the back stairs and only their heads show. Move the `--far` row in `autobuild/family_teams.mjs` clear of the back stairs (staging only, do not change the figures). Add ONE 20 m far shot of all twelve to this task's capture set, under the restored daylight. Check that both green adults show whole, with no outline and no halo.
-
-**Approach**
-1. Measure before changing. The menu light lives in `WorldBackdrop.menu_mood` (`world_backdrop.gd` ~166-184): a low warm sun (`MENU_SUN_*`) and a warm ambient (`MENU_AMBIENT_*`). It is switched by `GreyBoxMain._set_menu_haze` -> `menu_haze` -> `menu_mood`, called from `_show_menu_backdrop(on)`. `_start` calls it with false and `_return_to_menu` with true. The lighting is built once in `_ready` (`_build_lighting`). The sun is reached through the static `WorldBackdrop._sun`.
-2. Reproduce through the REAL path, not the capture path: menu -> Start a raid -> match, and also host -> lobby -> match, and match -> menu -> match. Print the live sun colour, rotation and energy, the ambient colour and energy, and the fog begin in the match (one temporary print, removed before commit). Compare them with the theme values (`default_theme.tres`: sun_colour (1, 0.95, 0.86), energy 0.38, ambient (0.8, 0.76, 0.7) at 0.75, sky_fill (1, 0.9, 0.78)).
-3. If any path leaves menu values in a match, fix it at the root. Make one function `WorldBackdrop.apply_mood(mood)` (MENU or MATCH) that sets EVERY field the menu changes: sun rotation, colour and energy, ambient colour and energy, fog begin. Call it on every transition: menu open, lobby, start, rematch, return to menu, and the guest rejoin path. Do not rely on scattered calls. Also check that `_sun` cannot point at a stale or freed light.
-4. If every path already restores the theme values exactly, the warmth the user sees is the theme's own warm-neutral daylight. Compare a fresh match frame with the pre-PT6-14 frames in `autobuild/frames/pt6_13/` (same kind of views). Then neutralise the theme's daylight in `default_theme.tres`: sun_colour (1, 0.98, 0.95), sky_fill_colour (0.95, 0.96, 1.0), ambient_colour (0.76, 0.76, 0.76). Energies stay. Log it as REVIEW.
-5. Keep the warm grade and vignette on the menu backdrop only. The vignette is a TextureRect in `main_menu.gd` (`_vignette()`): check that it is hidden or freed whenever the menu closes.
-6. Add a table test in an existing suite (`match_status_test.gd` or `player_settings_test.gd`): build `WorldBackdrop.environment(...)`, then step through menu -> match -> menu -> match -> results -> menu. After each match step, every lit value must equal the theme's. Bump the suite's pin in `autobuild/test_baseline.json`.
-
-**Already decided**
-- Matches, the lineup, the end sequence and the results all use the match (theme) light. Only the title screen, its setup / join cards and the lobby use the menu mood.
-- One mood switch function covers all fields. No per-screen tweaks.
-- Theme numbers are changed only in case 4 above. If you change them, log them in `DECISIONS.md` as REVIEW, superseding the warm part of the P1-4 lighting row. The user asked for neutral daylight.
-- Do not touch interior lamps, shadows, tonemap or the quality presets.
-
-**Files likely touched**
-- `godot/game/greybox/world_backdrop.gd`
-- `godot/game/greybox/greybox_main.gd` (`_show_menu_backdrop`, `_set_menu_haze`, `_start`, `_return_to_menu`, rematch / lobby paths)
-- `godot/game/greybox/main_menu.gd` (vignette visibility)
-- `godot/art/theme/default_theme.tres` (only in case 4)
-- `godot/tests/match_status_test.gd` or `godot/tests/player_settings_test.gd`
-- `autobuild/test_baseline.json`
-- `autobuild/family_teams.mjs` (REDO)
-- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
-
-**Done means**
-- The new table case passes, and the suite pin is raised by exactly the checks you added.
-- Say in `PROGRESS.md` which of cases 3 and 4 it was, with the measured values before and after.
-- Full `node autobuild/verify.mjs` ONCE at the end, just before the commit. Render numbers must stay inside the budgets: approach ~424 draws, kitchen ~326 draws and ≤ 9 ms.
-- **Frames: one set at the end, at most one redo.** Save to `autobuild/frames/pt8_2/`.
-  - (1) a match chase view in house A's yard, and (2) the same in house B's yard, both reached through the menu -> Start a raid path. Each must show a neutral, white-ish sun, a green (not olive) lawn, grey-white sky haze and neutral wall bricks. Compare against `pt6_13/`.
-  - (3) the main menu, which must still show the warm low sun, the vignette and the families on the lawns.
-  - (4) a match again after returning to the menu, which must look like (1).
-  - (5) the REDO 20 m far shot of all twelve figures.
-  - Open each one with Read and write what it shows.
-
-**Do NOT**
-- Do not restyle the menu, the clouds or the car.
-- Do not add post-processing or a colour grade to matches.
-- Do not change the figure material (PT8-1 is done).
-- No bot, sim or collision work, and no sweeps.
-- Do not run verify at the start.
-
 ## PT8-3 — Bill-style receipt
 
 **Approach**
