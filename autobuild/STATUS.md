@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** waiting for limit until Sat, Dec 5, 9:43 AM New York time
+**State:** running
 
-- Doing: paused at 77% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
+- Doing: worker session
 - Task: PT8-4
 - Model: opus
-- Session: 7
-- Usage: 5-hour 77%, weekly 60%
+- Session: 8
+- Usage: weekly 60%
 - Last commit: PT8-4 (part): own seat card never greyed, docs, decisions; full verify still to run
-- Updated: 2026-12-05T10:27:21.427Z (Sat, Dec 5, 5:27 AM, New York)
+- Updated: 2026-12-05T14:43:00.651Z (Sat, Dec 5, 9:43 AM, New York)
