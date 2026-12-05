@@ -69,10 +69,11 @@ const HEAD_SHAPES: Dictionary[StringName, Dictionary] = {
 			Vector2(0.7, 0.0), Vector2(0.6, -0.12), Vector2(0.5, -0.38), Vector2(0.07, -0.5),
 			Vector2(0.0, -0.64), Vector2(-0.07, -0.5), Vector2(-0.5, -0.38), Vector2(-0.6, -0.12)]],
 	},
-	# A boy: a tall mohawk over a sweatband.
+	# A boy: a short, chunky, uneven strip of hair over a sweatband (PT9-4).
 	&"boy": {
-		"polys": [[Vector2(-0.19, -0.66), Vector2(-0.17, -1.02), Vector2(-0.09, -1.32), Vector2(0.04, -1.42),
-			Vector2(0.14, -1.22), Vector2(0.19, -0.66)]],
+		"polys": [[Vector2(-0.3, -0.7), Vector2(-0.31, -1.02), Vector2(-0.19, -1.14), Vector2(-0.08, -1.05),
+			Vector2(0.03, -1.16), Vector2(0.14, -1.06), Vector2(0.24, -1.12), Vector2(0.31, -0.99),
+			Vector2(0.3, -0.7)]],
 		"lines": [[Vector2(-0.6, -0.36), Vector2(0.6, -0.36), &"band"]],
 	},
 }

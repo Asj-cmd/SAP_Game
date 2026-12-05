@@ -23,7 +23,8 @@ const WOMEN = join(X, "Animated low poly women", "FBX");
 // mohawk), the girls a backpack.
 const BODIES = {
   male: { src: join(MEN, "Male_LongSleeve.fbx"), rig: "figure_male", out: "figure_lp_male",
-    args: ["--hair=mohawk", "--hair-height=16", "--accessory=headband"] },
+    // PT9-4: a short chunky strip, not a blade (8 cm, wider base).
+    args: ["--hair=mohawk", "--hair-height=8", "--hair-width=0.42", "--accessory=headband"] },
   female: { src: join(WOMEN, "Female_Casual.fbx"), rig: "figure_female", out: "figure_lp_female" },
   dress: { src: join(WOMEN, "Female_Dress.fbx"), rig: "figure_female", out: "figure_lp_dress",
     // Her bun makes the head box 1.77 deep for 1 wide; the other women are 1.27.
@@ -36,7 +37,8 @@ const BODIES = {
     args: ["--hair=combover", "--belly=13", "--accessory=glasses_mustache"] },
   casual: { src: join(MEN, "Male_Casual.fbx"), rig: "figure_male", out: "figure_lp_casual",
     // PT4-8 REDO: a narrow ridge (half the elder boy's base width); 0.32 read as a dome.
-    args: ["--hair=mohawk", "--hair-height=13", "--hair-width=0.16", "--accessory=headband"] },
+    // PT9-4: 6 cm, half-width 0.30.
+    args: ["--hair=mohawk", "--hair-height=6", "--hair-width=0.30", "--accessory=headband"] },
 };
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 let failed = 0;

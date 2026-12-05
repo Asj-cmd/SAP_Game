@@ -734,8 +734,15 @@ func _flat(_t: float) -> float:
 
 var _crest: float = 0.0
 
+## PT9-4: each station's height off the full crest, a fixed table (no RNG, so a
+## rebake gives the same hair): the top is uneven, slightly messy.
+const CREST_JITTER: Array[float] = [0.0, 0.12, -0.1, 0.15, -0.06, 0.09, -0.15, 0.11, -0.08, 0.13, 0.0]
+
+## PT9-4: a flat-topped strip (it rises fast off both ends and is then level),
+## not the sqrt-sine fin it was (that read as a blade).
 func _crest_at(t: float) -> float:
-	return _crest * sqrt(maxf(0.0, sin(PI * t)))
+	var k: int = clampi(roundi(t * float(CREST_JITTER.size() - 1)), 0, CREST_JITTER.size() - 1)
+	return _crest * minf(1.0, 2.2 * maxf(0.0, sin(PI * t))) * (1.0 + CREST_JITTER[k])
 
 ## The five styles (P2-6 brief). `cm` is one centimetre in root units, `height`
 ## the mohawk's, `shoulder_y` where the long pigtails must stop. False = unknown.
@@ -767,11 +774,13 @@ func _build_hair(style: String, cm: float, height: float, shoulder_y: float) -> 
 			# PT2-8: a wider base (0.24 -> 0.32), height from --hair-height.
 			# PT4-8 REDO: base half-width from --hair-width (egg radii), so the
 			# younger boy's can be narrower than the elder boy's.
+			# PT9-4: a short, chunky, slightly messy strip, not a blade: flat top
+			# (CREST_JITTER makes it uneven), the top nearly as wide as the base.
 			_crest = height
 			var half_w: float = float(_opts.get("hair-width", "0.32"))
-			_hair_arc(true, 0.0, half_w, 52.0, -125.0, _crest_at, 0.6, 1.0, 10)
-			print("mohawk: base width %.1f cm, head width %.1f cm, ratio %.2f" % [
-				2.0 * half_w * 0.95 * _hr.x / cm, 2.0 * _hr.x / cm, half_w * 0.95])
+			_hair_arc(true, 0.0, half_w, 52.0, -125.0, _crest_at, 0.85, 1.0, 10)
+			print("mohawk: height %.1f cm, base width %.1f cm, head width %.1f cm, ratio %.2f, top k 0.85" % [
+				height / cm, 2.0 * half_w * 0.95 * _hr.x / cm, 2.0 * _hr.x / cm, half_w * 0.95])
 		"pigtails_long":
 			_hair_cap(_on_top_back, 1.05)
 			# PT2-8: two shabby, uneven bunches from behind the ears. One side
