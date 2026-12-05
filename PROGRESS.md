@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-05, PT9-2, usage wrap-up):** head sweep, wall nudge, tests and DECISIONS lines are committed, plus an unrun fix in `MovementSystem._head_blocked` (a head already inside a blocker is not trapped, for escape-window drops). Still to do: run `node autobuild/run_test.mjs movement_system`, the full verify, the PROGRESS entry, tick PLAN (done-note already written), delete the PT9-2 BRIEF section (its deletion is left uncommitted in the tree).
+
 **UNFINISHED (2026-12-04, PT8-3, usage wrap-up):** bill card, `ResultsPanel.bill_lines`, words.cfg `bill_*` keys, HOW_TO_PLAY and the bill table test (+7 checks, pin 176) are written but NOT yet run. Still to do: run `node autobuild/run_test.mjs match_status`, the frames in `autobuild/frames/pt8_3/`, the full verify, the DECISIONS log line, tick PLAN, delete the BRIEF section.
 
 ## 2026-12-04 — PT9-1 Skin tone

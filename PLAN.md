@@ -214,7 +214,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   daylight (the colour in the theme, not hard-coded); compare against the old turnaround frames in
   `autobuild/slice` and say in `PROGRESS.md` which frame you matched. Keep PT8-1's crisp material and no
   outline. **Frames allowed: one lineup at the end, at most one redo.**
-- [ ] **PT9-2 Bodies and walls.** (a) When jumping under a doorway the player's head passes through the
+- [ ] **PT9-2 Bodies and walls.** *(Done 2026-12-05: an airborne body's drawn head is swept on sideways moves and rises (`MovementSystem._head_blocked`), so it stops at a door header's face and passes once down; drawn bodies are nudged off walls by up to `figure_wall_clearance` 30 − 20 (`ContactShadows.wall_nudge`), sim untouched. Table tests in movement_system (+9) and match_status (+11). See PROGRESS.md.)* (a) When jumping under a doorway the player's head passes through the
   wall above the door; (b) players and bots show body parts through walls when standing close. Make the door
   header block jumps for the full drawn height (the sim's collision height matches the drawn figure), and
   keep drawn bodies inside walls (the body radius matches the drawn figure, or the drawn figure is nudged

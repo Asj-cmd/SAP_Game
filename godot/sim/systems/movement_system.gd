@@ -599,7 +599,6 @@ func _jump_speed_under_ceiling(world: SimWorld, actor: SimEntity, wanted: float)
 ## Airborne only. Grounded bodies stand under every header (≥ 210 > 180,
 ## WORLD_AUTHORING §12), so the check would cost grounded movement and change
 ## nothing; the takeoff cap runs while still grounded and does its own sum.
-## blocks_segment's own escape rule lets a head that is already inside move out.
 func _head_blocked(world: SimWorld, mover: SimEntity, from: Vector3, to: Vector3,
 		radius: float) -> bool:
 	if mover.is_grounded or world.tuning == null:
@@ -614,6 +613,14 @@ func _head_blocked(world: SimWorld, mover: SimEntity, from: Vector3, to: Vector3
 	if lift <= 0.0:
 		return false
 	var up: Vector3 = Vector3(0.0, lift, 0.0)
+	# A head ALREADY inside something is left alone: the rule stops a head going
+	# in, never traps one. An escape-window drop (D7) leaves the window with the
+	# drawn head in the wall above the opening (windows are shorter than 180);
+	# blocks_segment's escape rule would refuse every sideways move at that depth
+	# and drop the body straight down the wall. A zero-length segment answers
+	# "is this point inside a grown blocker".
+	if world.collision.blocks_segment(from + up, from + up, radius):
+		return false
 	return world.collision.blocks_segment(from + up, to + up, radius)
 
 ## Lifts by the step-up allowance, moves across, and settles back down.
