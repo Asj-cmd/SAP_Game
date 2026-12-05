@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** waiting for limit until Fri, Dec 4, 11:43 PM New York time
+**State:** running
 
-- Doing: paused at 77% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
-- Task: PT8-3
+- Doing: planner session
+- Task: PT9-1
 - Model: opus
-- Session: 3
-- Usage: 5-hour 77%, weekly 44%
-- Last commit: PT8-3 (part): bill-style results card, bill_lines table test, words.cfg bill keys (untested)
-- Updated: 2026-12-05T02:47:48.359Z (Fri, Dec 4, 9:47 PM, New York)
+- Session: before session 4
+- Usage: weekly 44%
+- Last commit: Plan: playtest 9 feedback
+- Updated: 2026-12-05T04:43:00.754Z (Fri, Dec 4, 11:43 PM, New York)
