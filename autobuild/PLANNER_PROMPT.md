@@ -20,7 +20,7 @@ turns and about 15 minutes: be quick and concrete.
    - **Files likely touched**: paths. Check that they exist (Glob/Grep); say "new" for files to create.
    - **Done means** (exact checks): which tests and numbers must hold; the gate is the full
      `node autobuild/verify.mjs`, run ONCE by the worker at the end, just before committing, never at
-     the start (testing diet, `PROMPT.md`). Only for the tasks PT7-5, PT8-1, PT8-2, PT8-3, PT7-6 and PT8-4 add which ONE
+     the start (testing diet, `PROMPT.md`). Only for the tasks PT9-1, PT7-6, PT8-4, PT9-4, PT9-5 and PT9-6 add which ONE
      capture set to shoot at the end, which views, what each must show, and that one redo is the most
      allowed. For every other task name no frames, sheets, sweeps or probes.
    - **Do NOT**: the tempting wrong turns for this task (for example bot-balance work, sweeps, new
@@ -30,7 +30,7 @@ turns and about 15 minutes: be quick and concrete.
    and `DECISIONS.md` win.
 
 4. **REDO.** You do not capture or judge frames, EXCEPT when the top entry of `PROGRESS.md` is one of
-   the tasks PT7-5, PT8-1, PT8-2, PT8-3, PT7-6 or PT8-4 (testing diet, `PROMPT.md`). Then, and only then, open the
+   the tasks PT9-1, PT7-6, PT8-4, PT9-4, PT9-5 or PT9-6 (testing diet, `PROMPT.md`). Then, and only then, open the
    frames that worker already made with the Read tool (never shoot new ones) and judge them yourself
    against `STYLE.md` and what the task asked for: say what you actually see, not what should be there.
    For any other top entry, skip this step. For each thing that looks wrong or unfinished, write a fix as a line starting `REDO:` at

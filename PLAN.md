@@ -190,13 +190,43 @@ PT8-5 is checked by tests and numbers, with the full `verify.mjs` once at the en
   backdrop only; make sure leaving the menu for a match (and returning) switches the light every time. Test
   that the match environment is the neutral one. **Frames allowed: one set at the end (a match in both
   houses' yards and the main menu), at most one redo.**
-- [ ] **PT8-3 Bill-style receipt** (replaces PT7-3's layout). A plain bill. Per family: a header with the
+- [-] **PT8-3 Bill-style receipt** *(Replaced 2026-12-04 by PT9-3 in the Playtest 9 section; its partial work, commit 132e1fd, is PT9-3's starting point.)* (replaces PT7-3's layout). A plain bill. Per family: a header with the
   family name (as typed), then line items with plain numbers (bundles stolen, bundles stashed, busts,
   rescues), then a total line **"TOTAL: N BUNDLES"**. At the bottom one line: **"WINNER: <family>"**. No
   awards, no "PRESENT", no jokes or extra sentences (remove the closing line from PT7-3; leave unused
   content files in place, noted in `PROGRESS.md`). Keep the receipt look (paper, zigzag edge, barcode). Must
   fit without crowding at 1600x900. Table test of the bill lines. **Frames allowed: one set at the end, at
   most one redo.**
+- **PT7-6, PT8-4 and PT8-5** moved to the Playtest 9 section below (after PT9-3), unchanged.
+
+## Playtest 9 (user, 2026-12-04): do these next, in this order
+
+Written from the user's eighth playtest (with screenshots). Order of the open tasks: **PT9-1, PT9-2, PT9-3,
+PT7-6, PT8-4, PT8-5, PT9-4, PT9-5, PT9-6**, as listed here (PT9-3 replaces PT8-3; PT7-6, PT8-4 and PT8-5
+moved here from the Playtest 8 section unchanged). Planner and workers are Opus. **Each task is checked as
+written: never tick a task the user would still see broken.** Frames: only PT9-1, PT7-6, PT8-4, PT9-4, PT9-5
+(camera check only) and PT9-6 may capture them, one set at the end and at most one redo (`PROMPT.md`); PT7-6
+may also render its comparison sheet. Every other task is checked by tests and numbers, with the full
+`verify.mjs` once at the end.
+
+- [ ] **PT9-1 Skin tone.** After PT8-1 / PT8-2 the figures look ghost-white, not mannequin-like. Earlier
+  they had a slight skin or putty tint. Restore a warm putty / skin tint on all figures under the in-match
+  daylight (the colour in the theme, not hard-coded); compare against the old turnaround frames in
+  `autobuild/slice` and say in `PROGRESS.md` which frame you matched. Keep PT8-1's crisp material and no
+  outline. **Frames allowed: one lineup at the end, at most one redo.**
+- [ ] **PT9-2 Bodies and walls.** (a) When jumping under a doorway the player's head passes through the
+  wall above the door; (b) players and bots show body parts through walls when standing close. Make the door
+  header block jumps for the full drawn height (the sim's collision height matches the drawn figure), and
+  keep drawn bodies inside walls (the body radius matches the drawn figure, or the drawn figure is nudged
+  away from walls; presentation-only nudges must not change the sim). Deterministic. Table test for a jump
+  under a door header and a body standing against a wall, then `verify.mjs`. No sweeps, no frames.
+- [ ] **PT9-3 Receipt stats** (replaces PT8-3's line items; PT8-3's partial work, commit 132e1fd, is the
+  starting point). "Bundles stolen" and "stashed" are misleading because the same 7 bundles move back and
+  forth. Keep the plain bill look (paper, zigzag edge, barcode; family header with the name as typed), and
+  per family show only: **raids won, busts made, times busted, rescues**. Then **"WINNER: <family>"**.
+  Nothing else: no awards, no jokes, no extra sentences, no TOTAL line. Counted from sim events on the
+  presentation side, the same on every machine. Must fit without crowding at 1600x900. Table test of the
+  bill lines. No frames.
 - [ ] **PT7-6 Fonts and word art.** The user finds the fonts plain and generic (Anton headlines, Inter body).
   Replace Anton with a chunkier, friendlier display font with personality: try **Lilita One**, **Bowlby One**
   and one more, all OFL; keep Inter for small text, menus and settings. Render one comparison sheet with the
@@ -224,6 +254,24 @@ PT8-5 is checked by tests and numbers, with the full `verify.mjs` once at the en
 - [ ] **PT8-5 Debug text.** The "HOSTING code ... tick ... [F1] debug HUD" line overlaps the score bar in
   matches. Hide all debug text unless F1 is pressed, in every build (debug runs and the exported game).
   Table test of when it shows. No frames.
+- [ ] **PT9-4 Lineup gestures and son's hair.** During the lineup only the dad gestures: every member must
+  play its own idle gesture, offset in time (both families, in both lineup shots, PT7-4). The son's mohawk
+  looks like a sharp blade: make it a short, chunky, slightly messy strip of hair (plain painted shapes in
+  the figure material, colours in the theme; the PT7-5 strip head icon follows the new silhouette). Test
+  that every member has a gesture playing during the lineup. **Frames allowed: one set at the end, at most
+  one redo.**
+- [ ] **PT9-5 Catching as the daughter.** The user found busting harder as the daughter. Table test of a
+  seize by each of the four members against each member at the same distances (in the sim, deterministic).
+  The capture reach is checked at a fixed chest height, so check it for the smallest bodies (younger
+  members, crouched targets). Fix any difference so every member catches equally (numbers in content
+  data), and check the daughter's camera height doesn't make targets look further away than they are (camera
+  height / pitch / FOV per member vs the reach). Say in `PROGRESS.md` what differed. **Frames allowed for
+  the camera check only: one set at the end, at most one redo.**
+- [ ] **PT9-6 Real cars and street.** The cars are boxes. Replace them with CC0 cars (Kenney Car Kit or
+  similar) and add a few street props (Kenney City Kit Suburban or similar). Art never feeds collision or the
+  sim; stay inside the P1-1 budgets. Log in `ASSETS.md` and `CREDITS.md`. If an asset can't be fetched, put
+  the exact download link and the folder to put it in into `BLOCKED.md` for the user and carry on with the
+  rest. **Frames allowed: one set at the end, at most one redo.**
 
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
