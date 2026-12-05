@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: No open tasks left
+**State:** running
 
-- Doing: loop ended
-- Task: PT9-6
+- Doing: loop started
+- Task: PT10-1
 - Model: opus
-- Session: 12
-- Usage: 5-hour 56%, weekly 75%
-- Last commit: status note: PLAN.md has no open tasks after PT9-6
-- Updated: 2026-12-05T20:28:27.432Z (Sat, Dec 5, 3:28 PM, New York)
+- Session: -
+- Usage: 5-hour 64%, weekly 77%
+- Last commit: Plan: playtest 10 feedback
+- Updated: 2026-12-05T23:56:21.703Z (Sat, Dec 5, 6:56 PM, New York)
