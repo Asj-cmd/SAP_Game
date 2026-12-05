@@ -25,6 +25,9 @@ func _initialize() -> void:
 	_test_actors_are_solid()
 	_test_stance()
 	_test_jump()
+	print("passed DBG before %d" % _passed)
+	_test_door_header()
+	print("passed DBG after %d" % _passed)
 	_test_home_speed()
 	_test_held_actor()
 	_test_bodies_like_walls()
@@ -760,6 +763,95 @@ func _test_jump() -> void:
 	low.step([StanceCommand.crouch(croucher.id)] as Array[SimCommand])
 	low.step([JumpCommand.jump(croucher.id)] as Array[SimCommand])
 	_check("jump/refused while crouched", croucher.is_grounded, true)
+
+## The door-header fixture (PT9-2), at the game's real body numbers: radius 20,
+## drawn height 180, jump 900 against gravity 2000 (peak ~202). A wall at
+## x = 200..220 with a 60-wide doorway (z 70..130) whose header starts 210 above
+## the floor, the WORLD_AUTHORING §12 minimum. No ceiling: the shell is tall
+## enough that a jump in the open is never capped.
+const HEADER_FLOOR: float = 10.0
+const HEADER_BOTTOM: float = HEADER_FLOOR + 210.0
+const HEADER_X: Vector2 = Vector2(200.0, 220.0)
+
+func _header_world() -> SimWorld:
+	var room: ZoneDef = ZoneDef.new()
+	room.id = &"room"
+	room.role = ZoneDef.Role.NEUTRAL
+	room.bounds = AABB(Vector3(0, 0, 0), Vector3(400, 800, 200))
+	var tuning: TuningDef = TuningDef.new()
+	tuning.move_speed = MOVE_SPEED
+	tuning.actor_radius = 20.0
+	tuning.actor_height = 180.0
+	tuning.gravity = 2000.0
+	tuning.jump_speed = 900.0
+	var collision: WorldCollisionDef = WorldCollisionDef.new()
+	collision.is_fixture = true
+	collision.bounds = AABB(Vector3(0, 0, 0), Vector3(400, 800, 200))
+	var wall: float = HEADER_X.y - HEADER_X.x
+	collision.blockers = [
+		AABB(Vector3(0, 0, 0), Vector3(400, HEADER_FLOOR, 200)),
+		AABB(Vector3(HEADER_X.x, HEADER_FLOOR, 0), Vector3(wall, 700, 70)),
+		AABB(Vector3(HEADER_X.x, HEADER_FLOOR, 130), Vector3(wall, 700, 70)),
+		AABB(Vector3(HEADER_X.x, HEADER_BOTTOM, 70), Vector3(wall, 700 - 210, 60)),
+	]
+	var world: SimWorld = SimWorld.new(1)
+	world.configure(GameModeDef.new(), tuning, [room], [], collision)
+	world.add_system(MovementSystem.new())
+	world.match_phase = SimWorld.MatchPhase.PLAYING
+	return world
+
+## Is the drawn body's top inside the header? Under the header on the floor plan
+## (its x span widened by the body radius) and the head above its underside.
+## Half a unit of slack on each: a head resting flush on the header's face is
+## touching it, not inside it.
+func _head_in_header(body: SimEntity) -> bool:
+	var under: bool = body.position.x > HEADER_X.x - 19.5 and body.position.x < HEADER_X.y + 19.5
+	var head: float = body.position.y - 20.0 + 180.0
+	return under and head > HEADER_BOTTOM + 0.5
+
+## Jumping at a doorway never puts the drawn head into the wall above it.
+## Each row: start x, whether it jumps, whether it runs +x, and the ticks run.
+## Every tick is checked; the runners must come out the far side, and the one
+## that reaches the header high up must have been held back by its head.
+func _test_door_header() -> void:
+	var cases: Array[Dictionary] = [
+		{"name": "standing jump under the header", "x": 210.0, "jump": true, "run": false},
+		{"name": "running jump from beside the door", "x": 150.0, "jump": true, "run": true,
+		 "held": true},
+		# Reaches the header still low: its rise is cut short instead, so it
+		# slips under with its head flush below the header, never held back.
+		{"name": "running jump from just short of it", "x": 170.0, "jump": true, "run": true},
+		{"name": "grounded walk through the door", "x": 150.0, "jump": false, "run": true},
+	]
+	for case: Dictionary in cases:
+		var world: SimWorld = _header_world()
+		var body: SimEntity = _add_actor(world, Vector3(case["x"], HEADER_FLOOR + 20.0, 100))
+		_settle(world)
+		var resting: float = body.position.y
+		var inside: int = 0
+		var held_back: bool = false
+		var left_floor: bool = false
+		for i: int in 60:
+			var commands: Array[SimCommand] = []
+			if i == 0 and case["jump"]:
+				commands.append(JumpCommand.jump(body.id))
+			if case["run"]:
+				commands.append(MoveCommand.move(body.id, Vector3(1, 0, 0)))
+			world.step(commands)
+			if _head_in_header(body):
+				inside += 1
+			if not body.is_grounded:
+				left_floor = true
+				held_back = held_back or body.motion_state == SimEntity.MotionState.BLOCKED
+		print("passed DBG case %s %d" % [case["name"], _passed])
+		_check("door header/%s: head never inside" % case["name"], inside, 0)
+		if case["run"]:
+			_check("door header/%s: passes through" % case["name"], body.position.x > 260.0, true)
+		if case.get("held", false):
+			_check("door header/%s: the head stopped it in the air" % case["name"], held_back, true)
+		if not case["jump"]:
+			_check("door header/%s: never leaves the floor" % case["name"],
+				not left_floor and absf(body.position.y - resting) < 0.5, true)
 
 ## Defenders are faster at home (P4-8): the zone under the body is owned by its
 ## team. Each row: the zone's owner, the body's team, stance and cash, and the

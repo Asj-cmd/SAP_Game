@@ -583,6 +583,39 @@ func _jump_speed_under_ceiling(world: SimWorld, actor: SimEntity, wanted: float)
 		return 0.0 # standing in a gap no taller than the body: no jump at all
 	return sqrt(2.0 * gravity * room)
 
+## Does the HEAD of an airborne body hit something on this sideways move (PT9-2)?
+##
+## The jump is capped once, at takeoff, by the ceiling straight above the feet
+## (`_jump_speed_under_ceiling`). A body that jumps beside a doorway and drifts
+## under the header in mid-air had no ceiling above its takeoff point, so its
+## drawn head (actor_height tall, the sphere only 2 radii) went into the wall
+## above the door. So while airborne a sideways move also sweeps a second sphere
+## of the same radius at the top of the drawn body; the bisection in `_sweep` /
+## the axis fallback then stop the body at the header's face like a wall, and it
+## passes under once it has come down. The rise is checked the same way: a body
+## that slipped under the header with its head just below it would otherwise
+## keep rising into it (gravity's sweep then stops it like any ceiling).
+##
+## Airborne only. Grounded bodies stand under every header (≥ 210 > 180,
+## WORLD_AUTHORING §12), so the check would cost grounded movement and change
+## nothing; the takeoff cap runs while still grounded and does its own sum.
+## blocks_segment's own escape rule lets a head that is already inside move out.
+func _head_blocked(world: SimWorld, mover: SimEntity, from: Vector3, to: Vector3,
+		radius: float) -> bool:
+	if mover.is_grounded or world.tuning == null:
+		return false
+	# Falling only lowers the head. A rise IS checked: a body that drifted under
+	# the header while its head was still below it keeps rising after it.
+	if to.x == from.x and to.z == from.z and to.y <= from.y:
+		return false
+	# Feet are one radius below the centre; the head sphere's centre one radius
+	# below the top of the drawn body.
+	var lift: float = _drawn_height(world, mover) - 2.0 * radius
+	if lift <= 0.0:
+		return false
+	var up: Vector3 = Vector3(0.0, lift, 0.0)
+	return world.collision.blocks_segment(from + up, to + up, radius)
+
 ## Lifts by the step-up allowance, moves across, and settles back down.
 ##
 ## Three phases, all swept. The lift must itself be clear, or an actor under a
@@ -658,6 +691,8 @@ func _can_traverse(world: SimWorld, mover: SimEntity, from: Vector3, to: Vector3
 		if not world.collision.contains(to, radius):
 			return false
 		if world.collision.blocks_segment(from, to, radius):
+			return false
+		if _head_blocked(world, mover, from, to, radius):
 			return false
 	# Other bodies, last: geometry is the cheaper test and rules out most moves
 	# before anyone has to be walked.
