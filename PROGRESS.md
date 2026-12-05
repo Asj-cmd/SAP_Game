@@ -2,9 +2,15 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-04, PT8-3, usage wrap-up):** bill card, `ResultsPanel.bill_lines`, words.cfg `bill_*` keys, HOW_TO_PLAY and the bill table test (+7 checks, pin 176) are written but NOT yet run. Still to do: run `node autobuild/run_test.mjs match_status`, the frames in `autobuild/frames/pt8_3/`, the full verify, the DECISIONS log line, tick PLAN, delete the BRIEF section.
-
-> **PT9-3 not started (corrected 2026-12-05):** the loop's commit 0c8a710 "PT9-3 (part): stopped by the usage guard" holds no PT9-3 work. It only holds the PT9-2 BRIEF deletion and the old version of this note; the loop committed the tree while PT9-2's worker was still running. PT9-3 starts from its BRIEF section and PT8-3's commit 132e1fd as usual. PT9-2 is done and verified (entry below).
+## 2026-12-05 — PT9-3 Receipt stats
+- **Started from PT8-3's unrun partial work** (commit 132e1fd): the bill card, `ResultsPanel.bill_lines`, the `bill_*` words and the bill test. Its old rows were never run in a game; they are replaced here.
+- **Rows per family now** (in feud order, under the family name as typed): **Raids won** (`world.round_wins_for`, passed in as a dict so `bill_lines` stays pure), **Busts made** (the `caught` count summed over the OTHER family's members; MatchTally counts victims, and with two families that is exactly this family's seizures), **Times busted** (its own `caught`), **Rescues** (its own). Then the dashed rule and **WINNER: <family>** / **WINNER: NOBODY (DRAW)**. Plain integers.
+- **Removed:** the TOTAL row (`ROW_TOTAL` and its drawing code) and the words `bill_stolen`, `bill_stashed`, `bill_busts`, `bill_total` (grep: nothing reads them now). New words `bill_raids`, `bill_busts_made`, `bill_busted`; `bill_rescues` kept. HOW_TO_PLAY's bill section rewritten.
+- **Left in place, unused by the card:** `awards.cfg`, `receipt_lines.cfg`, `MatchTally.pick_awards`, `ResultsPanel.closing_line(s)` and their tests. MatchTally's counting rules untouched (it still counts stolen / stashed / metres).
+- **Fit at 1600x900:** each family block is a header + 4 rows (PT8-3's had 5 + a total line), on the same 560-wide card, so it is shorter than the version that was designed to fit. Not looked at: the task allows no frames.
+- **Test:** `match_status_test` 187 -> 188. The bill table: 5 cases (typed mixed-case names and the defaults; 1 / 3 / 4 members; raids from the dict, a missing team = 0; zero stats; draw, a win, and a winner not in the feud), plus busts made mirroring the other family's times busted both ways, the four labels in order, and no TOTAL / BUNDLE / award / joke text with exactly 11 rows. Passed first run.
+- **Full verify (once):** **healthy.** Every suite at its pin (match_status 188); symmetry 190/190. Bot match identical to PT9-2: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls. Ticks over budget: 1v1 0, 3v3 4 (limit 5), 4v4 12 (not gated). net_smoke 1591 ticks agree. Render draws 424 / 375 / 326 (unchanged).
+- **Left:** nobody has seen the new card on screen yet; PT7-6 (next) captures the results card for its stamp and will show it.
 
 ## 2026-12-05 — PT9-2 Bodies and walls
 - **(a) Head through the door header: sim fix.** `MovementSystem._head_blocked`, called from `_can_traverse`: while airborne, every sideways move and every rise also sweeps a second sphere (same radius) at the top of the drawn body (`_drawn_height` − 2·radius above the centre). A jump at a doorway now stops at the header's face until the head is below it, then passes. Grounded moves skip it (headers ≥ 210 > 180). A head already inside a blocker is exempt.

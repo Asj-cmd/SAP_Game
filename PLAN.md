@@ -220,7 +220,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   keep drawn bodies inside walls (the body radius matches the drawn figure, or the drawn figure is nudged
   away from walls; presentation-only nudges must not change the sim). Deterministic. Table test for a jump
   under a door header and a body standing against a wall, then `verify.mjs`. No sweeps, no frames.
-- [ ] **PT9-3 Receipt stats** (replaces PT8-3's line items; PT8-3's partial work, commit 132e1fd, is the
+- [x] **PT9-3 Receipt stats** *(Done 2026-12-05: per family raids won (`world.round_wins_for`), busts made (the other family's `caught`), times busted, rescues, then WINNER; no TOTAL, bundle words deleted. `match_status_test` 187 -> 188. See PROGRESS.md.)* (replaces PT8-3's line items; PT8-3's partial work, commit 132e1fd, is the
   starting point). "Bundles stolen" and "stashed" are misleading because the same 7 bundles move back and
   forth. Keep the plain bill look (paper, zigzag edge, barcode; family header with the name as typed), and
   per family show only: **raids won, busts made, times busted, rescues**. Then **"WINNER: <family>"**.
