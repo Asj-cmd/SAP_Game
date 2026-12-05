@@ -881,7 +881,7 @@ func _capture_chase(request: FrameCapture) -> void:
 		push_error("frame capture: no chase camera to pose")
 		return
 	var chase: ChaseCamera = _cameras[0]
-	var stand_in: Node3D = _stand_in()
+	var stand_in: Node3D = _stand_in(request.chase_member)
 	add_child(stand_in)
 	_shadow_extras.append(stand_in)
 	_posing_chase = true
@@ -1094,10 +1094,12 @@ func _click_later(button: MouseButton, at: float) -> void:
 			await get_tree().process_frame
 
 ## A team_a body for chase shots: the model when it has been built, else the
-## capsule the game falls back to. Origin at the feet either way.
-func _stand_in() -> Node3D:
+## capsule the game falls back to. Origin at the feet either way. `member_id`
+## (capture only, PT9-5) draws it as that theme member instead of slot 0's.
+func _stand_in(member_id: String = "") -> Node3D:
 	var root: Node3D = Node3D.new()
-	var art: Node3D = _figure_instance(&"team_a")
+	var who: FamilyMember = ArtTheme.current().member(StringName(member_id)) if member_id != "" else null
+	var art: Node3D = _figure_instance(&"team_a", null, 0, who)
 	if art != null:
 		root.add_child(art)
 		return root

@@ -77,6 +77,8 @@ var chase_feet: PackedVector3Array = PackedVector3Array()
 var chase_facing: PackedVector3Array = PackedVector3Array()
 ## Pitch per chase shot, radians. Negative looks down, as in ChaseCamera.
 var chase_pitch: PackedFloat32Array = PackedFloat32Array()
+## PT9-5: the theme family id the chase stand-in is drawn as ("" = team_a's slot 0).
+var chase_member: String = ""
 ## Rig pitch a chase shot gets unless told otherwise: the rig's own starting one.
 const DEFAULT_CHASE_PITCH_DEG: float = -12.0
 
@@ -150,6 +152,8 @@ func path_for(index: int) -> String:
 ##   --capture-look=x,y,z      point the preceding --capture-at at this
 ##   --capture-chase=x,y,z     stand a body with its FEET here and shoot through
 ##                             the chase camera behind it
+##   --capture-chase-member=id the chase stand-in is drawn as this theme member
+##                             (e.g. younger_girl) in team_a's outfit (PT9-5)
 ##   --capture-facing=x,y,z    the preceding --capture-chase faces this point
 ##   --capture-pitch=degrees   and pitches the rig this much (negative = down)
 ##   --capture-figure=x,y,z,yaw[,res://model | ,member | ,team:slot][,clip@seconds]   (member: a theme family id, e.g. younger_boy;
@@ -243,6 +247,8 @@ static func from_command_line(args: PackedStringArray) -> FrameCapture:
 			# Facing -z until told otherwise, the rig's own zero yaw.
 			request.chase_facing.append(feet + Vector3(0.0, 0.0, -1000.0))
 			request.chase_pitch.append(deg_to_rad(DEFAULT_CHASE_PITCH_DEG))
+		elif arg.begins_with("--capture-chase-member="):
+			request.chase_member = arg.trim_prefix("--capture-chase-member=")
 		elif arg.begins_with("--capture-facing="):
 			if request.chase_feet.is_empty():
 				push_error("frame capture: --capture-facing with no --capture-chase before it")

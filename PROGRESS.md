@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-05, PT9-5, cut off by usage wrap-up):** done and part-committed: the REDOs (son's wave measured at wrist 21–27 cm outside the head; sweatband rebuilt with clean lips, rebaked + imported), the table test (`capture_system_test` 95 → 241; the sim reads no member: 16 pairs alike; a crouched target / one tread below reaches a little less in 3D for everyone), and `--capture-chase-member`. Left: the ONE redo of the chase shots in open ground (`autobuild/frames/pt9_5/shoot.mjs`, move FEET to the garden, e.g. 150,300,1192; the first set was in the side strip by the countdown row: own dad hides a target at 80, the younger girl does not, a crouched target hides behind any own body); describe the frames, log "camera unchanged, measured" in DECISIONS, full verify, tick, delete the brief section. Delete scratch `godot/tools/wave_probe.gd` (+ .uid).
+
 ## 2026-12-05 — PT9-4 Lineup gestures and son's hair
 - **Why only dad showed:** mom, son and daughter only turned the egg head 15–20°, which cannot be seen, and the other family never gestured (PT7-4). The brief's diagnosis was right.
 - **Gestures (REVIEW):** each one is bone aims on clavicle / upperarm / lowerarm from the held idle pose (`FamilyLineup.arm_targets` and `_pose_arms`), exactly the held pose at both ends.
