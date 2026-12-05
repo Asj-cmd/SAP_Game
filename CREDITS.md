@@ -23,6 +23,9 @@ Menu music: "Trouble in the Garden" by HaelDB, opengameart.org/content/trouble-i
 Win and lose jingles: Music Jingles by Kenney (kenney.nl), CC0 1.0.
 
 ## Fonts and icons
+Lilita One by Juan Montoreano (github.com/google/fonts, ofl/lilitaone), SIL Open Font License 1.1.
+Bowlby One by Vernon Adams (github.com/google/fonts, ofl/bowlbyone), SIL Open Font License 1.1.
+Titan One by Rodrigo Fuenzalida (github.com/google/fonts, ofl/titanone), SIL Open Font License 1.1.
 Anton by Vernon Adams and the Anton Project Authors (github.com/googlefonts/AntonFont), SIL Open Font License 1.1.
 Inter by Rasmus Andersson and the Inter Project Authors (github.com/rsms/inter), SIL Open Font License 1.1.
 The licence texts ship with the game (art/ui/fonts/*-OFL.txt).

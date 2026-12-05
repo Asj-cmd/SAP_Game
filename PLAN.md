@@ -227,7 +227,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   Nothing else: no awards, no jokes, no extra sentences, no TOTAL line. Counted from sim events on the
   presentation side, the same on every machine. Must fit without crowding at 1600x900. Table test of the
   bill lines. No frames.
-- [ ] **PT7-6 Fonts and word art.** The user finds the fonts plain and generic (Anton headlines, Inter body).
+- [x] **PT7-6 Fonts and word art.** *(Done 2026-12-05: Lilita One (REVIEW) from `autobuild/slice/fonts_compare.png`; word art on the HUD headline and end caption, a rubber stamp on the results headline, a banknote wordmark logo. Frames in `autobuild/frames/pt7_6/`, no redo. See PROGRESS.md.)* The user finds the fonts plain and generic (Anton headlines, Inter body).
   Replace Anton with a chunkier, friendlier display font with personality: try **Lilita One**, **Bowlby One**
   and one more, all OFL; keep Inter for small text, menus and settings. Render one comparison sheet with the
   three candidates on the title, "RAID 1", the win headline, the end caption **and the logo**, save it to

@@ -144,6 +144,9 @@ Fonts from the Google Fonts repository on GitHub (`google/fonts`, `ofl/<family>/
 | File | Name / author | Licence | URL | Modified? | sha256 of the shipped file |
 |---|---|---|---|---|---|
 | `godot/art/ui/fonts/Anton-Regular.ttf` | Anton, Vernon Adams / The Anton Project Authors | SIL OFL 1.1 (`Anton-OFL.txt`) | https://github.com/google/fonts/tree/main/ofl/anton | No | a4ba3a92…7cab |
+| `godot/art/ui/fonts/LilitaOne-Regular.ttf` | Lilita One, Juan Montoreano (PT7-6, fetched 2026-12-05: the display font) | SIL OFL 1.1 (`LilitaOne-OFL.txt`) | https://github.com/google/fonts/tree/main/ofl/lilitaone | No | f5b641c4…8d59 |
+| `godot/art/ui/fonts/BowlbyOne-Regular.ttf` | Bowlby One, Vernon Adams (PT7-6 candidate, unused; kept so the REVIEW pick can be switched) | SIL OFL 1.1 (`BowlbyOne-OFL.txt`) | https://github.com/google/fonts/tree/main/ofl/bowlbyone | No | c46a806d…cdc1d |
+| `godot/art/ui/fonts/TitanOne-Regular.ttf` | Titan One, Rodrigo Fuenzalida (PT7-6 candidate, unused; kept so the REVIEW pick can be switched) | SIL OFL 1.1 (`TitanOne-OFL.txt`) | https://github.com/google/fonts/tree/main/ofl/titanone | No | 563ff6de…6ff1 |
 | `godot/art/ui/fonts/Inter-Variable.ttf` | Inter (variable, opsz + wght), Rasmus Andersson / The Inter Project Authors | SIL OFL 1.1 (`Inter-OFL.txt`) | https://github.com/google/fonts/tree/main/ofl/inter | No (renamed from `Inter[opsz,wght].ttf`; weights 450 and 650 picked at run time) | 29160a80…9031 |
 | `godot/art/ui/icons/locked.png` | Game Icons `PNG/White/2x/locked.png`, Kenney | CC0 1.0 | https://kenney.nl/assets/game-icons | No (HUD: jailed) | b83e9f3d…9cd1 |
 | `godot/art/ui/icons/unlocked.png` | Game Icons `unlocked.png`, Kenney | CC0 1.0 | https://kenney.nl/assets/game-icons | No (HUD: free a teammate) | fd9e8d85…6a80 |
