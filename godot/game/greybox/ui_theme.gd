@@ -73,7 +73,7 @@ const SMALL_BUTTON: StringName = &"SmallButton"
 const CARD: StringName = &"CardPanel"        ## the cream card (PanelContainer)
 const PLATE: StringName = &"PlatePanel"      ## a charcoal plate (PanelContainer)
 ## PT6-14, the title screen: a tall charcoal button, its cash-green primary
-## twin ("Start a raid"), and a plain text link in cream with an outline.
+## twin ("Single player", "Start feud"), and a plain text link in cream with an outline.
 const BIG_BUTTON: StringName = &"BigButton"
 const PRIMARY_BUTTON: StringName = &"PrimaryButton"
 const LINK_BUTTON: StringName = &"TextLinkButton" ## not "LinkButton": a built-in class

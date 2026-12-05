@@ -13,7 +13,7 @@ extends Node
 ##
 ## Exists because "a playable local session" is a claim about the INPUT path, and
 ## nothing else in the repo exercises it: bot_match drives bodies with commands,
-## the capture tool holds one key. This presses Start a raid then Go, walks,
+## the capture tool holds one key. This presses Single player then Start feud, walks,
 ## jumps, crouches, grabs, throws, deposits, seizes an intruder, frees a jailed
 ## team-mate, plays the match out, asks for a rematch and leaves with F10.
 ##

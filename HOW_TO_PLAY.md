@@ -31,10 +31,24 @@ When you walk into the other family's cash room, nobody can catch you for 5 seco
 does not end it. After 5 seconds you can be caught in there like anywhere else on their side. Step out
 of the room and back in, and you get a fresh 5 seconds. Being caught ends it.
 
+## Starting a game
+
+The title screen has **Single player**, **Multiplayer** and **Settings** (How to play, Credits and
+Quit are the small links under them).
+
+- **Single player:** your name, both family names, the member you play (click one of the four
+  cards, or "Random"), the team size, then **Start feud**.
+- **Multiplayer:** your name and the team size, then **Host** or **Join**. Host opens the lobby: the
+  join code at the top (press **Copy** and paste it to your friends), the two families side by side
+  with a card per member. Click a card to play that member: in your own family any member nobody
+  picked (you swap with a Random player), in the other family only an empty or bot seat. "Random"
+  gives your pick back. The host has **Fill empty seats with bots** and **Start feud**. Join asks
+  for the code and puts you in the same lobby, where you pick your member the same way.
+
 ## Your name
 
-Type it once in the **Your name** box at the top of the main menu. It is saved (in the game's
-`settings.cfg`, section `[player]`) and used for Play solo, Host and Join. At most 16 characters:
+Type it once in the **Your name** box on the Single player or Multiplayer card. It is saved (in the
+game's `settings.cfg`, section `[player]`) and used for Single player, Host and Join. At most 16 characters:
 letters (accents are fine), digits, spaces, hyphens and apostrophes; anything else is removed as you
 type. An empty box means "Player". If two players in one game type the same name, the host adds
 " 2" (then " 3") to the later one. The name shows in the lobby, the round start lineup
@@ -99,7 +113,7 @@ messages, the results panel and the debug HUD.
   too) and has a **Clear** button on both boxes. Every player sees the change within a second, and
   someone who joins or reconnects gets the current names. Names can be changed until the host presses
   Start, and they stay for every rematch until you go back to the street and set up a new game.
-- **Solo:** "Start a raid" opens the setup card, which has the same two boxes.
+- **Solo:** "Single player" opens its setup card, which has the same two boxes.
 - Names are shown **exactly as typed** (`patel` stays `patel`); only the big all-caps headlines
   change the case. A family name counts as plural: "PATEL FAMILY WIN THE FEUD".
 - **Rules for a name:** at most 16 characters; letters (accents are fine), spaces, hyphens and
@@ -176,7 +190,7 @@ says "Back to it" and "Back to the street".
 - Save, and start the game again (rebuild the exe with `node autobuild/build.mjs` for the exe to have
   it).
 
-The Settings screen, the main menu and the lobby keep their standard words. The family names come
+The Settings screen keeps its standard words. The family names come
 from the lobby boxes (see above), not from this file, and the rules page from
 `godot/content/rules.txt`.
 

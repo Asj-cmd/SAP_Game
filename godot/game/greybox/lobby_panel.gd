@@ -375,8 +375,10 @@ static func _draw_card(card: Button) -> void:
 		return
 	var shown: Dictionary = card.get_meta(&"seat")
 	var size: Vector2 = card.size
-	var dim: bool = shown["faded"] or card.disabled
-	var alpha: float = 0.45 if shown["faded"] else (0.75 if card.disabled else 1.0)
+	# Your own seat cannot be clicked either, but it is never drawn greyed.
+	var locked: bool = card.disabled and not shown["mine"]
+	var dim: bool = shown["faded"] or locked
+	var alpha: float = 0.45 if shown["faded"] else (0.75 if locked else 1.0)
 	var colour: Color = shown["colour"]
 	var head: float = CARD_HEAD * size.y / CARD_SIZE.y
 	MatchHud.draw_head(card, Vector2(size.x * 0.5, size.y * 0.36), head, shown["member"],

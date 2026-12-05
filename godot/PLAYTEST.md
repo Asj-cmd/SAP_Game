@@ -125,7 +125,7 @@ Name your family in the lobby before the host presses Start: each family has a
 name box, anyone on that family can type its surname (up to 16 letters; it shows
 as "<Surname> Family", exactly as typed), and the host can type or clear either.
 An empty box shows "Green Family" or "Orange Family". In a solo game the two
-boxes are on the setup card after "Start a raid". See `HOW_TO_PLAY.md`.
+boxes are on the Single player card. See `HOW_TO_PLAY.md`.
 
 Pick who you play with "Play as", under your family's name box in the lobby (or
 on the main menu for a solo game): Dad, Mom, Daughter or Son (only the members a
