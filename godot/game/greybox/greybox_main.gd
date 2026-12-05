@@ -1385,6 +1385,7 @@ func _build_seats() -> void:
 		# once and are seen from as many places as there are seats.
 		viewport.world_3d = get_world_3d()
 		viewport.add_to_group(&"seat_viewport")
+		viewport.msaa_3d = PlayerSettings.current().msaa_mode()
 
 		var chase: ChaseCamera = ChaseCamera.new(CAMERA_COLLISION_LAYER)
 		# The WHOLE RIG goes inside the seat's viewport, not just the camera.
@@ -2235,14 +2236,6 @@ static func _fade_material(material: StandardMaterial3D, opacity: float) -> void
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS \
 		if opacity < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
 	material.albedo_color.a = opacity
-	# PT6-12: the figure outline (an opaque hull) would draw a dark shell round a
-	# see-through body: it comes off while faded and goes back at full opacity.
-	if opacity < 1.0 and material.next_pass != null:
-		material.set_meta(&"outline", material.next_pass)
-		material.next_pass = null
-	elif opacity >= 1.0 and material.has_meta(&"outline"):
-		material.next_pass = material.get_meta(&"outline") as Material
-		material.remove_meta(&"outline")
 
 # ---- what the network changes about drawing ----
 

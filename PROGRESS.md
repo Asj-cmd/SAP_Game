@@ -2,6 +2,45 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-04 — PT8-1 Remove the figure outline
+- **Removed:**
+  - `godot/game/art/figure_outline.gdshader` and its `.uid`.
+  - `ArtTheme.figure_outline()` and its shader cache.
+  - The four `figure_outline_*` exports (code and `default_theme.tres`).
+  - The `next_pass` the per-body figure material got.
+  - In `GreyBoxMain._fade_material`, the take-off / put-back of the outline on a faded body.
+  - That hook is why it "disappeared while playing the mom": with the camera pressed close the body fades, and the fade dropped the outline until the body was solid again (after a jump moved the camera out).
+  - No test referenced the outline. STYLE.md, ASSETS.md and D2 now say it is gone.
+- **Sharper figures, material only** (`figure` in `default_theme.tres`): rim light off (it lightened every edge toward the background), roughness 0.7 -> 0.55, specular 0.4 -> 0.5. The putty and outfit colours are unchanged.
+  - The outfit colours already divide out the putty multiply, so they show as asked.
+- **Checked, not changed:**
+  - Mesh normals are smooth: 3 split positions of 2,356 on the shirt body.
+  - Mesh LOD uses Godot's 1-pixel threshold.
+  - The seat viewports render at full size (stretch, shrink 1).
+- **MSAA measured and rejected** (`render_stats.mjs`, approach + kitchen, 120 frames each, `--msaa=0` vs `--msaa=2`):
+  - Median seat GPU went 6.13 -> 8.33 ms, and the kitchen 8.71 -> 11.52 ms, against the 9 ms budget.
+  - `PlayerSettings.QUALITY` carries an `msaa` count (0 in every preset) and `--msaa=` overrides it, so a faster PC can try it.
+- **Frames** (`autobuild/frames/pt8_1/`, `family_teams.mjs`, both families of six, drawn-only, daylight back yard):
+  - `crop_9m.png` (close, 2x crop of `teams_9m`):
+    - No dark line anywhere. Edges are a plain step from figure to brick or lawn, with some stair-stepping (no AA).
+    - Arms and legs have a soft light-to-shadow turn and a faint highlight on the shoulders.
+    - Accessories show: dad's glasses frames and mustache, mom's bob with blond streaks and the pale apron front, the boys' sweatbands under the mohawks, the girls' backpack straps.
+    - The colours are flat and clear: mint / green / pale blue, and orange / yellow / brown.
+  - `far_far20m.png` + `crop_20m.png` (20 m):
+    - The two rows are told apart by colour. Members are told apart by build, hair and dad's yellow top or teal shirt, with no fringe round them.
+    - Staging fault, not a figure fault: the green dad and mom stand behind the back stairs, so only their shoulders and heads show above the steps. The `--far` row now overlaps the stairs.
+  - `teams_20m.png` / `teams_40m.png` (front shots) are useless: the tool's front cameras now stand at the street and behind the boundary hedge and a tree.
+  - `far_far40m.png` saw the row only through a side gate.
+  - **Redo** (the one allowed): `--far` 40 m camera raised 260 -> 600 in `family_teams.mjs`. In `redo_far40m.png` / `crop_40m.png` the row reads as six rust figures and six green ones; dad is darkest and mom pale in her dress. No outline, no halo.
+- **Full verify (once, before the commit): 1 problem, the 3v3 tick budget (101 of 600 over, worst 371 ms).** Everything else was healthy:
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match identical to PT7-5: 3v3 team_b, 217 s, 21 s of stalls; 1v1 team_b, 256 s, 5 s.
+  - 1v1 0 over, 4v4 9 over (not gated).
+  - net_smoke: 1,534 ticks agree.
+  - Render: approach 424 draws (was 436), railing 375 (387), kitchen 326 (329). The outline's extra draw per figure surface is gone.
+  - The change is presentation only and the sim is bit-identical, so the 3v3 tick result was machine load. Rerun of that probe alone (`run_tool.mjs perf_probe --team-size=3`): **4 of 600 over, p99 32.3 ms, within the gate.**
+- **Left:** the figures' edges still stair-step without AA. That needs a GPU this laptop's budget does not have; a faster PC can set `msaa` 2. `family_teams.mjs` front cameras and the `--far` row placement are stale against the current lot.
+
 ## 2026-12-04 — PT7-5 Member icons and end sequence quality
 - **Code** came from the part commit `cf3a671` (previous session). The brief was followed.
   - Strip heads: `MatchHud.HEAD_SHAPES`, `STRIP_RADIUS` 11, so about 22 px heads.

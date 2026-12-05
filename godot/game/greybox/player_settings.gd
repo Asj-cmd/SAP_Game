@@ -54,13 +54,25 @@ const CROUCH_RULE_NAMES: Array[String] = ["sneak", "low_catch"]
 var crouch_rule: GameModeDef.CrouchRule = GameModeDef.CrouchRule.SNEAK
 
 ## Graphics presets (P7-2). `shadow_size` -1 = the theme's own size, 0 = sun shadow
-## off; `scale` is the 3D render scale. MSAA stays off in every preset (D6).
+## off; `scale` is the 3D render scale; `msaa` the seat viewports' 3D multisample
+## count, 0 = off in every preset. PT8-1 measured 2x on the GT 730M: +2.2 to
+## 2.8 ms seat GPU, kitchen 8.7 -> 11.5 ms against the 9 ms budget (D6), so it
+## stays off; a faster PC may set 2 here. `--msaa=0|2|4` overrides it (debug).
 const QUALITY_NAMES: Array[String] = ["low", "medium", "high"]
 const QUALITY: Dictionary = {
-	"high": {"shadow_size": -1, "scale": 1.0},
-	"medium": {"shadow_size": 1024, "scale": 1.0},
-	"low": {"shadow_size": 0, "scale": 0.75},
+	"high": {"shadow_size": -1, "scale": 1.0, "msaa": 0},
+	"medium": {"shadow_size": 1024, "scale": 1.0, "msaa": 0},
+	"low": {"shadow_size": 0, "scale": 0.75, "msaa": 0},
 }
+const MSAA_MODES: Dictionary = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}
+
+## The 3D multisample mode for the current preset (or `--msaa=`).
+func msaa_mode() -> Viewport.MSAA:
+	var count: int = int(QUALITY[quality].get("msaa", 0))
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--msaa="):
+			count = int(arg.substr(7))
+	return MSAA_MODES.get(count, Viewport.MSAA_DISABLED)
 const MAX_FPS_CHOICES: Array[int] = [0, 30, 60, 120]
 
 var quality: String = "high"
@@ -212,6 +224,7 @@ func apply_video() -> void:
 			var viewport: Viewport = node as Viewport
 			viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 			viewport.scaling_3d_scale = scale
+			viewport.msaa_3d = msaa_mode()
 	if _transient():
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen \

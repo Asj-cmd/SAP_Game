@@ -40,7 +40,9 @@ const BEHIND = process.argv.includes("--behind");
 // same back yard, facing east down the lot's long axis, and shoots it from 20 m
 // and 40 m inside the lot (over the boundary fence, north of house B).
 const FAR = process.argv.includes("--far");
-const SHOTS = BEHIND ? [["back5m", -540, 60]] : FAR ? [["far20m", 2000, 120], ["far40m", 4000, 260]]
+// PT8-1: far40m raised 260 -> 600 so it looks over the side fence and gate now
+// between it and the row (the low shot saw the row only through the gate gap).
+const SHOTS = BEHIND ? [["back5m", -540, 60]] : FAR ? [["far20m", 2000, 120], ["far40m", 4000, 600]]
   : [["9m", 900, 110], ["20m", 2000, 170], ["40m", 4000, 300]];
 const DIR = FAR ? (() => { const l = Math.hypot(4000, 550); return [4000 / l, 550 / l]; })() : [0, 1];
 const YAW = (Math.atan2(DIR[0], DIR[1]) * 180) / Math.PI;

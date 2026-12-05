@@ -69,17 +69,6 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 	&"glasses": Color(0.07, 0.07, 0.08),
 	&"mustache": Color(0.17, 0.12, 0.09),
 }
-## PT6-12 (REVIEW): a thin dark line round each FIGURE (never the house, props
-## or cash): an inverted hull drawn as the figure material's next pass
-## (`figure_outline.gdshader`). Width in units (cm) at 3 m, growing to
-## `figure_outline_width_far` at 40 m: about one pixel at 900 lines near, a
-## little under far (2.5 at 40 m, as first planned, was 0.4 px and never showed;
-## 8 made a 40 m figure's thin limbs mostly line). 0 = no outline (no extra draw).
-@export var figure_outline_width: float = 0.7
-@export var figure_outline_width_far: float = 6.0
-@export var figure_outline_colour: Color = Color(0.15, 0.12, 0.1)
-## How far the line leans toward the family colour (team id -> family_colours).
-@export_range(0.0, 1.0) var figure_outline_family_tint: float = 0.2
 
 @export_group("Imported materials")
 ## Materials replaced BY NAME when a model is dressed (`dress`): the name the
@@ -442,29 +431,7 @@ func figure_material(team: StringName) -> StandardMaterial3D:
 	var copy: StandardMaterial3D = figure.duplicate() as StandardMaterial3D
 	if figure_family_tint > 0.0 and family_colours.has(team):
 		copy.albedo_color = figure.albedo_color.lerp(family_colours[team], figure_family_tint)
-	copy.next_pass = figure_outline(team)
 	return copy
-
-const OUTLINE_SHADER: String = "res://game/art/figure_outline.gdshader"
-var _outlines: Dictionary[StringName, ShaderMaterial] = {}
-
-## PT6-12: the figure outline for `team` (shared by its bodies; the body fade
-## takes it off a faded body rather than changing it), or null when the width
-## is 0 or the shader is missing.
-func figure_outline(team: StringName) -> ShaderMaterial:
-	if figure_outline_width <= 0.0 or not ResourceLoader.exists(OUTLINE_SHADER):
-		return null
-	if not _outlines.has(team):
-		var line: ShaderMaterial = ShaderMaterial.new()
-		line.shader = load(OUTLINE_SHADER) as Shader
-		var colour: Color = figure_outline_colour
-		if family_colours.has(team):
-			colour = colour.lerp(family_colours[team], figure_outline_family_tint)
-		line.set_shader_parameter(&"outline_colour", colour)
-		line.set_shader_parameter(&"width_near", figure_outline_width)
-		line.set_shader_parameter(&"width_far", maxf(figure_outline_width_far, figure_outline_width))
-		_outlines[team] = line
-	return _outlines[team]
 
 var _figure_scene: PackedScene = null
 var _figure_looked: bool = false
@@ -616,7 +583,7 @@ func _outfit_mesh(source: Mesh, outfit: Dictionary[StringName, StringName], pale
 
 ## The imported LODs of `source`'s surface (edge length -> indices), so a
 ## recoloured copy keeps them (PT6-12: the copies had none, so every figure was
-## drawn at full detail at any distance, and the outline doubled that). The
+## drawn at full detail at any distance). The
 ## copy keeps the source's vertex order, so the indices still fit.
 static func _surface_lods(source: Mesh, surface: int) -> Dictionary:
 	var lods: Dictionary = {}

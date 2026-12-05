@@ -136,13 +136,13 @@ Accessories never change height, collision, the sim body or the animation set. T
 each one's triangle count (glasses and mustache 424, backpack 180, sweatband 88, apron straps 48
 plus 48 triangles repainted).
 
-**The figure outline (PT6-12, REVIEW).** A thin dark line round each figure, figures only: `game/art/figure_outline.gdshader`, an
-inverted hull set as the `next_pass` of the per-body figure material (`ArtTheme.figure_material`).
-One extra draw per figure surface; no full-screen pass (that costs the GT 730M a whole screen).
-Width in units grows with view distance, 0.7 at 3 m to 6 at 40 m (about one pixel at 900 lines;
-2.5 at 40 m was 0.4 px and never showed). Colour a warm charcoal `(0.15, 0.12, 0.10)` leaning 20 %
-toward the family colour. All in the theme (`figure_outline_*`); width 0 turns it off. A faded
-body (camera pressed against it, P0-6) drops the outline until it is solid again.
+**No figure outline (PT8-1).** The PT6-12 outline (an inverted-hull shader) was removed: the user
+found it anime-like. Figures read by a clean silhouette and form shading instead. The figure
+material has no rim light (the old rim 0.2 lightened every edge toward the background and softened
+the silhouette), roughness 0.55 and specular 0.5 (were 0.7 / 0.4), so a satin highlight shows the
+form. The meshes' normals are smooth (3 split positions of 2,356 on the shirt body). MSAA 2x would
+clean the stair-stepped edges but costs the GT 730M 2.2 to 2.8 ms (kitchen 8.7 -> 11.5 ms seat GPU
+against 9): `PlayerSettings.QUALITY` carries an `msaa` count per preset, 0 everywhere.
 - Hair colours are `FamilyMember.hair_colour` in the theme; builds are `bone_scales` there (only
   the two axes across a bone thicken it; the bake prints each bone's axes).
 

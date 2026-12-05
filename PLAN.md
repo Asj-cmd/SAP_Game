@@ -179,7 +179,7 @@ task the user would still see broken.** Frames: only PT7-5, PT8-1, PT8-2, PT8-3,
 them, one set at the end and at most one redo (`PROMPT.md`); PT7-6 may also render its comparison sheet.
 PT8-5 is checked by tests and numbers, with the full `verify.mjs` once at the end.
 
-- [ ] **PT8-1 Remove the figure outline.** The user never asked for it (it was added in PT6-12) and it looks
+- [x] **PT8-1 Remove the figure outline.** *(Done 2026-12-04: shader, theme fields, `ArtTheme.figure_outline` and the body-fade hook removed (the fade hook is why it vanished near the camera); figure material rim off, roughness 0.55, specular 0.5; MSAA 2x measured +2.2 to 2.8 ms GPU, over the kitchen budget, so not used. Frames in `autobuild/frames/pt8_1/`, one redo (40 m camera over the side fence). See PROGRESS.md.)* The user never asked for it (it was added in PT6-12) and it looks
   anime. It also disappeared for a moment while playing the mom, then came back after jumping. Remove the
   outline shader entirely (code, materials, settings, tests that expect it; say in `PROGRESS.md` what was
   removed). Instead make the figures sharper: clean silhouettes, better shading and normals, crisper material
