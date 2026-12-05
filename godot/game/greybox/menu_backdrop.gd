@@ -13,7 +13,7 @@ extends Node3D
 ##   houses), aimed so the families stand to the right of the menu's buttons.
 ## - A few flat, unshaded clouds drifting along the horizon, and a car (boxes)
 ##   driving along the back street, seen through the gap, every 20 to 40 s.
-## The warm low sun and ambient light are WorldBackdrop.menu_mood.
+## The warm low sun and ambient light are WorldBackdrop.apply_mood (Mood.MENU).
 
 const MEMBERS: int = 4
 ## Each family's row stands this far from the fence, its members this far apart.

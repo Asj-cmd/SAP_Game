@@ -1186,11 +1186,13 @@ func _show_menu_backdrop(on: bool) -> void:
 	_set_menu_haze(true)
 	_orbit_menu_camera(0.0)
 
-## PT4-7: crisp houses behind the menu, the match's haze in a match.
+## PT4-7 / PT8-2: crisp houses and the warm low sun behind the menu, the
+## theme's neutral daylight and haze everywhere else (WorldBackdrop.apply_mood).
 func _set_menu_haze(on: bool) -> void:
 	for node: Node in get_children():
 		if node is WorldEnvironment:
-			WorldBackdrop.menu_haze(node as WorldEnvironment, ChaseCamera.FAR_PLANE, ArtTheme.current(), on)
+			WorldBackdrop.apply_mood(node as WorldEnvironment, ChaseCamera.FAR_PLANE, ArtTheme.current(),
+				WorldBackdrop.Mood.MENU if on else WorldBackdrop.Mood.MATCH)
 
 func _orbit_menu_camera(delta: float) -> void:
 	if _menu_camera == null or level == null:

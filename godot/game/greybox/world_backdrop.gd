@@ -156,32 +156,37 @@ static func environment(far: float, theme: ArtTheme) -> Array[Node]:
 ## far edge into the sky. `on` false puts the match haze back.
 const MENU_HAZE_BAND: float = 2000.0
 
-static func menu_haze(holder: WorldEnvironment, far: float, theme: ArtTheme, on: bool) -> void:
-	if holder == null or holder.environment == null:
-		return
-	var end: float = far - HAZE_SHORT_OF_FAR
-	holder.environment.fog_depth_begin = end - MENU_HAZE_BAND if on \
-		else minf(theme.haze_from, end - 1.0)
-	menu_mood(holder, theme, on)
-
 ## PT6-14: late afternoon behind the title screen. A lower sun from the west-
 ## south-west (long shadows across the lawns, the families side-lit), warmer
-## and a little stronger, and a warmer ambient light. `on` false puts the
-## theme's sun and ambient back. Presentation only.
+## and a little stronger, and a warmer ambient light. Presentation only.
 const MENU_SUN_ROTATION_DEG: Vector3 = Vector3(-21, -112, 0)
 const MENU_SUN_COLOUR: Color = Color(1.0, 0.76, 0.52)
 const MENU_SUN_GAIN: float = 1.45
 const MENU_AMBIENT_COLOUR: Color = Color(0.9, 0.75, 0.62)
 const MENU_AMBIENT_GAIN: float = 0.95
 
-static func menu_mood(holder: WorldEnvironment, theme: ArtTheme, on: bool) -> void:
+## PT8-2: the two lights the world is ever drawn in. MENU is the title screen and
+## its cards only; MATCH (the theme's neutral daylight) is everything else:
+## lobby, lineup, play, end sequence, results.
+enum Mood { MATCH, MENU }
+
+## Sets EVERY field the two moods differ in (sun rotation, colour and energy,
+## ambient colour and energy, haze start), so no screen change can leave half of
+## one mood behind. `holder` is the world's WorldEnvironment; the sun is the one
+## `environment()` built.
+static func apply_mood(holder: WorldEnvironment, far: float, theme: ArtTheme, mood: Mood) -> void:
+	var menu: bool = mood == Mood.MENU
 	if is_instance_valid(_sun):
-		_sun.rotation_degrees = MENU_SUN_ROTATION_DEG if on else SUN_ROTATION_DEG
-		_sun.light_color = MENU_SUN_COLOUR if on else theme.sun_colour
-		_sun.light_energy = theme.sun_energy * (MENU_SUN_GAIN if on else 1.0)
-	if holder != null and holder.environment != null:
-		holder.environment.ambient_light_color = MENU_AMBIENT_COLOUR if on else theme.ambient_colour
-		holder.environment.ambient_light_energy = theme.ambient_energy * (MENU_AMBIENT_GAIN if on else 1.0)
+		_sun.rotation_degrees = MENU_SUN_ROTATION_DEG if menu else SUN_ROTATION_DEG
+		_sun.light_color = MENU_SUN_COLOUR if menu else theme.sun_colour
+		_sun.light_energy = theme.sun_energy * (MENU_SUN_GAIN if menu else 1.0)
+	if holder == null or holder.environment == null:
+		return
+	var settings: Environment = holder.environment
+	settings.ambient_light_color = MENU_AMBIENT_COLOUR if menu else theme.ambient_colour
+	settings.ambient_light_energy = theme.ambient_energy * (MENU_AMBIENT_GAIN if menu else 1.0)
+	var end: float = far - HAZE_SHORT_OF_FAR
+	settings.fog_depth_begin = end - MENU_HAZE_BAND if menu else minf(theme.haze_from, end - 1.0)
 
 ## One warm light per indoor room, at the middle of its ceiling, pointing down
 ## (STYLE.md §4). No shadows: a shadowed spot is another pass over the scene.

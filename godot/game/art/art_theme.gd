@@ -212,7 +212,7 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 @export var sky_top: Color = Color(0.33, 0.56, 0.86)
 @export var sky_horizon: Color = Color(0.78, 0.85, 0.92)
 @export var grass: Color = Color(0.36, 0.5, 0.3)
-@export var sun_colour: Color = Color(1.0, 0.95, 0.86)
+@export var sun_colour: Color = Color(1.0, 0.98, 0.95)
 @export var sun_energy: float = 1.15
 ## One shadowed light at most (STYLE §4, budgets). Without it the sun lights
 ## every upward face inside the house exactly as it lights the lawn, so an
@@ -236,13 +236,13 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## faked as a third directional light (base pass on Compatibility, so nearly
 ## free). Inside the sun's shadow it is what keeps floors brighter than walls and
 ## ceilings darkest (STYLE §4) where flat ambient would light all six alike.
-@export var sky_fill_colour: Color = Color(1.0, 0.9, 0.78)
+@export var sky_fill_colour: Color = Color(0.95, 0.96, 1.0)
 @export var sky_fill_energy: float = 0.35
 ## Where it comes FROM. Tilted off vertical so the two wall directions the
 ## cool fill misses (-x, +z) get a little of it too, and every wall stays
 ## brighter than the ceiling, which gets none.
 @export var sky_fill_from: Vector3 = Vector3(-1.0, 3.0, 1.0)
-@export var ambient_colour: Color = Color(0.62, 0.66, 0.74)
+@export var ambient_colour: Color = Color(0.76, 0.76, 0.76)
 @export var ambient_energy: float = 0.65
 @export var tonemap: Environment.ToneMapper = Environment.TONE_MAPPER_LINEAR
 @export var exposure: float = 1.0

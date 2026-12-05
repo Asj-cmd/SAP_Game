@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 72
+const EXPECTED_CHECKS: int = 109
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_load()
 	_test_round_trip()
 	_test_hints()
+	_test_light_moods()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -188,6 +189,50 @@ func _test_crouch_rule() -> void:
 	var read: PlayerSettings = PlayerSettings.new()
 	read.load_from(TEST_PATH)
 	_check("crouch rule round trip", int(read.crouch_rule), low)
+
+# PT8-2: the world's light walked through the screens a player goes through. After
+# every MATCH step each lit value must be the theme's (the neutral daylight), never
+# a leftover of the warm menu; after every MENU step the menu's sun and haze. The
+# theme's daylight itself must be neutral (no channel more than 0.06 off the others).
+func _test_light_moods() -> void:
+	var theme: ArtTheme = ArtTheme.current()
+	var far: float = ChaseCamera.FAR_PLANE
+	var nodes: Array[Node] = WorldBackdrop.environment(far, theme)
+	var sun: DirectionalLight3D = nodes[0] as DirectionalLight3D
+	var sky_fill: DirectionalLight3D = nodes[2] as DirectionalLight3D
+	var holder: WorldEnvironment = nodes[3] as WorldEnvironment
+	var env: Environment = holder.environment
+	var match_haze: float = minf(theme.haze_from, far - WorldBackdrop.HAZE_SHORT_OF_FAR - 1.0)
+	var menu_haze: float = far - WorldBackdrop.HAZE_SHORT_OF_FAR - WorldBackdrop.MENU_HAZE_BAND
+	var match_mood: WorldBackdrop.Mood = WorldBackdrop.Mood.MATCH
+	var menu_mood: WorldBackdrop.Mood = WorldBackdrop.Mood.MENU
+	var steps: Array[Array] = [
+		["menu", menu_mood], ["start a raid", match_mood], ["back to menu", menu_mood],
+		["start again", match_mood], ["results", match_mood], ["menu after results", menu_mood],
+		["rematch from menu", match_mood],
+	]
+	for step: Array in steps:
+		WorldBackdrop.apply_mood(holder, far, theme, step[1])
+		var tag: String = "light, %s" % step[0]
+		if step[1] == menu_mood:
+			_check(tag + ": menu sun", sun.light_color, WorldBackdrop.MENU_SUN_COLOUR)
+			_check(tag + ": menu haze", env.fog_depth_begin, menu_haze)
+			continue
+		_check(tag + ": sun rotation", sun.rotation_degrees.is_equal_approx(WorldBackdrop.SUN_ROTATION_DEG), true)
+		_check(tag + ": sun colour", sun.light_color, theme.sun_colour)
+		_check(tag + ": sun energy", is_equal_approx(sun.light_energy, theme.sun_energy), true)
+		_check(tag + ": ambient colour", env.ambient_light_color, theme.ambient_colour)
+		_check(tag + ": ambient energy", env.ambient_light_energy, theme.ambient_energy)
+		_check(tag + ": haze", env.fog_depth_begin, match_haze)
+		_check(tag + ": sky fill untouched", sky_fill.light_color, theme.sky_fill_colour)
+	var neutral: Array[Array] = [["sun", theme.sun_colour], ["sky fill", theme.sky_fill_colour],
+		["ambient", theme.ambient_colour]]
+	for each: Array in neutral:
+		var c: Color = each[1]
+		var spread: float = maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b))
+		_check("light, daylight %s is neutral (spread %.2f)" % [each[0], spread], spread <= 0.06, true)
+	for node: Node in nodes:
+		node.free()
 
 func _remove() -> void:
 	if FileAccess.file_exists(TEST_PATH):
