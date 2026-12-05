@@ -260,7 +260,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   the figure material, colours in the theme; the PT7-5 strip head icon follows the new silhouette). Test
   that every member has a gesture playing during the lineup. **Frames allowed: one set at the end, at most
   one redo.**
-- [ ] **PT9-5 Catching as the daughter.** The user found busting harder as the daughter. Table test of a
+- [x] **PT9-5 Catching as the daughter.** *(Done 2026-12-05: the sim never reads the member; `capture_system_test` 95 -> 241 (16 pairs alike). Camera unchanged, measured: the daughter's view hides a standing target less than the dad's; a crouched target hides behind any own body; 80 vs 100 look alike for everyone. REDOs: son's wave out to the side, clean sweatband. Frames in `autobuild/frames/pt9_5/`, one redo (moved to open ground). See PROGRESS.md.)* The user found busting harder as the daughter. Table test of a
   seize by each of the four members against each member at the same distances (in the sim, deterministic).
   The capture reach is checked at a fixed chest height, so check it for the smallest bodies (younger
   members, crouched targets). Fix any difference so every member catches equally (numbers in content

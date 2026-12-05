@@ -2,63 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT9-5 — Catching as the daughter
-
-REDO (from PT9-4):
-REDO: The son's wave does not read. In `autobuild/frames/pt9_4/lineup_4.png` and `zoom_son.png` the raised right hand ends behind the left side of his head: only a fingertip pokes up above the head and the forearm is hidden behind it, so it reads as scratching his head, not a wave. Change his aims in `FamilyLineup.arm_targets` so the upper arm goes out to the side (about 70–90° from the body) with the forearm up: the hand at about head height and at least 20 cm OUTSIDE the head's silhouette as seen from the front. Do this with the members' theme bone scales applied (the PT9-4 check said 2–10° off with them). Keep `match_status_test` passing (it checks that the son's right arm moves and his left does not).
-REDO: Paint from the boys' sweatband runs onto the blank face. In `zoom_son.png`, ragged green streaks hang 1–2 cm below the band onto the forehead, like drips. Give the band's lower edge a clean line in the bake (`godot/tools/rerig_character.gd` via `node autobuild/rerig_family.mjs --only=male,casual`, both boys), then run the headless `--import` BEFORE any capture (a rebake draws the old mesh until it is imported). Faces stay blank (D2).
-
-**Approach**
-1. Do the two REDOs above first. Check them with one lineup close frame inside this task's single capture set (see Done means).
-2. Read the seize path. In `sim/systems/capture_system.gd`, the seize is a 3D distance between body-sphere centres ≤ `tuning.capture_range` (80, `game/greybox/greybox_level.gd:93`), plus a wall check at `REACH_LIFT` 60 above the centre, the territory rule and the crouch rule (`may_seize_stance`). The sim has ONE `actor_radius` and ONE `actor_height` for everybody, and `sim/` never reads which family member a body is (the member is presentation: the roster slot → `FamilyMember` in `game/art/`). Confirm this with a grep, and say it in `PROGRESS.md`.
-3. Add the table test to `tests/capture_system_test.gd` (one table function), at 4v4 so all four members exist:
-   - captor slot 0–3 × target slot 0–3;
-   - distances 60 / 79 / 80 / 81 / 100;
-   - target standing and crouched, under SNEAK and under LOW_CATCH (crouched captor too);
-   - plus one case with a target one stair tread below.
-   Expect a seize iff the distance is ≤ 80 and the crouch rule allows it, the same for every pair. If any pair differs, that is the bug: fix it in data (content / tuning), not per member.
-4. Check the human side: `game/greybox/local_player_input.gd` `_nearest(world, _is_capture_target, capture_range)` picks the player's target. It must not depend on the member either, so read it.
-5. Camera: `game/greybox/chase_camera.gd` uses one `PIVOT_HEIGHT` 120, `ARM_LENGTH` 350, FOV 75 and pitch −12° for every member, while the daughter is drawn 145 (younger) or 160 (elder) against the 180 sim body. Shoot the camera check (below) and judge: does an enemy at 80 (in reach) look as close for the daughter as for the dad? Does her small body or the camera hide a crouched target?
-6. Only if the frames show a real difference, make the smallest presentation fix: a camera pivot per member, as a fraction of drawn height, in the theme. Never change the sim reach per member.
-7. Write in `PROGRESS.md` what differed (very likely: nothing in the sim; then say what the user probably felt, e.g. the kid's short drawn arms or the low view).
-
-**Already decided**
-- Every member has the same reach (80) and the same sim body. Do not add per-member reach, radius or height to the sim.
-- If a camera change is needed, it is per member, in `ArtTheme` (data), presentation only. Log it in `DECISIONS.md` as REVIEW. If no change is needed, log "camera unchanged, measured" (not REVIEW).
-- The test goes into the existing `capture_system_test.gd` and moves its pin (95 → new) in `autobuild/test_baseline.json`.
-
-**Files likely touched**
-- `godot/game/greybox/family_lineup.gd` (REDO wave)
-- `godot/tools/rerig_character.gd` and the rebaked male/casual figure gltfs under `godot/art/characters/` (REDO band)
-- `godot/tests/capture_system_test.gd`
-- `autobuild/test_baseline.json`
-- maybe `godot/game/greybox/chase_camera.gd`, `godot/game/art/art_theme.gd`, `godot/art/theme/default_theme.tres`
-- maybe `godot/game/debug/frame_capture.gd` / `godot/game/greybox/greybox_main.gd` (see Done means)
-- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
-- Frames: new `autobuild/frames/pt9_5/`.
-
-**Done means**
-- `capture_system_test` passes with the new table, and the pin is raised. `match_status_test` stays at 241 or more.
-- The full `node autobuild/verify.mjs`, ONCE at the end, just before the commit: every suite at its pin, symmetry 190/190, bot match healthy, net_smoke agrees, the render gate passes.
-- ONE capture set at the end (at most one redo), 1600x900, solo, own lawn:
-  - **Chase shots** through the real rig (`--capture-chase` + `--capture-figure=...,team_b:N` for the target at the given distance in front):
-    (a) own body dad, target at 80;
-    (b) own body younger daughter, target at 80;
-    (c) younger daughter, target at 100;
-    (d) younger daughter, crouched target at 80.
-    If the chase stand-in cannot be drawn as a chosen member, add a debug-only member option to the chase stand-in (`frame_capture.gd` / `greybox_main.gd` `_stand_in`, capture path only).
-    Each must show the target clearly, not hidden by the own body. In (a) and (b) the gap must look the same, and (c) must look visibly further than (b).
-  - **One lineup frame** at 4.1 s (4v4, the `autobuild/frames/pt9_4/shoot.mjs` pattern, saved under `pt9_5/`). It must show the son's right hand out to the side and clear of his head, and a sweatband with a clean lower edge and no green on the face.
-  - Describe what each frame actually shows in `PROGRESS.md`.
-
-**Do NOT**
-- No bot-balance work, no sweeps, no bot_match tuning.
-- Don't change `capture_range`, `actor_radius` or `actor_height` for one member, or add member data to `sim/`.
-- No new test files.
-- Don't touch collision, zones or the house.
-- Don't redo the other gestures (mom, dad and daughter read fine in the frames).
-- Don't capture more than the one set.
-
 ## PT9-6 — Real cars and street
 
 **Approach**

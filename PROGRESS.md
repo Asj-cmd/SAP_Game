@@ -2,9 +2,30 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-05, PT9-5, cut off by usage wrap-up):** done and part-committed: the REDOs (son's wave measured at wrist 21–27 cm outside the head; sweatband rebuilt with clean lips, rebaked + imported), the table test (`capture_system_test` 95 → 241; the sim reads no member: 16 pairs alike; a crouched target / one tread below reaches a little less in 3D for everyone), and `--capture-chase-member`. Left: the ONE redo of the chase shots in open ground (`autobuild/frames/pt9_5/shoot.mjs`, move FEET to the garden, e.g. 150,300,1192; the first set was in the side strip by the countdown row: own dad hides a target at 80, the younger girl does not, a crouched target hides behind any own body); describe the frames, log "camera unchanged, measured" in DECISIONS, full verify, tick, delete the brief section. Delete scratch `godot/tools/wave_probe.gd` (+ .uid).
-
-> **UNFINISHED (PT9-5):** session 10 was stopped by the loop (5-hour usage reached 75% (stop at 75%)) and the loop committed its files as they were. Look at the last commit, finish or fix it first, and run verify once at the end.
+## 2026-12-05 — PT9-5 Catching as the daughter
+- Done over two sessions. The first did the REDOs, the table test, `--capture-chase-member` and the first frame set (commits 1a9f5e5, 35c0245, 4a871cf), then was cut off. This session did the one redo of the chase shots, the frame notes, the verify and the tick. The scratch crop tool `godot/tools/wave_probe.gd` is deleted.
+- **What differed: nothing in the sim.**
+  - `sim/` never reads which family member a body is. There is one `actor_radius`, one `actor_height` and one `capture_range` (80) for everybody; the member exists only in presentation (roster slot → `FamilyMember`).
+  - `local_player_input.gd` `_nearest(..., capture_range)` picks targets by distance only.
+  - `capture_system_test` 95 → 241. Each of the 4 × 4 captor / target pairs at 4v4, at distances 60 / 79 / 80 / 81 / 100, standing or crouched, under both crouch rules, plus one tread below. Every pair gives the same answer.
+  - A crouched target, or one a tread below, is reached a little less for everyone, because the reach is a 3D distance between body centres and the crouched centre sits lower. This is the same for every member.
+- **What the user probably felt:** the view, not the reach. 80 (in reach) and 100 (out of reach) look almost the same through the chase camera, for every member. The younger daughter is drawn 145 tall against the 180 sim body, so her short arms look far from a target that is in reach. A crouched target vanishes behind her body.
+- **Camera unchanged, measured** (DECISIONS). The frames show no member-specific problem: the daughter's view hides the target less than the dad's. No per-member pivot was added.
+- **Frames** (`autobuild/frames/pt9_5/`, `shoot.mjs`, solo 4v4, 1600x900):
+  - The first set (side strip at 800,300,150) was cluttered by the countdown row and the real player's faded body. The one redo moved the chase shots to the open back yard (feet 1800,300,3100, facing +x toward house B's fence).
+  - `chase_a` (own dad, target dad at 80): the own dad's back fills the middle. Of the orange target only the top of his head and one shoulder edge show over the dad's shoulder: hidden.
+  - `chase_b` (own younger daughter, at 80): the target is clearly visible over her head (glasses, mustache, orange shirt, both arms). Her body covers his waist and legs.
+  - `chase_c` (younger daughter, at 100): almost the same picture as `chase_b`, with the target only slightly smaller. **It does not look visibly further**, which is what the brief asked for. With a 350 arm, 20 cm more is about a 4 % change in size.
+  - `chase_d` (younger daughter, crouched target at 80): the target is hidden behind her. Only orange arm edges either side of her backpack and a bit of dark trouser show.
+  - `lineup_1` (4.1 s, green close, first set): the son's right hand is raised out to the side above head height, clearly clear of his head, and reads as a wave. In the zoom (`zoom_son.png`) the sweatband has a straight lower edge with no green on the face. The hair is a dark cap at the back. Mom has her hands on her hips, the daughter shrugs, dad is near idle.
+- **Full verify (once): one problem, the 3v3 tick budget, read as machine load.**
+  - Every suite at its pin (capture_system 241, match_status 241, lobby 186); symmetry 190/190.
+  - Bot match identical to PT9-4: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks over budget: 1v1 0; **3v3 38 (p99 62.7 ms) FAIL**; 4v4 12 (p99 40.4 ms, cheaper than 3v3, not gated). One rerun of the 3v3 probe gave 17 over (p50 9.3 ms, p99 49.8 ms).
+  - Why load: `git diff 21f8140 HEAD -- godot/` touches no file the headless `perf_probe` loads (two figure gltfs, frame_capture, family_lineup, greybox_main, a test, a tool). So the code it times is byte-identical to PT9-4's, which measured 4 over. The rerun is therefore already the old-code probe. Same pattern as PT8-1 and PT9-1.
+  - net_smoke: 1532 ticks agree. Render draws 424 / 375 / 326 (unchanged).
+- **Left:**
+  - Nothing tells a player whether a target is in reach (80 and 100 look alike), and a crouched target can hide behind your own body. Both are the same for every member. An in-reach cue (e.g. a highlight on the nearest seizable body) would address what the user felt; it is not in the plan.
 
 ## 2026-12-05 — PT9-4 Lineup gestures and son's hair
 - **Why only dad showed:** mom, son and daughter only turned the egg head 15–20°, which cannot be seen, and the other family never gestured (PT7-4). The brief's diagnosis was right.
