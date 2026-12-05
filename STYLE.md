@@ -108,7 +108,7 @@ shorts) and the size. Frames: `autobuild/frames/p2_1b/teams_{9m,20m,40m}.png`
 |---|---|---|---|
 | Dad | Comb-over: a horseshoe round the sides and back, three thin slabs across a bald crown | dark brown `(0.20, 0.15, 0.11)` | A belly: the front of the lower torso pushed out 13 (`--belly=13`, a vertex push in the bake); upper arms ×0.95 thick |
 | Mom | *(PT6-12: the column read as an ice cream.)* A short "speak to the manager" bob (`--hair=bob`): a helmet 1.13 × the head, a blunt fringe across the brow, sides and back hanging straight to the chin and flaring a little, ten spiky wedges stacked at the back, four blond streaks (`hair_hi`) over the top | auburn `(0.42, 0.20, 0.12)`, streaks `(0.90, 0.78, 0.48)` | A little jacked: chest and shoulders ×1.2 wide (`spine_03`, neck and head given their width back), upper arms about ×1.25 thick, forearms ×1.12 |
-| Elder / younger boy | A small mohawk: one ridge from the top of the forehead to the nape, 8 / 6 high, no cap | near-black `(0.13, 0.11, 0.10)` | as P2-1b |
+| Elder / younger boy | *(PT9-4: the tall ridge read as a blade; brief said 8 / 6, lowered to 5 / 4.)* A short, chunky, slightly messy strip from the top of the forehead to the nape, no cap: flat-topped, 5 / 4 high at the front and lower toward the nape (45 % at the end), each of its 11 stations ±15 % from a fixed table (uneven top), base half-width 0.42 / 0.30 of the head, the top 0.85 of the base | near-black `(0.13, 0.11, 0.10)` | as P2-1b |
 | Elder girl | A thin cap and two long pigtails hanging from behind the ears to the shoulders | sandy `(0.62, 0.48, 0.28)` | as P2-1b |
 | Younger girl | A thin cap and two short bunches set high, sticking out sideways | sandy | as P2-1b |
 

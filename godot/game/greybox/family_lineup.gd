@@ -65,13 +65,12 @@ const GESTURE_START: float = 0.15
 const GESTURE_STEP: float = 0.45
 const GESTURE_TIME: float = 1.6
 const OTHER_LAG: float = GESTURE_STEP * 0.5
-## Degrees: mom lifts her chin, a son drops his head, a daughter tilts hers. A
-## glance aside was tried first and could not be seen on the blank egg head.
-## Dad reaches forward (the "interact" clip) as if to shake hands over the fence.
-## PT9-4: the head turn alone could not be seen either, so mom, son and daughter
-## also move their arms (arm_targets): stiff, held, no waggle (D2).
+## Degrees: mom lifts her chin, a daughter tilts her head. A glance aside was
+## tried first and could not be seen on the blank egg head. Dad reaches forward
+## (the "interact" clip) as if to shake hands over the fence. PT9-4: the head
+## turn alone could not be seen either, so mom, son and daughter move their arms
+## (arm_targets): stiff, held, no waggle (D2); the son's nod is gone.
 const CHIN_DEG: float = 16.0
-const NOD_DEG: float = 20.0
 const TILT_DEG: float = 15.0
 ## The arm chain each side, shoulder out (bones `<name>_l` / `<name>_r`).
 const ARM_BONES: Array[String] = ["clavicle", "upperarm", "lowerarm", "hand"]
@@ -207,10 +206,13 @@ static func arm_targets(group: StringName, facing: Vector3, out: Vector3, right:
 			return {"upper": -u * 0.75 + s * 0.55 - f * 0.25, "lower": -u * 0.45 - s * 0.8 + f * 0.3,
 				"lift": 0.0}
 		&"wave":
-			# The right arm only: elbow out at the shoulder, forearm straight up.
+			# The right arm only: elbow out to the side a little above the
+			# shoulder, forearm straight up, so the hand stands clear of the head.
+			# (With the old nod the head dropped under the arm and read as ducking;
+			# a forward elbow put the hand beside the head from the front.)
 			if not right:
 				return {}
-			return {"upper": s * 0.9 + u * 0.3 + f * 0.15, "lower": u + s * 0.1 + f * 0.15, "lift": 0.0}
+			return {"upper": s + u * 0.35 + f * 0.1, "lower": u + f * 0.05, "lift": 0.0}
 		&"shrug":
 			# Shoulders up, elbows at the sides, forearms out forward and apart.
 			return {"upper": -u * 0.95 + s * 0.2 + f * 0.1, "lower": f * 0.75 + s * 0.55 + u * 0.1,
@@ -415,9 +417,9 @@ func _hide_from(pool: Array[Label], first: int) -> void:
 ## Poses one stand-in's idle gesture (PT6-9) at `progress` (gesture_progress).
 ## `rig` is what `rig_for` returned for it; `facing` the way it faces (world).
 ## Dad plays part of the "interact" clip (a stiff reach forward); the others move
-## their arms (arm_targets, PT9-4) and turn the head about a world axis from the
-## pose it was held in: mom lifts her chin, a son drops his head, a daughter
-## tilts hers. Exactly the held pose at 0 and 1. Drawn only.
+## their arms (arm_targets, PT9-4), and mom and a daughter turn the head about a
+## world axis from the pose it was held in: mom lifts her chin, a daughter tilts
+## hers. Exactly the held pose at 0 and 1. Drawn only.
 static func pose_gesture(rig: Dictionary, group: StringName, progress: float, facing: Vector3) -> void:
 	if rig.is_empty():
 		return
@@ -445,7 +447,9 @@ static func pose_gesture(rig: Dictionary, group: StringName, progress: float, fa
 		&"mom":
 			degrees = CHIN_DEG
 		&"son":
-			degrees = -NOD_DEG
+			# PT9-4: no nod under the wave (the head dropped under the raised
+			# arm and read as ducking).
+			degrees = 0.0
 		&"daughter":
 			axis = facing.normalized()
 			degrees = TILT_DEG

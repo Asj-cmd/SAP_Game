@@ -739,10 +739,15 @@ var _crest: float = 0.0
 const CREST_JITTER: Array[float] = [0.0, 0.12, -0.1, 0.15, -0.06, 0.09, -0.15, 0.11, -0.08, 0.13, 0.0]
 
 ## PT9-4: a flat-topped strip (it rises fast off both ends and is then level),
-## not the sqrt-sine fin it was (that read as a blade).
+## not the sqrt-sine fin it was (that read as a blade). It lies lower toward the
+## nape (CREST_BACK of the front height at the end), so from the side it stays
+## a strip along the top rather than a dark shape round the back of the head.
+const CREST_BACK: float = 0.45
+
 func _crest_at(t: float) -> float:
 	var k: int = clampi(roundi(t * float(CREST_JITTER.size() - 1)), 0, CREST_JITTER.size() - 1)
-	return _crest * minf(1.0, 2.2 * maxf(0.0, sin(PI * t))) * (1.0 + CREST_JITTER[k])
+	return _crest * minf(1.0, 2.2 * maxf(0.0, sin(PI * t))) * lerpf(1.0, CREST_BACK, t) \
+		* (1.0 + CREST_JITTER[k])
 
 ## The five styles (P2-6 brief). `cm` is one centimetre in root units, `height`
 ## the mohawk's, `shoulder_y` where the long pigtails must stop. False = unknown.

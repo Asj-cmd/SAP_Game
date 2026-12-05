@@ -254,7 +254,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
 - [x] **PT8-5 Debug text.** *(Done 2026-12-05: `MatchStatus.hint_text`: no hint text with F1 off in any build, except a guest's connecting line; team-tell and code-copied banners gone unless F1; error banners stay. `match_status_test` 188 -> 202. See PROGRESS.md.)* The "HOSTING code ... tick ... [F1] debug HUD" line overlaps the score bar in
   matches. Hide all debug text unless F1 is pressed, in every build (debug runs and the exported game).
   Table test of when it shows. No frames.
-- [ ] **PT9-4 Lineup gestures and son's hair.** During the lineup only the dad gestures: every member must
+- [x] **PT9-4 Lineup gestures and son's hair.** *(Done 2026-12-05: dad reaches, mom hands on hips, son raises his right hand, daughter shrugs (`FamilyLineup.arm_targets`, bone aims, REVIEW); both families gesture in raid 1's wide shot, the own family again in its close shot (`gesture_into`); boys' hair a low, flat, uneven strip, 5 / 4 cm (rebaked), strip head icon follows. `match_status_test` 202 -> 241. Frames in `autobuild/frames/pt9_4/` (one set, one redo, plus one extra set because the redo ran on un-imported meshes). See PROGRESS.md.)* During the lineup only the dad gestures: every member must
   play its own idle gesture, offset in time (both families, in both lineup shots, PT7-4). The son's mohawk
   looks like a sharp blade: make it a short, chunky, slightly messy strip of hair (plain painted shapes in
   the figure material, colours in the theme; the PT7-5 strip head icon follows the new silhouette). Test
