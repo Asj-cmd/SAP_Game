@@ -2,6 +2,39 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-05 — PT9-6 Real cars and street
+- **Packs** (`fetch_kenney.mjs`, all CC0, sha256 in ASSETS.md): car-kit, city-kit-suburban, city-kit-roads.
+  - **Brief facts that were wrong:** Suburban has no street furniture at all. Roads has lamps and signs but no mailbox, bin or hydrant. Its lamp post comes out ~46 cm thick at lamp height, so the import was dropped.
+  - Built in code instead (boxes and cylinders, `ExteriorBuilder`): the lamps (tapered pole, arm over the road, head with a pale lens), a mailbox on a wooden post, wheelie bins and a hydrant.
+- **Import.** Kenney's newer kits paint a whole model with one material plus a palette texture (`colormap.png`), so dropping the texture left one flat colour. `tools/import_asset.gd` has new flags:
+  - `--colormap` splits a model by swatch, and the swatch colour is baked into the vertex colour.
+  - `--colormap-report` prints each swatch's triangle count, colour and mean height.
+  - `--round=wheel` keeps the wheels round under a non-uniform `--fit`. The pack's cars are stubby toys, so they are fitted to real sizes (sedan 450 long, van 480, SUV 454, hatchback 400).
+  - The new role `street` allows 4 surfaces.
+- **Placement** (`_street_dressing`, laid out from each street's gate, so both streets match by construction):
+  - Sedan and van nose to tail at the far kerb on the long side of the gate; an SUV on the near side going the other way.
+  - On the pavement: 2 lamps, a mailbox by the gate, 2 bins against the railings, a hydrant, and a street sign at the open end.
+  - Everything is merged into one `street` mesh of 2 surfaces (vertex-coloured paint, glass) on the outdoor layer, casting shadows. No collision, nav or zones.
+  - Paint comes from `ArtTheme.car_colours` (silver sedan, white van, navy SUV in both streets). The other colours are in `street_colours`.
+- **Menu:** the box car is deleted. The passing car is any of the 4 models in a random theme colour, driving down the middle of the back street (parked cars line both kerbs).
+- **Frames** (`autobuild/frames/pt9_6/`, `shoot.mjs`, 1600x900; one set and one redo):
+  - `approach`: the camera stands behind the far street hedge, which fills the lower half. Only the tops of two lamps show over it, one beside each house. The cars are hidden by the hedge. Nothing floats.
+  - `south_first` (chase behind House A's railings, looking east): through the bars, a silver sedan at the far kerb with wheels, hubcaps and a car shape, and a white van parked behind it. A dark mailbox on a wooden post stands outside the railings by the gate; one lamp is far off. **The windows drew near-white.**
+  - `north` (the same shot turned to House B): the same picture, with the same cars, mailbox and lamp. The green box inside the lot in `south` is House A's existing compost bin; B has a planter there.
+  - `menu_a_first` / `menu_b` (7.5 / 8.5 s): through the gap, a dull-red car drives right to left down the back street past the parked cream van, with a lamp post at top right. Its windows are pale too.
+  - **Redo:** I first darkened the glass material (satin, weak specular), but the windows in `menu_a` / `south` stayed pale. The swatch report's heights then showed the windows are `cm_3_1` (mean height 100 of 130), not `cm_2_7` (43, the lower trim, which had been drawing dark). I re-imported all 4 cars: windows → glass, lower trim → dark with the tyres. **The final window mapping is not seen in a frame** (one redo only).
+  - `south_west` (redo, looking west): the lamp reads well: a tall dark pole, an arm over the road, a head with a pale lens, standing on the pavement. The near-side navy SUV shows through the bars. The bins are only a dark green-grey patch behind the bars by the pier, not clearly readable.
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match identical to PT9-5's: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls. The art touched no sim.
+  - Ticks over budget: 1v1 0, 3v3 2, 4v4 15 (not gated).
+  - net_smoke: 1603 ticks agree.
+  - Render: approach 428 draws (was 424) / 210k triangles; railing 379 / 214k; kitchen 330 / 173k.
+- **Left:**
+  - Check in play that the windows now read as dark glass.
+  - The bins are hard to see through the railings; a camera on the pavement side would show them.
+  - The cars are visible only from the yard edges and the menu, not from `approach_from_south` (the hedge hides them).
+
 ## 2026-12-05 — PT9-5 Catching as the daughter
 - Done over two sessions. The first did the REDOs, the table test, `--capture-chase-member` and the first frame set (commits 1a9f5e5, 35c0245, 4a871cf), then was cut off. This session did the one redo of the chase shots, the frame notes, the verify and the tick. The scratch crop tool `godot/tools/wave_probe.gd` is deleted.
 - **What differed: nothing in the sim.**

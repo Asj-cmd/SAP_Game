@@ -267,7 +267,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   data), and check the daughter's camera height doesn't make targets look further away than they are (camera
   height / pitch / FOV per member vs the reach). Say in `PROGRESS.md` what differed. **Frames allowed for
   the camera check only: one set at the end, at most one redo.**
-- [ ] **PT9-6 Real cars and street.** The cars are boxes. Replace them with CC0 cars (Kenney Car Kit or
+- [x] **PT9-6 Real cars and street.** *(Done 2026-12-05: Kenney Car Kit sedan / van / SUV parked on both streets (two at the far kerb, one near side), the hatchback joins them in the menu's passing car, painted from `ArtTheme.car_colours` (REVIEW); street furniture: two lamps, a mailbox, two wheelie bins, a hydrant (built in code, the packs have none that scale) and a Kenney street sign; all merged into one `street` mesh (2 surfaces). `import_asset.gd --colormap` splits Kenney's palette-textured models by swatch. Approach view +4 draws. Frames in `autobuild/frames/pt9_6/` (one set, one redo); the final window mapping is unseen. See PROGRESS.md.)* The cars are boxes. Replace them with CC0 cars (Kenney Car Kit or
   similar) and add a few street props (Kenney City Kit Suburban or similar). Art never feeds collision or the
   sim; stay inside the P1-1 budgets. Log in `ASSETS.md` and `CREDITS.md`. If an asset can't be fetched, put
   the exact download link and the folder to put it in into `BLOCKED.md` for the user and carry on with the
