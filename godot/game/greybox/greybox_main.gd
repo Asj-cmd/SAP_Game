@@ -2361,11 +2361,15 @@ func _render(alpha: float, delta: float) -> void:
 			if earlier != null and earlier.position.distance_to(target) < SNAP_DISTANCE:
 				target = earlier.position.lerp(target, clampf(alpha, 0.0, 1.0))
 
-		var placed: Vector3 = target + _view_offset(
-			entity, _drawn_height(entity_id, entity, view, delta))
+		var height: float = _drawn_height(entity_id, entity, view, delta)
+		var placed: Vector3 = target + _view_offset(entity, height)
 		if entity.is_carriable():
 			placed += _release_blend(entity_id, entity, view.position, placed, delta)
-		var travelled: Vector3 = placed - view.position
+		# Facing follows the body's own travel, not the wall nudge easing in.
+		var pushed_before: Vector3 = _wall_push.get(entity_id, Vector3.ZERO)
+		var travelled: Vector3 = placed - (view.position - pushed_before)
+		if entity.is_actor():
+			placed += _wall_nudge(entity_id, entity, target, height, truth.collision, delta)
 		view.position = placed
 		if entity.is_carriable():
 			_tumble_bundle(entity_id, entity, view, placed, delta)
@@ -2395,6 +2399,32 @@ func _render(alpha: float, delta: float) -> void:
 	_show_reach(mine)
 	_update_tell(truth, mine)
 	_place_contact_shadows(truth)
+
+## The drawn body's offset off nearby walls this frame (PT9-2): the figure is
+## wider than the sim's 20-radius sphere, so flush against a wall its shoulder
+## or elbow showed through. `ContactShadows.wall_nudge` at chest height (60 % of
+## the drawn height above the feet), eased so it never pops. Drawn only: the sim
+## body, the camera's target rules and every check are untouched. A jailed body
+## is not nudged (the pen spot is the sim's). Drawn-only stand-ins (lineup, end
+## sequence) never come through here.
+const WALL_NUDGE_RATE: float = 12.0
+var _wall_push: Dictionary[int, Vector3] = {}
+
+func _wall_nudge(entity_id: int, entity: SimEntity, centre: Vector3, height: float,
+		collision: WorldCollisionDef, delta: float) -> Vector3:
+	var wanted: Vector3 = Vector3.ZERO
+	var sim_radius: float = level.tuning.actor_radius
+	if entity.stance == SimEntity.Stance.CROUCHED:
+		sim_radius *= MovementSystem.CROUCH_RADIUS_SCALE
+	if not entity.is_captured:
+		var feet: float = centre.y - sim_radius
+		var chest: Vector3 = Vector3(centre.x, feet + height * 0.6, centre.z)
+		wanted = ContactShadows.wall_nudge(collision, chest, level.tuning.actor_radius,
+			ArtTheme.current().figure_wall_clearance)
+	var now: Vector3 = _wall_push.get(entity_id, Vector3.ZERO)
+	now = now.lerp(wanted, clampf(delta * WALL_NUDGE_RATE, 0.0, 1.0))
+	_wall_push[entity_id] = now
+	return now
 
 ## A bundle let go (thrown, dropped, or shaken loose by a seizure) starts where the
 ## sim puts it: the carrier's CENTRE, about a body's half-height below the hands

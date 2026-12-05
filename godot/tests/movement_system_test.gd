@@ -25,9 +25,7 @@ func _initialize() -> void:
 	_test_actors_are_solid()
 	_test_stance()
 	_test_jump()
-	print("passed DBG before %d" % _passed)
 	_test_door_header()
-	print("passed DBG after %d" % _passed)
 	_test_home_speed()
 	_test_held_actor()
 	_test_bodies_like_walls()
@@ -843,7 +841,6 @@ func _test_door_header() -> void:
 			if not body.is_grounded:
 				left_floor = true
 				held_back = held_back or body.motion_state == SimEntity.MotionState.BLOCKED
-		print("passed DBG case %s %d" % [case["name"], _passed])
 		_check("door header/%s: head never inside" % case["name"], inside, 0)
 		if case["run"]:
 			_check("door header/%s: passes through" % case["name"], body.position.x > 260.0, true)

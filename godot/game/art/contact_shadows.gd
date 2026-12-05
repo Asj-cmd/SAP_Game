@@ -90,6 +90,42 @@ func add(feet: Vector3, radius: float) -> void:
 func finish() -> void:
 	multimesh.visible_instance_count = _count
 
+## Bisection steps for `wall_nudge`'s reach in one direction (a 30-unit probe
+## to about 0.1 unit).
+const NUDGE_STEPS: int = 8
+const _NUDGE_DIRECTIONS: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
+
+## How far to draw a body off the walls around it (PT9-2). Presentation only.
+##
+## The sim body is a sphere of `sim_radius` (20); the drawn figure's shoulders
+## and arms reach further, so a body standing flush against a wall showed its
+## elbow through it. `chest` is a point at the figure's chest height over the
+## sim centre. In each of the four axis directions (the houses are axis-aligned
+## and mirrored by a half turn, so four are exact) the free distance to the
+## first blocker within `drawn_radius` is bisected, and the body is pushed the
+## other way by what is missing. Each axis is capped at `drawn_radius -
+## sim_radius`, so a corner pushes on both and a narrow gap (both sides short)
+## cancels out. Returns the horizontal offset; zero on open floor.
+static func wall_nudge(collision: WorldCollisionDef, chest: Vector3, sim_radius: float,
+		drawn_radius: float) -> Vector3:
+	var cap: float = drawn_radius - sim_radius
+	if collision == null or cap <= 0.0:
+		return Vector3.ZERO
+	var push: Vector3 = Vector3.ZERO
+	for direction: Vector3 in _NUDGE_DIRECTIONS:
+		if not collision.blocks_segment(chest, chest + direction * drawn_radius):
+			continue
+		var free: float = 0.0
+		var hit: float = drawn_radius
+		for i: int in NUDGE_STEPS:
+			var middle: float = (free + hit) * 0.5
+			if collision.blocks_segment(chest, chest + direction * middle):
+				hit = middle
+			else:
+				free = middle
+		push -= direction * (drawn_radius - free)
+	return Vector3(clampf(push.x, -cap, cap), 0.0, clampf(push.z, -cap, cap))
+
 ## The highest blocker top at or just above-below `point` whose footprint holds
 ## it: the floor a body there stands on, or would land on. -INF over nothing.
 func floor_below(point: Vector3) -> float:

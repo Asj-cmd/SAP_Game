@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 176
+const EXPECTED_CHECKS: int = 187
 
 var _passed: int = 0
 var _failed: int = 0
@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_test_stance_mark()
 	_test_closing_line()
 	_test_bill_lines()
+	_test_wall_nudge()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -638,6 +639,44 @@ func _test_stance_mark() -> void:
 			"rules line for %d: %s" % [rule, line])
 	_count(Words.crouch_rule_line(low).begins_with("Low catch") and Words.crouch_rule_line(sneak).begins_with("Sneak"),
 		"rule lines name their rule: %s / %s" % [Words.crouch_rule_line(sneak), Words.crouch_rule_line(low)])
+
+## PT9-2: the drawn body's nudge off walls (`ContactShadows.wall_nudge`). The
+## sim sphere is 20, the drawn figure 30 wide at the chest, so the push is what
+## the chest probe is missing in each axis direction, capped at 10 per axis.
+## Each row: name, wall boxes as [side, free distance from the chest], expected
+## push. Sides: "+x" "-x" "+z" "-z". Walls are 40 thick, 300 tall, 400 long.
+func _test_wall_nudge() -> void:
+	print("=== Wall nudge ===")
+	var chest: Vector3 = Vector3(0.0, 110.0, 0.0)
+	var cases: Array[Array] = [
+		["open floor", [], Vector3.ZERO],
+		["+x wall at 25", [["+x", 25.0]], Vector3(-5, 0, 0)],
+		["-x wall at 25", [["-x", 25.0]], Vector3(5, 0, 0)],
+		["+z wall at 25", [["+z", 25.0]], Vector3(0, 0, -5)],
+		["-z wall at 25", [["-z", 25.0]], Vector3(0, 0, 5)],
+		["flush (sim radius)", [["+x", 20.0]], Vector3(-10, 0, 0)],
+		["closer than the cap", [["-z", 12.0]], Vector3(0, 0, 10)],
+		["wall beyond reach", [["+x", 35.0]], Vector3.ZERO],
+		["corner", [["+x", 22.0], ["+z", 22.0]], Vector3(-8, 0, -8)],
+		["narrow gap cancels", [["+x", 22.0], ["-x", 22.0]], Vector3.ZERO],
+	]
+	for case: Array in cases:
+		var collision: WorldCollisionDef = WorldCollisionDef.new()
+		var boxes: Array[AABB] = []
+		for wall: Array in case[1]:
+			var gap: float = wall[1]
+			match String(wall[0]):
+				"+x": boxes.append(AABB(Vector3(gap, 0, -200), Vector3(40, 300, 400)))
+				"-x": boxes.append(AABB(Vector3(-gap - 40.0, 0, -200), Vector3(40, 300, 400)))
+				"+z": boxes.append(AABB(Vector3(-200, 0, gap), Vector3(400, 300, 40)))
+				"-z": boxes.append(AABB(Vector3(-200, 0, -gap - 40.0), Vector3(400, 300, 40)))
+		collision.blockers = boxes
+		var got: Vector3 = ContactShadows.wall_nudge(collision, chest, 20.0, 30.0)
+		_count(got.distance_to(case[2]) < 0.25,
+			"wall nudge %s: expected %s, got %s" % [case[0], case[2], got])
+	_count(ContactShadows.wall_nudge(null, chest, 20.0, 30.0) == Vector3.ZERO
+		and ContactShadows.wall_nudge(WorldCollisionDef.new(), chest, 20.0, 20.0) == Vector3.ZERO,
+		"wall nudge: no collision, or clearance = radius, gives zero")
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:

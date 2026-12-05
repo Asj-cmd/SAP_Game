@@ -76,6 +76,11 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## red channel clips at the albedo's (vertex colour cannot exceed 1). Alpha 0 =
 ## the plain putty albedo, as before PT9-1.
 @export var figure_skin: Color = Color(0.80, 0.68, 0.57)
+## Half the drawn figure's width at the chest, for keeping it out of walls
+## (PT9-2, `ContactShadows.wall_nudge`): a body is drawn up to this minus the
+## sim's actor_radius away from a wall it stands against. A presentation number,
+## not tuning; the sim body is untouched. 20 (= actor_radius) turns it off.
+@export var figure_wall_clearance: float = 30.0
 
 @export_group("Imported materials")
 ## Materials replaced BY NAME when a model is dressed (`dress`): the name the
