@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_timeout()
 	_test_escalating_sentences()
 	_test_holding_spots()
+	_test_every_member_catches_alike()
 
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -636,3 +637,78 @@ func _test_holding_spots() -> void:
 	system._seize(again, guard, late)
 	_check("spots/a freed spot is handed out next", late.position, freed_at)
 	_check("spots/the others stay put", [held[0].position, held[2].position], before)
+
+## One stair tread's rise (build_house.gd STEP).
+const TREAD_RISE: float = 30.0
+
+## PT9-5: every family member catches alike. The real house at 4v4, so all four
+## roster slots (dad, mom, son, daughter) exist; each team_a slot seizes each
+## team_b slot on team_a's front lawn, at 60 / 79 / 80 / 81 / 100 along the
+## spawn row, standing or crouched (a crouched body's centre sits lower, as
+## MovementSystem puts it), under both crouch rules; plus a captor one stair
+## tread above its target. Expected: a seize iff the bodies' centres are within
+## capture_range in 3D and the crouch rule allows it, the same for every pair.
+## The sim has one body size and reads no member: this pins that.
+func _test_every_member_catches_alike() -> void:
+	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
+	var reach: float = level.tuning.capture_range
+	_check("members/capture_range is the one reach", reach, 80.0)
+	var drop: float = level.tuning.actor_radius * (1.0 - MovementSystem.CROUCH_RADIUS_SCALE)
+	var team_a: TeamDef = level.teams.filter(func(t: TeamDef) -> bool: return t.id == &"team_a")[0]
+	var base: Vector3 = team_a.spawn_point_for_slot(0)
+	var along: Vector3 = team_a.spawn_point_for_slot(1) - base
+	along = Vector3(along.x, 0.0, along.z).normalized()
+	var distances: Array[float] = [60.0, 79.0, 80.0, 81.0, 100.0]
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	# rule, captor crouched, target crouched, captor raised (one tread above)
+	var rows: Array[Array] = [
+		[sneak, false, false, 0.0], [sneak, false, true, 0.0], [sneak, true, false, 0.0], [sneak, true, true, 0.0],
+		[low, false, false, 0.0], [low, false, true, 0.0], [low, true, false, 0.0], [low, true, true, 0.0],
+		[sneak, false, false, TREAD_RISE],
+	]
+	var signatures: Dictionary[String, bool] = {}
+	# One world; a fresh roster per case (populate_roster clears the last one).
+	var world: SimWorld = SimWorld.new(3)
+	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision)
+	world.add_system(CaptureSystem.new())
+	world.match_phase = SimWorld.MatchPhase.PLAYING
+	for captor_slot: int in 4:
+		for target_slot: int in 4:
+			var signature: String = ""
+			for row: Array in rows:
+				var rule: int = row[0]
+				var captor_low: bool = row[1]
+				var target_low: bool = row[2]
+				var raised: float = row[3]
+				var got: Array[bool] = []
+				var want: Array[bool] = []
+				for d: float in distances:
+					world.mode.crouch_rule = rule as GameModeDef.CrouchRule
+					world.populate_roster()
+					var captor: SimEntity = null
+					var target: SimEntity = null
+					for id: int in world.sorted_entity_ids():
+						var e: SimEntity = world.entities[id]
+						if e.is_actor() and e.team == &"team_a" and e.slot == captor_slot:
+							captor = e
+						elif e.is_actor() and e.team == &"team_b" and e.slot == target_slot:
+							target = e
+					captor.position = base + Vector3.UP * (raised - (drop if captor_low else 0.0))
+					target.position = base + along * d - Vector3.UP * (drop if target_low else 0.0)
+					if captor_low:
+						captor.stance = SimEntity.Stance.CROUCHED
+					if target_low:
+						target.stance = SimEntity.Stance.CROUCHED
+					_run(world, [CaptureCommand.capture(captor.id, target.id)])
+					got.append(target.is_captured)
+					var centres: float = Vector2(d, raised + (drop if target_low else 0.0)
+						- (drop if captor_low else 0.0)).length()
+					want.append(centres <= reach and not (rule == low and target_low and not captor_low))
+				var label: String = "members/slot %d seizes slot %d, %s%s%s%s" % [captor_slot, target_slot,
+					"low catch" if rule == low else "sneak", ", captor crouched" if captor_low else "",
+					", target crouched" if target_low else "", ", one tread above" if raised > 0.0 else ""]
+				_check(label, got, want)
+				signature += str(got)
+			signatures[signature] = true
+	_check("members/all 16 pairs give the same outcomes", signatures.size(), 1)
