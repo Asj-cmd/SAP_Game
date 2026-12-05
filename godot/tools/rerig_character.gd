@@ -408,7 +408,7 @@ func _run() -> int:
 				_build_mustache(cm)
 			"headband":
 				_cur_paint = PAINT["cap"]
-				_hair_cap(_on_headband, 1.075)
+				_build_band(1.075)
 			"backpack":
 				_build_backpack(cm, points, weights_out, r_bones, joint, fwd)
 			"apron":
@@ -1012,8 +1012,43 @@ func _build_mustache(cm: float) -> void:
 		var turn: Basis = _tangents(_egg_n(u))
 		_hair_blob(_hp(u) + turn.z * 0.5 * cm, Vector3(2.0 * cm, 1.3 * cm, 1.3 * cm), turn, 5, 8)
 
+## PT9-5 REDO: the boys' sweatband as a clean band: an outer wall at `outer`
+## between two edge lines (the middle of _on_headband's ramps, `half` either
+## side of its centre line), closed at each edge by a flat lip that goes straight
+## in under the head's surface. The PT6-12 cap ramped from under the skin to
+## `outer` across one 15° ring, and the head's own triangles cut that slope in a
+## ragged line: green "drips" on the forehead.
+func _build_band(outer: float, half: float = 0.14, rows: int = 4, segs: int = 32) -> void:
+	var walls: Array[PackedVector3Array] = []
+	var lips: Array[PackedVector3Array] = []
+	for i: int in rows + 1:
+		var t: float = float(i) / rows
+		var row: PackedVector3Array = []
+		var lip: PackedVector3Array = []
+		for j: int in segs:
+			var th: float = TAU * j / segs
+			var ring: Vector3 = Vector3(cos(th), 0.0, sin(th))
+			# The centre line rises toward the front (+z), as _on_headband's does.
+			var c: float = 0.36 + 0.06 * ring.z * sqrt(1.0 - 0.36 * 0.36)
+			var y: float = c + lerpf(-half, half, t)
+			var d: Vector3 = (ring * sqrt(maxf(0.0, 1.0 - y * y)) + Vector3.UP * y).normalized()
+			row.append(_hp(d, outer))
+			lip.append(_hp(d, 0.95))
+		walls.append(row)
+		lips.append(lip)
+	var above: Vector3 = _hc + Vector3.UP * _hr.y * 4.0
+	var below: Vector3 = _hc - Vector3.UP * _hr.y * 4.0
+	for j: int in segs:
+		var k: int = (j + 1) % segs
+		for i: int in rows:
+			_quad(walls[i][j], walls[i][k], walls[i + 1][k], walls[i + 1][j], _hc)
+		# The lower lip faces down, the upper one up.
+		_quad(lips[0][j], lips[0][k], walls[0][k], walls[0][j], above)
+		_quad(lips[rows][j], lips[rows][k], walls[rows][k], walls[rows][j], below)
+
 ## PT6-12: the boys' sweatband, a band round the brow under the mohawk, a
-## little higher at the front.
+## little higher at the front. (PT9-5: built by _build_band now; kept as the
+## band's shape on record.)
 func _on_headband(d: Vector3) -> float:
 	var c: float = 0.36 + 0.06 * d.z
 	return smoothstep(c - 0.17, c - 0.11, d.y) * (1.0 - smoothstep(c + 0.11, c + 0.17, d.y))

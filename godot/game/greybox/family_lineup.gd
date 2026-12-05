@@ -206,13 +206,15 @@ static func arm_targets(group: StringName, facing: Vector3, out: Vector3, right:
 			return {"upper": -u * 0.75 + s * 0.55 - f * 0.25, "lower": -u * 0.45 - s * 0.8 + f * 0.3,
 				"lift": 0.0}
 		&"wave":
-			# The right arm only: elbow out to the side a little above the
-			# shoulder, forearm straight up, so the hand stands clear of the head.
-			# (With the old nod the head dropped under the arm and read as ducking;
-			# a forward elbow put the hand beside the head from the front.)
+			# The right arm only: upper arm out level to the side (about 85° from
+			# the body) and a little forward, forearm up and leaning out, so the
+			# hand is at head height, well outside the head and in front of it.
+			# PT9-5 REDO: the PT9-4 aim (elbow up, forearm straight up, the hand
+			# behind the body's plane) read from the angled close shot as a hand
+			# scratching behind the head.
 			if not right:
 				return {}
-			return {"upper": s + u * 0.35 + f * 0.1, "lower": u + f * 0.05, "lift": 0.0}
+			return {"upper": s + f * 0.3, "lower": u + s * 0.5 + f * 0.25, "lift": 0.0}
 		&"shrug":
 			# Shoulders up, elbows at the sides, forearms out forward and apart.
 			return {"upper": -u * 0.95 + s * 0.2 + f * 0.1, "lower": f * 0.75 + s * 0.55 + u * 0.1,
