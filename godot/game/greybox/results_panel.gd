@@ -4,7 +4,8 @@ extends CanvasLayer
 ##
 ## PT6-10: a till receipt. PT7-3: a simpler one. PT8-3: a plain bill. A narrow
 ## strip of cream paper with torn edges, charcoal ink: "<NAME> WIN THE FEUD"
-## (words.cfg; PT7-1: a family name is plural) over a band in the winners' colour,
+## (words.cfg; PT7-1: a family name is plural; PT7-6: stamped on in red-brown ink)
+## over a band in the winners' colour,
 ## then one block per family (`bill_lines`): its name as typed, in its colour; four
 ## line items with plain numbers (PT9-3: raids won, busts made, times busted,
 ## rescues). At the bottom a dashed rule, "WINNER: <family>", a barcode,
@@ -107,10 +108,9 @@ func _ready() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	paper.add_child(column)
-	_title = _text("", 30, true, INK)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_title)
+	# PT7-6: the headline is a rubber stamp (red-brown ink, a box, tilted).
+	_title = _text("", 28, true, INK)
+	column.add_child(UiTheme.stamp(_title, CARD_WIDTH - 60.0 - 20.0))
 	_band = ColorRect.new()
 	_band.custom_minimum_size = Vector2(0.0, 6.0)
 	column.add_child(_band)

@@ -163,6 +163,8 @@ func _ready() -> void:
 	_small = _caption_label(UiTheme.HUD_BIG, SMALL_SIZE)
 	stack.add_child(_small)
 	_title = _caption_label(UiTheme.HUD_BIG, TITLE_SIZE)
+	# PT7-6: word art on the big caption, without the tilt (it keeps its top band).
+	UiTheme.word_art(_title, 0.0, maxi(6, roundi(TITLE_SIZE * 0.24)), 4)
 	stack.add_child(_title)
 	# PT5-1: the winners by name, along the bottom during their shot.
 	_players = _caption_label(UiTheme.HUD, PLAYERS_SIZE)

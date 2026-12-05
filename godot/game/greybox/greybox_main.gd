@@ -3408,6 +3408,7 @@ func _build_hud() -> void:
 	_headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_headline.theme = ui
 	_headline.theme_type_variation = UiTheme.HUD_BIG
+	UiTheme.word_art(_headline)  # PT7-6: raid countdown and win headlines
 	_text_layer.add_child(_headline)
 	_lineup.attach(_text_layer)
 	_tell_layer = CanvasLayer.new()

@@ -44,16 +44,31 @@ const HOVER_SECONDS: float = 0.08
 const OPEN_SECONDS: float = 0.15
 const OPEN_RISE: float = 12.0
 
-const DISPLAY_FONT_PATH: String = "res://art/ui/fonts/Anton-Regular.ttf"
+## PT7-6 (REVIEW): Lilita One, picked over Bowlby One and Titan One from
+## `autobuild/slice/fonts_compare.png`. Anton (the old display font) stays in the
+## fonts folder, unused; point this back at it to undo.
+const DISPLAY_FONT_PATH: String = "res://art/ui/fonts/LilitaOne-Regular.ttf"
 const BODY_FONT_PATH: String = "res://art/ui/fonts/Inter-Variable.ttf"
 const ICON_DIR: String = "res://art/ui/icons/"
 
 ## Type variations, set through `theme_type_variation`.
-const TITLE: StringName = &"TitleLabel"      ## Anton, charcoal, on a card
-const HEADING: StringName = &"HeadingLabel"  ## Anton, small, a section name
+const TITLE: StringName = &"TitleLabel"      ## display font, charcoal, on a card
+const HEADING: StringName = &"HeadingLabel"  ## display font, small, a section name
 const NOTE: StringName = &"NoteLabel"        ## small, soft charcoal
 const HUD: StringName = &"HudLabel"          ## cream with a charcoal outline, over the world
-const HUD_BIG: StringName = &"HudBigLabel"   ## Anton, cream, outline: headlines
+const HUD_BIG: StringName = &"HudBigLabel"   ## display font, cream, outline: headlines
+
+## Word art (PT7-6), for the big titles only (logo, raid countdown / win headline,
+## end caption): a thick charcoal outline, a hard drop shadow with no blur, a tilt.
+const WORD_ART_INK: Color = Color(0.13, 0.12, 0.11)
+const WORD_ART_OUTLINE: int = 12
+const WORD_ART_SHADOW: int = 5
+const WORD_ART_TILT_DEG: float = -3.0
+## The rubber stamp on the results card's headline (PT7-6).
+const STAMP_INK: Color = Color(0.62, 0.16, 0.12)
+const STAMP_BORDER: int = 3
+const STAMP_TILT_DEG: float = -4.0
+const STAMP_ALPHA: float = 0.9
 const SMALL_BUTTON: StringName = &"SmallButton"
 const CARD: StringName = &"CardPanel"        ## the cream card (PanelContainer)
 const PLATE: StringName = &"PlatePanel"      ## a charcoal plate (PanelContainer)
@@ -213,7 +228,7 @@ static func _build() -> Theme:
 	_variation(t, PLATE, "PanelContainer")
 	t.set_stylebox("panel", PLATE, _box(CHARCOAL, CHARCOAL, 0, 4, 8, 3))
 
-	# Buttons: charcoal slabs, cream Anton; mustard when hovered or focused.
+	# Buttons: charcoal slabs, cream display font; mustard when hovered or focused.
 	_button_type(t, "Button", BUTTON_SIZE, 10)
 	_variation(t, SMALL_BUTTON, "Button")
 	_button_styles(t, SMALL_BUTTON, 6)
@@ -431,6 +446,53 @@ static func card(content: Control) -> PanelContainer:
 	panel.theme_type_variation = CARD
 	panel.add_child(content)
 	return panel
+
+## Word art (PT7-6) on a big title: a thick charcoal outline, a hard drop shadow
+## (no blur, the outline included) and a tilt about the label's middle. A tilt only
+## holds on a label no container lays out (a container resets rotation): pass 0 there.
+static func word_art(label: Label, tilt_deg: float = WORD_ART_TILT_DEG, outline_px: int = WORD_ART_OUTLINE,
+		shadow_px: int = WORD_ART_SHADOW) -> void:
+	label.add_theme_constant_override("outline_size", outline_px)
+	label.add_theme_color_override("font_outline_color", WORD_ART_INK)
+	label.add_theme_color_override("font_shadow_color", Color(WORD_ART_INK, 0.9))
+	label.add_theme_constant_override("shadow_offset_x", shadow_px)
+	label.add_theme_constant_override("shadow_offset_y", shadow_px)
+	label.add_theme_constant_override("shadow_outline_size", outline_px)
+	label.rotation = deg_to_rad(tilt_deg)
+	if tilt_deg != 0.0:
+		label.pivot_offset = label.size * 0.5
+		label.resized.connect(func() -> void: label.pivot_offset = label.size * 0.5)
+
+## The rubber stamp (PT7-6): `label` in red-brown ink inside a STAMP_BORDER box,
+## tilted STAMP_TILT_DEG, a little see-through, `width` wide. Returns a plain holder
+## to add to a container in the label's place (a container would reset the tilt);
+## the holder asks for the stamp's height plus room for the tilt.
+static func stamp(label: Label, width: float) -> Control:
+	label.add_theme_color_override("font_color", STAMP_INK)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var box: StyleBoxFlat = _box(Color(0, 0, 0, 0), STAMP_INK, STAMP_BORDER, 4, 6, 0, 12)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", box)
+	panel.modulate.a = STAMP_ALPHA
+	panel.rotation = deg_to_rad(STAMP_TILT_DEG)
+	label.custom_minimum_size = Vector2(width - 24.0, 0.0)
+	panel.add_child(label)
+	var holder: Control = Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(panel)
+	var rise: float = ceilf(absf(sin(deg_to_rad(STAMP_TILT_DEG))) * width * 0.5) + 4.0
+	var fit: Callable = func() -> void:
+		var need: Vector2 = panel.get_combined_minimum_size()
+		panel.size = need
+		panel.pivot_offset = need * 0.5
+		panel.position = Vector2((holder.size.x - need.x) * 0.5, rise)
+		var tall: float = need.y + rise * 2.0
+		if not is_equal_approx(holder.custom_minimum_size.y, tall):
+			holder.custom_minimum_size = Vector2(0.0, tall)
+	panel.minimum_size_changed.connect(fit)
+	holder.resized.connect(fit)
+	return holder
 
 ## The dimming behind a card over the world: a charcoal wash, not black.
 static func shade() -> ColorRect:

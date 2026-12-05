@@ -29,9 +29,28 @@ const PANEL_WIDTH: float = 480.0
 const LEFT_WIDTH: float = 540.0
 const TITLE_BUTTON_WIDTH: float = 430.0
 const CREDITS_PATH: String = "res://content/credits.md"
-const TITLE_SIZE: int = 116
+const TITLE_SIZE: int = 92
 const TITLE_TILT_DEG: float = -3.0
-const TITLE_SHADOW: int = 9
+const TITLE_SHADOW: int = 7
+## The banknote wordmark (PT7-6, REVIEW).
+const LOGO_PLATE: Vector2 = Vector2(528.0, 200.0)
+const LOGO_CREAM: Color = Color(0.95, 0.92, 0.82)
+const LOGO_PAPER: Color = Color(0.93, 0.91, 0.80)
+const LOGO_GREEN: Color = Color(0.16, 0.38, 0.25)
+const LOGO_OUTLINE: Color = Color(0.08, 0.22, 0.14)
+## Engraving on the letters' fill only: the fill is the one light colour the label
+## draws (outline and shadow are dark), so a light fragment gets the green lines.
+const LOGO_SHADER: String = """
+shader_type canvas_item;
+uniform vec3 line_colour = vec3(0.16, 0.38, 0.25);
+uniform float spacing = 3.0;
+void fragment() {
+	if (COLOR.r > 0.6) {
+		float d = mod(FRAGCOORD.x + FRAGCOORD.y, spacing);
+		COLOR.rgb = d < 1.0 ? line_colour : COLOR.rgb;
+	}
+}
+"""
 ## The vignette: clear in the middle, this dark at the corners.
 const VIGNETTE_ALPHA: float = 0.6
 
@@ -407,23 +426,35 @@ func _back_button() -> Button:
 	back.pressed.connect(func() -> void: _show(null))
 	return back
 
-## The game's name as a painted sign (PT6-14): the display font in banknote
-## green with a gold outline and a hard charcoal drop shadow, tilted a few
-## degrees, over a charcoal strap. Original lettering, no logo art.
+## The game's name as a banknote wordmark (PT7-6, REVIEW; was PT6-14's painted
+## sign): "CASH GRAB" in the display font, cream letters engraved with fine
+## diagonal banknote-green lines (LOGO_SHADER, keyed on the fill colour, so the
+## outline and shadow stay solid), a thick dark-green outline and a hard charcoal
+## shadow, on a cream bill-shaped plate with a double green border and faint
+## guilloche rosettes, all tilted TITLE_TILT_DEG, over a charcoal strap.
+## Original lettering and pattern: no currency art, no "$".
 func _build_title() -> Control:
 	var title: Label = Label.new()
-	title.text = "CASH\nGRAB"
+	title.text = "CASH GRAB"
 	var look: LabelSettings = LabelSettings.new()
 	look.font = UiTheme.display_font()
 	look.font_size = TITLE_SIZE
-	look.font_color = UiTheme.CASH_GREEN
-	look.outline_size = 16
-	look.outline_color = UiTheme.GOLD
+	look.font_color = LOGO_CREAM
+	look.outline_size = 14
+	look.outline_color = LOGO_OUTLINE
 	look.shadow_color = UiTheme.CHARCOAL
-	look.shadow_size = 16
+	look.shadow_size = 14
 	look.shadow_offset = Vector2(TITLE_SHADOW, TITLE_SHADOW)
-	look.line_spacing = -44.0
 	title.label_settings = look
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var engraving: ShaderMaterial = ShaderMaterial.new()
+	var shader: Shader = Shader.new()
+	shader.code = LOGO_SHADER
+	engraving.shader = shader
+	title.material = engraving
+	var plate: Control = Control.new()
+	plate.draw.connect(func() -> void: _draw_bill(plate))
 	var strap: PanelContainer = PanelContainer.new()
 	strap.theme_type_variation = UiTheme.PLATE
 	var strap_text: Label = Label.new()
@@ -436,13 +467,57 @@ func _build_title() -> Control:
 	# tilted sign sits in a plain Control: title and strap placed by hand.
 	var sign: Control = Control.new()
 	sign.custom_minimum_size = Vector2(LEFT_WIDTH, 330.0)
+	sign.add_child(plate)
 	sign.add_child(title)
 	sign.add_child(strap)
-	title.position = Vector2(10.0, -6.0)
-	strap.position = Vector2(34.0, 270.0)
-	for part: Control in [title, strap]:
+	plate.position = Vector2(6.0, 40.0)
+	plate.size = LOGO_PLATE
+	title.position = plate.position
+	title.size = LOGO_PLATE
+	strap.position = Vector2(40.0, 262.0)
+	for part: Control in [plate, title, strap]:
+		part.pivot_offset = LOGO_PLATE * 0.5 if part != strap else Vector2.ZERO
 		part.rotation = deg_to_rad(TITLE_TILT_DEG)
 	return sign
+
+## The bill under the logo: a cream rounded plate, a green border and a thin inner
+## one, two faint guilloche rosettes and a wavy band along the top and bottom.
+func _draw_bill(plate: Control) -> void:
+	var size: Vector2 = plate.size
+	var paper: StyleBoxFlat = StyleBoxFlat.new()
+	paper.bg_color = LOGO_PAPER
+	paper.border_color = LOGO_GREEN
+	paper.set_border_width_all(4)
+	paper.set_corner_radius_all(14)
+	paper.anti_aliasing = true
+	paper.shadow_color = Color(UiTheme.CHARCOAL, 0.55)
+	paper.shadow_size = 6
+	paper.shadow_offset = Vector2(5.0, 6.0)
+	plate.draw_style_box(paper, Rect2(Vector2.ZERO, size))
+	var inner: StyleBoxFlat = StyleBoxFlat.new()
+	inner.draw_center = false
+	inner.border_color = Color(LOGO_GREEN, 0.8)
+	inner.set_border_width_all(1)
+	inner.set_corner_radius_all(9)
+	inner.anti_aliasing = true
+	plate.draw_style_box(inner, Rect2(Vector2(10.0, 10.0), size - Vector2(20.0, 20.0)))
+	var faint: Color = Color(LOGO_GREEN, 0.22)
+	for centre: Vector2 in [Vector2(size.y * 0.5 + 4.0, size.y * 0.5), Vector2(size.x - size.y * 0.5 - 4.0, size.y * 0.5)]:
+		for k: int in 8:
+			var ring: PackedVector2Array = PackedVector2Array()
+			for i: int in 121:
+				var t: float = TAU * i / 120.0
+				var r: float = size.y * 0.36 * (0.72 + 0.28 * sin(9.0 * t + k * TAU / 16.0))
+				ring.append(centre + Vector2(cos(t), sin(t)) * r)
+			plate.draw_polyline(ring, faint, 1.0, true)
+	for y: float in [18.0, size.y - 18.0]:
+		for phase: float in [0.0, PI]:
+			var wave: PackedVector2Array = PackedVector2Array()
+			var x: float = 22.0
+			while x <= size.x - 22.0:
+				wave.append(Vector2(x, y + sin(x * 0.12 + phase) * 3.0))
+				x += 3.0
+			plate.draw_polyline(wave, Color(LOGO_GREEN, 0.35), 1.0, true)
 
 func _build_howto() -> VBoxContainer:
 	var panel: VBoxContainer = VBoxContainer.new()

@@ -191,7 +191,7 @@ func _label(variation: StringName, font_size: int, align: HorizontalAlignment) -
 	add_child(label)
 	return label
 
-## [plate, icon, text]: a charcoal plate with an icon and a line of Anton.
+## [plate, icon, text]: a charcoal plate with an icon and a line in the display font.
 func _make_chip(font_size: int) -> Array:
 	var plate: PanelContainer = PanelContainer.new()
 	plate.theme_type_variation = UiTheme.PLATE
