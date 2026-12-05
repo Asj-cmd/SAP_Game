@@ -2,7 +2,36 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-05, PT8-4, cut off by the usage wrap-up):** the code, tests (lobby_test 186, pinned), DECISIONS rows and frames (`autobuild/frames/pt8_4/`: title, setup, join, lobby after one redo, all correct, no HUD behind the lobby) are done and committed; LEFT: run the full `verify.mjs` once (it was stopped mid-run), then write the PROGRESS entry, tick PT8-4 in PLAN.md and delete its BRIEF section. Brief REDO numbers: titles at 44 px all fit (SETTINGS 187, PAUSED 151 in a 340 column, RULES 118, SINGLE PLAYER 293, MULTIPLAYER 272, JOIN A FEUD 240 in 480); end caption now 40 px, tilted −2.5°, widest 1279 of 1280 px.
+## 2026-12-05 — PT8-4 Standard menu flow
+- Done over two sessions: the first did the work and the frames (commits 15c76e5, 54fffcd) and was cut off mid-verify. This one ran the full verify and closed the task.
+- **Brief REDOs (from PT7-6):**
+  - The end caption is now 40 px (was 34), with the HUD headline's −2.5° tilt, in a plain holder so the tilt survives. The widest caption with "Orange Family" measures 1279 of 1280 px; longer names wrap.
+  - Card titles at 44 px in Lilita all fit, measured with `Font.get_string_size`: SETTINGS 187 and PAUSED 151 (column 340), RULES 118, SINGLE PLAYER 293, MULTIPLAYER 272, JOIN A FEUD 240 (card 480).
+- **Title:** three big buttons, **Single player** (cash green), **Multiplayer** and **Settings**, with How to play / Credits / Quit as the small link row. The old raid / feud / join words are deleted from `words.cfg`.
+- **Single player card:** your name, both family name boxes, one clickable member card per member (head icon, role), a Random toggle, team size, a big **Start feud** and Back.
+- **Multiplayer card:** your name, the team size for hosting, Advanced, then **Host** (goes straight to the lobby) and **Join** (opens a card with one code box and Join).
+- **Lobby** (`lobby_panel.gd` rebuilt):
+  - The code on a charcoal plate with a **Copy** button.
+  - The two families side by side, each with a name box, a 6 px family-colour stripe and seat cards showing the holder, "Bot" or "Empty", plus "(you)" on your own.
+  - Random, the **Fill empty seats with bots** switch (live while gathering, via `MatchLink.set_bots`) and **Start feud**.
+  - A guest sees the same panel without the code, Copy, switch and Start, with "Waiting for the host to start".
+- **Cross-family seats:** `Lobby.choose(identity, slot, team)` lets a player take an empty or bot-held seat in either family while gathering, but never a person's. `LobbyState` v6 adds a `wanted_team` byte, and a v5 body is refused. The brief's cut rule was not needed.
+- **Nothing of the match behind menus:** `GreyBoxMain._menu_or_lobby_open` hides the score bar, strips, headline, guide, overlay, event lines, hint, banner and debug HUD.
+- **Tests:** `lobby_test` 154 → 186 (the seat-taking table: empty seat, bot-held seat with the switch on and off, refusal with the holder's name, swap with a Random holder, cross-family take, v6 round trip, v5 refused).
+- **Frames** (`autobuild/frames/pt8_4/`, 1600x900, one redo of the lobby in the first session; re-opened here):
+  - `title.png`: the banknote logo top left with the strap under it. Below it a green "Single player" slab, then dark "Multiplayer" and "Settings" slabs and the "How to play  Credits  Quit" links. Both families stand on the lawns either side of the fence. No "Start a raid", no HUD.
+  - `setup.png`: a "SINGLE PLAYER" card on the right: Your name ("Player"), the two family boxes with green and orange swatches and Clear buttons, then "Play as" with three cards at 3v3 (Dad with glasses and mustache, Mom with the bob, Daughter with the bunches; the heads are green). The mustard "Random" button is pressed. Then team size "3v3", a big green "Start feud" and Back.
+  - `lobby.png`: "LOBBY 3V3", the code "05ZG-0001-W5FG" on a charcoal plate with "Copy". Two columns: the green one shows Dad "Player (you)" (highlighted mustard), Mom Bot, Daughter Bot; the orange one shows Dad, Mom and Daughter, all Bot, with orange heads. Each column has its colour stripe. Then Random, a checked "Fill empty seats with bots", a big green "Start feud" and "Leave". Behind it are only the fence and the lawn: no score bar, strip, headline or hint.
+  - `join.png`: a "JOIN A FEUD" card with "Code from the host", one code box with an example placeholder, a green "Join" and Back.
+- **Full verify (once, this session):** **healthy.**
+  - Every suite at its pin (lobby 186); symmetry 190/190.
+  - Bot match identical to PT7-6: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks over budget: 1v1 0, 3v3 2, 4v4 14 (not gated).
+  - net_smoke: 1611 ticks agree, guest seated in 3.4 s.
+  - Render draws 424 / 375 / 326 (unchanged).
+- **Left:**
+  - Nobody has clicked the lobby with two real people; cross-family seat taking is checked only by the table and the headless smoke.
+  - The 4v4 setup card (four member cards) was not captured.
 
 ## 2026-12-05 — PT7-6 Fonts and word art
 - **Fonts:** Lilita One, Bowlby One and Titan One fetched from `google/fonts` (`ofl/<family>/`) with their OFL texts into `godot/art/ui/fonts/`, imported headless (`.import` files committed). Logged in ASSETS.md, CREDITS.md and `content/credits.md`.

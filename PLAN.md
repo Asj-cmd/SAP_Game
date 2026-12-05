@@ -239,7 +239,7 @@ may also render its comparison sheet. Every other task is checked by tests and n
   the chosen display font with a banknote or money feel (for example banknote green and cream with a fine
   engraved pattern, or letters stamped on a bill), not plain green letters with an outline.
   **Frames allowed: the comparison sheet plus one set of screens at the end, at most one redo.**
-- [ ] **PT8-4 Standard menu flow** (replaces PT6-14's buttons). The title screen has **Single player**,
+- [x] **PT8-4 Standard menu flow** *(Done 2026-12-05: title Single player / Multiplayer / Settings; Single player card with member cards and Start feud; Multiplayer card with Host / Join; team-select lobby with Copy, seat cards, bots switch, cross-family empty/bot seats (`LobbyState` v6); nothing of the match behind menus. `lobby_test` 154 -> 186. Frames in `autobuild/frames/pt8_4/`, one redo. See PROGRESS.md.)* (replaces PT6-14's buttons). The title screen has **Single player**,
   **Multiplayer** and **Settings**, with How to play, Credits and Quit as small links. Remove "Start a raid"
   and "Start a feud" as separate buttons. **Single player** opens one clean setup screen: your name, both
   family names, character pick as four clickable cards showing each member, team size, and a big **"Start
