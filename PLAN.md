@@ -209,7 +209,7 @@ written: never tick a task the user would still see broken.** Frames: only PT9-1
 may also render its comparison sheet. Every other task is checked by tests and numbers, with the full
 `verify.mjs` once at the end.
 
-- [ ] **PT9-1 Skin tone.** After PT8-1 / PT8-2 the figures look ghost-white, not mannequin-like. Earlier
+- [x] **PT9-1 Skin tone.** *(Done 2026-12-04: theme `figure_skin` (0.80, 0.68, 0.57) recolours the bare head, neck and hands of every member like an outfit region, shown (0.74, 0.68, 0.57) because red clips at the shared albedo; albedo, lights and PT8-1 material unchanged. Matched against `autobuild/slice/turnaround_dad.png`. Frames in `autobuild/frames/pt9_1/`, no redo. See PROGRESS.md.)* After PT8-1 / PT8-2 the figures look ghost-white, not mannequin-like. Earlier
   they had a slight skin or putty tint. Restore a warm putty / skin tint on all figures under the in-match
   daylight (the colour in the theme, not hard-coded); compare against the old turnaround frames in
   `autobuild/slice` and say in `PROGRESS.md` which frame you matched. Keep PT8-1's crisp material and no

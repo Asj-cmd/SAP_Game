@@ -54,44 +54,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 - Do not delete Anton.
 - No new test files.
 
-## PT9-1 — Skin tone
-
-**Approach**
-1. Why the figures look white: the figure material (`figure` in `godot/art/theme/default_theme.tres`, albedo (0.74, 0.71, 0.66), vertex colour on) multiplies the baked vertex paint. The bare parts (head, neck, hands) are painted white (`ArtTheme.OUTFIT_REGIONS[&"bare"]`), so they show the plain putty albedo. Until PT8-2, the warm sun, the peach sky fill and the beige ambient tinted that putty toward skin. PT8-1 also turned the rim off and raised the specular. Under neutral daylight it reads as pale grey-white.
-2. Do NOT warm the shared `figure` albedo. `ArtTheme` (`art_theme.gd` ~556) divides every outfit colour by that albedo and clamps each channel at 1.0, so a warm, low-blue albedo would clip the blue and mint outfits.
-3. Instead, add one theme export, `figure_skin: Color`, beside the figure exports, with a matching field in `default_theme.tres`. In the outfit recolour (`art_theme.gd` ~545-560, where `asked` / `wear` are built), add `asked[&"bare"] = figure_skin` when `figure_skin.a > 0`. The bare region is then recoloured like the others (divided by the albedo, so it shows as asked). Head, neck and hands all follow.
-4. Check that the match bodies, the lineup and end-sequence stand-ins and the menu-backdrop figures all go through that recolour (`_figure_instance` / `_cast_lineup_figure` / `_cast_end_figure` in `greybox_main.gd`, and `menu_backdrop.gd`). Route any path that skips it through it.
-5. Starting value: `figure_skin = Color(0.80, 0.68, 0.57)`. That is a warm putty leaning toward skin, not a realistic flesh tone and not orange.
-6. Shoot the lineup once and compare the bare head and hands with `autobuild/slice/turnaround_dad.png` and `turnaround_mom.png`. Nudge the value at most once. In `PROGRESS.md`, say which turnaround frame you matched and give the final value.
-7. Keep PT8-1's crisp material: rim off, roughness 0.55, specular 0.5, no outline.
-
-**Already decided**
-- The tint is a theme colour on the bare region only. It is not a lighting change and not a change to the shared albedo. Log it in `DECISIONS.md` as **REVIEW**: "figure_skin warm putty on bare parts; undo: alpha 0".
-- Every member in both families gets the same skin (D2: blank, identical bodies; the outfits are the tell).
-- Hair, accessories, apron and outfit colours stay as they are.
-
-**Files likely touched**
-- `godot/game/art/art_theme.gd`
-- `godot/art/theme/default_theme.tres`
-- `godot/game/greybox/greybox_main.gd` and `godot/game/greybox/menu_backdrop.gd`, only if a figure path skips the recolour
-- `STYLE.md` §2.3: one line on the skin tint
-- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
-
-**Done means**
-- Every suite at its pin. No new tests: this is presentation.
-- The full `node autobuild/verify.mjs` ONCE at the end, before the commit. The render budgets hold (no new draws).
-- **Frames: ONE set at the end, at most one redo.** Use `node autobuild/family_teams.mjs` (both families in daylight at 9 m / 20 m / 40 m), as PT8-1 did, into `autobuild/frames/pt9_1/`.
-  - The 9 m view, plus a 2x crop: heads and hands are warm putty / skin, clearly not white or grey, and distinct from mom's pale apron and the white house trim. The outfit colours match `autobuild/frames/pt8_1/crop_9m.png`. No dark outline anywhere.
-  - The 20 m view: the figures still read warm, not chalky.
-  - Open each frame with Read and describe what you actually see, side by side with the turnaround frame you matched.
-
-**Do NOT**
-- Do not touch the lights, ambient or tonemap: PT8-2 settled neutral daylight.
-- Do not change the shared `figure` albedo, re-bake the figures, or edit the `figure_bake.mjs` PAINT.
-- Do not bring back the rim light or the outline.
-- No team-coloured skin.
-- No new test files.
-
 ## PT9-2 — Bodies and walls
 
 **Approach**

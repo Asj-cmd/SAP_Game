@@ -69,6 +69,13 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 	&"glasses": Color(0.07, 0.07, 0.08),
 	&"mustache": Color(0.17, 0.12, 0.09),
 }
+## PT9-1: the colour of the bare parts (head, neck, hands) on every member of
+## both families: a warm putty leaning toward skin, so the figures do not read
+## ghost-white under the neutral daylight (PT8-2). Recoloured like an outfit
+## region, so the shared `figure` albedo and the outfits stay as they are; the
+## red channel clips at the albedo's (vertex colour cannot exceed 1). Alpha 0 =
+## the plain putty albedo, as before PT9-1.
+@export var figure_skin: Color = Color(0.80, 0.68, 0.57)
 
 @export_group("Imported materials")
 ## Materials replaced BY NAME when a model is dressed (`dress`): the name the
@@ -524,7 +531,8 @@ func outfit_figure(art: Node3D, team: StringName, who: FamilyMember, plain: bool
 		palette = family_palettes.get(team, {})
 		if not palette.is_empty():
 			outfit = who.outfit
-	if outfit.is_empty() and who.hair_colour.a <= 0.0 and accessory_colours.is_empty():
+	if outfit.is_empty() and who.hair_colour.a <= 0.0 and accessory_colours.is_empty() \
+			and figure_skin.a <= 0.0:
 		return
 	var wearing: StringName = team if not outfit.is_empty() else &""
 	for found: Node in art.find_children("*", "MeshInstance3D", true, false):
@@ -552,6 +560,8 @@ func _outfit_mesh(source: Mesh, outfit: Dictionary[StringName, StringName], pale
 	for region: StringName in accessory_colours:
 		if OUTFIT_REGIONS.has(region):
 			asked[region] = accessory_colours[region]
+	if figure_skin.a > 0.0:
+		asked[&"bare"] = figure_skin
 	var wear: Dictionary[StringName, Color] = {}
 	var under: Color = figure.albedo_color.srgb_to_linear() if figure != null else Color.WHITE
 	for region: StringName in asked:

@@ -143,6 +143,12 @@ the silhouette), roughness 0.55 and specular 0.5 (were 0.7 / 0.4), so a satin hi
 form. The meshes' normals are smooth (3 split positions of 2,356 on the shirt body). MSAA 2x would
 clean the stair-stepped edges but costs the GT 730M 2.2 to 2.8 ms (kitchen 8.7 -> 11.5 ms seat GPU
 against 9): `PlayerSettings.QUALITY` carries an `msaa` count per preset, 0 everywhere.
+
+**Skin tint (PT9-1, REVIEW).** The bare parts (head, neck, hands; the `bare` paint) wear the theme's
+`figure_skin`, (0.80, 0.68, 0.57), recoloured like an outfit region, the same on every member of
+both families. On screen it comes out (0.74, 0.68, 0.57): the red clips at the shared putty albedo's,
+because a vertex colour cannot go above 1. Under the neutral daylight (PT8-2) the bare putty had read
+ghost-white. Alpha 0 turns it off.
 - Hair colours are `FamilyMember.hair_colour` in the theme; builds are `bone_scales` there (only
   the two axes across a bone thicken it; the bake prints each bone's axes).
 

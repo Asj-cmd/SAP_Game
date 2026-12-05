@@ -546,6 +546,7 @@ accessory_colours = Dictionary[StringName, Color]({
 &"glasses": Color(0.07, 0.07, 0.08, 1),
 &"mustache": Color(0.17, 0.12, 0.09, 1)
 })
+figure_skin = Color(0.8, 0.68, 0.57, 1)
 family_palettes = Dictionary[StringName, Dictionary]({
 &"team_a": {
 &"main": Color(0.27, 0.5, 0.33, 1),

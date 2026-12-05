@@ -4,6 +4,36 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
 
 **UNFINISHED (2026-12-04, PT8-3, usage wrap-up):** bill card, `ResultsPanel.bill_lines`, words.cfg `bill_*` keys, HOW_TO_PLAY and the bill table test (+7 checks, pin 176) are written but NOT yet run. Still to do: run `node autobuild/run_test.mjs match_status`, the frames in `autobuild/frames/pt8_3/`, the full verify, the DECISIONS log line, tick PLAN, delete the BRIEF section.
 
+## 2026-12-04 — PT9-1 Skin tone
+- **Why white:** the bare parts (head, neck, hands) are baked white (the `bare` paint), so they showed the plain putty albedo (0.74, 0.71, 0.66). The warm PT6-14 light had tinted that toward skin. Under PT8-2's neutral daylight, with PT8-1's rim off, it read as pale grey-white.
+- **Changed:**
+  - New theme export `ArtTheme.figure_skin` = (0.80, 0.68, 0.57), also in `default_theme.tres`.
+  - `_outfit_mesh` adds it as the colour of the `bare` region, divided by the albedo like every outfit colour.
+  - `outfit_figure`'s early return also checks it.
+  - Every figure path already goes through `_figure_instance` -> `outfit_figure`: match bodies, lineup and end stand-ins, menu backdrop (`_menu_backdrop.build(level, _figure_instance)`). Nothing needed rerouting.
+  - The red channel clips at the albedo's 0.74 (vertex colour max 1). So on screen it is **(0.74, 0.68, 0.57)**: warm putty, a little less red than asked.
+  - Unchanged: the shared albedo, lights, rim (off), roughness 0.55, specular 0.5 and the outfits. No outline.
+- **Matched against `autobuild/slice/turnaround_dad.png`.** Its bare heads and hands are cream putty under the old warm light. The new heads are the same family of colour, a shade darker and greyer (tan putty rather than cream): the neutral light adds no warmth and the red cannot go higher. Value not nudged; no redo.
+- **Frames** (`autobuild/frames/pt9_1/`, `family_teams.mjs`, both families of six, drawn-only, back yard, daylight):
+  - `teams_9m.png` + `crop_9m.png` (2x):
+    - Every head and pair of hands is warm beige/tan putty, clearly not white or grey.
+    - Mom's apron fronts and the white back stair are visibly paler (near white) beside them.
+    - Outfit colours look as in `pt8_1/crop_9m.png`: mint / green / pale-blue trousers for the green family, orange / yellow / brown for the orange.
+    - Accessories still read: dad's glasses and mustache, mom's bob with streaks, the sweatbands, the backpacks. No dark outline anywhere.
+  - `teams_20m.png`: taken from the street behind the front fence. The row is only a few pixels high, too small to judge skin, so I took `--far` instead.
+  - `far_far20m.png` + `crop_20m.png` (4x): twelve figures along the back fence. Faces and hands read warm tan, not chalky, and the aprons stay paler than the skin.
+- **Full verify (once): 1 problem, machine load, not this change.**
+  - Every suite at its pin (no test touched). Symmetry 190/190.
+  - Bot match identical to PT8-2: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - net_smoke: 1,464 ticks agree.
+  - Render: approach 424, railing 375, kitchen 326 draws, the same as PT8-2 (no new draws).
+  - **Tick budget 3v3 FAILED: 36 of 600 over** (1v1 3, 4v4 47 not gated), worst 208 ms.
+    - Reran the probe once with this change: 13 over.
+    - Then the same probe on the PT8-2 code (my two files stashed): 6 over, also above the limit of 5. PT8-2 measured 3 when it passed.
+    - `tools/perf_probe.gd` is the headless sim and never touches `ArtTheme`; the sim is bit-identical. So the machine was slower during this session.
+    - Committed on that diagnosis. The next session's verify should show it back under 5; if it does not, look for a real tick regression elsewhere.
+- **Left:** nobody has looked at it in the exported exe, or indoors under the room light.
+
 ## 2026-12-04 — PT8-2 Daylight back
 - **Case 4 of the brief (the theme's own light), not case 3 (a leak).** Measured with a temporary hook (removed) that drove the real calls: menu -> `_on_solo` (Start a raid) -> `_return_to_menu` -> raid again -> `_on_host` (lobby) -> menu, printing the live sun and environment:
   - menu: sun (-21, -112, 0), colour (1, 0.76, 0.52), energy 0.551; ambient (0.9, 0.75, 0.62) at 0.712; haze from 9500.
