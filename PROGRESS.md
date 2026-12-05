@@ -6,6 +6,8 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
 
 **UNFINISHED (2026-12-04, PT8-3, usage wrap-up):** bill card, `ResultsPanel.bill_lines`, words.cfg `bill_*` keys, HOW_TO_PLAY and the bill table test (+7 checks, pin 176) are written but NOT yet run. Still to do: run `node autobuild/run_test.mjs match_status`, the frames in `autobuild/frames/pt8_3/`, the full verify, the DECISIONS log line, tick PLAN, delete the BRIEF section.
 
+> **UNFINISHED (PT9-3):** session 5 was stopped by the loop (5-hour usage reached 75% (stop at 75%)) and the loop committed its files as they were. Look at the last commit, finish or fix it first, and run verify once at the end.
+
 ## 2026-12-04 — PT9-1 Skin tone
 - **Why white:** the bare parts (head, neck, hands) are baked white (the `bare` paint), so they showed the plain putty albedo (0.74, 0.71, 0.66). The warm PT6-14 light had tinted that toward skin. Under PT8-2's neutral daylight, with PT8-1's rim off, it read as pale grey-white.
 - **Changed:**
