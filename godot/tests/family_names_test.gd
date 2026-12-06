@@ -21,7 +21,7 @@ extends SceneTree
 ## PT10-5: raid 1's countdown is the lineup, every later one the "RAID N" card
 ## over the live view.
 
-const EXPECTED_CHECKS: int = 106
+const EXPECTED_CHECKS: int = 109
 
 var _passed: int = 0
 var _failed: int = 0
@@ -124,7 +124,7 @@ func _test_shown() -> void:
 	# Each case: typed for team_a, then what name_of shows.
 	var cases: Array[Array] = [
 		["typed name gets Family", "Smith", "Smith Family"],
-		["already ends in family", "Smith family", "Smith family"],
+		["already ends in family", "Smith family", "Smith Family"],
 		["the word alone", "FAMILY", "FAMILY"],
 		["family inside a word is not the word", "Smithfamily", "Smithfamily Family"],
 		["typed is cleaned when stored", "  Sm1th!! ", "Smth Family"],
@@ -260,12 +260,16 @@ func _test_countdown_kind() -> void:
 	_check("countdown kind/raid 1 of a rematch", FamilyLineup.kind_for(again, 2), &"lineup")
 
 func _test_case_and_verbs() -> void:
-	# Each case: typed for team_a, then what name_of shows.
+	# Each case: typed for team_a, then what name_of shows. PT10-8: the first
+	# letter of each word is capitalised; the rest is kept as typed.
 	var cases: Array[Array] = [
-		["all lower kept", "patel", "patel Family"],
+		["all lower capitalised", "patel", "Patel Family"],
 		["mixed case kept", "McKumar", "McKumar Family"],
 		["all caps kept", "DE LA CRUZ", "DE LA CRUZ Family"],
-		["hyphen, apostrophe and case kept", "o'Brien-SMITH", "o'Brien-SMITH Family"],
+		["hyphen, apostrophe and case kept", "o'Brien-SMITH", "O'Brien-SMITH Family"],
+		["each word capitalised", "van der berg", "Van Der Berg Family"],
+		["only the first letter", "O'neil", "O'neil Family"],
+		["already capitalised", "Kumar", "Kumar Family"],
 	]
 	for case: Array in cases:
 		FamilyNames.set_typed(&"team_a", case[1])
@@ -273,9 +277,9 @@ func _test_case_and_verbs() -> void:
 	Words.reload()
 	FamilyNames.set_typed(&"team_a", "patel")
 	FamilyNames.set_typed(&"team_b", "McKumar")
-	# An event line (words.cfg "stashed") shows the name as typed.
-	_check("case/event line keeps the typed case",
-		Words.fill(&"stashed", "%s banked cash", [FamilyNames.name_of(&"team_a")]).begins_with("patel Family "), true)
+	# An event line (words.cfg "stashed") shows the name capitalised.
+	_check("case/event line capitalises the name",
+		Words.fill(&"stashed", "%s banked cash", [FamilyNames.name_of(&"team_a")]).begins_with("Patel Family "), true)
 	var title: String = ResultsPanel.title_for(&"team_b")
 	_check("verbs/results title: the name in caps", title.begins_with("MCKUMAR FAMILY "), true)
 	_check("verbs/results title: plural verb", title.contains(" WIN ") and not title.contains("WINS"), true)

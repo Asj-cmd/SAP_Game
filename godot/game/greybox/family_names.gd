@@ -51,13 +51,26 @@ static func default_of(team_id: StringName) -> String:
 		_loaded = true
 	return _cache.get(team_id, "Family")
 
-## A cleaned typed name as shown: "Smith" -> "Smith Family"; "Smith family"
-## and "Family" stay as they are (the word is not doubled).
+## A cleaned typed name as shown, the first letter of each word capitalised
+## (PT10-8: players type lower case): "smith" -> "Smith Family", "van der berg"
+## -> "Van Der Berg Family"; "smith family" -> "Smith Family" and "Family" stay
+## one word (the word is not doubled). The rest of each word is kept as typed
+## ("McKumar", "DE LA CRUZ", "O'neil"). Display only: the wire keeps the text typed.
 static func display(typed: String) -> String:
-	var words: PackedStringArray = typed.split(" ", false)
+	var shown: String = capitalise(typed)
+	var words: PackedStringArray = shown.split(" ", false)
 	if words.size() > 0 and words[words.size() - 1].to_lower() == SUFFIX.to_lower():
-		return typed
-	return "%s %s" % [typed, SUFFIX]
+		return shown
+	return "%s %s" % [shown, SUFFIX]
+
+## The first letter of each space-separated word in capitals, the rest as given.
+static func capitalise(text: String) -> String:
+	var words: PackedStringArray = text.split(" ", true)
+	for i: int in words.size():
+		var word: String = words[i]
+		if word != "":
+			words[i] = word.substr(0, 1).to_upper() + word.substr(1)
+	return " ".join(words)
 
 ## What a name box may hold, enforced where text is typed AND where it arrives
 ## off the wire: letters (accents kept), spaces, hyphens and apostrophes, at most

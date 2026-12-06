@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 241
+const EXPECTED_CHECKS: int = 254
 
 var _passed: int = 0
 var _failed: int = 0
@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_edge_arrows()
 	_test_awards()
 	_test_tally()
+	_test_mvp_and_raids()
 	_test_end_captions()
 	_test_stance_mark()
 	_test_closing_line()
@@ -349,7 +350,7 @@ func _test_awards() -> void:
 			var values: Array = row[1][i]
 			var entry: Dictionary = {}
 			for s: int in MatchTally.STATS.size():
-				entry[MatchTally.STATS[s]] = values[s]
+				entry[MatchTally.STATS[s]] = values[s] if s < values.size() else 0
 			stats[seats[i]] = entry
 		var picked: Dictionary = MatchTally.pick_awards(list, seats, stats)
 		var got: Array = []
@@ -393,6 +394,7 @@ func _test_tally() -> void:
 	vault.owner_team = &"team_a"
 	vault.bounds = AABB(Vector3(-2000, -100, 0), Vector3(1000, 1000, 1000))
 	world.configure(null, null, [jail, vault] as Array[ZoneDef], [] as Array[TeamDef])
+	world.tuning = TuningDef.new()  # capture_range 164, for who made a bust
 	var dad: SimEntity = _actor(world, &"team_a", 0)
 	var mom: SimEntity = _actor(world, &"team_a", 1)
 	var son: SimEntity = _actor(world, &"team_a", 2)
@@ -409,13 +411,17 @@ func _test_tally() -> void:
 		world.tick += 1
 		tally.observe(world)
 	tally.observe(world)
-	# The dad walks 18 a tick for 10 ticks (1.8 m), then is seized: teleported to jail.
+	# The dad walks 18 a tick for 10 ticks (1.8 m), then is seized by the rival
+	# who steps up to him (30 away: in reach, a bust): teleported to jail.
 	for i: int in 10:
 		step.call(func() -> void: dad.position.x += 18.0)
 	step.call(func() -> void:
+		rival.position = Vector3(150, 0, 500)
 		dad.position = Vector3(5500, 0, 500)
 		_jail(dad, 10.0))
-	# The son is jailed too, and later his time runs out (a timeout).
+	# The rival walks off; the son is jailed with no rival in reach (nobody's
+	# bust), and later his time runs out (a timeout).
+	step.call(func() -> void: rival.position = Vector3(1500, 0, 500))
 	step.call(func() -> void:
 		son.position = Vector3(5600, 0, 500)
 		_jail(son, 0.1))
@@ -438,18 +444,79 @@ func _test_tally() -> void:
 		dad.carrying_id = SimEntity.NO_ENTITY
 		bundle.carried_by = SimEntity.NO_ENTITY
 		bundle.position = Vector3(-1500, 0, 500))
-	# entity, expected [stolen, stashed, caught, rescues, metres]
-	for row: Array in [[dad, [1, 1, 1, 0, 2]], [mom, [1, 0, 0, 1, 0]], [son, [0, 0, 1, 0, 0]],
-			[rival, [0, 0, 0, 0, 0]]]:
+	# entity, expected [stolen, stashed, caught, rescues, metres, busts]
+	for row: Array in [[dad, [1, 1, 1, 0, 2, 0]], [mom, [1, 0, 0, 1, 0, 0]], [son, [0, 0, 1, 0, 0, 0]],
+			[rival, [0, 0, 0, 0, 0, 1]]]:
 		var counted: Dictionary = tally.stats_of((row[0] as SimEntity).id)
 		var got: Array = MatchTally.STATS.map(func(stat: StringName) -> int: return counted[stat])
 		_count(str(got) == str(row[1]), "tally %s:%d: expected %s, got %s"
 			% [(row[0] as SimEntity).team, (row[0] as SimEntity).slot, row[1], got])
+	# PT10-8: the raids. Raid 1 won by team_a 5-2 (by 3); raid 2 drawn 3-3 and
+	# played again at its number; raid 2 won by team_b 4-3 (by 1). One record per
+	# ROUND_END, however many looks it lasts.
+	var end_raid: Callable = func(number: int, winner: StringName, a: int, b: int) -> void:
+		step.call(func() -> void:
+			world.round_number = number
+			world.round_winner = winner
+			world.scores[&"team_a"] = a
+			world.scores[&"team_b"] = b
+			world.match_phase = SimWorld.MatchPhase.ROUND_END)
+		step.call(func() -> void: pass)
+		step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
+		step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.PLAYING)
+	end_raid.call(1, &"team_a", 5, 2)
+	end_raid.call(2, &"", 3, 3)
+	end_raid.call(2, &"team_b", 3, 4)
+	var raids: Array = tally.raids().map(func(r: Dictionary) -> Array: return [r[&"raid"], r[&"winner"], r[&"margin"]])
+	_count(str(raids) == str([[1, &"team_a", 3], [2, &"", 0], [2, &"team_b", 1]]), "raids: %s" % [raids])
 	# A rematch (MATCH_END -> COUNTDOWN) starts the tally again.
 	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.MATCH_END)
 	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
 	_count(tally.stats_of(dad.id)[&"caught"] == 0 and tally.stats_of(dad.id)[&"metres"] == 0,
 		"tally after a rematch: %s" % [tally.stats_of(dad.id)])
+	_count(tally.raids().is_empty() and tally.stats_of(rival.id)[&"busts"] == 0,
+		"raids or busts after a rematch: %s %s" % [tally.raids(), tally.stats_of(rival.id)])
+
+## PT10-8: the MVP pick (weights from awards.cfg's [mvp]: bust 2, rescue 2, bundle
+## stashed 1), the note under it, and the raid lines.
+func _test_mvp_and_raids() -> void:
+	print("=== Receipt MVP and raids ===")
+	var weights: Dictionary[StringName, int] = MatchTally.parse_mvp("")
+	# players in seat order, per player [busts, rescues, stashed, stolen], expected MVP
+	var cases: Array[Array] = [
+		["clear leader", [1, 2, 3], [[1, 0, 0, 0], [0, 2, 0, 0], [0, 0, 3, 0]], 2],
+		["tie goes to seat order", [1, 2, 3], [[0, 0, 2, 0], [1, 0, 0, 0], [0, 0, 0, 0]], 1],
+		["nothing counted: none", [1, 2], [[0, 0, 0, 5], [0, 0, 0, 0]], SimEntity.NO_ENTITY],
+		["seat order, not id order", [7, 3], [[1, 0, 0, 0], [1, 0, 0, 0]], 7],
+	]
+	for case: Array in cases:
+		var stats: Dictionary = {}
+		for i: int in (case[1] as Array).size():
+			var v: Array = case[2][i]
+			stats[case[1][i]] = {&"busts": v[0], &"rescues": v[1], &"stashed": v[2], &"stolen": v[3]}
+		var got: int = MatchTally.pick_mvp(weights, case[1], stats)
+		_count(got == case[3], "mvp, %s: expected %d, got %d" % [case[0], case[3], got])
+	var shipped: Dictionary = MatchTally.parse_mvp(FileAccess.get_file_as_string(MatchTally.AWARDS_PATH))
+	_count(str(shipped) == str(MatchTally.MVP_BUILT_IN) and str(weights) == str(MatchTally.MVP_BUILT_IN),
+		"mvp weights: shipped %s, missing %s, built-in %s" % [shipped, weights, MatchTally.MVP_BUILT_IN])
+	var odd: Dictionary = MatchTally.parse_mvp("[mvp]\n BUSTS = 3\nshoes = 2\nrescues = 0\n[other]\nstashed = 9\n")
+	_count(str(odd) == str({&"busts": 3}), "odd mvp section parsed to %s" % [odd])
+	_count(MatchTally.parse_awards(FileAccess.get_file_as_string(MatchTally.AWARDS_PATH)).all(
+		func(award: Dictionary) -> bool: return award[&"id"] != &"mvp"), "the [mvp] section was read as an award")
+	# The note: the scoring counts above 0, in the weights' order, singular for 1.
+	for case: Array in [[{&"busts": 2, &"rescues": 1, &"stashed": 0, &"stolen": 4}, "2 busts · 1 rescue"],
+			[{&"stashed": 1}, "1 bundle moved"]]:
+		_count(ResultsPanel.mvp_note(case[0], weights) == case[1],
+			"mvp note: expected %s, got %s" % [case[1], ResultsPanel.mvp_note(case[0], weights)])
+	FamilyNames.set_typed(&"team_a", "patel")
+	FamilyNames.set_typed(&"team_b", "kumar")
+	for case: Array in [
+			[{&"raid": 1, &"winner": &"team_a", &"margin": 3}, ["Raid 1 · Patel Family", "by 3 bundles"]],
+			[{&"raid": 3, &"winner": &"team_b", &"margin": 1}, ["Raid 3 · Kumar Family", "by 1 bundle"]],
+			[{&"raid": 2, &"winner": &"", &"margin": 0}, ["Raid 2 · Drawn", "replayed"]]]:
+		var text: PackedStringArray = ResultsPanel.raid_text(case[0])
+		_count(str(text) == str(PackedStringArray(case[1])), "raid line: expected %s, got %s" % [case[1], text])
+	FamilyNames.clear_typed()
 
 ## PT6-11: the end sequence's captions. The group by the raid margin; the file
 ## (the shipped one equals the built-in lines, a missing or empty group falls
@@ -541,73 +608,85 @@ func _test_closing_line() -> void:
 	_count(seen.size() >= 4, "20 seeds picked only %d different closing lines" % seen.size())
 	_count(ResultsPanel.RECEIPT_MIX != EndSequence.SEED_MIX, "the receipt's seed mix equals the end sequence's")
 
-## PT8-3 / PT9-3: the results bill. Per family: its name as typed (or the default),
-## then raids won (from the raids dict, missing = 0), busts made (the OTHER family's
-## caught), times busted (its own caught) and rescues (its own); then the winner
-## line, or the draw line. No total row. Missing players or counts read as 0.
+## PT8-3 / PT9-3 / PT10-8: the results bill. Per family: its name (capitalised, or
+## the default), then raids won (from the raids dict, missing = 0), busts made (the
+## OTHER family's caught), times busted (its own caught) and rescues (its own); then
+## its MVP line when anyone scored (named from `names`, else "Member n"); then a
+## rule and one line per raid when any ended. No winner line, no total row.
+## Missing players or counts read as 0.
 func _test_bill_lines() -> void:
 	print("=== Results bill ===")
 	var order: Array[StringName] = [&"team_a", &"team_b"]
-	var stat := func(stolen: int, stashed: int, caught: int, rescues: int) -> Dictionary:
-		return {&"stolen": stolen, &"stashed": stashed, &"caught": caught, &"rescues": rescues, &"metres": 99}
+	var stat := func(stolen: int, stashed: int, caught: int, rescues: int, busts: int) -> Dictionary:
+		return {&"stolen": stolen, &"stashed": stashed, &"caught": caught, &"rescues": rescues, &"metres": 99,
+			&"busts": busts}
+	# MVP points (bust 2, rescue 2, stashed 1): 1 -> 3, 2 -> 0, 3 -> 7, 4 -> 3, 5 -> 4, 6 -> 0, 7 -> 4,
+	# 8 -> 0, 9 -> 6.
 	var stats: Dictionary = {
-		1: stat.call(2, 1, 0, 1), 2: stat.call(0, 0, 3, 0), 3: stat.call(1, 1, 1, 2), 4: stat.call(4, 3, 0, 0),
-		5: stat.call(1, 0, 2, 0), 6: stat.call(0, 0, 0, 0), 7: stat.call(0, 2, 1, 1), 8: stat.call(3, 0, 0, 0),
-		9: stat.call(5, 4, 1, 0),
+		1: stat.call(2, 1, 0, 1, 0), 2: stat.call(0, 0, 3, 0, 0), 3: stat.call(1, 1, 1, 2, 1),
+		4: stat.call(4, 3, 0, 0, 0), 5: stat.call(1, 0, 2, 0, 2), 6: stat.call(0, 0, 0, 0, 0),
+		7: stat.call(0, 2, 1, 1, 0), 8: stat.call(3, 0, 0, 0, 0), 9: stat.call(5, 4, 1, 0, 1),
 	}
-	# typed a, typed b, members a, members b, raids, winner,
-	# expected [header a, items a, header b, items b, winner line]; items = raids, busts made, busted, rescues
+	var d_a: String = FamilyNames.default_of(&"team_a")
+	var d_b: String = FamilyNames.default_of(&"team_b")
+	# typed a, typed b, members a, members b, raids won, raid list, names, expected rows in short:
+	# H header, I item value (raids, busts made, busted, rescues), M mvp label|note, R rule, D raid label|note
 	var cases: Array[Array] = [
-		["patel", "McKumar", [1], [9], {&"team_a": 1, &"team_b": 2}, &"team_b",
-			["patel Family", [1, 1, 0, 1], "McKumar Family", [2, 0, 1, 0], "WINNER: McKumar Family"]],
-		["", "", [1, 2, 3], [4, 5, 6], {&"team_a": 2, &"team_b": 0}, &"team_a",
-			[FamilyNames.default_of(&"team_a"), [2, 2, 4, 3], FamilyNames.default_of(&"team_b"),
-				[0, 4, 2, 0], "WINNER: %s" % FamilyNames.default_of(&"team_a")]],
-		["o'Brien-Lee", "", [1, 2, 3, 7], [4, 5, 6, 8], {&"team_a": 1, &"team_b": 1}, &"",
-			["o'Brien-Lee Family", [1, 2, 5, 4], FamilyNames.default_of(&"team_b"), [1, 5, 2, 0],
-				"WINNER: NOBODY (DRAW)"]],
-		["Zero", "None", [10, 11], [12], {}, &"team_a",
-			["Zero Family", [0, 0, 0, 0], "None Family", [0, 0, 0, 0], "WINNER: Zero Family"]],
-		["A", "B", [6], [], {&"team_b": 3}, &"team_c",
-			["A Family", [0, 0, 0, 0], "B Family", [3, 0, 0, 0], "WINNER: NOBODY (DRAW)"]],
+		["patel", "McKumar", [1], [9], {&"team_a": 1, &"team_b": 2},
+			[{&"raid": 1, &"winner": &"team_b", &"margin": 2}, {&"raid": 2, &"winner": &"", &"margin": 0}],
+			{1: "Dad - Ana"},
+			["H:Patel Family", "I:1", "I:1", "I:0", "I:1", "M:MVP · Dad - Ana|1 rescue · 1 bundle moved",
+				"H:McKumar Family", "I:2", "I:0", "I:1", "I:0", "M:MVP · Member 1|1 bust · 4 bundles moved",
+				"R", "D:Raid 1 · McKumar Family|by 2 bundles", "D:Raid 2 · Drawn|replayed"]],
+		["", "", [1, 2, 3], [4, 5, 6], {&"team_a": 2, &"team_b": 0}, [], {3: "Son - Bot"},
+			["H:" + d_a, "I:2", "I:2", "I:4", "I:3", "M:MVP · Son - Bot|1 bust · 2 rescues · 1 bundle moved",
+				"H:" + d_b, "I:0", "I:4", "I:2", "I:0", "M:MVP · Member 2|2 busts"]],
+		["o'Brien-Lee", "", [2], [6, 8], {&"team_a": 1, &"team_b": 1},
+			[{&"raid": 1, &"winner": &"team_a", &"margin": 1}], {},
+			["H:O'Brien-Lee Family", "I:1", "I:0", "I:3", "I:0", "H:" + d_b, "I:1", "I:3", "I:0", "I:0",
+				"R", "D:Raid 1 · O'Brien-Lee Family|by 1 bundle"]],
+		["A", "B", [7, 5], [], {&"team_b": 3}, [], {5: "Mom - Bo", 7: "Dad - Al"},
+			["H:A Family", "I:0", "I:0", "I:3", "I:1", "M:MVP · Dad - Al|1 rescue · 2 bundles moved",
+				"H:B Family", "I:3", "I:3", "I:0", "I:0"]],
 	]
-	var kinds: Array[StringName] = [ResultsPanel.ROW_HEADER, ResultsPanel.ROW_ITEM, ResultsPanel.ROW_ITEM,
-		ResultsPanel.ROW_ITEM, ResultsPanel.ROW_ITEM]
+	var short := func(row: Dictionary) -> String:
+		match row[&"kind"]:
+			ResultsPanel.ROW_HEADER:
+				return "H:%s" % row[&"label"]
+			ResultsPanel.ROW_ITEM:
+				return "I:%d" % row[&"value"]
+			ResultsPanel.ROW_MVP:
+				return "M:%s|%s" % [row[&"label"], row[&"note"]]
+			ResultsPanel.ROW_RAID:
+				return "D:%s|%s" % [row[&"label"], row[&"note"]]
+			ResultsPanel.ROW_RULE:
+				return "R"
+		return "?%s" % row[&"kind"]
 	for case: Array in cases:
 		FamilyNames.clear_typed()
 		FamilyNames.set_typed(&"team_a", case[0])
 		FamilyNames.set_typed(&"team_b", case[1])
 		var rows: Array[Dictionary] = ResultsPanel.bill_lines(order, {&"team_a": case[2], &"team_b": case[3]},
-			stats, case[4], case[5])
-		var want: Array = case[6]
-		var got_kinds: Array = rows.map(func(row: Dictionary) -> StringName: return row[&"kind"])
-		var want_kinds: Array = kinds + kinds + [ResultsPanel.ROW_WINNER]
-		var ok: bool = str(got_kinds) == str(want_kinds)
-		if ok:
-			for side: int in 2:
-				var at: int = side * 5
-				var items: Array = rows.slice(at + 1, at + 5).map(func(row: Dictionary) -> int: return row[&"value"])
-				ok = ok and rows[at][&"label"] == want[side * 2] and str(items) == str(want[side * 2 + 1])
-			ok = ok and rows[10][&"label"] == want[4]
-		_count(ok, "bill %s v %s winner %s: expected %s, got %s" % [case[0], case[1], case[5], want,
-			rows.map(func(row: Dictionary) -> String: return "%s|%s" % [row[&"label"], row[&"value"]])])
+			stats, case[4], case[5], case[6])
+		var got: Array = rows.map(short)
+		_count(str(got) == str(case[7]), "bill %s v %s: expected %s, got %s" % [case[0], case[1], case[7], got])
 	FamilyNames.clear_typed()
-	# Busts made is the other family's times busted, both ways.
-	var full: Array[Dictionary] = ResultsPanel.bill_lines(order, {&"team_a": [1, 2, 3, 7], &"team_b": [4, 5, 9]},
-		stats, {}, &"team_a")
-	_count(full[2][&"value"] == full[8][&"value"] and full[7][&"value"] == full[3][&"value"],
+	# Busts made is the other family's times busted, both ways (no MVP rows: nobody scores).
+	var none: Dictionary = {1: stat.call(0, 0, 2, 0, 0), 2: stat.call(0, 0, 1, 0, 0), 4: stat.call(0, 0, 4, 0, 0)}
+	var full: Array[Dictionary] = ResultsPanel.bill_lines(order, {&"team_a": [1, 2], &"team_b": [4]}, none, {})
+	_count(full.size() == 10 and full[2][&"value"] == full[8][&"value"] and full[7][&"value"] == full[3][&"value"],
 		"busts made does not mirror times busted: %s" % [full.map(func(row: Dictionary) -> int: return row[&"value"])])
-	# The item labels, in order, from words.cfg; no award, joke, total or "PRESENT" on the bill.
-	var plain: Array[Dictionary] = ResultsPanel.bill_lines(order, {}, {}, {}, &"team_a")
+	# The item labels, in order, from words.cfg; no winner line, award, joke, total or "PRESENT" on the bill.
+	var plain: Array[Dictionary] = ResultsPanel.bill_lines(order, {}, {}, {})
 	var labels: Array = plain.slice(1, 5).map(func(row: Dictionary) -> String: return row[&"label"])
 	_count(str(labels) == str(["Raids won", "Busts made", "Times busted", "Rescues"]),
 		"bill item labels: %s" % [labels])
 	var extra: Array[String] = []
 	for row: Dictionary in plain:
-		for word: String in ["PRESENT", "STICKY", "JAILBIRD", "HOA", "TOTAL", "BUNDLE", "{"]:
+		for word: String in ["WINNER", "PRESENT", "STICKY", "JAILBIRD", "HOA", "TOTAL", "BUNDLE", "{"]:
 			if str(row[&"label"]).to_upper().contains(word):
 				extra.append(str(row[&"label"]))
-	_count(extra.is_empty() and plain.size() == 11, "bill has extra text or rows: %s (%d rows)" % [extra, plain.size()])
+	_count(extra.is_empty() and plain.size() == 10, "bill has extra text or rows: %s (%d rows)" % [extra, plain.size()])
 
 ## PT7-2: the HUD's stance mark and the pause Rules page's first line. The mark
 ## shows only for a free, crouched body in a live raid; its words follow the

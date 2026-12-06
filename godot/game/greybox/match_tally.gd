@@ -21,11 +21,22 @@ extends RefCounted
 ##   metres   horizontal distance walked while a raid is being played, in metres;
 ##            a move longer than a body could walk in the time (a seizure or a
 ##            round reset teleport) is not counted
+##   busts    seized somebody (PT10-8): on the look a body turns captured, credited
+##            to the nearest free body of another family that was within reach of
+##            where the victim was last seen (CaptureSystem's reach rule, from its
+##            place now or at the last look; ties: lower entity id). Nobody in
+##            reach credits nobody.
+##
+## Per raid (PT10-8, `raids()`): when a look first sees ROUND_END, the raid's
+## number, its winner ("" drawn) and the winner's lead in banked bundles.
 ##
 ## Reset when a feud starts: the first observation, a world whose tick went back,
 ## or leaving WAITING or MATCH_END (a rematch). Kept through MATCH_END.
 
-const STATS: Array[StringName] = [&"stolen", &"stashed", &"caught", &"rescues", &"metres"]
+const STATS: Array[StringName] = [&"stolen", &"stashed", &"caught", &"rescues", &"metres", &"busts"]
+## The MVP rule (PT10-8, REVIEW): points per count, the `[mvp]` section of
+## awards.cfg; this when the file has none. The family's best total wins.
+const MVP_BUILT_IN: Dictionary[StringName, int] = {&"busts": 2, &"rescues": 2, &"stashed": 1}
 ## A move per tick longer than this (units) is a teleport, not a walk. Walking is
 ## 18 per tick (540 / 30); a jump or a fall adds little horizontally.
 const TELEPORT_PER_TICK: float = 40.0
@@ -72,8 +83,11 @@ var _last_holder: Dictionary[int, int] = {}
 ## bundle id -> the team it counts for (the ScoringSystem rule, worked out here).
 var _rests_for: Dictionary[int, StringName] = {}
 var _round_of_last: int = 0
+## One per raid ended, in order: {raid, winner, margin}.
+var _raids: Array[Dictionary] = []
 
 func reset() -> void:
+	_raids.clear()
 	_counts.clear()
 	_metres.clear()
 	_carrying.clear()
@@ -93,6 +107,11 @@ func stats_of(entity_id: int) -> Dictionary:
 		out[stat] = int(counted.get(stat, 0))
 	out[&"metres"] = roundi(_metres.get(entity_id, 0.0) / UNITS_PER_METRE)
 	return out
+
+## The raids ended so far, in order: {raid: int, winner: StringName ("" drawn),
+## margin: int (the winner's banked bundles minus the best other family's)}.
+func raids() -> Array[Dictionary]:
+	return _raids.duplicate(true)
 
 ## Every actor's counts, entity id -> stats_of.
 func all_stats() -> Dictionary:
@@ -127,6 +146,7 @@ func observe(world: SimWorld) -> void:
 	var limit: float = maxf(TELEPORT_MIN, TELEPORT_PER_TICK * ticks)
 	var actors: Array[int] = world.actor_ids()
 	var freed: Array[int] = []
+	var seized: Array[int] = []
 	for actor_id: int in actors:
 		var actor: SimEntity = world.get_entity(actor_id)
 		# Picked up: another family's bundle it was not the last to hold.
@@ -144,6 +164,7 @@ func observe(world: SimWorld) -> void:
 		var was_captured: bool = _captured.get(actor_id, actor.is_captured)
 		if actor.is_captured and not was_captured:
 			_add(actor_id, &"caught")
+			seized.append(actor_id)
 		elif was_captured and not actor.is_captured and _sentence.get(actor_id, 0) > 1:
 			freed.append(actor_id)
 		# Walked.
@@ -158,6 +179,13 @@ func observe(world: SimWorld) -> void:
 		var rescuer: int = _rescuer_of(world, victim_id)
 		if rescuer != SimEntity.NO_ENTITY:
 			_add(rescuer, &"rescues")
+	for victim_id: int in seized:
+		var captor: int = _captor_of(world, victim_id, ticks)
+		if captor != SimEntity.NO_ENTITY:
+			_add(captor, &"busts")
+	# A raid ended.
+	if phase == SimWorld.MatchPhase.ROUND_END and _last_phase != SimWorld.MatchPhase.ROUND_END:
+		_raids.append(_raid_result(world))
 	# Stashed: another family's bundle comes to rest in one of the holder's cash rooms.
 	for bundle_id: int in world.sorted_entity_ids():
 		var bundle: SimEntity = world.get_entity(bundle_id)
@@ -213,6 +241,44 @@ func _rescuer_of(world: SimWorld, victim_id: int) -> int:
 			best_gap = gap
 			best = other_id
 	return best
+
+## Who seized `victim_id` (just turned captured): the nearest free body of
+## another family within reach of where the victim was last seen, measured from
+## its place now or at the last look (whichever is nearer), through
+## CaptureSystem's reach rule; `ticks` since the last look widen the reach by a
+## walk's worth for each tick skipped. Ties by lower entity id; NO_ENTITY if none.
+func _captor_of(world: SimWorld, victim_id: int, ticks: int) -> int:
+	var victim: SimEntity = world.get_entity(victim_id)
+	var at: Vector3 = _position.get(victim_id, victim.position)
+	var reach: float = (world.tuning.capture_range if world.tuning != null else 0.0) \
+		+ TELEPORT_PER_TICK * (ticks - 1)
+	var best: int = SimEntity.NO_ENTITY
+	var best_gap: float = INF
+	var ids: Array[int] = world.actor_ids()
+	ids.sort()
+	for other_id: int in ids:
+		var other: SimEntity = world.get_entity(other_id)
+		if other.team == victim.team or other.team == &"" or other.is_captured:
+			continue
+		for from: Vector3 in [other.position, _position.get(other_id, other.position)]:
+			var gap: float = CaptureSystem.reach_gap_squared(world, from, at)
+			if gap <= reach * reach and gap < best_gap and not CaptureSystem.reach_blocked(world, from, at):
+				best_gap = gap
+				best = other_id
+	return best
+
+## The raid that just ended: its number, winner and the winner's lead in banked
+## bundles over the best other family (0 for a draw).
+static func _raid_result(world: SimWorld) -> Dictionary:
+	var winner: StringName = world.round_winner
+	var margin: int = 0
+	if winner != &"":
+		var other_best: int = 0
+		for team_id: StringName in world.scores:
+			if team_id != winner:
+				other_best = maxi(other_best, world.score_for(team_id))
+		margin = maxi(0, world.score_for(winner) - other_best)
+	return {&"raid": world.round_number, &"winner": winner, &"margin": margin}
 
 func _remember(world: SimWorld) -> void:
 	for actor_id: int in world.actor_ids():
@@ -381,6 +447,61 @@ static func pick_awards(list: Array[Dictionary], players: Array[int], stats: Dic
 		if not given.has(player):
 			given[player] = fallback
 	return given
+
+# ---- MVP (PT10-8) ----
+
+static var _mvp: Dictionary[StringName, int] = {}
+static var _mvp_loaded: bool = false
+
+## The MVP points per count, from awards.cfg's `[mvp]` section (MVP_BUILT_IN when
+## it is missing or has no usable line).
+static func mvp_weights() -> Dictionary[StringName, int]:
+	if not _mvp_loaded:
+		_mvp_loaded = true
+		var text: String = ""
+		if FileAccess.file_exists(AWARDS_PATH):
+			text = FileAccess.get_file_as_string(AWARDS_PATH)
+		_mvp = parse_mvp(text)
+	return _mvp
+
+## The `[mvp]` section: `<stat> = <points>` lines, in the file's order, for any of
+## STATS; a line with another key, or points under 1, is left out. None usable
+## gives MVP_BUILT_IN.
+static func parse_mvp(text: String) -> Dictionary[StringName, int]:
+	var found: Dictionary[StringName, int] = {}
+	var inside: bool = false
+	for raw: String in text.split("\n"):
+		var line: String = raw.strip_edges()
+		if line == "" or line.begins_with("#") or line.begins_with(";"):
+			continue
+		if line.begins_with("[") and line.ends_with("]"):
+			inside = line.substr(1, line.length() - 2).strip_edges().to_lower() == "mvp"
+			continue
+		var at: int = line.find("=")
+		if not inside or at <= 0:
+			continue
+		var stat: StringName = StringName(line.substr(0, at).strip_edges().to_lower())
+		var points: int = int(line.substr(at + 1).strip_edges())
+		if STATS.has(stat) and points > 0:
+			found[stat] = points
+	if found.is_empty():
+		found.assign(MVP_BUILT_IN)
+	return found
+
+## One family's MVP: of `players` (that family, in seat order) the one with the
+## most points by `weights`; ties go to the first in seat order. NO_ENTITY when
+## the best total is 0 (nobody did anything the rule counts).
+static func pick_mvp(weights: Dictionary[StringName, int], players: Array, stats: Dictionary) -> int:
+	var best: int = SimEntity.NO_ENTITY
+	var best_points: int = 0
+	for player: int in players:
+		var points: int = 0
+		for stat: StringName in weights:
+			points += weights[stat] * _value(stats, player, stat)
+		if points > best_points:
+			best_points = points
+			best = player
+	return best
 
 static func _value(stats: Dictionary, player: int, stat: StringName) -> int:
 	var row: Dictionary = stats.get(player, {})

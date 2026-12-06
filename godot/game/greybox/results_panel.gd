@@ -6,9 +6,11 @@ extends CanvasLayer
 ## strip of cream paper with torn edges, charcoal ink: "<NAME> WIN THE FEUD"
 ## (words.cfg; PT7-1: a family name is plural; PT7-6: stamped on in red-brown ink)
 ## over a band in the winners' colour,
-## then one block per family (`bill_lines`): its name as typed, in its colour; four
-## line items with plain numbers (PT9-3: raids won, busts made, times busted,
-## rescues). At the bottom a dashed rule, "WINNER: <family>", a barcode,
+## then one block per family (`bill_lines`): its name (PT10-8: capitalised), in its
+## colour; four line items with plain numbers (PT9-3: raids won, busts made, times
+## busted, rescues) and its MVP line (PT10-8). Then a dashed rule, one line per
+## raid (who won it and by how many bundles; PT10-8: the winner is only in the
+## stamp, the "WINNER:" line is gone), a barcode,
 ## then the Another raid / Back to the street buttons below the paper. No awards,
 ## no player lines, no closing joke: the PT7-3 closing-line functions and
 ## `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
@@ -23,7 +25,6 @@ const INK: Color = Color(0.16, 0.15, 0.14)
 const INK_SOFT: Color = Color(0.16, 0.15, 0.14, 0.66)
 const ROW_SIZE: int = 18
 const HEAD_SIZE: int = 24
-const WINNER_SIZE: int = 22
 const TOOTH: float = 9.0
 
 ## The bill's line items (PT9-3), in order: the row id, the words.cfg key and its
@@ -37,7 +38,10 @@ const BILL_ITEMS: Array[Array] = [
 ## Row kinds `bill_lines` returns.
 const ROW_HEADER: StringName = &"header"
 const ROW_ITEM: StringName = &"item"
-const ROW_WINNER: StringName = &"winner"
+## PT10-8: a family's MVP, a dashed rule, one line per raid.
+const ROW_MVP: StringName = &"mvp"
+const ROW_RULE: StringName = &"rule"
+const ROW_RAID: StringName = &"raid"
 
 ## The closing lines (PT7-3): `[lines]`, one per line, `{winner}` / `{loser}`
 ## the families' display names. A missing or empty file uses BUILT_IN_LINES.
@@ -250,11 +254,18 @@ static func closing_line(lines: PackedStringArray, seed_value: int, winner_name:
 ## is exactly the seizures this family made), times busted (`caught` over its own
 ## members) and rescues (`rescues` over its own members). `members[team]` lists
 ## entity ids; `stats` maps an entity id to its MatchTally counts (a missing player
-## or count is 0). Last, the winner row: "WINNER: <name>", or "WINNER: NOBODY
-## (DRAW)" when `won` is empty or not one of `order`. Each row is {kind, label,
-## value, team}; value is -1 where the row has no number column. No total row.
+## or count is 0). PT10-8: after the four, the family's MVP (MatchTally.pick_mvp by
+## `weights`, empty = MatchTally.mvp_weights()): "MVP · <name>" with the counts
+## that score as its note; `names` maps an entity id to how the player is named
+## ("Mom - Ana"; missing: "Member n"); no row when nobody scored. Then, if any raid
+## ended (`raid_list`, MatchTally.raids()), a rule row and one row per raid
+## (`raid_text`). Each row is {kind, label, value, note, team}; value is -1 where
+## the row has no number, note "" where it has no right-hand text. No winner row
+## (the stamp says it) and no total row.
 static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dictionary,
-		raids: Dictionary, won: StringName) -> Array[Dictionary]:
+		raids: Dictionary, raid_list: Array = [], names: Dictionary = {},
+		weights: Dictionary[StringName, int] = {}) -> Array[Dictionary]:
+	var scoring: Dictionary[StringName, int] = weights if not weights.is_empty() else MatchTally.mvp_weights()
 	var caught: Dictionary = {}
 	var rescues: Dictionary = {}
 	for team: StringName in order:
@@ -262,7 +273,7 @@ static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dic
 		rescues[team] = _sum_stat(members.get(team, []), stats, &"rescues")
 	var rows: Array[Dictionary] = []
 	for team: StringName in order:
-		rows.append({&"kind": ROW_HEADER, &"label": FamilyNames.name_of(team), &"value": -1, &"team": team})
+		rows.append(_row(ROW_HEADER, FamilyNames.name_of(team), -1, "", team))
 		var busts_made: int = 0
 		for other: StringName in order:
 			if other != team:
@@ -270,13 +281,48 @@ static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dic
 		var values: Dictionary = {&"raids": int(raids.get(team, 0)), &"busts_made": busts_made,
 			&"busted": int(caught[team]), &"rescues": int(rescues[team])}
 		for item: Array in BILL_ITEMS:
-			rows.append({&"kind": ROW_ITEM, &"label": Words.say(item[1], item[2]), &"value": values[item[0]],
-				&"team": team})
-	var winner_line: String = Words.say(&"bill_draw", "WINNER: NOBODY (DRAW)")
-	if won != &"" and order.has(won):
-		winner_line = Words.fill(&"bill_winner", "WINNER: %s", [FamilyNames.name_of(won)])
-	rows.append({&"kind": ROW_WINNER, &"label": winner_line, &"value": -1, &"team": won})
+			rows.append(_row(ROW_ITEM, Words.say(item[1], item[2]), values[item[0]], "", team))
+		var family: Array = members.get(team, [])
+		var mvp: int = MatchTally.pick_mvp(scoring, family, stats)
+		if mvp != SimEntity.NO_ENTITY:
+			var who: String = str(names.get(mvp, "Member %d" % (family.find(mvp) + 1)))
+			rows.append(_row(ROW_MVP, Words.fill(&"bill_mvp", "MVP · %s", [who]), -1,
+				mvp_note(stats.get(mvp, {}), scoring), team))
+	if not raid_list.is_empty():
+		rows.append(_row(ROW_RULE, "", -1, "", &""))
+		for entry: Dictionary in raid_list:
+			var text: PackedStringArray = raid_text(entry)
+			rows.append(_row(ROW_RAID, text[0], int(entry.get(&"margin", 0)), text[1],
+				entry.get(&"winner", &"")))
 	return rows
+
+static func _row(kind: StringName, label: String, value: int, note: String, team: StringName) -> Dictionary:
+	return {&"kind": kind, &"label": label, &"value": value, &"note": note, &"team": team}
+
+## The MVP's counts that score under `weights`, in its order, those above 0:
+## "2 busts · 1 rescue · 3 bundles moved" (words.cfg `mvp_<stat>` / `_one`).
+static func mvp_note(counts: Dictionary, weights: Dictionary[StringName, int]) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for stat: StringName in weights:
+		var n: int = int(counts.get(stat, 0))
+		if n == 1:
+			parts.append(Words.say(StringName("mvp_%s_one" % stat), "1 %s" % stat))
+		elif n > 1:
+			parts.append(Words.fill(StringName("mvp_%s" % stat), "%d " + String(stat), [n]))
+	return " · ".join(parts)
+
+## One raid line, [left, right]: "Raid 1 · Patel Family", "by 3 bundles"; a
+## drawn raid "Raid 2 · Drawn", "replayed" (a draw is played again at its number).
+static func raid_text(entry: Dictionary) -> PackedStringArray:
+	var number: int = int(entry.get(&"raid", 0))
+	var winner: StringName = entry.get(&"winner", &"")
+	if winner == &"":
+		return PackedStringArray([Words.fill(&"bill_raid_draw", "Raid %d · Drawn", [number]),
+			Words.say(&"bill_replayed", "replayed")])
+	var margin: int = int(entry.get(&"margin", 0))
+	var by: String = Words.say(&"bill_margin_one", "by 1 bundle") if margin == 1 \
+		else Words.fill(&"bill_margin", "by %d bundles", [margin])
+	return PackedStringArray([Words.fill(&"bill_raid", "Raid %d · %s", [number, FamilyNames.name_of(winner)]), by])
 
 ## One MatchTally count summed over `entity_ids` (a missing player or count is 0).
 static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) -> int:
@@ -287,10 +333,11 @@ static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) ->
 
 ## Fills and shows the bill from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).
-## `tally` the per-player counts (PT6-10; none prints zeros). `_rosters` and
-## `_seed_value` fed the PT7-3 player lines and closing line; the bill uses neither.
+## `tally` the per-player counts (PT6-10; none prints zeros) and the raids.
+## `rosters` (team id -> the lineup's player lines in slot order) name the MVPs
+## (PT10-8). `_seed_value` fed the PT7-3 closing line; the bill does not use it.
 func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: StringName = &"",
-		_rosters: Dictionary = {}, tally: MatchTally = null, _seed_value: int = 0) -> void:
+		rosters: Dictionary = {}, tally: MatchTally = null, _seed_value: int = 0) -> void:
 	var won: StringName = winner if winner != &"" else world.match_winner
 	var colours: Dictionary[StringName, Color] = ArtTheme.current().family_colours
 	var order: Array[StringName] = []
@@ -312,7 +359,13 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 	var raids: Dictionary = {}
 	for team_id: StringName in order:
 		raids[team_id] = world.round_wins_for(team_id)
-	var rows: Array[Dictionary] = bill_lines(order, members, stats, raids, won)
+	var names: Dictionary = {}
+	for team_id: StringName in members:
+		var lines: Array = rosters.get(team_id, [])
+		var words: Array[String] = FamilyLineup.slot_words(team_id, (members[team_id] as Array).size())
+		for i: int in (members[team_id] as Array).size():
+			names[members[team_id][i]] = str(lines[i]) if i < lines.size() else words[i]
+	var rows: Array[Dictionary] = bill_lines(order, members, stats, raids, counted.raids(), names)
 	var key: String = str([won, rows])
 	if visible and key == _shown_key:
 		return
@@ -328,9 +381,10 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 		visible = true
 		UiTheme.open_layer(self, _root)
 
-## One bill row on the paper. A header: the family name as typed, in its colour,
-## in the display font. An item: label left, plain number right-aligned. The
-## winner: a dashed rule, then a centred bold line.
+## One bill row on the paper. A header: the family name, in its colour, in the
+## display font. An item: label left, plain number right-aligned. An MVP or raid
+## line: label left (cut short with "…" if it must be), its note right-aligned,
+## the MVP in soft ink. A rule: a dashed line.
 func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 	var kind: StringName = row[&"kind"]
 	var label: String = str(row[&"label"])
@@ -353,13 +407,26 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		number.custom_minimum_size = Vector2(60.0, 0.0)
 		line.add_child(number)
 		_blocks.add_child(line)
+	elif kind == ROW_MVP or kind == ROW_RAID:
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 14)
+		var ink: Color = INK
+		if kind == ROW_RAID and row[&"team"] != &"":
+			ink = _ink(colours.get(row[&"team"], INK))
+		var named: Label = _text(label, ROW_SIZE, false, ink)
+		if kind == ROW_MVP:
+			named.add_theme_font_override("font", UiTheme.body_bold())
+		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		named.clip_text = true
+		named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.add_child(named)
+		var note: Label = _text(str(row[&"note"]), ROW_SIZE - 2 if kind == ROW_MVP else ROW_SIZE, false,
+			INK_SOFT if kind == ROW_MVP else INK)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(note)
+		_blocks.add_child(line)
 	else:
 		_blocks.add_child(_dashed())
-		var winner_label: Label = _text(label, WINNER_SIZE, false, INK)
-		winner_label.add_theme_font_override("font", UiTheme.body_bold())
-		winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_blocks.add_child(winner_label)
 
 ## A family colour darkened enough to read as text on the paper.
 static func _ink(colour: Color) -> Color:
