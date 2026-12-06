@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 3 ended (exit 0, new commits)
 - Task: PT10-2
 - Model: opus
 - Session: 3
-- Usage: 5-hour 35%, weekly 82%
-- Last commit: PT10-1: crouch bugs - stand up beside walls/fence (push out, REVIEW), crouch intent cleared on phase change/round reset/body switch, bots crouch only under Low catch to catch a crouched target (REVIEW); full verify healthy, bot match identical; ticked, brief section removed
-- Updated: 2026-12-06T01:03:51.155Z (Sat, Dec 5, 8:03 PM, New York)
+- Usage: 5-hour 52%, weekly 83%
+- Last commit: PT10-3: E only - E seizes or frees by context (free wins), R / pad Y removed from bindings and settings, rules text names E; full verify healthy, bot match identical; ticked, brief section removed
+- Updated: 2026-12-06T01:31:09.388Z (Sat, Dec 5, 8:31 PM, New York)
