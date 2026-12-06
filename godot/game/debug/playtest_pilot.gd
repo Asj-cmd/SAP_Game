@@ -295,7 +295,8 @@ func _lobby_choices(host: bool) -> void:
 	var team: StringName = _game.link.own_team()
 	var slot: int = _wanted_slot(host)
 	await _click_button(_game._lobby, "Seat_%s_%d" % [team, slot])
-	await _wait(0.5)
+	# A guest's pick is decided by the host: wait for its lobby state to come back.
+	await _until(func() -> bool: return _other_pick_seen(team, slot), 5.0)
 	var seat: LobbyState.Seat = _game.link.lobby_view().seat_at(team, slot) if _game.link.lobby_view() != null else null
 	_note("pick member", seat != null and seat.chosen and seat.occupant == LobbyState.Occupant.HUMAN,
 		"clicked %s %d: %s" % [team, slot, "chosen" if seat != null and seat.chosen else "NOT chosen"])

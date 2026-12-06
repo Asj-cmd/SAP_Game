@@ -1,0 +1,20 @@
+PILOT menu           ok    clicked Host (team size 3v3)
+PILOT hosting        ok    code 05J7-2X9G-W5FG, lobby open
+PILOT guest joined   ok    1 connected
+PILOT pick member    ok    clicked team_a 1: chosen
+PILOT family name    ok    typed 'patel' for team_a, stored 'patel'
+PILOT other's choices ok    team_b is 'kumar', its member 2 chosen
+PILOT bots switch    ok    Fill empty seats with bots is on
+PILOT start feud     ok    phase COUNTDOWN, round 1, 6 bodies, lobby closed
+PILOT member         ok    playing slot 1 (asked for 1), family patel Family
+PILOT lineup         ok    raid 1 lineup shown
+PILOT move           ok    W for 1.4 s moved 725 units
+PILOT raid 1         ok    KUMAR FAMILY WIN RAID 1
+PILOT raid 2 start   ok    headline 'RAID 2 3', lineup not shown
+PILOT raid 2         ok    KUMAR FAMILY WIN RAID 2
+PILOT feud           ok    winner team_b (kumar Family) after 109 s
+PILOT results        ok    receipt shown
+PILOT rematch        ok    phase COUNTDOWN, round 1, lineup shown
+PILOT leave          ok    menu shown, session closed
+PILOT names          ok    this machine shows patel Family / kumar Family
+PILOT OK: 0 step(s) failed

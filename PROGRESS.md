@@ -2,15 +2,45 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-06, PT10-7 part, cut off by the usage wrap-up):**
-- **Done:** the host/guest pilot now walks the whole flow, run by `node autobuild/mp_walkthrough.mjs`. A second window joining a host on its own computer gets the stored token + `-same-pc`; before this it took the host's own seat. Rows added in identity_test (15 → 20).
-- **Run 1:** with "Fill empty seats with bots" on, the guest is seated in the HOST's family. Bots fill team_b's seats, and `Lobby._emptiest_where` counts bot seats as occupied. The guest's typed family name was then overwritten by the host's.
+## 2026-12-06 — PT10-7 Multiplayer walkthrough
+- **How it was run:** `node autobuild/mp_walkthrough.mjs --speed=3`. Two windows on this PC (host, then guest once the host has written its code), ENet on localhost, 3v3, bots in the empty seats. Every step goes through real clicks and keys:
+  - title > Multiplayer > Host; guest: Multiplayer > Join > code > Join;
+  - in the lobby each window clicks a member card and types its family name (patel / kumar); the host leaves "Fill empty seats with bots" on and clicks Start feud;
+  - raid 1 lineup, a live raid, the raid 2 countdown, the feud played out by the bots at 3×;
+  - the receipt, the host's "Another raid", the rematch lineup, then Esc > Back to the street (guest first).
+- **Fixed (what, cause, fix):**
+  1. **A second window took the host's own seat** (previous part commit): both windows shared the stored identity token. A same-PC join now gets its own identity (`-same-pc`). identity_test 15 → 20.
+  2. **The guest was seated in the host's family** when "Fill empty seats with bots" was on. Its typed family name then overwrote the host's. Cause: the fill leaves every family full before anyone joins, and `Lobby._emptiest_where` counted bot seats, so the first bot seat (the host's family) won. Fix: count people only (`is_persons()`). lobby_test 186 → 187.
+  3. **The guest froze in raid 1.** Its clock stood at 4:26 while the host finished the whole feud, and its W moved the body 0 units. Cause: for every host tick that arrived, the guest copied the whole world and replayed its prediction (`PredictedSession.confirm` → `_rebase`). A guest that fell behind (here: the host at 3×, the same laptop) spent each frame catching up one tick at a time and never got there. Fix: step the confirmed world for each batch and rebuild the prediction ONCE per frame (`confirm(batch, false)` + `settle()` after `MatchLink.poll_network`). Same result, since the target tick only grows. After the fix the guest followed the host's clock through the whole feud (its W moved it 3261 units in 1.4 s of its own time, i.e. it was keeping pace with the 3× host).
+  4. Pilot only: the guest checked its member pick 0.5 s after the click, before the host's answer came back; it now waits for it (≤ 5 s).
+- **Pilot reports (run 2):**
+  - host: 0 of 19 steps failed;
+  - guest: 2 failed. "pick member NOT chosen" was the 0.5 s check (the host's report shows the pick arrived; fixed after the run). "raid 1 lineup NOT shown": its shot was taken at 4:59 of live play, so the guest lost the 7 s countdown. Rematch lineup: "shown" on both. Host and guest run the same warm-up (`_warm_during_lineup`), so this is the guest's first shader/sound warm-up with two windows sharing this GT 730M. **Not seen on two separate PCs.**
+  - Same result on both: KUMAR win raids 1 and 2, winner team_b, same receipt numbers.
+- **What the frames showed** (`autobuild/slice/mp_walkthrough/host|guest/`, one set, no redo):
+  - title (both): banknote CASH GRAB logo, Single player / Multiplayer / Settings, both families on their lawns.
+  - host Multiplayer card: "Ana" typed, 3v3, Advanced, Host (green) / Join, Back.
+  - guest Join card: "JOIN A FEUD", code box reading 05J7-2X9G-W5FG, Join, Back.
+  - host lobby: "LOBBY 3V3", the code 05J7-2X9G-W5FG with Copy. Family boxes "patel" and "kumar", each with Clear. Cards: Dad Bot, **Mom Ana (you)** highlighted, Daughter Bot | Dad Bot, Mom Bot, Daughter **Ben** (greyed: someone else's). Random, a ticked "Fill empty seats with bots", a big green Start feud, Leave.
+  - guest lobby: no code. The patel box is greyed with "patel" faint in it; the kumar box is editable with "kumar". Mom Ana greyed, **Daughter Ben (you)** highlighted. "Waiting for the host to start", Leave.
+  - host raid 1 lineup: wide shot along the fence, KUMAR FAMILY on the left and PATEL FAMILY on the right over each family, "RAID 1 / 6", HUD bar 4–4 with "YOU" on the patel side.
+  - guest "lineup": the live chase view at 4:59 (see above). The daughter runs across the kumar back lawn; the HUD reads "YOU" on the kumar side.
+  - live raid (host 4:58): mom in green beside the house wall, a teammate by the side gate.
+  - raid 2 countdown (both): "RAID 2 / 3" over the house side; host's dad close at the right, guest's mom close at the right. Raid dots show kumar 1–0 on both. Feed lines read "patel Family ..." (lower case as typed; PT10-8 capitalises).
+  - receipt (both): stamp "KUMAR FAMILY WIN THE FEUD". patel: raids won 0, busts made 2, times busted 6, rescues 1. kumar: 2, 6, 2, 2. "WINNER: kumar Family", barcode. Host has **Another raid** and **Back to the street**; the guest has "Waiting for the host" and Back to the street.
+  - rematch lineup (both): "RAID 1 / 6", families labelled, each window's own family on its side. The guest's lawn shows faint horizontal light streaks over the left half; the host's is flat green.
+  - title after leaving (both): the title screen again, no HUD.
+- **HOW_TO_PLAY.md:** new "Playing online with a friend": UDP 24545, which address the code carries (Tailscale / home / 127.0.0.1, Advanced), the Windows firewall prompt, the host's and the friend's steps, what happens in the feud and on the bill, how to leave, and what happens if either one drops.
+- **Full verify (once): healthy.**
+  - Every suite at its pin (lobby 187, identity 20); symmetry 190/190.
+  - Bot match unchanged: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s.
+  - Ticks over budget: 1v1 0, 3v3 3 (gate ≤5), 4v4 10 (not gated).
+  - net_loopback, net_lobby, loopback at 100 ms + 5 % loss ok; net_smoke 1608 ticks agree, guest seated in 3.5 s.
+  - Render draws 428 / 379 / 330.
 - **Left:**
-  - Fix that seating: count humans only when picking a family.
-  - Rerun the walkthrough and fix what it finds.
-  - Read the frames.
-  - Add "Playing online with a friend" to HOW_TO_PLAY.md (firewall prompt, UDP 24545, Tailscale under Advanced).
-  - Run the full verify once. net_smoke's guest now takes its own seat; it no longer shares the host's.
+  - the guest's raid-1 lineup on a separate, slower PC (warm-up longer than the 7 s countdown would cut it short; the rematch was fine);
+  - a lowercase family name in the feed and receipt (PT10-8);
+  - not tried over Tailscale or two machines.
 
 ## 2026-12-06 — PT10-6 Rug flicker
 - **Cause:** the shell draws the ground floor's finish 1.2 over the lot ground (`ShellBuilder.GROUND_LIFT`). A rug's border top was at base + 1.2: exactly coplanar with that floor. Its field was 0.4 above the floor and 0.1 from the contact-shadow disc (slab + 1.5). On upper floors the border was only 0.2–1.2 over the slab top. The Kenney doormat (0–2.6 tall) stood at its base.

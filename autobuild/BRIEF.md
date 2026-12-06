@@ -5,59 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 (PT10-6 frames checked by the planner 2026-12-06: kitchen runner, house A front hall rug and doormat,
 house B study rug are solid with crisp edges, no speckle or float. No REDO.)
 
-## PT10-7 — Multiplayer walkthrough
-
-**Approach**
-1. Read `godot/game/debug/playtest_pilot.gd`: `--pilot=host` and `--pilot=guest` already drive the
-   menu network path in two windows (host clicks Host, writes `user://pilot_code.txt`; guest types the
-   code, joins, both play briefly, F10). Start from it; do not write a second driver.
-2. Extend the host/guest pilot so it walks the WHOLE flow the task lists, through real clicks/keys:
-   title > Multiplayer > Host (guest: Multiplayer > Join > code > Join); in the lobby each picks a
-   member card and types its family name; host turns on "Fill empty seats with bots" and presses
-   Start feud; lineup; raids (play at `--pilot-speed` 2–4 or let bots play it out); results receipt;
-   "Another raid" (rematch) up to its lineup; then "Back to the street" (back to the title).
-3. One frame per screen per instance, named `NN_<screen>.png`, written into
-   `autobuild/slice/mp_walkthrough/host/` and `.../guest/` (copy from `user://pilot_host|guest/`
-   at the end with a node one-liner, or pass an absolute out dir if the pilot takes one).
-4. Launch both windowed via node (`spawn`, not two foreground `run_game.mjs` calls): host first,
-   guest once `pilot_code.txt` exists. Read both `report.txt` files.
-5. Fix every broken or confusing step you hit (a button that does nothing, a guest stuck on
-   "Waiting", names not reaching the other machine, a rematch that strands the guest, Back leaving
-   a dead link). Keep fixes in `game/` / `net/`; list each in `PROGRESS.md` (what, cause, fix).
-6. Write the exact steps in `HOW_TO_PLAY.md` under "Starting a game" (new subsection
-   "Playing online with a friend"): how to host, Copy the code, how the friend joins (same PC / LAN /
-   Tailscale address under Advanced), what each screen does, how to leave.
-
-**Already decided**
-- The walkthrough is driven by the existing pilot (real input path), ENet on localhost; Steam stays
-  blocked (BLOCKED.md) and is not tried.
-- Team size 3 for the walkthrough (D8), bots fill the empty seats.
-- Any wire change bumps `LobbyState` version and is logged in `DECISIONS.md` (not REVIEW). A change
-  to what a screen shows or says is logged REVIEW.
-
-**Files likely touched**
-- `godot/game/debug/playtest_pilot.gd`, `godot/game/greybox/main_menu.gd`,
-  `godot/game/greybox/lobby_panel.gd`, `godot/game/greybox/match_link.gd`,
-  `godot/game/greybox/greybox_main.gd`, `godot/game/greybox/results_panel.gd`, `godot/net/lobby_state.gd`
-  (only if a fix needs it), `HOW_TO_PLAY.md`, `PROGRESS.md`, `DECISIONS.md`
-- `autobuild/slice/mp_walkthrough/` (new folder of frames)
-
-**Done means**
-- Both pilots end with no failures in their reports, and the guest reached results and the rematch.
-- `node autobuild/net_smoke.mjs` passes inside the gate (ticks agree); full `node autobuild/verify.mjs`
-  healthy, run ONCE at the end just before committing; every suite at its pin, symmetry 190/190.
-- **Capture set (the only one):** one frame per screen for both instances: title, Multiplayer card,
-  (guest) Join card, lobby before Start (both families, codes on host only, seat cards with the picks
-  and typed names), raid-1 lineup, a live raid, a raid-2 "RAID 2" countdown, the results receipt,
-  the rematch lineup, the title after Back. Each must show the right screen with readable words and
-  the same family names on both machines. Open each with Read and describe what it shows in
-  `PROGRESS.md`. **At most one redo** of what looks wrong.
-
-**Do NOT**
-- Bot balance, sim rules, tick budget work, sweeps, new test files, Steam work.
-- Redesign the lobby or menus (PT8-4 is settled); fix only what is broken or confusing.
-- Leave either Godot window running at the end; run two verifies at once (port collision).
-
 ## PT10-8 — Receipt
 
 **Approach**
