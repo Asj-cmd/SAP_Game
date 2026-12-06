@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 3 ended (exit 0, new commits)
 - Task: PT11-2
 - Model: opus
 - Session: 3
-- Usage: 5-hour 34%, weekly 21%
-- Last commit: PT11-1: carry arms solved per figure at runtime, the bundle on the palms; carry_pose_test 90
-- Updated: 2026-12-06T22:20:34.744Z (Sun, Dec 6, 5:20 PM, New York)
+- Usage: 5-hour 70%, weekly 25%
+- Last commit: PT11-2: mom's apron is one clean sheet cast over the dress (skirt steps in to the bib), skinned to the dress behind it; apron_probe 0 pokes in idle/walk/jog
+- Updated: 2026-12-06T22:44:13.031Z (Sun, Dec 6, 5:44 PM, New York)
