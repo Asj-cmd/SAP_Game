@@ -607,10 +607,16 @@ func _test_escalating_sentences() -> void:
 ## The real house: both pens, the baked walkable surface and the pen's bars.
 const LOT_CENTRE: Vector2 = Vector2(3640.0, 1860.0)
 
+## One level for every house world, with its baked walkable surface (building the
+## surface from the geometry each time took the suite past verify's 180 s).
+var _house_level: GreyBoxLevel = null
+
 func _house_world() -> SimWorld:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	if _house_level == null:
+		_house_level = GreyBoxLevel.new()
+	var level: GreyBoxLevel = _house_level
 	var world: SimWorld = SimWorld.new(3)
-	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision)
+	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface)
 	world.add_system(CaptureSystem.new())
 	world.match_phase = SimWorld.MatchPhase.PLAYING
 	return world

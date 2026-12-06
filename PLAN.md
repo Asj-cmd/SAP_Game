@@ -300,7 +300,7 @@ recorded in `DECISIONS.md`.
   depending on context (a stated rule for when both are possible, in `PROGRESS.md`). Remove R from the
   bindings, settings, controls help, the Rules page and `HOW_TO_PLAY.md`. Bots unchanged. Table test of the
   context choice. No frames.
-- [ ] **PT10-4 Standing on props.** A player standing on an outside table or box in the other family's yard
+- [x] **PT10-4 Standing on props.** *(Done 2026-12-06: one reach rule `CaptureSystem.within_reach`: flat within `capture_reach_up` 130 of height, wall test at the higher chest; bots go to the floor beside the prop (`NavGraph.foot_spot_near`), lean in and seize at full reach. `capture_system_test` 256 -> 274, `bot_director_test` 74 -> 87 (a live bot seizes a raider on each yard table). See PROGRESS.md.)* A player standing on an outside table or box in the other family's yard
   is never caught, because bots cannot get up there. Let a defender standing next to a prop seize a player on
   it if within reach, with the height included in the reach. Bots route to the prop's side. Deterministic,
   numbers in content data. Table test (player on a table, defender beside it, in and out of reach), then

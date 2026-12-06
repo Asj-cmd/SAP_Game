@@ -2,7 +2,25 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-05, PT10-4 part, usage wrap-up):** the flat reach rule (`CaptureSystem.within_reach` / `reach_gap_squared`, `TuningDef.capture_reach_up` 130), bot foot spot (`NavGraph.foot_spot_near`, `_defend_spot`, `_lean_in_heading`) and the capture_system prop rows are written but NOT yet run. Still to do: run capture_system_test (pin 256 → 273 if it passes), add the bot_director row (route to the foot spot, both houses; pin 74), the full verify, DECISIONS (capture_reach_up REVIEW), tick PT10-4, delete its BRIEF section.
+## 2026-12-06 — PT10-4 Standing on props
+- **Why a raider on the yard table was never caught:** reach was the 3D distance feet to feet (house `capture_range` 80), and a body on the table (top 120) is ~144 away from anyone beside it; the wall test's line at feet + 60 also hit the table top. Bots' DEFEND route aimed at the table top, which no walk reaches, so it came back empty.
+- **One reach rule** (`CaptureSystem.within_reach`, used by the seizure, the E key's `contextual_verb`, `LocalPlayerInput`, the bot's `_within` and bot_match's `_hunt`):
+  - within `TuningDef.capture_reach_up` = 130 of each other's height, `capture_range` is measured flat (x/z); further apart, in 3D as before;
+  - the wall test runs at the higher body's chest (max y + 60) at each body's x/z, so the prop's top is under the line while walls (300) and the fence (230) still cut it.
+  - Stairs and steps also get the flat reach (a captor a tread or two below a target). Accepted, per the brief.
+- **Bots:** a DEFEND on a body that stands where no walk reaches goes to the floor beside it (`NavGraph.foot_spot_near`: the on-foot stance nearest the target, no wall between, ties toward the asker then lower index, so the houses stay twins). At the end of the route the bot walks straight at the target until in reach (`_lean_in_heading`) and seizes at the full capture range there (normally 0.85 of it, `action_range_scale`). No jump for bots.
+- **Brief fact that was wrong:** "the route ends within `capture_range` (flat) of the target". On the house, reach is 80 and the stance grid 40: the floor stance beside the table's long side is 90 from its middle, while a body pressed against the side is 80. So the foot spot is searched within reach plus one grid cell, and the lean-in covers the last 10. Without the full-range branch a bot (68) could never act on a raider in the table's middle strip.
+- **Tests:**
+  - capture_system 256 → 274: six rows per yard table (both houses): beside the long side (seized, E = seize), the other long side, beside the far end (not seized, E = nothing), a fence between (not), exactly 130 above (seized), 131 above (3D, not).
+  - bot_director 74 → 87: per table, the top is not on foot, the spot is on foot, beside it (≤ 80 + 40 flat, no wall), a route from the family's spawn that ends there; twin spots equally far; and LIVE (movement + capture): a defend-minded bot from its spawn seizes a raider standing 15 off the table's middle within 20 s, in both yards.
+  - `_house_world` in capture_system_test now uses the level's baked walkable surface and one shared level: the new rows rebuilt the surface 14 times and the suite timed out at verify's 180 s; now 30 s.
+- **Full verify (once):** every suite at its pin except capture_system, which timed out (above); fixed and re-run alone: 274 passed, 0 failed, 30 s. The sim did not change after the run, so the rest stands:
+  - symmetry 190/190;
+  - bot match MOVED (flat reach): 3v3 team_a won, 300 s, 34 captures, 30 s stalls (was team_b 217 s, 21 s; budget 400); 1v1 team_b 382 s, 9 captures, 13 s stalls (was 256 s, 5 s; budget 42);
+  - ticks over budget: 1v1 0, 3v3 4 (gate ≤5), 4v4 6 (not gated);
+  - net_smoke 1593 ticks agree; net_loopback and net_lobby ok;
+  - render draws 428 / 379 / 330.
+- **Not done / left:** the yard bin (also a 120 top) gets the same rule but has no test row of its own. A raider at the exact middle of the table is 80 + a hair from a pressed defender and may stay just out of reach; 1 cm off the middle is in reach from the nearer side.
 
 ## 2026-12-05 — PT10-3 Controls: E only
 - **The rule for E** (`CaptureSystem.contextual_verb`, in the sim):

@@ -2,69 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT10-4 — Standing on props
-
-**Approach**
-1. Read `CaptureSystem.capture` (sim/systems/capture_system.gd ~l.55-93). Today reach is the 3D distance from
-   feet to feet (`_capture_range_squared`, house value 80 from `GreyboxLevel.build_tuning`), and the wall test
-   `_reach_blocked` runs at both bodies' feet + `REACH_LIFT` (60). A body on the yard table or bin (top 120,
-   `tools/build_house.gd` `_yard`) is ~144 away in 3D from a defender beside it, and the reach segment hits
-   the table top. So it can never be seized.
-2. Add one reach rule, a static `CaptureSystem.within_reach(world, captor_pos, target_pos) -> bool`. Use it in
-   `capture`, in `contextual_verb` (same file) and in the bot's `_within` for DEFEND.
-3. The rule: let `dy = abs(target.y - captor.y)`. If `dy <= tuning.capture_reach_up`, compare the FLAT (x/z)
-   distance with `capture_range`; otherwise use the 3D distance, as today.
-4. The wall test when `dy > 0`: run the segment at the HIGHER body's chest height (both ends at
-   `max(y) + REACH_LIFT`, at each body's x/z). Then the prop's own top does not block, but walls (300 tall)
-   still do. Equal heights: unchanged.
-5. Bots: today a DEFEND task's destination is `other.position`. The stance nearest it is the prop top, which
-   nothing reaches on foot, so the route comes back empty. Add a NavGraph helper, for example
-   `foot_spot_near(world, point, reach)`: the on-foot stance (`_on_foot`) nearest the point on the flat, within
-   `capture_range`. Break ties by nearest to the asker, then by lower index, as `zone_point` does, so the two
-   houses stay twins. Use it for DEFEND when the target's own stance is not on foot.
-6. Table tests, then the full verify once.
-
-**Already decided**
-- `capture_reach_up: float` goes in `TuningDef` with a default of 130, and the house's tuning uses 130 too: a
-  120 top plus a margin, well short of a floor (300). It is data, not code. Log it in DECISIONS.md as REVIEW.
-- Same rule for players and bots. Stance (Low catch), safe rooms, territory and the pen are unchanged.
-- Stairs and steps also get the flat reach (dy < 130). Accept that, and say so in PROGRESS.md. The bot match
-  may move; that is fine as long as the gates hold.
-- The bot never jumps onto props (no new verb). It routes to the prop's side.
-
-**Files likely touched**
-- `godot/sim/systems/capture_system.gd`, `godot/content/tuning/tuning_def.gd`,
-  `godot/game/greybox/greybox_level.gd` (`build_tuning`, only if the house value must be set there)
-- `godot/sim/ai/bot_director.gd` (the DEFEND destination in `_candidates` ~l.324; `_act` / `_within` ~l.850),
-  `godot/sim/ai/nav_graph.gd`
-- `godot/game/greybox/local_player_input.gd` (~l.241: its `_nearest(..., capture_range)` must use the same reach)
-- Tests: `godot/tests/capture_system_test.gd` and `godot/tests/bot_director_test.gd` (add rows, no new files)
-
-**Done means**
-- capture_system table rows, all in both houses (twins):
-  - target on the yard table top, defender on the ground beside the long side: in reach, seized;
-  - defender beside the far end: out of flat reach, not seized;
-  - defender beside the table but behind a wall or fence: not seized;
-  - dy just over `capture_reach_up`: the 3D rule applies, not seized.
-  
-  Raise the pins.
-- bot_director row: a DEFEND on a target on the table gets a non-empty route. The route ends on the ground,
-  within `capture_range` (flat) of the target, in both houses.
-- Full `node autobuild/verify.mjs` ONCE at the end, just before committing. It must show:
-  - every suite at its pin;
-  - symmetry 190/190;
-  - bot match 3v3 and 1v1 within their stall budgets;
-  - tick budget ≤5 at 1v1 and at 3v3;
-  - net_smoke agrees.
-  
-  Put the numbers in PROGRESS.md, and say whether the bot match moved.
-
-**Do NOT**
-- Do NOT change collision, prop heights or `build_house.gd`, and do not re-bake.
-- Do NOT give bots a jump. Do not tune bot balance, profiles or stall numbers.
-- Do NOT raise `capture_range` itself: that changes every seizure in the game.
-- No frames, sweeps or probes. No new test files.
-
 ## PT10-5 — Lineup blank before raids 2 and 3
 
 **Approach**
