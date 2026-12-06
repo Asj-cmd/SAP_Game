@@ -2,55 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT10-5 — Lineup blank before raids 2 and 3
-
-**Approach**
-1. The lineup is `_update_lineup` in `greybox_main.gd` (~l.1565) plus `game/greybox/family_lineup.gd`. Raid 1's
-   long countdown is "staged" (both families at the main gate). A later raid's short countdown (`staged` false,
-   see `MatchFlowSystem.countdown_seconds`) aims at the local family's row "where it stands". That is the dark
-   blank shot.
-2. Take the second option the task offers: **no lineup after raid 1.** On a countdown that is not the first
-   (`countdown_seconds(truth) == mode.pre_round_seconds`, i.e. not staged), keep the chase camera and show a
-   short centred **"RAID N"** card over the live view for the countdown. N = `truth.round_number`.
-3. Put the choice in one static function, so it can be table-tested. For example
-   `FamilyLineup.kind_for(first_countdown: bool, team_count: int) -> StringName`, returning `&"lineup"` or
-   `&"raid_card"`. Call it from `_update_lineup`.
-4. The card is presentation only, in the HUD layer: `match_hud.gd`, or a Label owned by greybox_main. Its text
-   comes from `words.cfg` ("RAID %d"). Use the STYLE.md HUD font and colours, with no animation beyond a fade.
-5. Keep the warm-up working. `_warm_during_lineup` keys on `_lineup.active`. Raid 1 still warms; later raids
-   already have the chase view warm.
-6. Say in PROGRESS.md which option you took and why.
-
-**Already decided**
-- The option: skip the lineup after raid 1 and show the "RAID N" card. Do not try to fix the later-raid camera.
-  Log it in DECISIONS.md (not REVIEW: the task allowed either option).
-- The card shows for the whole short countdown, near the top centre, over the live view. Bodies stand where the
-  round reset put them.
-- A drawn raid 1 that is replayed still gets the full lineup (`countdown_seconds` already says so).
-- Split screen and captures are unchanged (they have no lineup today).
-
-**Files likely touched**
-- `godot/game/greybox/greybox_main.gd`, `godot/game/greybox/family_lineup.gd`, `godot/game/greybox/match_hud.gd`
-- `words.cfg` (find it with `Grep "SAFE FROM STANDERS"`) and the `words.gd` fallback
-- Test: `godot/tests/family_names_test.gd`, which already tests FamilyLineup statics. Add rows there, no new file.
-
-**Done means**
-- Table rows: raid 1's first countdown → lineup; raid 2 → raid_card; raid 3 → raid_card; a drawn raid 1
-  replayed → lineup; raid 1 of a rematch → lineup. Raise the pin.
-- Full `node autobuild/verify.mjs` ONCE at the end, just before committing. All gates healthy.
-- **Frames (ONE set, at the end):**
-  - What: a solo match at 3v3, one frame at the start of raid 2 and one at the start of raid 3, during the
-    countdown, through the real view. Not `--capture-clean`: the card must show.
-  - How: `--capture-lineup` or a timed capture. If neither reaches raid 2, add a debug flag that jumps to raid N.
-  - Each frame must show: the house and the bodies in the live chase view; "RAID 2" or "RAID 3" readable; no dark
-    blank screen.
-  - Open each frame with Read and describe it in PROGRESS.md. At most ONE redo.
-
-**Do NOT**
-- Do NOT change countdown lengths, the sim's match flow or the round reset.
-- Do NOT add confetti, motion graphics or VFX (D2). Do not redesign raid 1's lineup.
-- No sweeps, no extra capture sets, no new test files.
-
 ## PT10-6 — Rug flicker
 
 **Approach**

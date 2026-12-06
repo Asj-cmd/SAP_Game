@@ -2,6 +2,27 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT10-5 Lineup blank before raids 2 and 3
+- **Option taken: no lineup after raid 1.** A "RAID N" card now shows over the live view. The brief had already chosen this. The later-raid lineup aimed a camera at the family's row "where it stands", and that shot drew the dark blank screen. The countdown headline already shows "RAID N" and the seconds (word art, top centre, from `words.cfg`), so it is the card. No new HUD element.
+  - The rule is `FamilyLineup.kind_for(first_countdown, team_count)`. It returns `lineup` only for the feud's first countdown with two families; every other countdown gets `raid_card`. "First" means `MatchFlowSystem.countdown_seconds` is longer than `pre_round_seconds`. That covers raid 1, a drawn raid 1 replayed, and raid 1 of a rematch.
+  - The non-staged lineup branch is removed from `_update_lineup`. Raid 1's lineup is unchanged. Bodies still face out of their houses through every countdown.
+- **Camera (the one redo).** In the first frames, the live view at the spawn had the default yaw. The spring arm was pressed into the own house wall behind the body. The own dad filled the middle of the screen at 0.25 opacity, and only the street fence and a car showed.
+  - Now, once per countdown (raid 1 included, behind its lineup), the chase camera snaps onto the body and turns toward the other family's house, keeping its pitch (`ChaseCamera.face_at_start`).
+  - Without the snap, the camera would also glide across the lot from wherever the last raid ended.
+- **Debug:** `--start-raid=N` (solo/host) turns the first countdown into raid N's. `--capture-raid-start=<path>` saves one frame 1.5 s in and quits.
+- **What the frames showed** (`autobuild/frames/pt10_5/`, 3v3 solo, the real view with HUD):
+  - `raid2.png` / `raid3.png` (first set): a sunny front lawn and the street railing with a parked SUV behind. A big see-through dad fills the middle. "RAID 2" / "RAID 3" with "2" under it, readable. No dark blank, but the house was not in view.
+  - `raid2_redo.png` / `raid3_redo.png`: looking along the own house's brick front, the wall filling the right half. The street railing and a brick pier are close on the left. Three green family members stand on the narrow lawn strip, fully drawn; the nearest is the dad with glasses. At the end of the strip are a bin, a wooden fence and trees. "RAID 2 2" / "RAID 3 2" sit centred over the wall; the HUD bar reads RAID 2 / RAID 3 and the raid dots differ (1-0, 1-1).
+  - The view is a cramped strip: the other house is not in frame. Accepted, since the one redo was used.
+- **Tests:** family_names 97 → 106: seven `kind_for` rows fed through the real `countdown_seconds` (raid 1, raid 2 either winner, raid 3, drawn raid 1 replayed, raid 2 after a draw, three families), plus a rematch through `MatchFlowSystem.handle`.
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match same as PT10-4: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s.
+  - Ticks over budget: 1v1 0, 3v3 4 (gate ≤5), 4v4 7 (not gated).
+  - net_smoke: 1606 ticks agree.
+  - Render draws 428 / 379 / 330.
+- **Left:** the raid-start view is a narrow strip between the house front and the street railing. A wider spawn framing would be a camera task of its own.
+
 ## 2026-12-06 — PT10-4 Standing on props
 - **Why a raider on the yard table was never caught:** reach was the 3D distance feet to feet (house `capture_range` 80), and a body on the table (top 120) is ~144 away from anyone beside it; the wall test's line at feet + 60 also hit the table top. Bots' DEFEND route aimed at the table top, which no walk reaches, so it came back empty.
 - **One reach rule** (`CaptureSystem.within_reach`, used by the seizure, the E key's `contextual_verb`, `LocalPlayerInput`, the bot's `_within` and bot_match's `_hunt`):

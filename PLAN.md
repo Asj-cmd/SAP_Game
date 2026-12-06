@@ -305,7 +305,7 @@ recorded in `DECISIONS.md`.
   it if within reach, with the height included in the reach. Bots route to the prop's side. Deterministic,
   numbers in content data. Table test (player on a table, defender beside it, in and out of reach), then
   `verify.mjs`. No frames.
-- [ ] **PT10-5 Lineup blank before raids 2 and 3.** The lineup screen shows a dark blank background with only
+- [x] **PT10-5 Lineup blank before raids 2 and 3.** *(Done 2026-12-06: the lineup is skipped after raid 1 (`FamilyLineup.kind_for`); raids 2 and 3 count down in the live chase view under the existing "RAID N" headline; at every countdown the chase camera snaps onto the body and turns toward the other house (it was pressed into the own house wall). `--start-raid=N` debug jump. `family_names_test` 97 -> 106. Frames in `autobuild/frames/pt10_5/`, one redo. See PROGRESS.md.)* The lineup screen shows a dark blank background with only
   labels. Either the camera shows the families as in raid 1, or the lineup is skipped after raid 1 and a short
   **"RAID N"** card shows over the live view. Say which in `PROGRESS.md`. Test what each raid's lineup draws.
   **Frames allowed: one set at the end (raid 2 and raid 3 starts), at most one redo.**
