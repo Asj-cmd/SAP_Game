@@ -352,6 +352,75 @@ and PT10-11 uses them (both reopened).
   / PT7-5. **Skippable only with Space, and only after 3 s.** Presentation only. **Frames allowed: one set at
   the end, at most one redo.**
 
+## Playtest 11 (user, 2026-12-06): do these next, in this order
+
+Written from the user's tenth playtest (with screenshots). Order: PT11-1 to PT11-7 as listed. Planner and
+workers are Opus. **Each task is checked as written: never tick a task the user would still see broken.**
+Frames: only PT11-1, PT11-2, PT11-3, PT11-4 and PT11-5 may capture them, one set at the end and at most one
+redo (`PROMPT.md`). PT11-6 and PT11-7 are checked by tests and numbers, with the full `verify.mjs` once at
+the end.
+
+- [ ] **PT11-1 Carry pose.** Holding cash overhead looks off for every member: the palms sit on the sides of
+  the head instead of on top under the bundle, and the mom's shoulders look wrong (bunched up) while
+  carrying. Make a natural two-handed overhead carry: palms flat under the bundle, elbows out, shoulders
+  relaxed, the bundle resting on the hands just above the head, scaled per member (all six bodies, elder and
+  younger). The same pose while walking, running and crouching (where carrying is allowed). Presentation only.
+  Test the hand and bundle positions per member (palms under the bundle, bundle above the head top).
+  **Frames allowed: one carry close-up per member, front and side, at the end; at most one redo.**
+- [ ] **PT11-2 Mom's dress.** The front panel of the dress looks broken: a white apron strip cuts through it.
+  Make a clean dress, either with a proper apron (one clean shape that follows the body) or with no apron.
+  Say which in `PROGRESS.md`. Both families, elder and younger variants alike. **Frames allowed: one set at
+  the end, at most one redo.**
+- [ ] **PT11-3 Grass patches.** (a) In the lineup shot with both families the lawn looks faded and shows
+  horizontal lines (likely texture mipmaps, anisotropic filtering, or z-fighting with the yard overlay). (b)
+  Under the green family's outdoor table the lawn is a flat faded green patch. Find each cause and say it in
+  `PROGRESS.md`, fix both, and check every exterior camera (lineup, play, orbit / menu, end sequence). Stay
+  inside the P1-1 budgets. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT11-4 Ending animations.** (a) Every member of the winning family does a funny dance, like the dad's,
+  and no two are the same; nobody just stands. (b) One member of the losing family cries (shaking shoulders,
+  hands to the face); the others slump or poke at noodles. CC0 clips (Quaternius Universal Animation Library
+  or similar) or poses made by IK, logged in `ASSETS.md`. Test that every member has a moving clip and the
+  winners' four clips differ. Presentation only. **Frames allowed: one set at the end, at most one redo.**
+- [ ] **PT11-5 Ending captions.** Replace all caption groups in the end-caption content file (PT6-11). The
+  audience is worldwide: jokes must work in any country, with no local slang, no country-specific
+  references, no real people, brands or shows, and no swearing. Humour style: the newly rich showing off,
+  petty neighbour rivalry, family dynamics. Use these lines as the standard (keep `{family}`), write more at
+  the same level until **each group has 15**, and cut anything weaker:
+  - **Easy win:** "Dad leaves the price tags on everything now." / "The {family} bought a second fridge. Just
+    to have one." / "The {family} built a taller fence. Then a second one, out of spite." / "The {family}
+    renamed the dog 'Dividend'." / "Mom now answers the phone with 'Who's asking?'" / "The {family} hang the
+    neighbours' cash on the fridge like a school drawing." / "The {family} wave at the neighbours from the
+    car. With the windows up." / "Dad wears sunglasses indoors and keeps walking into things." / "The
+    {family} bought the house next door just to leave the lights on." / "Grandma is now on the payroll. Her
+    job is looking disappointed at the neighbours." / "The {family} hired a man to open doors that were
+    already open." / "Mom has learned to say 'I don't look at prices' in four languages."
+  - **Close win:** "The {family} won by one bundle and have had it framed." / "The {family} won by a nose.
+    The nose is now insured."
+  - **Big loss:** "The {family} are calling it minimalism." / "The kids lent Dad money from the piggy bank.
+    They're charging interest." / "The {family} are now stealing Wi-Fi from the people who stole their
+    money." / "Mom is selling Dad's car. Dad is still in it." / "The {family} told the relatives they're
+    'travelling'. They are on the pavement." / "New house rule: one noodle each." / "Dad has three jobs now.
+    All of them are this bin fire." / "The {family} have been unfollowed by the bank."
+  - **Close loss:** "One bundle short. It was under the sofa the whole time." / "One bundle short. The
+    {family} are blaming the son. The son is blaming the dog. They don't have a dog."
+
+  Table test: 15 lines per group, every `{family}` filled, no line too long for the caption box at 1600x900.
+  **Frames allowed: the end card with three captions (one set at the end, at most one redo).**
+- [ ] **PT11-6 Receipt order.** Like a real bill, the total goes at the bottom. Order, top to bottom: the shop
+  header (**CASH GRAB**, date and time, the raid count) → each family as line items (raids won, busts made,
+  times busted, rescues, MVP) → the raid-by-raid tally → a bold **TOTAL** line per family (bundles across the
+  feud) → at the very bottom **"WINNER: <family>"** as the final total line, with the barcode under it.
+  Remove the stamp at the top, so the winner appears once, at the bottom (this replaces PT10-8's
+  stamp-only choice). Same on every machine; fits at 1600x900. Table test of the line order. No frames.
+- [ ] **PT11-7 Lobby for hosts.** Players still click a seat to pick their member, but the host can also:
+  click a player's card to **move** them to another seat or **swap** two players; **kick** a player from the
+  lobby; **lock the teams** so seats stop changing. Joining: the Join box **fills in automatically** if a
+  valid code is on the clipboard; the host sees each player's name **the moment they connect**; a **clear
+  message** if the code is wrong or the host can't be reached. Every change is sent to every player (as the
+  lobby does today). Table tests (move, swap, kick, lock, a seat change refused while locked, the clipboard
+  code check), the net smoke test, and a two-instance run with `node autobuild/mp_walkthrough.mjs` (PT10-7)
+  checked by its log and numbers, no frames. Update `HOW_TO_PLAY.md`.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
