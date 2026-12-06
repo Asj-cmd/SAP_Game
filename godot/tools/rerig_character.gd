@@ -624,6 +624,8 @@ var _hair_paint: PackedColorArray = []
 var _hair_bone: PackedStringArray = []
 var _cur_paint: Color = PAINT["hair"]
 var _cur_bone: String = "Head"
+## PT11-2: corners on "@given" take the weights stored here for their point.
+var _given_w: Dictionary = {}
 
 func _begin_soup(paint: String, bone: String) -> void:
 	_hair.clear()
@@ -642,10 +644,8 @@ func _add_soup(points: PackedVector3Array, colours: PackedColorArray, weights_ou
 	var body_n: int = points.size()
 	var skin_ok: PackedByteArray = []
 	var torso_ok: PackedByteArray = []
-	var cloth_ok: PackedByteArray = []
 	skin_ok.resize(body_n)
 	torso_ok.resize(body_n)
-	cloth_ok.resize(body_n)
 	var head: int = r_bones.find_bone("Head")
 	var torso_bones: Array[int] = []
 	for bname: String in ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]:
@@ -653,28 +653,25 @@ func _add_soup(points: PackedVector3Array, colours: PackedColorArray, weights_ou
 	for i: int in body_n:
 		var on_torso: float = 0.0
 		var on_hand: float = 0.0
-		var on_arm: float = 0.0
 		for rb: int in weights_out[i]:
 			var bname: String = r_bones.get_bone_name(rb)
 			if torso_bones.has(rb):
 				on_torso += float(weights_out[i][rb])
-			if bname.begins_with("upperarm"):
-				on_arm += float(weights_out[i][rb])
 			if bname.begins_with("hand") or bname.begins_with("lowerarm") or bname.begins_with("index") \
 					or bname.begins_with("middle") or bname.begins_with("ring") or bname.begins_with("pinky") \
 					or bname.begins_with("thumb"):
 				on_hand += float(weights_out[i][rb])
 		skin_ok[i] = 1 if float(weights_out[i].get(head, 0.0)) < 0.3 and on_hand < 0.3 else 0
 		torso_ok[i] = 1 if on_torso >= 0.6 else 0
-		# PT11-2: "@cloth" (the apron): the dress and torso, never an arm.
-		cloth_ok[i] = 1 if skin_ok[i] == 1 and on_hand + on_arm < 0.2 else 0
 	var skinned: int = 0
 	for i: int in _hair.size():
 		points.append(_hair[i])
 		colours.append(_hair_paint[i])
-		if _hair_bone[i].begins_with("@"):
-			var allowed: PackedByteArray = torso_ok if _hair_bone[i] == "@torso" \
-				else (cloth_ok if _hair_bone[i] == "@cloth" else skin_ok)
+		if _hair_bone[i] == "@given" and _given_w.has(_hair[i]):
+			weights_out.append((_given_w[_hair[i]] as Dictionary).duplicate())
+			skinned += 1
+		elif _hair_bone[i].begins_with("@"):
+			var allowed: PackedByteArray = torso_ok if _hair_bone[i] == "@torso" else skin_ok
 			var best: int = -1
 			var near: float = INF
 			for j: int in body_n:
@@ -1342,12 +1339,16 @@ func _ray_reach(segments: PackedVector2Array, centre: Vector2, phi: float) -> fl
 ## body's outline: a bib from the waist up the chest and a wider skirt from the
 ## waist to above the knee, straight sides. Each station sits APRON_GAP outside the
 ## dress, the cloth bridged over hollows (between the bust, under it, between the
-## legs) like stretched fabric; a rim closes each slab back into the dress. Every
-## corner takes the weights of the nearest dress point ("@cloth"), so the skirt
-## panel bends with the eased --skirt weights. Thin straps (spine_03) go from the
+## legs) like stretched fabric; each slab is a sheet APRON_THICK thick. Every
+## station takes the weights of the dress right behind it ("@given", the hit
+## triangle's corners blended), so the panel moves as an offset of the dress and
+## the skirt bends with the eased --skirt weights. (Nearest-point weights let the
+## dress poke 7.7 cm through mid-jog: a corner could hang from the wrong leg,
+## measured by tools/apron_probe.gd.) Thin straps (spine_03) go from the
 ## bib's top corners round the back of the neck. Nothing of the body is repainted.
 func _build_apron(cm: float, points: PackedVector3Array, colours: PackedColorArray,
 		weights: Array[Dictionary], r_bones: Skeleton3D, joint: Dictionary[String, Vector3], fwd: float) -> int:
+	_given_w.clear()
 	var mid_x: float = joint["Body"].x
 	var waist: float = joint["Abdomen"].y + 2.0 * cm
 	var bib_top: float = lerpf(joint["Torso"].y, joint["Neck"].y, 0.45)
@@ -1392,16 +1393,16 @@ func _build_apron(cm: float, points: PackedVector3Array, colours: PackedColorArr
 		bib_rows.append(lerpf(waist, bib_top, r / 5.0))
 	for r: int in 5:
 		skirt_rows.append(lerpf(hem, waist, r / 4.0))
-	var bib: Dictionary = _apron_grid(points, ok, bib_rows, func(_y: float) -> float: return bib_w,
+	var bib: Dictionary = _apron_grid(points, ok, weights, bib_rows, func(_y: float) -> float: return bib_w,
 		mid_x, cols, fwd, cm)
-	var skirt: Dictionary = _apron_grid(points, ok, skirt_rows,
+	var skirt: Dictionary = _apron_grid(points, ok, weights, skirt_rows,
 		func(y: float) -> float: return lerpf(skirt_hem_w, skirt_top_w, inverse_lerp(hem, waist, y)),
 		mid_x, cols, fwd, cm)
 	if bib.is_empty() or skirt.is_empty():
 		push_error("apron: the cuts found no dress front")
 		return 0
 	_cur_paint = PAINT["apron"]
-	_cur_bone = "@cloth"
+	_cur_bone = "@given"
 	var before: int = _hair.size()
 	_apron_slab(bib, cols, fwd, cm)
 	_apron_slab(skirt, cols, fwd, cm)
@@ -1454,40 +1455,43 @@ const APRON_THICK: float = 0.6
 ## {"front": rows of the face's points (APRON_GAP out), "back": the back sheet's
 ## points (APRON_THICK behind), "bridged": the most any station was raised};
 ## empty if a row's cut found nothing.
-func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, rows: PackedFloat32Array,
-		half: Callable, mid_x: float, cols: int, fwd: float, cm: float) -> Dictionary:
+func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, weights: Array[Dictionary],
+		rows: PackedFloat32Array, half: Callable, mid_x: float, cols: int, fwd: float, cm: float) -> Dictionary:
 	var raw: Array[PackedFloat32Array] = []
 	var xs: Array[PackedFloat32Array] = []
+	var skin: Array = []  # rows of each station's weights
 	for y: float in rows:
-		var cut: PackedVector2Array = _plane_cut(points, ok, Vector3.UP, y, Vector3.RIGHT, Vector3(0.0, 0.0, fwd))
 		var row: PackedFloat32Array = []
 		var row_x: PackedFloat32Array = []
+		var row_w: Array[Dictionary] = []
 		var w: float = half.call(y)
 		for j: int in cols + 1:
 			var x: float = mid_x + lerpf(-w, w, float(j) / cols)
-			var best: float = -INF
-			for k: int in range(0, cut.size() - 1, 2):
-				var a: Vector2 = cut[k]
-				var b: Vector2 = cut[k + 1]
-				if (a.x - x) * (b.x - x) > 0.0 or a.x == b.x:
-					continue
-				best = maxf(best, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
-			row.append(best)
+			var hit: Dictionary = _front_hit(points, ok, weights, x, y, fwd)
+			row.append(float(hit.get("z", -INF)))
+			row_w.append(hit.get("w", {}))
 			row_x.append(x)
-		# A station the cut missed takes its neighbour's front.
+		# A station that hit nothing takes its neighbour's front and weights.
 		for pass_n: int in 2:
 			for j: int in cols + 1:
 				if row[j] == -INF:
-					row[j] = maxf(row[j - 1] if j > 0 else -INF, row[j + 1] if j < cols else -INF)
+					var from: int = j - 1 if j > 0 and row[j - 1] != -INF else j + 1
+					if from <= cols and row[from] != -INF:
+						row[j] = row[from]
+						row_w[j] = row_w[from]
 		if row.has(-INF):
 			return {}
 		# An end station may wrap round the side of a leg or the chest; cloth
 		# hangs across instead: it falls back at most 1 cm more than the slope
-		# of the two stations inside it.
+		# of the two stations inside it, and then hangs from its neighbour.
 		for e: Array in [[0, 1, 2], [cols, cols - 1, cols - 2]]:
-			row[e[0]] = maxf(row[e[0]], 2.0 * row[e[1]] - row[e[2]] - 1.0 * cm)
+			var least: float = 2.0 * row[e[1]] - row[e[2]] - 1.0 * cm
+			if row[e[0]] < least:
+				row[e[0]] = least
+				row_w[e[0]] = row_w[e[1]]
 		raw.append(row)
 		xs.append(row_x)
+		skin.append(row_w)
 	var lifted: Array[PackedFloat32Array] = []
 	for r: int in rows.size():
 		lifted.append(_upper_hull(xs[r], raw[r]))
@@ -1511,6 +1515,8 @@ func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, rows: PackedFl
 		for j: int in cols + 1:
 			f_row.append(Vector3(xs[r][j], rows[r], (lifted[r][j] + APRON_GAP * cm) * fwd))
 			b_row.append(Vector3(xs[r][j], rows[r], (lifted[r][j] + (APRON_GAP - APRON_THICK) * cm) * fwd))
+			_given_w[f_row[j]] = skin[r][j]
+			_given_w[b_row[j]] = skin[r][j]
 			bridged = maxf(bridged, (lifted[r][j] - raw[r][j]) / cm)
 		front.append(f_row)
 		back.append(b_row)
@@ -1519,6 +1525,42 @@ func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, rows: PackedFl
 			shown.append("%.1f%s" % [raw[r][j], "" if lifted[r][j] - raw[r][j] < 0.05 else "+%.1f" % (lifted[r][j] - raw[r][j])])
 		print("apron: row y %.1f: %s" % [rows[r], " ".join(shown)])
 	return {"front": front, "back": back, "bridged": bridged}
+
+## PT11-2: the body's front at (x, y): the furthest forward crossing of the line
+## along z with a triangle `ok` allows, and the skin weights there (the
+## triangle's corners blended by where it crosses). {} when it crosses none.
+func _front_hit(points: PackedVector3Array, ok: PackedByteArray, weights: Array[Dictionary],
+		x: float, y: float, fwd: float) -> Dictionary:
+	var best: float = -INF
+	var best_t: int = -1
+	var best_bc: Vector3 = Vector3.ZERO
+	for t: int in points.size() / 3:
+		if ok[t] == 0:
+			continue
+		var a: Vector3 = points[t * 3]
+		var b: Vector3 = points[t * 3 + 1]
+		var c: Vector3 = points[t * 3 + 2]
+		var den: float = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y)
+		if absf(den) < 1e-9:
+			continue
+		var l0: float = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / den
+		var l1: float = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / den
+		var l2: float = 1.0 - l0 - l1
+		if l0 < 0.0 or l1 < 0.0 or l2 < 0.0:
+			continue
+		var z: float = (a.z * l0 + b.z * l1 + c.z * l2) * fwd
+		if z > best:
+			best = z
+			best_t = t
+			best_bc = Vector3(l0, l1, l2)
+	if best_t < 0:
+		return {}
+	var mixed: Dictionary = {}
+	for k: int in 3:
+		var wk: Dictionary = weights[best_t * 3 + k]
+		for rb: int in wk:
+			mixed[rb] = float(mixed.get(rb, 0.0)) + float(wk[rb]) * best_bc[k]
+	return {"z": best, "w": mixed}
 
 ## PT11-2: the smallest concave profile over (at[i], v[i]) (`at` ascending), at
 ## each `at`: a cloth stretched over the points.
