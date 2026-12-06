@@ -136,10 +136,14 @@ func _next_open_seat() -> LobbySeat:
 	var empty: LobbySeat = _emptiest_where(true)
 	return empty if empty != null else _emptiest_where(false)
 
+## Teams are compared by the PEOPLE seated on them (PT10-7): a filler bot is not
+## a reason to send a player to the other family. Counting bots too seated a
+## guest in the host's family whenever "fill with bots" was on, because the fill
+## leaves every family full and the first bot seat (the host's family) won.
 func _emptiest_where(want_empty: bool) -> LobbySeat:
 	var occupied: Dictionary[StringName, int] = {}
 	for seat: LobbySeat in seats:
-		occupied[seat.team] = occupied.get(seat.team, 0) + (0 if seat.is_open() else 1)
+		occupied[seat.team] = occupied.get(seat.team, 0) + (1 if seat.is_persons() else 0)
 
 	var best: LobbySeat = null
 	for seat: LobbySeat in seats:

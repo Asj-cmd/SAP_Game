@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 186
+const EXPECTED_CHECKS: int = 187
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -112,6 +112,15 @@ func _test_seating_stays_even() -> void:
 	# A fifth is refused rather than squeezed in.
 	_check("seat/a full lobby turns the next away",
 		lobby.admit("p5", 15, "Eve", 0).kind, LobbyEvent.Kind.SEAT_FREED)
+
+	# PT10-7: with "fill with bots" on, every seat holds a bot before the guest
+	# arrives. Bots do not count: the guest still goes to the family with fewer
+	# people, not the host's.
+	var filled: Lobby = _lobby()
+	filled.admit("host", 1, "Ana", 0)
+	_fill_bots(filled)
+	_check("seat/filler bots do not pull a guest into the host's family",
+		filled.admit("guest", 12, "Ben", 0).seat.team, &"team_b")
 
 # ---- 3. a hiccup is not a departure ----
 
