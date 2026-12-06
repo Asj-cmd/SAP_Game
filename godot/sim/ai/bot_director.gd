@@ -143,7 +143,9 @@ func drain(world: SimWorld, tick: int, claims: Dictionary[String, int]) -> Array
 	if me.is_captured:
 		_task = BotTask.none()
 		_route = PackedVector3Array()
-		return _stop_if_moving(tick)
+		commands.append_array(_crouch_if_wanted(world, me, tick))
+		commands.append_array(_stop_if_moving(tick))
+		return commands
 
 	_refresh_distances(me)
 	if tick >= _next_decide_tick:
@@ -154,9 +156,34 @@ func drain(world: SimWorld, tick: int, claims: Dictionary[String, int]) -> Array
 		# no route, because the bot walks it confidently.
 		_plan(world, me, tick, false, claims, true)
 
+	commands.append_array(_crouch_if_wanted(world, me, tick))
 	commands.append_array(_steer(world, me, tick, claims))
 	commands.append_array(_act(world, me, tick))
 	return commands
+
+## Crouch (PT10-1): said only when the body's crouch differs from what the rule
+## wants, so nothing is sent in a SNEAK match unless a body was left crouched (a
+## player's old body, now a bot), which this stands back up.
+func _crouch_if_wanted(world: SimWorld, me: SimEntity, tick: int) -> Array[SimCommand]:
+	var low: bool = wants_crouch(world, me, _task, profile.low_catch_crouch_distance)
+	if low == me.crouch_intent:
+		return []
+	return [StanceCommand.new(actor_id, low, tick)] as Array[SimCommand]
+
+## Whether a bot body should be crouched (PT10-1, REVIEW). Only under LOW_CATCH,
+## only on a DEFEND task whose target is crouched within `distance` (flat), and
+## never while carrying: only a crouched captor may seize a crouched body there.
+## Under SNEAK a crouch only slows a bot, so it never crouches.
+static func wants_crouch(world: SimWorld, me: SimEntity, task: BotTask, distance: float) -> bool:
+	if GameModeDef.rule_of(world.mode) != GameModeDef.CrouchRule.LOW_CATCH:
+		return false
+	if me.is_carrying() or task == null or task.kind != BotTask.Kind.DEFEND:
+		return false
+	var target: SimEntity = world.get_entity(task.target_id)
+	if target == null or target.stance != SimEntity.Stance.CROUCHED:
+		return false
+	var flat: Vector2 = Vector2(target.position.x - me.position.x, target.position.z - me.position.z)
+	return flat.length_squared() <= distance * distance
 
 # ---- deciding ----
 

@@ -1,5 +1,5 @@
 {
-  "bot_director_test": 63,
+  "bot_director_test": 74,
   "camera_controls_test": 16,
   "capture_system_test": 241,
   "carry_system_test": 33,
@@ -11,7 +11,7 @@
   "greybox_level_test": 40,
   "identity_test": 15,
   "lobby_test": 186,
-  "movement_system_test": 152,
+  "movement_system_test": 189,
   "navigation_test": 28,
   "player_settings_test": 109,
   "ordering_test": 6,

@@ -29,6 +29,8 @@ func _initialize() -> void:
 	_test_home_speed()
 	_test_held_actor()
 	_test_bodies_like_walls()
+	_test_stand_up_beside()
+	_test_every_slot_crouches()
 
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -1086,3 +1088,109 @@ func _test_bodies_like_walls() -> void:
 		_check(label + " (never inside)", inside, false)
 		_check(label + " (never through)", through, false)
 	_check("walls/a: head-on runners never pass through (gaps 41-90)", failed_a, PackedStringArray())
+
+## PT10-1: standing up is a question about what is ABOVE the body. Each row puts
+## a crouched body (game numbers: radius 20, crouched 10) on the crowd floor next
+## to some geometry, releases crouch once, and says whether it stands on that
+## same tick; a stood body must end outside everything at full radius.
+func _test_stand_up_beside() -> void:
+	var rest: float = CROWD_FLOOR + 10.0 # a crouched centre: feet + crouched radius
+	var wall: AABB = AABB(Vector3(1000, 0, 0), Vector3(20, 600, 400))
+	var fence: AABB = AABB(Vector3(1000, CROWD_FLOOR, 0), Vector3(30, 230, 400)) # the P3-8 slab
+	var side: AABB = AABB(Vector3(0, 0, 220), Vector3(2000, 600, 20)) # a wall along x
+	# A lid a crouched body clears (top feet+20) and a standing one does not (feet+40).
+	var lid: AABB = AABB(Vector3(900, CROWD_FLOOR + 30.0, 0), Vector3(200, 20, 400))
+	var cases: Array[Dictionary] = [
+		{"name": "open ground", "x": 500.0, "z": 200.0, "add": [], "stands": true},
+		{"name": "flush against a wall", "x": 990.0, "z": 200.0, "add": [wall], "stands": true},
+		{"name": "5 off a wall", "x": 985.0, "z": 200.0, "add": [wall], "stands": true},
+		{"name": "flush against the boundary fence", "x": 990.0, "z": 200.0, "add": [fence], "stands": true},
+		{"name": "flush against the fence, far side", "x": 1040.0, "z": 200.0, "add": [fence], "stands": true},
+		{"name": "flush in a corner", "x": 990.0, "z": 210.0, "add": [wall, side], "stands": true},
+		{"name": "under a lid", "x": 1000.0, "z": 200.0, "add": [lid], "stands": false},
+		{"name": "under a lid beside a wall", "x": 990.0, "z": 200.0, "add": [lid, wall], "stands": false},
+	]
+	for case: Dictionary in cases:
+		var world: SimWorld = _crowd_world()
+		for box: AABB in case["add"]:
+			world.collision.blockers.append(box)
+		var body: SimEntity = _add_actor(world, Vector3(case["x"], rest, case["z"]))
+		body.stance = SimEntity.Stance.CROUCHED
+		body.crouch_intent = true
+		_settle(world)
+		var label: String = "stand up/%s" % case["name"]
+		_check(label + " (crouched first)", body.stance, SimEntity.Stance.CROUCHED)
+		_step(world, [StanceCommand.stand(body.id)] as Array[SimCommand])
+		var stood: bool = body.stance == SimEntity.Stance.STANDING
+		_check(label, stood, case["stands"])
+		if stood:
+			_check(label + " (outside everything at full radius)",
+				world.collision.blocks_segment(body.position, body.position, world.tuning.actor_radius), false)
+			_check(label + " (moved at most 10 per axis)",
+				absf(body.position.x - case["x"]) <= 10.02 and absf(body.position.z - case["z"]) <= 10.02, true)
+	_test_stand_up_real_fence()
+
+## PT10-1: the real boundary fence at 4v4, from both sides: a crouched body
+## pressed against it stands the tick crouch is released.
+func _test_stand_up_real_fence() -> void:
+	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
+	var panel: AABB = AABB()
+	for box: AABB in level.collision.blockers:
+		if is_equal_approx(box.size.x, 30.0) and is_equal_approx(box.size.y, 230.0) and box.size.z > 400.0:
+			panel = box
+			break
+	_check("stand up/the real fence panel is found", panel.size.z > 400.0, true)
+	for west: bool in [true, false]:
+		var world: SimWorld = SimWorld.new(1)
+		world.configure(level.mode, level.tuning, level.zones, [], level.collision, level.surface)
+		world.add_system(MovementSystem.new())
+		world.match_phase = SimWorld.MatchPhase.PLAYING
+		var x: float = panel.position.x - 10.0 if west else panel.end.x + 10.0
+		var body: SimEntity = _add_actor(world, Vector3(x, panel.position.y + 10.0, panel.get_center().z))
+		body.stance = SimEntity.Stance.CROUCHED
+		body.crouch_intent = true
+		_settle(world)
+		var label: String = "stand up/real fence, %s side" % ("west" if west else "east")
+		_check(label + " (crouched, against it)", body.stance == SimEntity.Stance.CROUCHED
+			and absf(body.position.x - x) < 0.01, true)
+		_step(world, [StanceCommand.stand(body.id)] as Array[SimCommand])
+		_check(label, body.stance, SimEntity.Stance.STANDING)
+
+## PT10-1 (a): every roster slot of both teams at 4v4 crouches on its spawn and
+## stands again (the sim has one body; this pins that no slot differs). And a
+## crouch held into a phase change does not outlive it (invalidate_intent).
+func _test_every_slot_crouches() -> void:
+	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
+	var world: SimWorld = SimWorld.new(1)
+	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface)
+	world.add_system(MovementSystem.new())
+	world.match_phase = SimWorld.MatchPhase.PLAYING
+	world.populate_roster()
+	_settle(world)
+	var rows: Array[String] = []
+	var want: Array[String] = []
+	var crouch: Array[SimCommand] = []
+	var stand: Array[SimCommand] = []
+	for id: int in world.actor_ids():
+		crouch.append(StanceCommand.crouch(id))
+		stand.append(StanceCommand.stand(id))
+	_step(world, crouch)
+	for id: int in world.actor_ids():
+		var body: SimEntity = world.get_entity(id)
+		rows.append("%s/%d %s" % [body.team, body.slot, SimEntity.Stance.keys()[body.stance]])
+		want.append("%s/%d CROUCHED" % [body.team, body.slot])
+	_check("slots/all crouch at 4v4", rows, want)
+	_check("slots/8 bodies", rows.size(), 8)
+	world.invalidate_intent()
+	_step(world)
+	var after: Array[bool] = []
+	for id: int in world.actor_ids():
+		var body: SimEntity = world.get_entity(id)
+		after.append(body.stance == SimEntity.Stance.STANDING and not body.crouch_intent)
+	_check("slots/a phase change drops a held crouch", after.count(false), 0)
+	_step(world, crouch)
+	_step(world, stand)
+	var up: Array[bool] = []
+	for id: int in world.actor_ids():
+		up.append(world.get_entity(id).stance == SimEntity.Stance.STANDING)
+	_check("slots/all stand again", up.count(false), 0)

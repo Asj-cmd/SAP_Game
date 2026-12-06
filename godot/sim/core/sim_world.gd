@@ -360,6 +360,10 @@ func invalidate_intent() -> void:
 		if entity.is_actor():
 			entity.move_intent = Vector3.ZERO
 			entity.held_jumps = 0
+			# Crouch is standing intent too (PT10-1). Left set, a crouch held when a
+			# raid ended stayed on a body nobody re-declared it for - a body a player
+			# had left for another member, now a bot - which crouch-walked all match.
+			entity.crouch_intent = false
 
 ## Does this system run this tick? Dormant systems receive neither commands
 ## nor their per-tick update, so a rule cannot fire while play is stopped by

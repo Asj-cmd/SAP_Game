@@ -49,6 +49,8 @@ var _has_sent_crouch: bool = false
 var _last_sent: Vector3 = Vector3.ZERO
 ## The world's intent epoch as of the last command sent.
 var _intent_epoch: int = -1
+## The body the last commands went to.
+var _sent_for: int = SimEntity.NO_ENTITY
 
 ## The keyboard key for an action, from the player's settings (defaults in a capture or pilot run).
 func _key(action: StringName) -> Key:
@@ -195,8 +197,12 @@ func drain(world: SimWorld, tick: int) -> Array[SimCommand]:
 	# sent is what makes the next tick re-declare it - otherwise a player who
 	# held one direction straight through the whistle would never move, having
 	# already "said" it during the countdown (SimWorld.invalidate_intent).
-	if _intent_epoch != world.intent_epoch:
+	# A new body (a member picked, Random drawn, a rematch) has heard nothing from
+	# this seat: re-declare travel and crouch to it, as after an invalidation
+	# (PT10-1: the crouch otherwise reached it only on the next key change).
+	if _intent_epoch != world.intent_epoch or _sent_for != actor_id:
 		_intent_epoch = world.intent_epoch
+		_sent_for = actor_id
 		_last_sent = Vector3.ZERO
 		# Stance is standing intent too, and is discarded by the same
 		# invalidation - so it has to be re-declared for the same reason.

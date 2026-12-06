@@ -13,7 +13,7 @@ extends SceneTree
 ##   3. Filling a lobby is FAIR. A bot may never be the reason one side is
 ##      bigger, and declining to add one is a legitimate outcome.
 
-const EXPECTED_CHECKS: int = 63
+const EXPECTED_CHECKS: int = 74
 
 const RADIUS: float = 10.0
 const FLOOR_TOP: float = 10.0
@@ -510,6 +510,62 @@ func _test_pursuit() -> void:
 			ahead >= lead["least"] and ahead <= lead["most"], true)
 
 	_test_noticing()
+	_test_bot_crouch()
+
+## When a bot crouches (PT10-1, REVIEW): only under LOW_CATCH, on a DEFEND task
+## whose target is crouched within low_catch_crouch_distance (300, flat), never
+## while carrying. Plus the drain: a bot body left crouched under SNEAK (a
+## player's old body) is stood up, and an unchanged stance sends nothing.
+func _test_bot_crouch() -> void:
+	var world: SimWorld = _world()
+	var me: SimEntity = world.get_entity(world.actor_ids()[0])
+	var other: SimEntity = world.get_entity(world.actor_ids()[1])
+	var sneak: int = GameModeDef.CrouchRule.SNEAK
+	var low: int = GameModeDef.CrouchRule.LOW_CATCH
+	var reach: float = _profile().low_catch_crouch_distance
+	_check("bot crouch/distance is 300", reach, 300.0)
+	var defend: BotTask = BotTask.make(BotTask.Kind.DEFEND, other.id, other.position, &"")
+	var steal: BotTask = BotTask.make(BotTask.Kind.STEAL, other.id, other.position, &"")
+	var cases: Array[Dictionary] = [
+		{"name": "low: defending a crouched target at 250", "rule": low, "task": defend, "crouch": true, "gap": 250.0, "want": true},
+		{"name": "low: crouched target at 300, a storey up", "rule": low, "task": defend, "crouch": true, "gap": 300.0, "rise": 300.0, "want": true},
+		{"name": "low: crouched target at 350", "rule": low, "task": defend, "crouch": true, "gap": 350.0, "want": false},
+		{"name": "low: standing target at 100", "rule": low, "task": defend, "crouch": false, "gap": 100.0, "want": false},
+		{"name": "low: carrying, crouched target at 100", "rule": low, "task": defend, "crouch": true, "gap": 100.0, "carry": true, "want": false},
+		{"name": "low: not defending", "rule": low, "task": steal, "crouch": true, "gap": 100.0, "want": false},
+		{"name": "low: no task", "rule": low, "task": BotTask.none(), "crouch": true, "gap": 100.0, "want": false},
+		{"name": "sneak: defending a crouched target at 100", "rule": sneak, "task": defend, "crouch": true, "gap": 100.0, "want": false},
+	]
+	for case: Dictionary in cases:
+		world.mode.crouch_rule = int(case["rule"]) as GameModeDef.CrouchRule
+		me.position = Vector3(0, 0, 0)
+		other.position = Vector3(case["gap"], case.get("rise", 0.0), 0)
+		other.stance = SimEntity.Stance.CROUCHED if case["crouch"] else SimEntity.Stance.STANDING
+		me.carrying_id = 999 if case.get("carry", false) else SimEntity.NO_ENTITY
+		_check("bot crouch/%s" % case["name"],
+			BotDirector.wants_crouch(world, me, case["task"], reach), case["want"])
+	me.carrying_id = SimEntity.NO_ENTITY
+	other.stance = SimEntity.Stance.STANDING
+
+	# The drain, under SNEAK: a stale crouch is stood up once; a standing body hears nothing.
+	var fresh: SimWorld = _world()
+	fresh.mode.crouch_rule = GameModeDef.CrouchRule.SNEAK
+	var body: SimEntity = fresh.get_entity(fresh.actor_ids()[0])
+	var director: BotDirector = BotDirector.for_actor(body.id, _profile(), NavGraph.of(fresh.surface), 5)
+	body.crouch_intent = true
+	_check("bot crouch/drain stands up a body left crouched",
+		_stance_said(director.drain(fresh, fresh.tick, {})), [false])
+	body.crouch_intent = false
+	_check("bot crouch/drain says nothing when the stance is right",
+		_stance_said(director.drain(fresh, fresh.tick, {})), [])
+
+func _stance_said(commands: Array[SimCommand]) -> Array[bool]:
+	var said: Array[bool] = []
+	for command: SimCommand in commands:
+		var stance: StanceCommand = command as StanceCommand
+		if stance != null:
+			said.append(stance.wants_crouch)
+	return said
 
 ## Who a bot notices at all (PT6-5), at the shipped notice distance (300): a
 ## standing body always; a crouched one under SNEAK only within it (across the

@@ -194,6 +194,10 @@ func _reset_entities(world: SimWorld) -> void:
 		if entity.is_actor():
 			entity.motion_state = SimEntity.MotionState.IDLE
 			entity.move_intent = Vector3.ZERO
+			# Back at a standing spawn, so standing (PT10-1): a body crouched when
+			# the round ended kept a crouched stance at a standing centre.
+			entity.stance = SimEntity.Stance.STANDING
+			entity.crouch_intent = false
 			entity.carrying_id = SimEntity.NO_ENTITY
 			entity.is_captured = false
 			entity.capture_ticks_remaining = 0

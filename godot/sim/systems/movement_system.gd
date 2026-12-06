@@ -505,9 +505,75 @@ func _resolve_stance(world: SimWorld, actor: SimEntity) -> void:
 	var standing: float = world.tuning.actor_radius
 	var feet: float = actor.position.y - standing * CROUCH_RADIUS_SCALE
 	var upright: Vector3 = Vector3(actor.position.x, feet + standing, actor.position.z)
-	if world.collision.contains(upright, standing) 		and not world.collision.blocks_segment(actor.position, upright, standing):
+	var spot: Vector3 = stand_up_spot(world.collision, actor.position, upright, standing,
+		standing * CROUCH_RADIUS_SCALE)
+	if spot.is_finite():
 		actor.stance = SimEntity.Stance.STANDING
-		actor.position = upright
+		actor.position = spot
+
+## Where a crouched body at `low` stands up to, or a non-finite vector when it
+## cannot (PT10-1). `upright` is the standing centre straight above its feet.
+##
+## HEADROOM IS ONLY WHAT IS ABOVE THE BODY. A crouched body is half as wide, so it
+## can rest closer to a wall or a fence post than a standing one: at full radius
+## it is already inside that wall, and straight up is "sliding along at the same
+## depth", which blocks_segment refuses. Asked that way, a player who crouched
+## against the boundary fence stayed low until they backed away. So:
+##   1. Straight up, when it fits (the old rule, unchanged in the open).
+##   2. Otherwise, if the column above the CROUCHED body is clear (nothing
+##      overhead: a counter or a ceiling keeps it down, as before), the refusal
+##      came from something beside it: stand at the upright spot pushed out
+##      sideways by at most standing - crouched radius per axis, first along the
+##      push out of whatever it overlaps, then +x, -x, +z, -z. The first spot that
+##      fits wins; none fits, it stays crouched. Fixed order, no randomness.
+## A spot fits when the shell holds it and rising there from the floor crosses
+## nothing (which also refuses a spot inside a wall or under a ceiling).
+static func stand_up_spot(collision: WorldCollisionDef, low: Vector3, upright: Vector3,
+		standing: float, crouched: float) -> Vector3:
+	if collision.contains(upright, standing) and not collision.blocks_segment(low, upright, standing):
+		return upright
+	if collision.blocks_segment(low, upright, crouched):
+		return Vector3.INF
+	var push: float = standing - crouched
+	var tries: Array[Vector3] = [_push_out(collision, upright, standing, push),
+		Vector3(push, 0.0, 0.0), Vector3(-push, 0.0, 0.0), Vector3(0.0, 0.0, push), Vector3(0.0, 0.0, -push)]
+	for shift: Vector3 in tries:
+		if shift == Vector3.ZERO:
+			continue
+		var at: Vector3 = upright + shift
+		if collision.contains(at, standing) \
+				and not collision.blocks_segment(Vector3(at.x, low.y, at.z), at, standing):
+			return at
+	return Vector3.INF
+
+## The sideways move that takes a standing sphere at `point` out of every blocker
+## it is inside on a horizontal face, each axis clamped to `limit`; zero when it
+## is inside none that way (a floor, which it leaves by rising, does not count).
+static func _push_out(collision: WorldCollisionDef, point: Vector3, radius: float,
+		limit: float) -> Vector3:
+	var out: Vector3 = Vector3.ZERO
+	for blocker: AABB in collision.blockers:
+		var solid: AABB = blocker.grow(radius)
+		var depth: float = WorldCollisionDef.penetration_depth(point, solid)
+		if depth <= 0.0:
+			continue
+		var ups: Array[float] = [point.y - solid.position.y, solid.end.y - point.y]
+		if minf(ups[0], ups[1]) <= depth:
+			continue # left by rising or falling: a floor or a lid
+		var sides: Array[float] = [point.x - solid.position.x, solid.end.x - point.x,
+			point.z - solid.position.z, solid.end.z - point.z]
+		var nearest: int = 0
+		for i: int in range(1, 4):
+			if sides[i] < sides[nearest]:
+				nearest = i
+		# A hundredth past the face, so the spot is not a float hair inside it.
+		var move: float = sides[nearest] + 0.01
+		match nearest:
+			0: out.x = minf(out.x, -move)
+			1: out.x = maxf(out.x, move)
+			2: out.z = minf(out.z, -move)
+			_: out.z = maxf(out.z, move)
+	return Vector3(clampf(out.x, -limit, limit), 0.0, clampf(out.z, -limit, limit))
 
 ## Spends a jump request, if the actor is in a position to use one.
 ##

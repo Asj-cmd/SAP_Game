@@ -163,6 +163,11 @@ extends Resource
 ## a straight walk (BotDirector._retarget). A route search costs most of a tick;
 ## this is what keeps the 0.3 s re-aim inside the 3v3 tick budget.
 @export var chase_retarget_radius: float = 400.0
+## Under the LOW_CATCH crouch rule only (PT10-1, REVIEW): a defender whose
+## target is crouched within this flat distance crouches too, since only a
+## crouched captor may seize a crouched body. Never while carrying; under SNEAK
+## bots never crouch (it would only slow them).
+@export var low_catch_crouch_distance: float = 300.0
 
 func decide_ticks() -> int:
 	return maxi(1, SimWorld.seconds_to_ticks(decide_seconds))
