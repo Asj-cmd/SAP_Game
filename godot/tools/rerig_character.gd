@@ -14,8 +14,8 @@ extends SceneTree
 ## --hair (P2-6) adds plain solid hair shapes on the blank head, painted `hair`
 ## and rigid on the Head bone; --belly pushes the front of the lower torso out
 ## by that many cm. --accessory (PT6-12) adds one plain painted accessory: head
-## pieces rigid on the Head bone, the backpack on spine_03; the apron repaints
-## the front of the dress (no new triangles, so it bends with the body).
+## pieces rigid on the Head bone, the backpack on spine_03; the apron (PT11-2)
+## is a thin panel cast over the front of the dress, skinned to the dress under it.
 ##
 ## --kinds overrides which paint region a source material becomes (exact
 ## material name -> bare | shirt | trim | trousers | shoes | drop).
@@ -448,7 +448,7 @@ func _run() -> int:
 			"backpack":
 				_build_backpack(cm, points, weights_out, r_bones, joint, fwd)
 			"apron":
-				repainted = _paint_apron(cm, points, colours, weights_out, r_bones, joint, fwd)
+				repainted = _build_apron(cm, points, colours, weights_out, r_bones, joint, fwd)
 			_:
 				push_error("--accessory: no style %s" % accessory)
 				return 1
@@ -642,8 +642,10 @@ func _add_soup(points: PackedVector3Array, colours: PackedColorArray, weights_ou
 	var body_n: int = points.size()
 	var skin_ok: PackedByteArray = []
 	var torso_ok: PackedByteArray = []
+	var cloth_ok: PackedByteArray = []
 	skin_ok.resize(body_n)
 	torso_ok.resize(body_n)
+	cloth_ok.resize(body_n)
 	var head: int = r_bones.find_bone("Head")
 	var torso_bones: Array[int] = []
 	for bname: String in ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]:
@@ -651,22 +653,28 @@ func _add_soup(points: PackedVector3Array, colours: PackedColorArray, weights_ou
 	for i: int in body_n:
 		var on_torso: float = 0.0
 		var on_hand: float = 0.0
+		var on_arm: float = 0.0
 		for rb: int in weights_out[i]:
 			var bname: String = r_bones.get_bone_name(rb)
 			if torso_bones.has(rb):
 				on_torso += float(weights_out[i][rb])
+			if bname.begins_with("upperarm"):
+				on_arm += float(weights_out[i][rb])
 			if bname.begins_with("hand") or bname.begins_with("lowerarm") or bname.begins_with("index") \
 					or bname.begins_with("middle") or bname.begins_with("ring") or bname.begins_with("pinky") \
 					or bname.begins_with("thumb"):
 				on_hand += float(weights_out[i][rb])
 		skin_ok[i] = 1 if float(weights_out[i].get(head, 0.0)) < 0.3 and on_hand < 0.3 else 0
 		torso_ok[i] = 1 if on_torso >= 0.6 else 0
+		# PT11-2: "@cloth" (the apron): the dress and torso, never an arm.
+		cloth_ok[i] = 1 if skin_ok[i] == 1 and on_hand + on_arm < 0.2 else 0
 	var skinned: int = 0
 	for i: int in _hair.size():
 		points.append(_hair[i])
 		colours.append(_hair_paint[i])
 		if _hair_bone[i].begins_with("@"):
-			var allowed: PackedByteArray = torso_ok if _hair_bone[i] == "@torso" else skin_ok
+			var allowed: PackedByteArray = torso_ok if _hair_bone[i] == "@torso" \
+				else (cloth_ok if _hair_bone[i] == "@cloth" else skin_ok)
 			var best: int = -1
 			var near: float = INF
 			for j: int in body_n:
@@ -1328,57 +1336,81 @@ func _ray_reach(segments: PackedVector2Array, centre: Vector2, phi: float) -> fl
 			reach = maxf(reach, t)
 	return reach
 
-## PT6-12: mom's apron. The front of the dress is repainted triangle by triangle
-## (no new triangles, so it bends with the skirt): a bib on the chest and a skirt
-## from the waist to above the knee. Thin straps (spine_03) go from the bib's top
-## corners round the back of the neck. Returns how many triangles it repainted.
-func _paint_apron(cm: float, points: PackedVector3Array, colours: PackedColorArray,
+## PT11-2: mom's apron, one clean panel laid over the dress (it was the dress's
+## own triangles repainted, PT6-12, and on the low-poly mesh its edge followed the
+## triangles: a jagged white strip through the dress). Two thin slabs cast on the
+## body's outline: a bib from the waist up the chest and a wider skirt from the
+## waist to above the knee, straight sides. Each station sits APRON_GAP outside the
+## dress, the cloth bridged over hollows (between the bust, under it, between the
+## legs) like stretched fabric; a rim closes each slab back into the dress. Every
+## corner takes the weights of the nearest dress point ("@cloth"), so the skirt
+## panel bends with the eased --skirt weights. Thin straps (spine_03) go from the
+## bib's top corners round the back of the neck. Nothing of the body is repainted.
+func _build_apron(cm: float, points: PackedVector3Array, colours: PackedColorArray,
 		weights: Array[Dictionary], r_bones: Skeleton3D, joint: Dictionary[String, Vector3], fwd: float) -> int:
 	var mid_x: float = joint["Body"].x
-	var mid_z: float = joint["Torso"].z * fwd
 	var waist: float = joint["Abdomen"].y + 2.0 * cm
 	var bib_top: float = lerpf(joint["Torso"].y, joint["Neck"].y, 0.45)
-	var hem: float = joint["LowerLeg.L"].y + 8.0 * cm
+	# The dress's own hem: its lowest cloth corner.
+	var dress_hem: float = INF
+	for i: int in points.size():
+		if colours[i] == PAINT["shirt"]:
+			dress_hem = minf(dress_hem, points[i].y)
+	var hem: float = maxf(dress_hem + 5.0 * cm, joint["LowerLeg.L"].y + 10.0 * cm)
+	# The cuts use the torso and dress only: no arm, hand, head or neck (the upper
+	# chest hangs from the clavicles, so they stay).
 	var limbs: Array[int] = []
 	for b: int in r_bones.get_bone_count():
 		var bname: String = r_bones.get_bone_name(b)
-		if bname.contains("arm") or bname.contains("hand") or bname.contains("clavicle") \
+		if bname.contains("arm") or bname.contains("hand") \
 				or bname.contains("Head") or bname.contains("neck"):
 			limbs.append(b)
-	var repainted: int = 0
-	var bib_n: int = 0
-	var skipped_limb: int = 0
+	var ok: PackedByteArray = []
 	for t: int in points.size() / 3:
-		var a: int = t * 3
-		var c: Vector3 = (points[a] + points[a + 1] + points[a + 2]) / 3.0
-		var face: Vector3 = (points[a + 2] - points[a]).cross(points[a + 1] - points[a]).normalized()
-		if face.z * fwd < 0.2 or c.z * fwd < mid_z:
-			continue
-		var region: String = _region_of(colours[a])
-		if region == "shoes" or region == "hair":
-			continue
-		var dx: float = absf(c.x - mid_x)
-		# PT6-12 redo: a bib you can see (8 cm each side, full height to the
-		# chest) and a skirt narrower than the dress, so the dress shows round it.
-		var in_bib: bool = c.y >= waist and c.y <= bib_top and dx <= 8.0 * cm
-		var in_skirt: bool = c.y < waist and c.y >= hem and region != "bare" \
-			and dx <= lerpf(11.0, 13.0, inverse_lerp(waist, hem, c.y)) * cm
-		if not (in_bib or in_skirt):
-			continue
 		var on_limb: float = 0.0
 		for k: int in 3:
 			for b: int in limbs:
-				on_limb += float(weights[a + k].get(b, 0.0)) / 3.0
-		if on_limb > (0.5 if in_bib else 0.25):
-			skipped_limb += 1
-			continue
-		for k: int in 3:
-			colours[a + k] = PAINT["apron"]
-		repainted += 1
-		bib_n += 1 if in_bib else 0
-	print("apron: %d bib and %d skirt triangles, %d skipped as arm or neck" % [bib_n, repainted - bib_n, skipped_limb])
-	# Straps: bib corners up to the sides of the neck, then round the back of it.
+				on_limb += float(weights[t * 3 + k].get(b, 0.0)) / 3.0
+		var region: String = _region_of(colours[t * 3])
+		ok.append(1 if on_limb < 0.25 and region != "hair" and region != "shoes" else 0)
+	# The dress's half width at a height (for the skirt's sides).
+	var dress_half: Callable = func(y: float) -> float:
+		var cut: PackedVector2Array = _plane_cut(points, ok, Vector3.UP, y, Vector3.RIGHT, Vector3(0.0, 0.0, fwd))
+		var half: float = 0.0
+		for p: Vector2 in cut:
+			half = maxf(half, absf(p.x - mid_x))
+		return half
+	var hips_half: float = dress_half.call(waist - 6.0 * cm)
+	var hem_half: float = dress_half.call(hem)
+	var bib_w: float = 7.5 * cm
+	var skirt_top_w: float = minf(12.0 * cm, hips_half * 0.72)
+	var skirt_hem_w: float = minf(13.0 * cm, hem_half * 0.72)
+	var cols: int = 5
+	var bib_rows: PackedFloat32Array = []
+	var skirt_rows: PackedFloat32Array = []
+	for r: int in 6:
+		bib_rows.append(lerpf(waist, bib_top, r / 5.0))
+	for r: int in 5:
+		skirt_rows.append(lerpf(hem, waist, r / 4.0))
+	var bib: Dictionary = _apron_grid(points, ok, bib_rows, func(_y: float) -> float: return bib_w,
+		mid_x, cols, fwd, cm)
+	var skirt: Dictionary = _apron_grid(points, ok, skirt_rows,
+		func(y: float) -> float: return lerpf(skirt_hem_w, skirt_top_w, inverse_lerp(hem, waist, y)),
+		mid_x, cols, fwd, cm)
+	if bib.is_empty() or skirt.is_empty():
+		push_error("apron: the cuts found no dress front")
+		return 0
 	_cur_paint = PAINT["apron"]
+	_cur_bone = "@cloth"
+	var before: int = _hair.size()
+	_apron_slab(bib, cols, fwd, cm)
+	_apron_slab(skirt, cols, fwd, cm)
+	var panel_tris: int = (_hair.size() - before) / 3
+	var bridged: float = maxf(float(bib["bridged"]), float(skirt["bridged"]))
+	print("apron: panel %d triangles; bib %.1f..%.1f x %.1f wide, skirt %.1f..%.1f x %.1f..%.1f wide (dress %.1f / %.1f), hem of dress %.1f, most bridged %.1f" % [
+		panel_tris, waist, bib_top, 2.0 * bib_w, hem, waist, 2.0 * skirt_hem_w, 2.0 * skirt_top_w,
+		2.0 * hips_half, 2.0 * hem_half, dress_hem, bridged])
+	# Straps: bib corners up to the sides of the neck, then round the back of it.
 	_cur_bone = "spine_03"
 	# The neck by place, not weight: the egg hands most of it to the Head bone.
 	var neck_y: float = joint["Neck"].y + 1.0 * cm
@@ -1395,21 +1427,141 @@ func _paint_apron(cm: float, points: PackedVector3Array, colours: PackedColorArr
 			neck_front = maxf(neck_front, points[i].z * fwd)
 	var neck_mid: float = (neck_back + neck_front) * 0.5
 	var sides: Array[Vector3] = []
+	var top_row: Array = bib["front"][bib_rows.size() - 1]
 	for s: float in [-1.0, 1.0]:
-		var bx: float = mid_x + s * 6.5 * cm
-		var front: float = -INF
-		for i: int in points.size():
-			if absf(points[i].x - bx) < 2.5 * cm and absf(points[i].y - bib_top) < 2.5 * cm:
-				front = maxf(front, points[i].z * fwd)
-		var corner: Vector3 = Vector3(bx, bib_top, (front + 0.3 * cm) * fwd)
+		# Out of the bib's top edge, one station in from each side corner.
+		var at: Vector3 = top_row[1 if s < 0.0 else cols - 1]
+		var corner: Vector3 = at - Vector3(0.0, 0.8 * cm, 0.3 * cm * fwd)
 		var side: Vector3 = Vector3(joint["Neck"].x + s * (neck_w + 0.4 * cm), neck_y, neck_mid * fwd)
 		_bar(corner, side, 1.6 * cm, 0.6 * cm, Vector3.RIGHT)
 		sides.append(side)
 	var behind: Vector3 = Vector3(joint["Neck"].x, neck_y, (neck_back - 0.4 * cm) * fwd)
 	_bar(sides[0], behind, 1.6 * cm, 0.6 * cm, Vector3.UP)
 	_bar(behind, sides[1], 1.6 * cm, 0.6 * cm, Vector3.UP)
-	print("apron: waist %.1f, bib top %.1f, hem %.1f, neck %.1f wide %.1f" % [waist, bib_top, hem, neck_y, neck_w])
-	return repainted
+	print("apron: neck %.1f wide %.1f, %d triangles in all" % [neck_y, neck_w, _hair.size() / 3])
+	return 0
+
+## PT11-2: how far the apron's face sits outside the dress (cm), and the cloth's
+## thickness (its back sheet is this far behind the face).
+const APRON_GAP: float = 0.8
+const APRON_THICK: float = 0.6
+
+## PT11-2: one apron slab's stations. `rows` are heights (low to high), `half`
+## the half width at a height; each row is cut from the body (triangles `ok`
+## allows), each station's front is the furthest point of the cut at its x. The
+## fronts are then raised to their upper hull across each row and down each
+## column, so the cloth spans hollows instead of following them. Returns
+## {"front": rows of the face's points (APRON_GAP out), "back": the back sheet's
+## points (APRON_THICK behind), "bridged": the most any station was raised};
+## empty if a row's cut found nothing.
+func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, rows: PackedFloat32Array,
+		half: Callable, mid_x: float, cols: int, fwd: float, cm: float) -> Dictionary:
+	var raw: Array[PackedFloat32Array] = []
+	var xs: Array[PackedFloat32Array] = []
+	for y: float in rows:
+		var cut: PackedVector2Array = _plane_cut(points, ok, Vector3.UP, y, Vector3.RIGHT, Vector3(0.0, 0.0, fwd))
+		var row: PackedFloat32Array = []
+		var row_x: PackedFloat32Array = []
+		var w: float = half.call(y)
+		for j: int in cols + 1:
+			var x: float = mid_x + lerpf(-w, w, float(j) / cols)
+			var best: float = -INF
+			for k: int in range(0, cut.size() - 1, 2):
+				var a: Vector2 = cut[k]
+				var b: Vector2 = cut[k + 1]
+				if (a.x - x) * (b.x - x) > 0.0 or a.x == b.x:
+					continue
+				best = maxf(best, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
+			row.append(best)
+			row_x.append(x)
+		# A station the cut missed takes its neighbour's front.
+		for pass_n: int in 2:
+			for j: int in cols + 1:
+				if row[j] == -INF:
+					row[j] = maxf(row[j - 1] if j > 0 else -INF, row[j + 1] if j < cols else -INF)
+		if row.has(-INF):
+			return {}
+		# An end station may wrap round the side of a leg or the chest; cloth
+		# hangs across instead: it falls back at most 1 cm more than the slope
+		# of the two stations inside it.
+		for e: Array in [[0, 1, 2], [cols, cols - 1, cols - 2]]:
+			row[e[0]] = maxf(row[e[0]], 2.0 * row[e[1]] - row[e[2]] - 1.0 * cm)
+		raw.append(row)
+		xs.append(row_x)
+	var lifted: Array[PackedFloat32Array] = []
+	for r: int in rows.size():
+		lifted.append(_upper_hull(xs[r], raw[r]))
+	var hulls: Array[PackedFloat32Array] = []
+	for j: int in cols + 1:
+		var col: PackedFloat32Array = []
+		for r: int in rows.size():
+			col.append(lifted[r][j])
+		hulls.append(_upper_hull(rows, col))
+	for r: int in rows.size():
+		var row: PackedFloat32Array = []
+		for j: int in cols + 1:
+			row.append(hulls[j][r])
+		lifted[r] = row
+	var front: Array = []
+	var back: Array = []
+	var bridged: float = 0.0
+	for r: int in rows.size():
+		var f_row: Array[Vector3] = []
+		var b_row: Array[Vector3] = []
+		for j: int in cols + 1:
+			f_row.append(Vector3(xs[r][j], rows[r], (lifted[r][j] + APRON_GAP * cm) * fwd))
+			b_row.append(Vector3(xs[r][j], rows[r], (lifted[r][j] + (APRON_GAP - APRON_THICK) * cm) * fwd))
+			bridged = maxf(bridged, (lifted[r][j] - raw[r][j]) / cm)
+		front.append(f_row)
+		back.append(b_row)
+		var shown: PackedStringArray = []
+		for j: int in cols + 1:
+			shown.append("%.1f%s" % [raw[r][j], "" if lifted[r][j] - raw[r][j] < 0.05 else "+%.1f" % (lifted[r][j] - raw[r][j])])
+		print("apron: row y %.1f: %s" % [rows[r], " ".join(shown)])
+	return {"front": front, "back": back, "bridged": bridged}
+
+## PT11-2: the smallest concave profile over (at[i], v[i]) (`at` ascending), at
+## each `at`: a cloth stretched over the points.
+func _upper_hull(at: PackedFloat32Array, v: PackedFloat32Array) -> PackedFloat32Array:
+	var out: PackedFloat32Array = v.duplicate()
+	for i: int in at.size():
+		for a: int in i:
+			for b: int in range(i + 1, at.size()):
+				var t: float = (at[i] - at[a]) / (at[b] - at[a])
+				out[i] = maxf(out[i], lerpf(v[a], v[b], t))
+	return out
+
+## PT11-2: an apron slab, a sheet of cloth APRON_THICK thick: the face as a grid
+## of quads facing forward, the same grid behind it facing the body (seen in the
+## gap under the bib), and a thin rim round its four edges.
+func _apron_slab(grid: Dictionary, cols: int, fwd: float, cm: float) -> void:
+	var front: Array = grid["front"]
+	var back: Array = grid["back"]
+	var rows: int = front.size()
+	var deep: Vector3 = Vector3(0.0, 0.0, -20.0 * cm * fwd)
+	for sheet: Array in [[front, 1.0], [back, -1.0]]:
+		var g: Array = sheet[0]
+		for r: int in rows - 1:
+			for j: int in cols:
+				var a: Vector3 = g[r][j]
+				var b: Vector3 = g[r][j + 1]
+				var c: Vector3 = g[r + 1][j + 1]
+				var d: Vector3 = g[r + 1][j]
+				_quad(a, b, c, d, (a + b + c + d) * 0.25 + deep * float(sheet[1]))
+	var mid: Vector3 = (front[0][0] + front[rows - 1][cols]) * 0.5 + deep * 0.05
+	var ring: Array[Vector2i] = []
+	for j: int in cols:
+		ring.append(Vector2i(0, j))
+	for r: int in rows - 1:
+		ring.append(Vector2i(r, cols))
+	for j: int in range(cols, 0, -1):
+		ring.append(Vector2i(rows - 1, j))
+	for r: int in range(rows - 1, 0, -1):
+		ring.append(Vector2i(r, 0))
+	for k: int in ring.size():
+		var p: Vector2i = ring[k]
+		var q: Vector2i = ring[(k + 1) % ring.size()]
+		_quad(front[p.x][p.y], front[q.x][q.y], back[q.x][q.y], back[p.x][p.y], mid)
 
 ## The paint region nearest a corner's colour.
 func _region_of(colour: Color) -> String:
