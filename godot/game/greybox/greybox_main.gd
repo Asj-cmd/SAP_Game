@@ -1511,6 +1511,7 @@ func _process(delta: float) -> void:
 	_render(_accumulator / SimWorld.SECONDS_PER_TICK, delta)
 	FrameLog.add("render", stamp)
 	stamp = FrameLog.now()
+	_jump_to_raid()
 	var was_lineup: bool = _lineup.active
 	_update_lineup()
 	FrameLog.add("lineup", stamp)
@@ -1531,9 +1532,10 @@ func _process(delta: float) -> void:
 	FrameLog.add("hud", stamp)
 
 ## The round-start lineup (PT4-2, FamilyLineup): while the confirmed world counts
-## down, seat 0 looks at its own family's row through the lineup camera, every
-## body is drawn facing out of its own house, and the names show. Single view
-## only, never in a capture. Drawn only: the countdown is the sim's own.
+## down raid 1, seat 0 looks at the families through the lineup cameras, every
+## body is drawn facing out of its own house, and the names show. Later raids
+## (PT10-5) keep the chase view under the "RAID N" headline. Single view only,
+## never in a capture. Drawn only: the countdown is the sim's own.
 var _lineup: FamilyLineup = FamilyLineup.new()
 var _capture_requested: bool = false
 ## `--frame-log=N` (PT6-3), else null.
@@ -1562,6 +1564,42 @@ func _warm_during_lineup(delta: float) -> void:
 		_warmup.start(self, get_world_3d(), _cameras[0].camera)
 		FrameLog.mark("warm_chase_view")
 
+## `--start-raid=N` (PT10-5, debug, solo or host only): the first countdown of the
+## feud becomes raid N's short one, as if the families had won N - 1 raids between
+## them (team_a first), so a later raid's start can be seen without playing to
+## it. Writes to the host's world once, before play: a debug jump, never in a
+## normal run. `--capture-raid-start=<path>` then saves one frame of the real view
+## RAID_SHOT_AT seconds into that countdown and quits.
+const RAID_SHOT_AT: float = 1.5
+var _start_raid: int = -1
+## The chase camera has been turned for this countdown (PT10-5).
+var _countdown_framed: bool = false
+
+func _jump_to_raid() -> void:
+	if _start_raid < 0:
+		_start_raid = int(_argument("--start-raid=", "0"))
+	if _start_raid < 2 or link == null or link.role == MatchLink.Role.GUEST or level == null:
+		return
+	var truth: SimWorld = link.outcome_world()
+	if truth.match_phase != SimWorld.MatchPhase.COUNTDOWN or truth.round_number != 1:
+		return
+	var raid: int = _start_raid
+	_start_raid = 0
+	truth.round_number = raid
+	var teams: Array[StringName] = truth.sorted_team_ids()
+	for i: int in teams.size():
+		truth.round_wins[teams[i]] = floori(float(raid - 1 + teams.size() - 1 - i)
+			/ float(teams.size()))
+	truth.phase_ticks_remaining = int(ceilf(MatchFlowSystem.countdown_seconds(truth)
+		/ SimWorld.SECONDS_PER_TICK))
+	print("start-raid: raid %d, wins %s, countdown %.1f s" % [raid, truth.round_wins,
+		MatchFlowSystem.countdown_seconds(truth)])
+	var path: String = _argument("--capture-raid-start=", "")
+	if path != "":
+		await get_tree().create_timer(RAID_SHOT_AT).timeout
+		await _capture_frame(path)
+		get_tree().quit()
+
 func _update_lineup() -> void:
 	var truth: SimWorld = link.outcome_world()
 	var mine: int = _local_actor()
@@ -1573,6 +1611,7 @@ func _update_lineup() -> void:
 	if not wanted:
 		_lineup.hide(_cameras[0].camera if not _cameras.is_empty() else null)
 		_clear_lineup_cast()
+		_countdown_framed = false
 		return
 	var size: int = level.mode.team_size
 	var ground_lift: float = level.tuning.actor_radius
@@ -1597,10 +1636,38 @@ func _update_lineup() -> void:
 		middles[team.id] = framed[0]
 		outward[team.id] = framed[1]
 
-	# PT6-9: raid 1's long countdown stages both families at the main gate; a
-	# later raid's short one shows the local family's row where it stands.
+	# The real bodies face out of their houses through every countdown (they start
+	# play facing that way, as PT4-2 had them).
+	for entity_id: int in truth.sorted_entity_ids():
+		var body: SimEntity = truth.entities[entity_id]
+		if not body.is_actor() or not outward.has(body.team):
+			continue
+		var out: Vector3 = outward[body.team]
+		_facings[entity_id] = atan2(out.x, out.z)
+		var view: MeshInstance3D = _actor_views.get(entity_id, null)
+		if view != null:
+			view.rotation = Vector3(0.0, _facings[entity_id], 0.0)
+
+	# PT10-5: once per countdown the chase camera snaps onto the body (no glide
+	# across the lot from where the last raid ended) and looks toward the other
+	# family's house; at the default yaw its arm was pressed into the house wall
+	# behind the spawn and the own body filled the screen, faded.
+	if not _countdown_framed:
+		_countdown_framed = true
+		for team: TeamDef in level.teams:
+			if team.id != own.team and middles.has(own.team):
+				var toward: Vector3 = middles[team.id] - middles[own.team]
+				_cameras[0].face_at_start(atan2(-toward.x, -toward.z))
+
+	# PT6-9: raid 1's long countdown stages both families at the main gate.
+	# PT10-5: every later countdown keeps the live chase view under the "RAID N"
+	# headline (the old later-raid shot of the family's row drew a dark blank).
 	var total: float = MatchFlowSystem.countdown_seconds(truth)
-	var staged: bool = total > level.mode.pre_round_seconds and level.teams.size() == 2
+	var first: bool = total > level.mode.pre_round_seconds
+	if FamilyLineup.kind_for(first, level.teams.size()) != &"lineup":
+		_lineup.hide(_cameras[0].camera)
+		_clear_lineup_cast()
+		return
 	var elapsed: float = total - float(truth.phase_ticks_remaining) * SimWorld.SECONDS_PER_TICK
 	var other: StringName = &""
 	for team: TeamDef in level.teams:
@@ -1611,30 +1678,21 @@ func _update_lineup() -> void:
 	var stand: Dictionary[StringName, Vector3] = {}
 	var facing: Dictionary[StringName, Vector3] = {}
 	var along: Dictionary[StringName, Vector3] = {}
-	var centre: Vector3 = Vector3.ZERO
-	var fence_along: Vector3 = Vector3.FORWARD
-	if staged:
-		var a: Vector3 = middles[level.teams[0].id]
-		var b: Vector3 = middles[level.teams[1].id]
-		centre = (a + b) * 0.5
-		var apart: Vector3 = a - b
-		# The fence runs across the lot's longer way between the two houses.
-		var normal: Vector3 = Vector3(1.0, 0.0, 0.0) if absf(apart.x) > absf(apart.z) \
-			else Vector3(0.0, 0.0, 1.0)
-		fence_along = normal.cross(Vector3.UP)
-		for team: TeamDef in level.teams:
-			var side: float = signf((middles[team.id] - centre).dot(normal))
-			stand[team.id] = centre + normal * side * FamilyLineup.STAGE_OUT
-			facing[team.id] = -normal * side
-	else:
-		for team: TeamDef in level.teams:
-			stand[team.id] = middles[team.id]
-			facing[team.id] = outward[team.id]
+	var a: Vector3 = middles[level.teams[0].id]
+	var b: Vector3 = middles[level.teams[1].id]
+	var centre: Vector3 = (a + b) * 0.5
+	var apart: Vector3 = a - b
+	# The fence runs across the lot's longer way between the two houses.
+	var normal: Vector3 = Vector3(1.0, 0.0, 0.0) if absf(apart.x) > absf(apart.z) \
+		else Vector3(0.0, 0.0, 1.0)
+	var fence_along: Vector3 = normal.cross(Vector3.UP)
 	for team: TeamDef in level.teams:
+		var side: float = signf((middles[team.id] - centre).dot(normal))
+		stand[team.id] = centre + normal * side * FamilyLineup.STAGE_OUT
+		facing[team.id] = -normal * side
 		along[team.id] = facing[team.id].cross(Vector3.UP)
 
-	# Who stands where: every actor by family and slot. The real bodies face out
-	# of their houses (they start play facing that way, as PT4-2 had them).
+	# Who stands where: every actor by family and slot.
 	var by_slot: Dictionary[StringName, Array] = {}
 	for team: TeamDef in level.teams:
 		var empty: Array = []
@@ -1642,24 +1700,17 @@ func _update_lineup() -> void:
 		by_slot[team.id] = empty
 	for entity_id: int in truth.sorted_entity_ids():
 		var entity: SimEntity = truth.entities[entity_id]
-		if not entity.is_actor() or not by_slot.has(entity.team) or entity.slot >= size:
-			continue
-		by_slot[entity.team][entity.slot] = entity
-		var out: Vector3 = outward.get(entity.team, Vector3.FORWARD)
-		_facings[entity_id] = atan2(out.x, out.z)
-		var view: MeshInstance3D = _actor_views.get(entity_id, null)
-		if view != null:
-			view.rotation = Vector3(0.0, _facings[entity_id], 0.0)
+		if entity.is_actor() and by_slot.has(entity.team) and entity.slot < size:
+			by_slot[entity.team][entity.slot] = entity
 
-	var key: String = "%d/%s/%d" % [truth.round_number, staged, size]
+	var key: String = "%d/%d" % [truth.round_number, size]
 	if key != _lineup_key:
 		_clear_lineup_cast()
 		_lineup_key = key
 		for team: TeamDef in level.teams:
 			for slot: int in size:
-				var foot: Vector3 = _lineup_foot(stand[team.id], along[team.id], slot, size, spacing,
-					by_slot[team.id][slot], staged, ground_lift)
-				_cast_lineup_figure(team.id, slot, foot, facing[team.id])
+				_cast_lineup_figure(team.id, slot,
+					_lineup_foot(stand[team.id], along[team.id], slot, size, spacing), facing[team.id])
 
 	# The rows as labelled: role and who plays it (PT7-4: no title line).
 	var rows: Dictionary[StringName, Dictionary] = {}
@@ -1676,8 +1727,7 @@ func _update_lineup() -> void:
 			if entity == null:
 				continue
 			bodies.append({
-				"foot": _lineup_foot(stand[team_id], along[team_id], slot, size, spacing, entity,
-					staged, ground_lift),
+				"foot": _lineup_foot(stand[team_id], along[team_id], slot, size, spacing),
 				"text": _lineup_player(words[slot], entity, mine),
 			})
 		rows[team_id] = {"middle": stand[team_id], "name": FamilyNames.name_of(team_id),
@@ -1688,20 +1738,16 @@ func _update_lineup() -> void:
 	var viewport: Node = _cameras[0].rig.get_parent()
 	var wide: float = level.mode.lineup_wide_seconds
 	var into_shot: Dictionary[StringName, float] = {
-		own.team: FamilyLineup.gesture_into(true, elapsed, wide, staged),
-		other: FamilyLineup.gesture_into(false, elapsed, wide, staged)}
-	if not staged:
+		own.team: FamilyLineup.gesture_into(true, elapsed, wide, true),
+		other: FamilyLineup.gesture_into(false, elapsed, wide, true)}
+	if FamilyLineup.shot_at(elapsed, wide) == 0:
+		var back: Vector3 = fence_along * signf(fence_along.dot(along[own.team]))
+		_lineup.shoot(viewport, centre - back * FamilyLineup.WIDE_BACK
+			+ Vector3.UP * FamilyLineup.WIDE_EYE, centre + Vector3.UP * FamilyLineup.WIDE_LOOK)
+		_lineup.label([rows[own.team], rows[other]] as Array[Dictionary], false)
+	else:
 		_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
 		_lineup.label([rows[own.team]] as Array[Dictionary], true)
-	else:
-		if FamilyLineup.shot_at(elapsed, wide) == 0:
-			var back: Vector3 = fence_along * signf(fence_along.dot(along[own.team]))
-			_lineup.shoot(viewport, centre - back * FamilyLineup.WIDE_BACK
-				+ Vector3.UP * FamilyLineup.WIDE_EYE, centre + Vector3.UP * FamilyLineup.WIDE_LOOK)
-			_lineup.label([rows[own.team], rows[other]] as Array[Dictionary], false)
-		else:
-			_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
-			_lineup.label([rows[own.team]] as Array[Dictionary], true)
 	for cast: Dictionary in _lineup_cast:
 		var progress: float = FamilyLineup.gesture_progress(int(cast["slot"]),
 			into_shot.get(cast["team"], -1.0))
@@ -1709,11 +1755,9 @@ func _update_lineup() -> void:
 	_take_lineup_shots(elapsed)
 
 ## Where member `slot` of a row stands in the lineup, at its feet: on a staged
-## row (raid 1, PT6-9) its place along the row; otherwise where its body is.
-func _lineup_foot(middle: Vector3, row_along: Vector3, slot: int, size: int, spacing: float,
-		entity: SimEntity, staged: bool, ground_lift: float) -> Vector3:
-	if not staged and entity != null:
-		return entity.position - Vector3(0.0, ground_lift, 0.0)
+## row (raid 1, PT6-9) its place along the row.
+func _lineup_foot(middle: Vector3, row_along: Vector3, slot: int, size: int,
+		spacing: float) -> Vector3:
 	return middle + row_along * (float(slot) - float(size - 1) * 0.5) * spacing
 
 ## Raid 1's stand-ins and the real bodies they replace while the lineup is up.

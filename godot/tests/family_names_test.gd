@@ -17,8 +17,11 @@ extends SceneTree
 ##
 ## PT7-1: typed names keep their case; headlines and captions that name a family
 ## use a plural verb.
+##
+## PT10-5: raid 1's countdown is the lineup, every later one the "RAID N" card
+## over the live view.
 
-const EXPECTED_CHECKS: int = 97
+const EXPECTED_CHECKS: int = 106
 
 var _passed: int = 0
 var _failed: int = 0
@@ -33,6 +36,7 @@ func _initialize() -> void:
 	_test_words()
 	_test_titles()
 	_test_case_and_verbs()
+	_test_countdown_kind()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -221,6 +225,40 @@ func _test_titles() -> void:
 
 # PT7-1: typed names keep their case exactly (only the all-caps headlines change
 # it), and a family name is plural: "KUMAR FAMILY WIN", "The Kumar Family have".
+# PT10-5: what each raid's countdown shows (`FamilyLineup.kind_for`), fed the way
+# greybox_main feeds it: the first countdown is the one longer than the mode's
+# `pre_round_seconds` (MatchFlowSystem.countdown_seconds). Each case: name,
+# round number, team_a wins, team_b wins, number of families, expected kind.
+func _test_countdown_kind() -> void:
+	var mode: GameModeDef = load("res://content/modes/house_3v3.tres") as GameModeDef
+	var cases: Array[Array] = [
+		["raid 1 of a feud", 1, 0, 0, 2, &"lineup"],
+		["raid 2", 2, 1, 0, 2, &"raid_card"],
+		["raid 2, other family won raid 1", 2, 0, 1, 2, &"raid_card"],
+		["raid 3", 3, 1, 1, 2, &"raid_card"],
+		["drawn raid 1 replayed", 1, 0, 0, 2, &"lineup"],
+		["raid 2 after a drawn raid 2", 2, 1, 0, 2, &"raid_card"],
+		["three families, raid 1", 1, 0, 0, 3, &"raid_card"],
+	]
+	for case: Array in cases:
+		var world: SimWorld = SimWorld.new()
+		world.mode = mode
+		world.round_number = case[1]
+		world.round_wins = {&"team_a": case[2], &"team_b": case[3]} as Dictionary[StringName, int]
+		var first: bool = MatchFlowSystem.countdown_seconds(world) > mode.pre_round_seconds
+		_check("countdown kind/%s" % case[0], FamilyLineup.kind_for(first, case[4]), case[5])
+	# Raid 1 of a rematch: the world a finished feud leaves (2-1, raid 3), sent
+	# through the sim's own rematch, which starts raid 1's countdown again.
+	var ended: SimWorld = SimWorld.new()
+	ended.mode = mode
+	ended.round_number = 3
+	ended.round_wins = {&"team_a": 2, &"team_b": 1} as Dictionary[StringName, int]
+	ended.match_phase = SimWorld.MatchPhase.MATCH_END
+	MatchFlowSystem.new().handle(ended, MatchCommand.rematch(0))
+	_check("countdown kind/rematch is a countdown", ended.match_phase, SimWorld.MatchPhase.COUNTDOWN)
+	var again: bool = MatchFlowSystem.countdown_seconds(ended) > mode.pre_round_seconds
+	_check("countdown kind/raid 1 of a rematch", FamilyLineup.kind_for(again, 2), &"lineup")
+
 func _test_case_and_verbs() -> void:
 	# Each case: typed for team_a, then what name_of shows.
 	var cases: Array[Array] = [

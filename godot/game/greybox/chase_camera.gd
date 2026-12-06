@@ -246,3 +246,10 @@ func intent_from(input: Vector2) -> Vector3:
 
 func reset() -> void:
 	_settled = false
+
+## Turns the rig to look along `yaw`, keeping the pitch, and snaps it onto the
+## body at the next follow (PT10-5: the start of a raid, after the round reset
+## moved every body home).
+func face_at_start(yaw: float) -> void:
+	pose(yaw, _pitch)
+	reset()

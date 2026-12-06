@@ -8,8 +8,9 @@ extends RefCounted
 ## Raid 1 of a feud (7 s, PT6-9 / PT7-4): both families stand drawn on either
 ## side of the main gate, facing each other across the fence: a wide shot along
 ## the fence for the mode's `lineup_wide_seconds` (2 s), then the local family
-## close for the rest, a hard cut. Later raids (3 s): the local family's row on
-## its front lawn, as PT4-2.
+## close for the rest, a hard cut. Later raids (3 s, PT10-5): no lineup; the
+## chase view stays live under the "RAID N" headline (`kind_for`). The old
+## later-raid shot of the family's row was a dark blank screen in playtest 10.
 ##
 ## Presentation only. The sim's countdown already holds everyone still; the
 ## figures shown are drawn-only stand-ins (greybox_main). Nothing here writes to
@@ -157,6 +158,14 @@ static func pick_titles(sections: Dictionary[StringName, PackedStringArray],
 		used[group] = taken
 		picked.append(lines[index])
 	return picked
+
+## PT10-5: what a countdown shows. `first_countdown` is the feud's first raid
+## (MatchFlowSystem.countdown_seconds gives it the long first countdown: raid 1,
+## a drawn raid 1 replayed, raid 1 of a rematch). With two families that is the
+## staged lineup (&"lineup"); every other countdown keeps the live chase view
+## under the "RAID N" headline (&"raid_card").
+static func kind_for(first_countdown: bool, team_count: int) -> StringName:
+	return &"lineup" if first_countdown and team_count == 2 else &"raid_card"
 
 ## Which of raid 1's shots (PT7-4) is up `elapsed` seconds into its countdown,
 ## the wide shot lasting `wide` seconds: 0 the wide shot, 1 the local family.
