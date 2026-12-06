@@ -309,7 +309,7 @@ recorded in `DECISIONS.md`.
   labels. Either the camera shows the families as in raid 1, or the lineup is skipped after raid 1 and a short
   **"RAID N"** card shows over the live view. Say which in `PROGRESS.md`. Test what each raid's lineup draws.
   **Frames allowed: one set at the end (raid 2 and raid 3 starts), at most one redo.**
-- [ ] **PT10-6 Rug flicker.** Area rugs and carpets flicker or merge with the floor (z-fighting). Lift them
+- [x] **PT10-6 Rug flicker.** *(Done 2026-12-06: the rug borders' tops were exactly the ground floor's drawn finish (base + 1.2). Every rug top is now 2.0 / 2.6 / 3.2 over the floor drawn under it, the edges reach below the floor, and the Kenney doormat is raised to match. `greybox_level_test` 40 -> 69 (all 28 rugs and mats, gap 2.0 each). Frames in `autobuild/frames/` (room_*, cam_kitchen_look_down), no redo. See PROGRESS.md.)* Area rugs and carpets flicker or merge with the floor (z-fighting). Lift them
   slightly or use a depth offset; check every room in both houses (a test listing every rug and its gap
   above the floor). Art never feeds collision. **Frames allowed: one set at the end, at most one redo.**
 - [ ] **PT10-7 Multiplayer walkthrough.** The user has not played online yet. Run two instances of the game

@@ -2,6 +2,30 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT10-6 Rug flicker
+- **Cause:** the shell draws the ground floor's finish 1.2 over the lot ground (`ShellBuilder.GROUND_LIFT`). A rug's border top was at base + 1.2: exactly coplanar with that floor. Its field was 0.4 above the floor and 0.1 from the contact-shadow disc (slab + 1.5). On upper floors the border was only 0.2–1.2 over the slab top. The Kenney doormat (0–2.6 tall) stood at its base.
+- **Fix (drawn rug only):** `FurnitureDresser.rug_layers(variant, lift)` and `floor_lift(base, ground)`; `greybox_main` now passes the lot ground's top in.
+  - Tops are 2.0 / 2.6 / 3.2 over the drawn floor (border / field / family stripe), each layer inside the one below it.
+  - The edges reach 0.5 below the base, so no slot shows under a rug.
+  - The doormat is raised 0.6 (`mat_raise`).
+  - The brief said 1.5. At 1.8 the upper-floor border was 0.3 from the shadow disc, so 2.0.
+  - **Brief fact replaced:** the brief measured "the lowest layer's bottom". The top faces are what fight, and a lifted bottom would show a gap under the edge. The rows check tops and that the edge reaches the floor.
+  - Collision, props, `house.tres` and the floors are untouched. The Kenney `rug` model is mapped in the theme but no placement uses it.
+- **Tests:** greybox_level 40 → 69. 28 rows (every rug and doormat in both houses), each finding its floor independently from the blocker under the base and measuring the piece as built. Every gap is 2.0: ground-floor floor top 301.2 with lowest top 303.2; upper floor 660.0 with 662.0. Edges sit at 299.5 / 659.5 (doormat 300.6), every step 0.6, every top ≥ 0.5 from the disc. Plus a count row.
+- **Frames** (`autobuild/frames/room_*.png`, `cam_kitchen_look_down.png`, one set, no redo):
+  - kitchen look-down: a sage runner with a cream border lies flat on the tiles, beside a green-shirted body. The field is an even colour with no tile lines through it, and the edge is crisp.
+  - house A front hall: an ochre rug with a rust border is solid on the oak floor. The dark doormat sits inside the open front door.
+  - house A bedroom: the family rug (green, blue stripe) in front of the safe, solid.
+  - house B study: the family rug (rust, dark border, ochre stripe) by the safe, solid with sharp edges.
+  - No speckle, float or shadow through any of them. Stills cannot show flicker over time.
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match unchanged: 3v3 team_a 300 s, 30 s stalls; 1v1 13 s.
+  - Ticks over budget: 1v1 0, 3v3 3, 4v4 7 (not gated).
+  - net_smoke: 1607 ticks agree.
+  - Render draws 428 / 379 / 330 (no change).
+- **Left:** a doormat on an outdoor lawn finish (0.3) would show its edge 0.3 above it. All four sit at doors, where the shell or paving is higher.
+
 ## 2026-12-06 — PT10-5 Lineup blank before raids 2 and 3
 - **Option taken: no lineup after raid 1.** A "RAID N" card now shows over the live view. The brief had already chosen this. The later-raid lineup aimed a camera at the family's row "where it stands", and that shot drew the dark blank screen. The countdown headline already shows "RAID N" and the seconds (word art, top centre, from `words.cfg`), so it is the card. No new HUD element.
   - The rule is `FamilyLineup.kind_for(first_countdown, team_count)`. It returns `lineup` only for the feud's first countdown with two families; every other countdown gets `raid_card`. "First" means `MatchFlowSystem.countdown_seconds` is longer than `pre_round_seconds`. That covers raid 1, a drawn raid 1 replayed, and raid 1 of a rematch.
