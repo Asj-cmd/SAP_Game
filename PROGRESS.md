@@ -2,6 +2,9 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — No open task left
+Every remaining task in `PLAN.md` is `[B]` (PT10-10 and PT10-11 wait on the character pick in `BLOCKED.md`) or `[-]` (deferred by the user). Nothing more to start until the user picks A, B or keep current.
+
 ## 2026-12-06 — PT10-9 Character art choice (the user decides)
 - **What was made** (nothing in the game changed; the theme's members are untouched):
   - `tools/convert_character.gd` can now:
