@@ -2,6 +2,28 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT10-8 Receipt
+- **What changed** (presentation only; sim, snapshot, LobbyState untouched):
+  - The "WINNER: <family>" / "WINNER: NOBODY (DRAW)" row is gone; the stamp is the only winner. `bill_winner` / `bill_draw` deleted from words.cfg.
+  - **MVP line per family**, under its four lines: "MVP · <Role - name>" in bold, the counts that score on the right in soft ink. Points are in a new `[mvp]` section in `content/awards.cfg`: bust 2, rescue 2, bundle stashed 1 (REVIEW). Ties go to seat order; a family where nobody scored gets no line. The awards parser ignores the section (it has no name).
+  - New per-player `busts` stat in `MatchTally`. When a body turns captured, the credit goes to the nearest free body of the other family within CaptureSystem's reach of where the victim was last seen.
+  - **Raid tally:** `MatchTally.raids()` records {raid, winner, margin} when a look first sees ROUND_END. The brief's "round_winner turns non-empty" would miss draws. Printed after a dashed rule as "Raid N · <Family>" in the winners' colour, with "by N bundles" (singular "by 1 bundle") on the right; a draw prints "Raid N · Drawn" / "replayed".
+  - **Capitalised family names:** `FamilyNames.display` capitalises the first letter of every word, the rest as typed ("patel" → "Patel Family", "van der berg" → "Van Der Berg Family", "McKumar" unchanged). The box and the wire keep what was typed. This supersedes the PT7-1 "exactly as typed" row.
+  - **Same receipt on every machine:** the first capture set showed different Kumar MVPs: Daughter on the host, Dad on the guest. Family totals agreed. Cause: the tally looked once per frame, and a frame can run several ticks (a 3× host, a guest receiving a burst), so "nearest within reach" was judged at different moments. Fix: `MatchLink.on_confirmed_tick` calls the tally after every confirmed tick on solo, host and guest; the per-frame look stays for snapshot jumps.
+  - HOW_TO_PLAY: the names rule and "The results bill" (MVP, raid lines).
+- **Tests:** match_status 241 → 254: bill table rewritten (MVP rows, raid rows, no winner row), MVP pick table (clear leader, tie → seat order, nothing counted → none, seat order not id order), `[mvp]` parsing, MVP note, raid lines (by 3 / by 1 / drawn), tally busts (in reach credited, out of reach nobody), raids (A by 3, a draw, B by 1, reset on rematch). family_names 106 → 109: "patel", "van der berg", "O'neil", "Kumar", "o'Brien-SMITH" → "O'Brien-SMITH", "Smith family" → "Smith Family".
+- **Frames** (`autobuild/frames/pt10_8/receipt_host_patel.png`, `receipt_guest_kumar.png`). The source was the two-window walkthrough at 3×, 1600x900, a real 3v3 feud with bots. The redo was after the fix above. What the redo showed, on both windows:
+  - the red stamp "KUMAR FAMILY WIN THE FEUD" once, with no WINNER line anywhere;
+  - "Patel Family" (green) with 0 / 2 / 6 / 1, then "MVP · Dad - Bot", "2 busts · 1 rescue";
+  - "Kumar Family" (rust) with 2 / 6 / 2 / 2, then the MVP: the host's line is "MVP · Daughter - Bot" and the guest's is "MVP · Daughter - Ben…" (cut with an ellipsis), both "3 busts · 1 rescue · 2 bundles moved";
+  - a dashed rule, then "Raid 1 · Kumar Family … by 6 bundles" and "Raid 2 · Kumar Family … by 6 bundles" in rust;
+  - the barcode, then Another raid / Back to the street on the host, and "Waiting for the host" / Back to the street on the guest.
+  - The paper runs from y≈125 to ≈715, the buttons end at ≈780, and nothing is cut off or overlapping. Names are capitalised in the receipt and the HUD.
+- **Full verify (once): healthy.** Every suite at its pin (match_status 254, family_names 109); symmetry 190/190; bot match unchanged (3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s); ticks over budget 1v1 0, 3v3 1, 4v4 5 (not gated); net_loopback, net_lobby, 100 ms + 5 % loss ok; net_smoke 1596 ticks agree; draws 428 / 379 / 330.
+- **Seen, not fixed:**
+  - The host names the guest's seat "Daughter - Bot", so its lobby held that seat as a plain bot by the end of the feud. The guest names it "Ben (you)". Both windows were on this one loaded laptop at 3×, so the guest was probably timed out and the seat released (PT10-7 area). Worth a look on two PCs.
+  - The guest pilot's "family name" step failed ("kumar" stored as "kuma") because it read the box mid-typing; the receipt shows "Kumar Family". This is a pilot timing check, not a game bug.
+
 ## 2026-12-06 — PT10-7 Multiplayer walkthrough
 - **How it was run:** `node autobuild/mp_walkthrough.mjs --speed=3`. Two windows on this PC (host, then guest once the host has written its code), ENet on localhost, 3v3, bots in the empty seats. Every step goes through real clicks and keys:
   - title > Multiplayer > Host; guest: Multiplayer > Join > code > Join;

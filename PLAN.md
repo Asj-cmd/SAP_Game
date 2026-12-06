@@ -319,7 +319,7 @@ recorded in `DECISIONS.md`.
   one frame per screen for both instances to `autobuild/slice/mp_walkthrough/`. Write the exact steps in
   `HOW_TO_PLAY.md` (how to host, how a friend joins, what each screen does). The net smoke test must still
   pass. **Frames allowed: one frame per screen for both instances, at most one redo of what looks wrong.**
-- [ ] **PT10-8 Receipt.** The winner appears twice (the stamp and the "WINNER:" line): keep only the stamp.
+- [x] **PT10-8 Receipt.** *(Done 2026-12-06: the "WINNER:" row is gone (stamp only); per family an MVP line ("MVP · Daughter - Bot", "3 busts · 1 rescue · 2 bundles moved") by the `[mvp]` points in `awards.cfg` (bust 2, rescue 2, bundle 1; new per-player `busts` stat); one line per raid ("Raid 1 · Kumar Family", "by 6 bundles"; a draw "Drawn / replayed"); family names capitalised per word (display only). The tally now sees every confirmed tick (`MatchLink.on_confirmed_tick`), so host and guest print the same MVP. `match_status_test` 241 -> 254, `family_names_test` 106 -> 109. Frames in `autobuild/frames/pt10_8/`, one redo. See PROGRESS.md.)* The winner appears twice (the stamp and the "WINNER:" line): keep only the stamp.
   Add a raid-by-raid tally (who won each raid and by how many bundles) and one MVP line per family (most busts,
   rescues or cash moved; the rule in content data). It must stay short and readable at 1600x900.
   **Capitalise the first letter of each family name everywhere** (players type lowercase). This replaces

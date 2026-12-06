@@ -154,8 +154,10 @@ messages, the results panel and the debug HUD.
   someone who joins or reconnects gets the current names. Names can be changed until the host presses
   Start, and they stay for every rematch until you go back to the street and set up a new game.
 - **Solo:** "Single player" opens its setup card, which has the same two boxes.
-- Names are shown **exactly as typed** (`patel` stays `patel`); only the big all-caps headlines
-  change the case. A family name counts as plural: "PATEL FAMILY WIN THE FEUD".
+- Names are shown with the **first letter of each word in capitals** (`patel` shows as "Patel
+  Family", `van der berg` as "Van Der Berg Family"); the rest is kept as typed (`McKumar` stays
+  `McKumar`). The name box itself keeps what you typed. The big headlines are all caps. A family
+  name counts as plural: "PATEL FAMILY WIN THE FEUD".
 - **Rules for a name:** at most 16 characters; letters (accents are fine), spaces, hyphens and
   apostrophes only. Anything else (digits, symbols, emoji) is removed as you type, spaces at the
   ends are trimmed and double spaces become one.
@@ -236,8 +238,8 @@ from the lobby boxes (see above), not from this file, and the rules page from
 
 ## The results bill
 
-When a feud ends, the results come as a plain bill on receipt paper. Under the headline, each family
-has its name (as typed in the lobby) and four lines with plain numbers:
+When a feud ends, the results come as a plain bill on receipt paper. The stamp at the top says who
+won the feud. Under it, each family has its name and four lines with plain numbers:
 
 - **Raids won**: the raids (rounds) the family won.
 - **Busts made**: how often its players busted (seized) a player of the other family.
@@ -245,10 +247,19 @@ has its name (as typed in the lobby) and four lines with plain numbers:
 - **Rescues**: how many teammates its players freed. A freed teammate is credited to the nearest
   teammate standing in that jail when the door opened. A sentence that simply runs out credits nobody.
 
-There is no bundle count: the same bundles move back and forth all feud, so it said little.
+There is no bundle total: the same bundles move back and forth all feud, so it said little.
 
-At the bottom is one line: **WINNER: <family>**, or **WINNER: NOBODY (DRAW)**. Every machine prints
-the same bill. Its words are in `words.cfg` under the `bill_` keys.
+Under the four lines is the family's **MVP**: the player with the most points, where a bust (seizing
+someone) and a rescue are worth 2 and a bundle moved into your own cash room is worth 1. The line
+names the player ("MVP · Mom - Ana") and what they did ("2 busts · 1 rescue"). A tie goes to the
+first player in seat order (dad first); if nobody in the family did any of these, there is no MVP
+line. A bust is credited to the nearest player of the other family who was in reach. The points are
+in the `[mvp]` section at the end of `godot/content/awards.cfg`.
+
+At the bottom, one line per raid: who won it and by how many bundles they were ahead when it ended
+("Raid 1 · Patel Family · by 3 bundles"). A drawn raid reads "Raid 2 · Drawn · replayed": a draw is
+played again under the same number. Every machine prints the same bill. Its words are in `words.cfg`
+under the `bill_` and `mvp_` keys.
 
 The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) and the PT7-3
 closing lines (`godot/content/receipt_lines.cfg`) still exist. None of them is shown on the bill now;
@@ -256,7 +267,7 @@ the files are kept in case they come back. For the record, the awards file works
 
 - One `[section]` per award, tried top to bottom: the order is the priority, and nobody gets two.
 - `name` is printed in capitals; `line` is a dry description (no longer printed on the receipt).
-- `stat` is one of `stolen`, `stashed`, `caught`, `rescues`, `metres`.
+- `stat` is one of `stolen`, `stashed`, `caught`, `rescues`, `metres`, `busts`.
 - `rule` is `most` (the leader, at least `min`, default 1), `least`, `zero` (optionally also needing
   `and_min` of `and_stat`), or `fallback` (everyone left over).
 - Ties go to the first player in seat order. A broken or missing file uses the built-in set (the
