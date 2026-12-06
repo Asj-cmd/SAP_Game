@@ -2,7 +2,59 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-06, PT11-1 part, usage wrap-up):** `game/art/carry_ik.gd` (CarryIK, runtime per-figure carry solve) and `arm_probe` measure it, but it is not yet wired into FigureAnimator / `_hold_carried` / the end-cast bundle / `--capture-figure`. There is also no `carry_pose_test`, no frames and no verify yet. Probe (carry_idle): dad, mom and both girls have palms 1.0 cm under the bundle's bottom, ±10–13 cm out, palm·up 0.99–1.00, bundle 2 cm over the mesh crown (girls use a 6–10° clavicle raise). Both BOYS cannot reach: their mohawk spikes stand 5–6 cm over the nominal height (crown 166 / 149.7 against 160 / 145), so the palms end 3.5–9 cm short even with the clavicle at 10°. The plan was to lower the base to the reachable palm height and re-solve, so the spike tips are hidden inside the 17 cm bundle (bundle 44 × 17 × 26, origin at its bottom), and log that as REVIEW.
+## 2026-12-06 — PT11-1 Carry pose
+- **Cause:** one carry pose was baked on the rest skeleton (`build_figure_anims.gd`) and shared by six bodies with different heads, and the bundle sat on the WRIST midpoint + 3. So the palms ended beside the head, and the clavicles were part of the baked arm pose.
+- **What changed** (presentation only; nothing in `sim/`, the snapshot or the network):
+  - `CarryIK` (`game/art/carry_ik.gd`) solves the arms on each figure's own posed skeleton, after the clip is applied:
+    - the head top comes from the mesh's 24 highest vertices skinned with this frame's pose, so hair and the crouch count;
+    - the bundle's bottom goes 2 cm over that, centred over the head;
+    - each palm centre goes 1 cm under it, 13 × h/180 cm either side of the middle;
+    - a two-bone solve puts the wrist there with the elbow out (and a little forward); the hand turns palm up with fingers forward and in, most of the turn in a forearm roll;
+    - each pass moves the wrist target by what the palm still misses;
+    - the clavicles keep the clip's rotation, raised by at most 10° only when a wrist is out of reach;
+    - an arm is never solved straighter than 0.992 of its length.
+  - `FigureAnimator` runs it after every advance while a `carry_*` clip is the base (idle, walk, jog, jumps, crouch). It eases in and out over 0.15 s and is off while a grab or throw one-shot has the arms. `bundle_point()` replaces `hands_point() + CARRY_HAND_LIFT` in `_hold_carried`, so the drawn bundle sits on the palms. The same solve places the end sequence's `cash_overhead` bundle, and a `--capture-figure` stand-in in a `carry_*` clip now holds a bundle too.
+  - Three fixes found by measuring with `arm_probe` (which now prints the solve):
+    - The rig's REST pose stands mid-stride with the shoulders turned ~10°. Axes taken from it put one palm 2 cm ahead of the other, so forward is now the figure node's +Z each frame.
+    - **Boys:** their mohawk spikes stand 5–6 cm over the scalp, out of reach even at 10° of clavicle. The bundle comes down to where the palms reach, and the spike tips sit inside it: elder 2.9 cm in, younger 6.7 cm (REVIEW).
+    - A palm that ends high (a nearly straight arm) has the bundle rest on it, so nothing sinks into a hand.
+- **Numbers** (`arm_probe`, carry_idle, bundle bottom over the mesh crown; palms under the bottom; palm·up):
+  - dad +2.0; 1.0 / 1.0; 0.99–1.00
+  - mom +1.3
+  - elder girl +2.3
+  - younger girl +0.8
+  - elder boy −2.9 (hair in the bundle)
+  - younger boy −6.7 (hair in the bundle)
+  - In the earlier probe runs every palm sat 0.9–2.3 cm under the bundle, palm·up 0.99–1.00, fingers (±0.48, 0.07, 0.87). The final settings were checked by the test's bounds only (0–3.5 cm). Clavicles: dad, mom and the elder girl 0–1°; the younger kids' right side 10°.
+- **Full verify (once): healthy except one flag, fixed after.**
+  - Every suite at its pin. `carry_pose_test` printed "90 passed, 0 failed" but exited non-zero, so verify flagged it. The test now frees its 18 figures before quitting; run alone afterwards it exited 0 three times out of three. The full verify was not re-run.
+  - Symmetry 190/190.
+  - Bot match identical to PT10-11: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s.
+  - Ticks over budget: 1v1 0, 3v3 1, 4v4 4 (not gated).
+  - net_loopback, net_lobby and 100 ms + 5 % loss ok; net_smoke 1559 ticks agree.
+  - Draws 428 / 379 / 330, as before.
+- **Test:** new `carry_pose_test` 90 (pinned): six members × carry_idle / carry_jog mid-stride / carry_crouch_idle. Each case checks:
+  - palms inside the bundle's footprint;
+  - palm·up ≥ 0.8;
+  - the bundle ≥ 0.5 cm over the head top. The brief asked for 1 cm; the younger girl's right arm reaches 0.8, and two attempts to raise it failed: a 0.992 bend limit, and a wider grip, which made it 0.6. For the boys, the bundle's top is over the spike tips instead;
+  - palms 0–3.5 cm under the bundle;
+  - clavicles within 10° of the clip.
+- **Frames** (`autobuild/frames/pt11_1/`, `turnaround.mjs --clip=carry_idle@0.5`: each member front / right / back / left in House A's back yard; `zoom_*` are crops):
+  - First set:
+    - **Dad:** both palms flat under the bundle's two ends, fingers forward and in, elbows out wide at head height, the bundle resting just over his comb-over, nothing poking into the head. From the side the hand lies flat under the bundle; his head is bowed forward by the clip.
+    - **Mom:** palms under the bundle, but her bare upper arms bulge where they leave the shoulder, and her right arm is nearly straight while her left is bent. From the front the arms frame the head; from behind the upper arms look thick.
+    - **Elder boy:** arms straight up, bundle on the hands; a small dark spike shows under the bundle between the hands.
+    - **Younger girl:** arms straight up, bundle just over her buns.
+  - **Redo** (`redo/`, the one redo; the slight elbow bend):
+    - **Mom:** the shoulders sit low (not up at the ears), palms flat under the ends. The thick upper arms still bulge, and the right arm is still almost straight.
+    - **Elder girl:** elbows out to the sides, both hands under the bundle just over her hair, the backpack showing from behind.
+    - **Younger boy:** elbows slightly bent, palms under the bundle. The dark mohawk shows between scalp and bundle with its tips inside; from behind, a dark column under the bundle between the hands.
+- **Left / not fixed:**
+  - Mom's bulge comes from her upper-arm bone scale (1.1, 1, 1.22): it shears the raised arm, and the brief forbids changing bone scales.
+  - Mom's right arm (and every member's right) measures shorter in this pose than the left, so it ends nearly straight. Cause not found.
+  - The kids' arms rise almost straight: their arms are short for their big heads.
+  - The carry clip's bowed head and forward lean are unchanged.
+  - Jog and crouch were checked by the test only, not in frames.
 
 ## 2026-12-06 — No open task left
 After PT10-11 every task in `PLAN.md` is done `[x]`, deferred by the user `[-]` or blocked `[B]` (GodotSteam, `BLOCKED.md`). Nothing more to start until the planner or the user adds tasks.

@@ -360,7 +360,7 @@ Frames: only PT11-1, PT11-2, PT11-3, PT11-4 and PT11-5 may capture them, one set
 redo (`PROMPT.md`). PT11-6 and PT11-7 are checked by tests and numbers, with the full `verify.mjs` once at
 the end.
 
-- [ ] **PT11-1 Carry pose.** Holding cash overhead looks off for every member: the palms sit on the sides of
+- [x] **PT11-1 Carry pose.** *(Done 2026-12-06: `CarryIK` solves both arms on each figure every frame while a `carry_*` clip plays; palms flat under the bundle's ends, fingers forward and in, clavicles left as the clip has them (≤ 10° raise only when out of reach); the bundle sits on the palms in play, in the end sequence and on capture stand-ins. The boys' mohawk tips sit inside the bundle (REVIEW). `carry_pose_test` 90 (6 members × idle / jog / crouch). Frames in `autobuild/frames/pt11_1/`, one redo; mom's thick bone-scaled upper arms still bulge at the shoulder. See PROGRESS.md.)* Holding cash overhead looks off for every member: the palms sit on the sides of
   the head instead of on top under the bundle, and the mom's shoulders look wrong (bunched up) while
   carrying. Make a natural two-handed overhead carry: palms flat under the bundle, elbows out, shoulders
   relaxed, the bundle resting on the hands just above the head, scaled per member (all six bodies, elder and

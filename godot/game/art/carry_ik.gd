@@ -39,6 +39,9 @@ const FOREARM_ROLL: float = 0.7
 const CLAVICLE_MAX_DEG: float = 10.0
 ## A palm this far (world units) under its target counts as out of reach.
 const REACH_SLACK: float = 0.2
+## The arm is never solved straighter than this share of its length: a locked
+## elbow reads stiff, and a straight arm cannot grow (see _solve).
+const STRAIGHT_MAX: float = 0.992
 ## Solve passes per arm (each moves the wrist target by the palm's miss).
 const PASSES: int = 5
 ## How many of the mesh's highest rest vertices stand for the head top.
@@ -314,11 +317,11 @@ func _solve(side: String, palm: Vector3, up: Vector3, forward: Vector3, out: Vec
 		var hand: Vector3 = skeleton.get_bone_global_pose(ids[3]).origin
 		var l1: float = shoulder.distance_to(elbow)
 		var l2: float = elbow.distance_to(hand)
-		if attempt == 0 and shoulder.distance_to(wrist) > (l1 + l2) * 0.995:
+		if attempt == 0 and shoulder.distance_to(wrist) > (l1 + l2) * STRAIGHT_MAX:
 			_raise_clavicle(side, wrist, l1 + l2, up, clip_clavicle)
 			shoulder = skeleton.get_bone_global_pose(ids[1]).origin
 		var reach: Vector3 = wrist - shoulder
-		var d: float = clampf(reach.length(), absf(l1 - l2) + 0.001, (l1 + l2) * 0.999)
+		var d: float = clampf(reach.length(), absf(l1 - l2) + 0.001, (l1 + l2) * STRAIGHT_MAX)
 		var u: Vector3 = reach.normalized()
 		var pole: Vector3 = (out * ELBOW_POLE.x + up * ELBOW_POLE.y + forward * ELBOW_POLE.z)
 		var v: Vector3 = (pole - u * pole.dot(u)).normalized()
@@ -328,10 +331,13 @@ func _solve(side: String, palm: Vector3, up: Vector3, forward: Vector3, out: Vec
 		elbow = skeleton.get_bone_global_pose(ids[2]).origin
 		_aim(ids[2], ids[3], shoulder + u * d - elbow)
 		_orient_hand(side, aim, up)
-		if reach.length() >= (l1 + l2) * 0.999:
-			# Out of reach: the arm is straight. Correcting further would only
-			# swing it up and in; apply() lowers the bundle to what it reaches.
-			break
+		if reach.length() >= (l1 + l2) * STRAIGHT_MAX:
+			# Out of reach: the elbow keeps a slight bend and the target is not
+			# moved (that would only swing the arm up and in). The next pass
+			# measures the arm again: under a non-uniform upper-arm scale (mom's
+			# 1.1 x 1.22) a bent forearm is longer, so it may reach then; if not,
+			# apply() lowers the bundle to what the palms reach.
+			continue
 		wrist += palm - palm_centre(side)
 
 ## The palm centre's offset from the wrist with the hand turned to `aim`, palm `up`.
