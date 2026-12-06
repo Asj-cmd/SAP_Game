@@ -13,12 +13,27 @@ extends SceneTree
 ## Paint by source material name unless `--paint` says otherwise: eye/hair/brow
 ## dropped; skin bare; shoe/feet/boot shoes; pant/leg/trouser/jean/short trousers;
 ## anything else shirt.
+##
+## PT10-9 additions (candidate sets for the character choice):
+##   --member=dad --team=team_a   paint in that member's outfit in that family's
+##                                palette, skin and hair from the theme, divided by
+##                                the figure albedo as ArtTheme._outfit_mesh does
+##   --paint=Cube.003/Black=shoes a "mesh/material" key wins over a material key;
+##                                kinds: bare shirt trousers shoes trim hair hair_hi drop
+##   --texture                    a textured material's colour is its texture at
+##                                each vertex's UV (Kenney colormaps); `#rrggbb=kind`
+##                                paint keys repaint one sampled swatch
+##   --belly=6                    push the front of the torso out by up to 6 cm
+##   --blank-face                 blank the front of a head mesh in its skin colour (_blank)
 
-const PAINT: Dictionary[String, Color] = {
+var PAINT: Dictionary[String, Color] = {
 	"bare": Color8(255, 255, 255),
 	"shirt": Color8(160, 174, 190),
 	"trousers": Color8(128, 122, 116),
 	"shoes": Color8(80, 76, 72),
+	"trim": Color8(200, 200, 200),
+	"hair": Color8(60, 45, 35),
+	"hair_hi": Color8(230, 200, 120),
 }
 
 var _src: String = ""
@@ -29,6 +44,12 @@ var _height: float = 180.0
 var _paint: Dictionary[String, String] = {}
 var _scene: Node = null
 var _frames: int = 0
+var _member: String = ""
+var _team: String = "team_a"
+var _texture: bool = false
+var _blank_face: bool = false
+var _belly: float = 0.0
+var _images: Dictionary[Texture2D, Image] = {}
 
 func _initialize() -> void:
 	for a: String in OS.get_cmdline_user_args():
@@ -45,6 +66,18 @@ func _initialize() -> void:
 		elif a.begins_with("--paint="):
 			for pair: String in a.substr(8).split(","):
 				_paint[pair.get_slice("=", 0).to_lower()] = pair.get_slice("=", 1)
+		elif a.begins_with("--member="):
+			_member = a.substr(9)
+		elif a.begins_with("--team="):
+			_team = a.substr(7)
+		elif a == "--texture":
+			_texture = true
+		elif a == "--blank-face":
+			_blank_face = true
+		elif a.begins_with("--belly="):
+			_belly = float(a.substr(8))
+	if _member != "":
+		_family_paint()
 	var fbx: bool = _src.get_extension().to_lower() == "fbx"
 	var reader: GLTFDocument = FBXDocument.new() if fbx else GLTFDocument.new()
 	var state: GLTFState = FBXState.new() if fbx else GLTFState.new()
@@ -98,12 +131,28 @@ func _bake() -> int:
 		for s: int in posed.get_surface_count():
 			var source: Material = view.mesh.surface_get_material(s)
 			var mat_name: String = source.resource_name if source != null else "-"
-			var kind: String = _kind(mat_name, String(view.name))
+			var mesh_key: String = "%s/%s" % [String(view.mesh.resource_name), mat_name]
+			var kind: String = _paint.get(mesh_key.to_lower(), _paint.get(("%s/%s" % [view.name, mat_name]).to_lower(),
+				_kind(mat_name, String(view.name))))
 			if kind == "drop":
-				dropped.append(mat_name)
+				dropped.append(mesh_key)
 				continue
-			used.append("%s=%s" % [mat_name, kind])
+			used.append("%s=%s" % [mesh_key, kind])
+			var start: int = points.size()
 			var arrays: Array = posed.surface_get_arrays(s)
+			# --texture: the material's albedo texture sampled at each vertex's UV.
+			var sampled: Image = null
+			var uvs: PackedVector2Array = []
+			if _texture and source is BaseMaterial3D and (source as BaseMaterial3D).albedo_texture != null:
+				var tex: Texture2D = (source as BaseMaterial3D).albedo_texture
+				if not _images.has(tex):
+					var img: Image = tex.get_image()
+					if img != null and img.is_compressed():
+						img.decompress()
+					_images[tex] = img
+				sampled = _images[tex]
+				if arrays[Mesh.ARRAY_TEX_UV] != null:
+					uvs = arrays[Mesh.ARRAY_TEX_UV]
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -133,10 +182,31 @@ func _bake() -> int:
 				order.resize(verts.size())
 				for i: int in verts.size():
 					order[i] = i
-			for i: int in order:
-				points.append(to_world * verts[i])
-				normals.append((to_world.basis * norms[i]).normalized() if norms.size() > i else Vector3.UP)
-				colours.append(PAINT[kind])
+			for t: int in order.size() / 3:
+				var tri: Array[Color] = []
+				for k: int in 3:
+					var i: int = order[t * 3 + k]
+					var paint: Color = PAINT.get(kind, PAINT["shirt"])
+					if sampled != null and uvs.size() > i:
+						var uv: Vector2 = uvs[i]
+						var px: Color = sampled.get_pixel(clampi(int(fposmod(uv.x, 1.0) * sampled.get_width()), 0, sampled.get_width() - 1),
+							clampi(int(fposmod(uv.y, 1.0) * sampled.get_height()), 0, sampled.get_height() - 1))
+						var swatch: String = "#" + px.to_html(false).to_lower()
+						paint = _unputty(px)
+						if _paint.has(swatch):
+							paint = PAINT.get(_paint[swatch], Color(0, 0, 0, 0))
+						elif not used.has(swatch):
+							used.append(swatch)
+					tri.append(paint)
+				if tri[0].a <= 0.0 or tri[1].a <= 0.0 or tri[2].a <= 0.0:
+					continue
+				for k: int in 3:
+					var i: int = order[t * 3 + k]
+					points.append(to_world * verts[i])
+					normals.append((to_world.basis * norms[i]).normalized() if norms.size() > i else Vector3.UP)
+					colours.append(tri[k])
+			if _blank_face and String(view.mesh.resource_name).to_lower().contains("head"):
+				_blank(points, colours, start)
 	if points.is_empty():
 		print("FAIL nothing left to bake")
 		return 1
@@ -152,7 +222,14 @@ func _bake() -> int:
 	for i: int in points.size():
 		tool.set_color(colours[i])
 		tool.set_normal(normals[i])
-		tool.add_vertex((points[i] - mid) * factor)
+		var placed: Vector3 = (points[i] - mid) * factor
+		if _belly > 0.0 and placed.z > -2.0:
+			# A round belly: strongest at 57 % of the height, fading over the
+			# torso's width and toward the sides; the figure faces +z.
+			var up: float = (placed.y - 0.57 * _height) / (0.075 * _height)
+			var across: float = clampf(1.0 - pow(placed.x / 15.0, 2.0), 0.0, 1.0)
+			placed.z += _belly * exp(-up * up) * across * clampf((placed.z + 2.0) / 10.0, 0.0, 1.0)
+		tool.add_vertex(placed)
 	tool.index()
 	var mesh: ArrayMesh = tool.commit()
 	mesh.surface_set_material(0, StandardMaterial3D.new())
@@ -175,6 +252,71 @@ func _bake() -> int:
 	print("wrote %s: %d triangles, source height %.3f -> %.0f, width %.0f, depth %.0f" % [
 		_out, points.size() / 3, high.y - low.y, _height, (high.x - low.x) * factor, (high.z - low.z) * factor])
 	return 0
+
+## PT10-9: the paint colours for `_member` in `_team`'s palette, from the theme,
+## stored so that the figure material's putty albedo multiplies them back to the
+## asked colour (as ArtTheme._outfit_mesh does for the game's figures).
+func _family_paint() -> void:
+	var theme: ArtTheme = load("res://art/theme/default_theme.tres") as ArtTheme
+	var who: FamilyMember = theme.member(StringName(_member)) if theme != null else null
+	if who == null:
+		print("FAIL no member %s in the theme" % _member)
+		return
+	var palette: Dictionary = theme.family_palettes.get(StringName(_team), {})
+	var asked: Dictionary[String, Color] = {
+		"bare": theme.figure_skin,
+		"shirt": palette.get(who.outfit.get(&"shirt", &"main"), PAINT["shirt"]),
+		"trousers": palette.get(who.outfit.get(&"trousers", &"second"), PAINT["trousers"]),
+		"shoes": palette.get(&"dark", PAINT["shoes"]),
+		"trim": palette.get(&"light", PAINT["trim"]),
+		"hair": who.hair_colour,
+		"hair_hi": theme.accessory_colours.get(&"hair_hi", PAINT["hair_hi"]),
+	}
+	for kind: String in asked:
+		PAINT[kind] = _unputty(asked[kind])
+	print("paint for %s in %s: %s" % [_member, _team, PAINT])
+
+## --blank-face (PT10-9, Kenney heads): every front-facing triangle of a head
+## surface (points[start..]) below 70 % of the head's height takes the colour
+## most of those triangles have (the skin), so painted or modelled eyes, brows,
+## mouths and glasses go. Figures face +z.
+func _blank(points: PackedVector3Array, colours: PackedColorArray, start: int) -> void:
+	var low: float = INF
+	var high: float = -INF
+	for i: int in range(start, points.size()):
+		low = minf(low, points[i].y)
+		high = maxf(high, points[i].y)
+	var face: Array[int] = []
+	var votes: Dictionary[String, float] = {}
+	for t: int in range(start, points.size(), 3):
+		var a: Vector3 = points[t]
+		var n: Vector3 = (points[t + 1] - a).cross(points[t + 2] - a)
+		if n.length() <= 0.0:
+			continue
+		var centre: Vector3 = (a + points[t + 1] + points[t + 2]) / 3.0
+		if n.normalized().z > 0.6 and centre.y < low + 0.7 * (high - low):
+			face.append(t)
+			var key: String = colours[t].to_html(false)
+			votes[key] = votes.get(key, 0.0) + n.length()
+	var skin: String = ""
+	for key: String in votes:
+		if skin == "" or votes[key] > votes[skin]:
+			skin = key
+	if skin == "":
+		return
+	for t: int in face:
+		for k: int in 3:
+			colours[t + k] = Color.html(skin)
+	print("blank face: %d triangles to #%s" % [face.size(), skin])
+
+## `want` stored so that the figure material's putty albedo (vertex colour as
+## sRGB times albedo, in linear light) shows it as asked.
+func _unputty(want: Color) -> Color:
+	var theme: ArtTheme = load("res://art/theme/default_theme.tres") as ArtTheme
+	var under: Color = theme.figure.albedo_color.srgb_to_linear() if theme != null else Color.WHITE
+	var lin: Color = want.srgb_to_linear()
+	return Color(minf(lin.r / maxf(under.r, 0.01), 1.0), minf(lin.g / maxf(under.g, 0.01), 1.0),
+		minf(lin.b / maxf(under.b, 0.01), 1.0)).linear_to_srgb()
 
 func _kind(mat_name: String, mesh_name: String) -> String:
 	var key: String = mat_name.to_lower()

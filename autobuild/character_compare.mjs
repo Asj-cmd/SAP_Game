@@ -6,6 +6,7 @@
 // res://art/characters/candidates/ (gitignored).
 //
 //   node autobuild/character_compare.mjs [--figures=dad,mom,res://...] [--out=autobuild/frames/p2_1b] [--import]
+//        [--spacing=85] [--front=400] [--far-height=400] [--name=compare]
 //
 // Three shots per run: front (6 m), three-quarter (6 m), and far (20 m).
 import { spawnSync } from "node:child_process";
@@ -33,12 +34,13 @@ if (process.argv.includes("--import")) {
 }
 
 // House A's back yard toward its plain back wall, the turnaround's spot (P2-5).
-const X = 1700, Y = 300, Z = 3000, SPACING = 85;
+// PT10-9: --spacing=cm between figures (wide chibi bodies), --front=cm for the front shot.
+const X = 1700, Y = 300, Z = 3000, SPACING = Number(arg("spacing", "85")), FRONT = Number(arg("front", "400"));
 const xs = FIGURES.map((_, i) => X + (i - (FIGURES.length - 1) / 2) * SPACING);
 const shots = [
-  { cam: [X, Y + 100, Z + 400], look: [X, Y + 95, Z] }, // front, 4 m
+  { cam: [X, Y + 100, Z + FRONT], look: [X, Y + 95, Z] }, // front, 4 m unless --front
   { cam: [X + 330, Y + 120, Z + 330], look: [X, Y + 95, Z] }, // three-quarter
-  { cam: [X, Y + 400, Z + 2000], look: [X, Y + 90, Z] }, // far, 20 m, chase-ish height
+  { cam: [X, Y + Number(arg("far-height", "400")), Z + 2000], look: [X, Y + 90, Z] }, // far, 20 m (--far-height=cm over the feet)
 ];
 // --close: the heads and hands of the middle of the row, 1.8 m away.
 if (process.argv.includes("--close")) shots.push({ cam: [X, Y + 150, Z + 180], look: [X, Y + 130, Z] });
