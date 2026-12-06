@@ -29,9 +29,9 @@ var suspended: bool = false
 ## 30 Hz tick is 33 ms - comfortably shorter than a deliberate press.
 ## Which buttons were down last frame, so a press can be told from a hold.
 var _held: Dictionary[int, bool] = {}
-var _capture_pressed: bool = false
+## E: seize or free, whichever CaptureSystem.contextual_verb says (PT10-3).
+var _interact_pressed: bool = false
 var _carry_pressed: bool = false
-var _rescue_pressed: bool = false
 var _jump_pressed: bool = false
 var _throw_pressed: bool = false
 
@@ -79,7 +79,6 @@ func poll(delta: float) -> void:
 		# read as a fresh press when it closes.
 		_read_button(_key(&"jump"), JOY_BUTTON_A)
 		_read_button(_key(&"seize"), JOY_BUTTON_B)
-		_read_button(_key(&"free"), JOY_BUTTON_Y)
 		_read_mouse(MOUSE_BUTTON_LEFT, JOY_BUTTON_X)
 		_read_mouse(MOUSE_BUTTON_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
 		return
@@ -101,20 +100,15 @@ func poll(delta: float) -> void:
 	if _read_button(_key(&"jump"), JOY_BUTTON_A):
 		_jump_pressed = true
 
-	# E is the one contextual button: seize an intruder, or free a team-mate who
-	# has been seized. It sends BOTH intents and lets the rules decide which one
-	# the situation allows - seizing needs an enemy on ground you own, freeing
-	# needs a held ally in reach, and no position satisfies both.
+	# E is the one interact button (PT10-3; there is no separate free key): seize
+	# an intruder, or free a team-mate who has been seized. Which one is decided
+	# at drain time by CaptureSystem.contextual_verb, and only that command goes.
 	#
 	# One button because the player already knows which they mean. Asking them to
 	# also know which key expresses it is a second decision with no content in
 	# it, and in a chase it is the one they get wrong.
-	var contextual: bool = _read_button(_key(&"seize"), JOY_BUTTON_B)
-	if contextual:
-		_capture_pressed = true
-		_rescue_pressed = true
-	if _read_button(_key(&"free"), JOY_BUTTON_Y):
-		_rescue_pressed = true
+	if _read_button(_key(&"seize"), JOY_BUTTON_B):
+		_interact_pressed = true
 
 	# Grab and drop on the left mouse button: the cash is the thing you reach
 	# out and take, and it is the only verb aimed at an object in the world.
@@ -236,17 +230,17 @@ func drain(world: SimWorld, tick: int) -> Array[SimCommand]:
 	# Targets are chosen here by proximity, exactly as a bot director would
 	# choose them. The simulation re-checks every condition, so a bad pick is
 	# refused rather than trusted (§3).
-	if _capture_pressed:
-		_capture_pressed = false
-		var enemy: int = _nearest(world, _is_capture_target, world.tuning.capture_range)
-		if enemy != SimEntity.NO_ENTITY:
-			commands.append(CaptureCommand.capture(actor_id, enemy, tick))
-
-	if _rescue_pressed:
-		_rescue_pressed = false
-		var ally: int = _nearest(world, _is_rescue_target, world.tuning.rescue_range)
-		if ally != SimEntity.NO_ENTITY:
-			commands.append(CaptureCommand.release(actor_id, ally, tick))
+	if _interact_pressed:
+		_interact_pressed = false
+		var verb: StringName = CaptureSystem.contextual_verb(world, actor_id)
+		if verb == &"free":
+			var ally: int = _nearest(world, _is_rescue_target, world.tuning.rescue_range)
+			if ally != SimEntity.NO_ENTITY:
+				commands.append(CaptureCommand.release(actor_id, ally, tick))
+		elif verb == &"seize":
+			var enemy: int = _nearest(world, _is_capture_target, world.tuning.capture_range)
+			if enemy != SimEntity.NO_ENTITY:
+				commands.append(CaptureCommand.capture(actor_id, enemy, tick))
 
 	if _carry_pressed:
 		_carry_pressed = false
@@ -276,8 +270,11 @@ func _nearest(world: SimWorld, predicate: Callable, range_limit: float) -> int:
 			best = entity_id
 	return best
 
-## Read-only: a jailed teammate the rescue key would free right now, or NO_ENTITY.
+## Read-only: a jailed teammate E would free right now, or NO_ENTITY (the HUD's
+## "FREE A TEAMMATE" prompt shows exactly when E means free).
 func rescue_target(world: SimWorld) -> int:
+	if CaptureSystem.contextual_verb(world, actor_id) != &"free":
+		return SimEntity.NO_ENTITY
 	return _nearest(world, _is_rescue_target, world.tuning.rescue_range)
 
 func _is_capture_target(me: SimEntity, other: SimEntity) -> bool:

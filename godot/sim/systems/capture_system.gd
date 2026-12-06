@@ -128,12 +128,46 @@ static func is_low_this_tick(world: SimWorld, actor: SimEntity) -> bool:
 		return false
 	return true
 
+## What the one interact key (E) means for `actor_id` right now (PT10-3):
+## `&"free"`, `&"seize"` or `&""`. The rule: standing in the pen that holds your
+## team-mates with a held team-mate in rescue range, it frees; otherwise, on
+## ground your team may seize on with an intruder there in capture range, it
+## seizes; otherwise nothing. Free is tested first, so it wins if both were ever
+## possible (today they cannot be: the pen is the other team's ground). Only the
+## choice of verb: walls, stance and safe rooms are left to the command, which
+## re-checks everything and may still refuse.
+static func contextual_verb(world: SimWorld, actor_id: int) -> StringName:
+	var me: SimEntity = world.get_entity(actor_id)
+	if me == null or not me.is_actor() or me.is_captured:
+		return &""
+	var here: ZoneDef = world.zone_at(me.position)
+	if here == null:
+		return &""
+	var jail: ZoneDef = _jail_for(world, me.team)
+	var rescue: float = _release_range_squared(world)
+	var reach: float = _capture_range_squared(world)
+	var may_seize: bool = _may_capture_on(here, me.team)
+	var seize_possible: bool = false
+	for entity_id: int in world.sorted_entity_ids():
+		var other: SimEntity = world.entities[entity_id]
+		if entity_id == actor_id or not other.is_actor():
+			continue
+		var gap: float = me.position.distance_squared_to(other.position)
+		if other.team == me.team:
+			if other.is_captured and jail != null and here.id == jail.id and gap <= rescue:
+				return &"free"
+		elif may_seize and not other.is_captured and gap <= reach:
+			var there: ZoneDef = world.zone_at(other.position)
+			if there != null and _may_capture_on(there, me.team):
+				seize_possible = true
+	return &"seize" if seize_possible else &""
+
 ## Where a team is entitled to seize intruders: ground its own team owns.
 ##
 ## Role.JAIL is excluded even when owned. Guards camping the holding pen would
 ## make rescue impossible by design, and the original drew exactly this line -
 ## its isOwnHome covered living room, bedroom and yard, never the basement.
-func _may_capture_on(zone: ZoneDef, team: StringName) -> bool:
+static func _may_capture_on(zone: ZoneDef, team: StringName) -> bool:
 	if not zone.is_owned_by(team):
 		return false
 	return zone.role != ZoneDef.Role.JAIL
@@ -298,7 +332,7 @@ func _refresh_safety_grant(world: SimWorld, entity: SimEntity) -> ZoneDef:
 ## Prefers the team's authored jail_zone, and otherwise finds the zone by ROLE:
 ## a holding pen that some other team owns. Neither path names a room, so the
 ## content is free to call it a basement, a van or a broom cupboard.
-func _jail_for(world: SimWorld, team: StringName) -> ZoneDef:
+static func _jail_for(world: SimWorld, team: StringName) -> ZoneDef:
 	var team_def: TeamDef = world.get_team(team)
 	if team_def != null and team_def.jail_zone != &"":
 		var authored: ZoneDef = world.get_zone(team_def.jail_zone)
@@ -316,12 +350,12 @@ func _jail_for(world: SimWorld, team: StringName) -> ZoneDef:
 ## representable subset (§6) - multiplication and comparison only, no sqrt.
 ## A range check has no reason to reach for a square root: the only thing it
 ## ever does with the distance is compare it.
-func _capture_range_squared(world: SimWorld) -> float:
+static func _capture_range_squared(world: SimWorld) -> float:
 	if world.tuning == null:
 		return 0.0
 	return world.tuning.capture_range * world.tuning.capture_range
 
-func _release_range_squared(world: SimWorld) -> float:
+static func _release_range_squared(world: SimWorld) -> float:
 	if world.tuning == null:
 		return 0.0
 	return world.tuning.rescue_range * world.tuning.rescue_range

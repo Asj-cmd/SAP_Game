@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 109
+const EXPECTED_CHECKS: int = 114
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_round_trip()
 	_test_hints()
 	_test_light_moods()
+	_test_retired_free_key()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -66,6 +67,24 @@ func _test_load() -> void:
 		_check("%s: music" % case[0], settings.volume_of(&"Music"), case[4])
 		_check("%s: effects" % case[0], settings.volume_of(&"SFX"), case[5])
 		_check("%s: footsteps" % case[0], settings.volume_of(&"Footsteps"), case[6])
+
+# PT10-3: the separate free key (R) is gone; E seizes or frees. A file saved by an
+# older build still has `[keys] free`: it loads, the other keys are kept, and the
+# stale entry is dropped on the next save.
+func _test_retired_free_key() -> void:
+	_remove()
+	var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	file.store_string("[keys]\nseize=%d\nfree=%d\njump=%d\n" % [KEY_F, KEY_R, KEY_J])
+	file.close()
+	var settings: PlayerSettings = PlayerSettings.new()
+	_check("old free key: file read", settings.load_from(TEST_PATH), true)
+	_check("old free key: seize kept", settings.key_for(&"seize"), KEY_F)
+	_check("old free key: jump kept", settings.key_for(&"jump"), KEY_J)
+	_check("old free key: no free action", PlayerSettings.ACTIONS.has(&"free") or settings.keys.has(&"free"), false)
+	settings.save_to(TEST_PATH)
+	var after: ConfigFile = ConfigFile.new()
+	after.load(TEST_PATH)
+	_check("old free key: dropped on save", after.has_section_key("keys", "free"), false)
 
 # Saved values come back, and another section in the file (TeamTell's) survives.
 func _test_round_trip() -> void:

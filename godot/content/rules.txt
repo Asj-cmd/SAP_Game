@@ -2,7 +2,7 @@
 
 You can only be caught on the other family's side of the fence: in their house or their yard, up to the boundary fence. Your own house and yard are safe. Nobody can catch you there.
 
-To catch you, a member of the other family has to be on their own side too, within arm's reach, with no wall between you. You go straight to their jail. A team-mate frees you by reaching you there, or you walk out when your time is up.
+To catch you, a member of the other family has to be on their own side too, within arm's reach, with no wall between you. You go straight to their jail. A team-mate frees you by reaching you there and pressing E (the same key catches), or you walk out when your time is up.
 
 Nobody can be caught inside a jail. A team-mate who gets into the other family's jail to free you is safe while they are in it, but not on the way there.
 

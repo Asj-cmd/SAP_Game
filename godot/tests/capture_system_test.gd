@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_escalating_sentences()
 	_test_holding_spots()
 	_test_every_member_catches_alike()
+	_test_contextual_verb()
 
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -132,6 +133,47 @@ func _idle(world: SimWorld, ticks: int) -> void:
 	var none: Array[SimCommand] = []
 	for i: int in ticks:
 		world.step(none)
+
+# ---- the one interact key ----
+
+## PT10-3: what E means (CaptureSystem.contextual_verb) for a team_a body. In the
+## pen holding its team-mates (jail_b, x 500..600) with a held one in rescue range:
+## free. On its own ground with an intruder there in capture range: seize. Else
+## nothing. Each row: me, my state, then other bodies as [team, position, held].
+func _test_contextual_verb() -> void:
+	var cases: Array[Dictionary] = [
+		{"name": "in own team's pen, held ally in range", "me": Vector3(550, 50, 50),
+		 "others": [[&"team_a", Vector3(570, 50, 50), true]], "want": &"free"},
+		{"name": "in own team's pen, held ally out of range", "me": Vector3(510, 50, 50),
+		 "others": [[&"team_a", Vector3(590, 50, 50), true]], "want": &""},
+		{"name": "in own team's pen, ally there not held", "me": Vector3(550, 50, 50),
+		 "others": [[&"team_a", Vector3(570, 50, 50), false]], "want": &""},
+		{"name": "held ally in range but I am outside the pen", "me": Vector3(495, 50, 50),
+		 "others": [[&"team_a", Vector3(505, 50, 50), true]], "want": &""},
+		{"name": "own ground, intruder in range", "me": Vector3(50, 50, 50),
+		 "others": [[&"team_b", Vector3(60, 50, 50), false]], "want": &"seize"},
+		{"name": "own ground, intruder out of range", "me": Vector3(5, 50, 50),
+		 "others": [[&"team_b", Vector3(95, 50, 50), false]], "want": &""},
+		{"name": "own ground, enemy just over the line", "me": Vector3(95, 50, 50),
+		 "others": [[&"team_b", Vector3(105, 50, 50), false]], "want": &""},
+		{"name": "enemy ground, enemy in range", "me": Vector3(350, 50, 50),
+		 "others": [[&"team_b", Vector3(360, 50, 50), false]], "want": &""},
+		{"name": "own ground, team-mate in range", "me": Vector3(50, 50, 50),
+		 "others": [[&"team_a", Vector3(60, 50, 50), false]], "want": &""},
+		{"name": "held actor", "me": Vector3(550, 50, 50), "held": true,
+		 "others": [[&"team_a", Vector3(570, 50, 50), true]], "want": &""},
+		{"name": "free wins over seize", "me": Vector3(550, 50, 50),
+		 "others": [[&"team_b", Vector3(540, 50, 50), false], [&"team_a", Vector3(570, 50, 50), true]],
+		 "want": &"free"},
+	]
+	for case: Dictionary in cases:
+		var world: SimWorld = _build_world(VARIANT_NONE)
+		var me: SimEntity = _add_actor(world, &"team_a", case["me"])
+		me.is_captured = bool(case.get("held", false))
+		for other: Array in case["others"]:
+			var body: SimEntity = _add_actor(world, other[0], other[1])
+			body.is_captured = other[2]
+		_check("interact key/%s" % case["name"], CaptureSystem.contextual_verb(world, me.id), case["want"])
 
 # ---- capture conditions ----
 

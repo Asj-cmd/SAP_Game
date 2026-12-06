@@ -15,17 +15,21 @@ const SENSITIVITY_MIN: float = 0.25
 const SENSITIVITY_MAX: float = 3.0
 
 ## Keyboard actions, in the order the settings screen lists them, and their labels.
-const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch", &"seize", &"free", &"map"]
+## PT10-3: there is no separate "free" key any more; `seize` (E) seizes or frees by
+## context. A saved file's old `[keys] free` entry is ignored on load and dropped on save.
+const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch", &"seize", &"map"]
 const ACTION_LABELS: Dictionary[StringName, String] = {
 	&"forward": "Forward", &"back": "Back", &"left": "Left", &"right": "Right",
-	&"jump": "Jump", &"crouch": "Crouch (hold)", &"seize": "Seize / free", &"free": "Free",
+	&"jump": "Jump", &"crouch": "Crouch (hold)", &"seize": "Seize / free",
 	&"map": "Big map (hold)",
 }
 const DEFAULT_KEYS: Dictionary[StringName, int] = {
 	&"forward": KEY_W, &"back": KEY_S, &"left": KEY_A, &"right": KEY_D,
-	&"jump": KEY_SPACE, &"crouch": KEY_SHIFT, &"seize": KEY_E, &"free": KEY_R,
+	&"jump": KEY_SPACE, &"crouch": KEY_SHIFT, &"seize": KEY_E,
 	&"map": KEY_TAB,
 }
+## Keys a saved file may still hold from older builds; dropped when it is saved.
+const RETIRED_ACTIONS: Array[String] = ["free"]
 
 ## Multiplier on ChaseCamera.MOUSE_SENSITIVITY.
 var sensitivity: float = 1.0
@@ -292,4 +296,7 @@ func save_to(path: String) -> void:
 	file.set_value("video", "max_fps", max_fps)
 	for action: StringName in ACTIONS:
 		file.set_value("keys", String(action), keys[action])
+	for retired: String in RETIRED_ACTIONS:
+		if file.has_section_key("keys", retired):
+			file.erase_section_key("keys", retired)
 	file.save(path)
