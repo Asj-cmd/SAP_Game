@@ -48,6 +48,36 @@ func _build() -> void:
 		FigureAnimation.pose(art2, &"carry_idle", 0.5)
 		_arts.append(art2)
 
+## PT11-1: the runtime carry solve (CarryIK) on this member in carry_idle:
+## crown (mesh), bundle base, palm centres and facing, reach and clavicle use.
+func _carry_ik(art: Node3D, bones: Skeleton3D, who: FamilyMember) -> void:
+	var feet: Vector3 = (art.get_parent() as Node3D).global_position
+	var ik: CarryIK = CarryIK.make(art, bones, minf(who.height, ArtTheme.current().figure_height))
+	if ik == null:
+		print("  ik %-13s no solver" % who.id)
+		return
+	var crown_before: Vector3 = bones.global_transform * ik.crown(Vector3.UP)
+	var wrists_before: Vector3 = (_world(bones, &"hand_l") + _world(bones, &"hand_r")) * 0.5
+	var clav: Array[Quaternion] = [bones.get_bone_pose_rotation(bones.find_bone("clavicle_l")),
+		bones.get_bone_pose_rotation(bones.find_bone("clavicle_r"))]
+	ik.apply(1.0)
+	var base: Vector3 = ik.base_point()
+	var crown: Vector3 = bones.global_transform * ik.crown(Vector3.UP)
+	print("  ik %-13s crown %.1f (was %.1f, h %.1f)  wrists-before %.1f  base %.1f  base-crown %.1f" % [
+		who.id, crown.y - feet.y, crown_before.y - feet.y, who.height, wrists_before.y - feet.y,
+		base.y - feet.y, base.y - crown.y])
+	for side: String in ["l", "r"]:
+		var palm: Vector3 = bones.global_transform * ik.palm_centre(side)
+		var normal: Vector3 = (bones.global_transform.basis * ik.palm_normal(side)).normalized()
+		var shoulder: Vector3 = _world(bones, StringName("upperarm_" + side))
+		var elbow: Vector3 = _world(bones, StringName("lowerarm_" + side))
+		var wrist: Vector3 = _world(bones, StringName("hand_" + side))
+		var rel: Vector3 = palm - base
+		print("     %s palm rel base (%.1f, %.1f, %.1f)  up %.2f  reach %.1f/%.1f  clav %.1f deg  elbow out %.1f" % [
+			side, rel.x, rel.y, rel.z, normal.dot(Vector3.UP), shoulder.distance_to(wrist),
+			shoulder.distance_to(elbow) + elbow.distance_to(wrist),
+			ik.clavicle_change(side, clav[0 if side == "l" else 1]), absf(elbow.x - feet.x)])
+
 func _bones(art: Node3D) -> Skeleton3D:
 	return art.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 
@@ -112,6 +142,9 @@ func _report() -> void:
 	for m: Node in cash.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = m as MeshInstance3D
 		print("cash mesh %s aabb %s in world %s" % [mi.name, mi.get_aabb(), mi.global_transform * mi.get_aabb()])
+	var merged: ArrayMesh = MeshMerge.of_tree(cash)
+	if merged != null:
+		print("cash merged aabb %s (root transform %s)" % [merged.get_aabb(), cash.transform])
 	print("member        H   shoulder  wrist(hang)  tip(hang)  forearm  upper  hand_len  palm_w")
 	for art: Node3D in _arts:
 		var who: FamilyMember = art.get_meta(&"who")
@@ -123,6 +156,9 @@ func _report() -> void:
 		var tip: Vector3 = _world(bones, &"middle_04_leaf_l")
 		var foot: float = art.get_parent().global_position.y
 		if art.has_meta(&"carry"):
+			_carry_ik(art, bones, who)
+			continue
+		if art.has_meta(&"carry_old"):
 			var crown: float = _world(bones, &"Head").y
 			var mid: Vector3 = (wrist + _world(bones, &"hand_r")) * 0.5
 			var apart: float = wrist.distance_to(_world(bones, &"hand_r"))

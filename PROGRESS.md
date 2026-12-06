@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-06, PT11-1 part, usage wrap-up):** `game/art/carry_ik.gd` (CarryIK, runtime per-figure carry solve) and `arm_probe` measure it, but it is not yet wired into FigureAnimator / `_hold_carried` / the end-cast bundle / `--capture-figure`. There is also no `carry_pose_test`, no frames and no verify yet. Probe (carry_idle): dad, mom and both girls have palms 1.0 cm under the bundle's bottom, ±10–13 cm out, palm·up 0.99–1.00, bundle 2 cm over the mesh crown (girls use a 6–10° clavicle raise). Both BOYS cannot reach: their mohawk spikes stand 5–6 cm over the nominal height (crown 166 / 149.7 against 160 / 145), so the palms end 3.5–9 cm short even with the clavicle at 10°. The plan was to lower the base to the reachable palm height and re-solve, so the spike tips are hidden inside the 17 cm bundle (bundle 44 × 17 × 26, origin at its bottom), and log that as REVIEW.
+
 ## 2026-12-06 — No open task left
 After PT10-11 every task in `PLAN.md` is done `[x]`, deferred by the user `[-]` or blocked `[B]` (GodotSteam, `BLOCKED.md`). Nothing more to start until the planner or the user adds tasks.
 
