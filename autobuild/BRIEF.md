@@ -5,53 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 (PT10-6 frames checked by the planner 2026-12-06: kitchen runner, house A front hall rug and doormat,
 house B study rug are solid with crisp edges, no speckle or float. No REDO.)
 
-## PT11-2 — Mom's dress
-
-**Approach**
-1. The cause is in `godot/tools/rerig_character.gd` `_paint_apron` (~1331): the apron is a
-   triangle-by-triangle repaint of the dress front. On the low-poly mesh its edge follows triangle edges,
-   so it reads as a jagged white strip breaking the dress.
-2. Replace the repaint with ONE clean overlay shape: an apron panel built as its own thin surface cast on
-   the body, the way PT10-10 built the girls' straps (plane cuts of the mesh, 0.5–0.9 cm outside the
-   dress, corners taking the skin weights of the nearest body point, `@skin`; see ~639 and ~1256). A bib
-   from under the chest to the waist and a skirt panel from the waist to above the knee, straight sides,
-   a little narrower than the dress front. The neck straps (`_bar`) can stay. The skirt panel's corners
-   take the eased `--skirt` weights of the nearest dress corner, so it moves with the dress in a stride.
-3. The dress itself stays its plain colour (no repaint at all).
-4. Rebake only mom: `node autobuild/rerig_family.mjs --only=dress`, then a headless `--import` before
-   anything draws it. Check the triangle count.
-5. Frames, then the full verify once, then commit.
-
-**Already decided**
-- Keep the apron (D2: one accessory per member; it is mom's best tell at 20 m), drawn as one clean shape
-  that follows the body. Fallback ONLY after two failed attempts: no apron, a plain dress, logged in
-  `DECISIONS.md` as REVIEW (it changes D2's accessory list). Say which one shipped in `PROGRESS.md`.
-- Apron colour stays `PAINT["apron"]` / theme `apron` (off-white 232, 226, 210), the same in both families.
-- Mom ≤ 5,000 triangles (4,587 now); the apron panel ≤ 300.
-- Mom is the only member on `figure_lp_dress`; there is no elder/younger mom. "Both families" means the
-  team_a and team_b outfit colours on that one body.
-
-**Files likely touched**
-- `godot/tools/rerig_character.gd` (`_paint_apron`, the strap/plane-cut helpers)
-- `autobuild/rerig_family.mjs` (the `dress` entry's args, only if a flag changes)
-- `godot/art/characters/figure_lp_dress.gltf` and its `.bin` (rebaked output)
-- `godot/game/art/art_theme.gd` (~517, only if the apron needs its own colour mapping)
-
-**Done means**
-- Mom rebaked, ≤ 5,000 triangles; the rerig output prints the apron's count.
-- Full `node autobuild/verify.mjs` once, at the end, healthy (no sim change, so bot match and net match
-  the last run).
-- **Frames (ONE set, at the end):** `node autobuild/family_teams.mjs --clip=jog@0.2` (both families at
-  9 m / 20 m / 40 m) and mom front and 3/4 from `node autobuild/turnaround.mjs --members=mom --clip=jog@0.2`.
-  They must show a whole dress in the family colour, one clean light apron with straight edges, no green
-  triangles through it, no jagged hem, no strip, no gap to the background mid-stride, in both families.
-  Save under `autobuild/frames/pt11_2/`. **At most one redo.**
-
-**Do NOT**
-- Rebake the other five bodies, or change the bob, the skirt-weight easing or the body shape.
-- Use a texture for the apron (figures are vertex-painted).
-- Touch the carry pose (PT11-1) or game code beyond the theme colour mapping.
-
 ## PT11-3 — Grass patches
 
 **Approach**

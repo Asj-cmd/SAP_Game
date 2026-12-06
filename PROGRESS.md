@@ -2,6 +2,43 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT11-2 Mom's dress
+- **Which one shipped: the apron stays**, as one clean sheet. There is no fallback to a plain dress.
+- **Cause:** `_paint_apron` (PT6-12) repainted the dress's own triangles white. On the low-poly mesh the edge followed the triangles, which made the jagged strip through the dress.
+- **What changed** (`tools/rerig_character.gd` `_build_apron`, mom only rebaked; no game code, no theme change):
+  - Nothing of the dress is repainted now.
+  - The apron is ONE thin sheet laid over the dress:
+    - the skirt runs from 5 cm above the dress hem (72.0) to the waist (91.0), 25.6 / 23.6 cm wide, straight sides;
+    - a step row at 92.5 narrows it to a 14.8 cm bib, up to 128.7 (under the chest, as the brief said);
+    - 5 columns, 10 rows; each station 0.8 cm outside the dress; a back sheet 0.6 cm behind it; a thin rim round the outline.
+  - Hollows are bridged like stretched cloth: an upper hull across each row, and down each column separately for the skirt and the bib. The most any station is lifted is 8.0 cm, under the bust on the side the rest pose turns away.
+  - An end station that wraps round a leg or the chest side may fall back at most 1 cm past its neighbours' slope.
+  - The neck straps are as before, starting from the bib's top edge.
+  - Each station takes the skin weights of the dress triangle directly behind it (corners blended; new `@given` soup corners). The skirt part moves with the eased `--skirt` weights.
+  - Same mesh for both families (team_a / team_b outfit colours on the one body).
+- **Measured** with the new `tools/apron_probe.gd`: mom drawn with the theme's bone scales, every vertex skinned on the CPU, dress corners counted that lie in front of the apron's face.
+  - First version, nearest-point weights: 0 in idle and walk; mid-jog 2 corners up to 7.7 cm in front (y 76–84: a corner hung from the wrong leg).
+  - Final: 0 in idle, walk ×3 and jog 0.2 / 0.45; jog 0.7 one corner 0.2 cm (a neck strap).
+  - carry_jog 0.3: one dress hem corner (bind y 67.8, beside the skirt's lower corner) flips up 7.5 cm in front on the high knee.
+  - crouch_walk 0.3: the waist crease corner 5.4 cm, where the thighs fold up under the skirt part.
+  - Mom 4,823 triangles (was 4,587; brief ≤ 5,000): apron sheet 236 + straps 48.
+- **Frames** (`autobuild/frames/pt11_2/`, `turnaround.mjs --members=mom --clip=jog@0.2` and `family_teams.mjs --clip=jog@0.2`; `zoom_*` are crops):
+  - **First set** (two slabs, nearest-point weights):
+    - Front: a white bib from under the bust to the waist, then a white skirt panel. Green dress triangles came through the skirt panel between the legs, and its lower right corner followed the forward thigh.
+    - Side: the apron showed as a white flap hanging off the hip in front of the dress.
+  - **Redo** (`redo/`, hit weights):
+    - Front: the skirt panel is one clean white shape with straight sides over the dress, the green dress showing round it and below. The bib runs from under the bust to the waist; the jog pitches the torso forward, so from the front the shoulders and upper chest show green above it. One thin diagonal green sliver showed where the bib's foot met the skirt's top.
+    - Side: a thin white edge in front of the torso from under the bust to the hips, the strap up to the neck, no dress poking through.
+    - 9 m: both moms (green and orange dress) read as a dress with a white apron down the front.
+  - **After the redo:** the sliver was fixed by making bib and skirt one sheet (no seam). The probe numbers are unchanged; that final step at the waist is **unseen** (no frames left).
+- **Full verify (once): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match identical to PT11-1: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s.
+  - Ticks over budget: 1v1 0, 3v3 1, 4v4 9 (not gated).
+  - Net: all ok, net_smoke 1566 ticks agree.
+  - Draws 428 / 379 / 330 (unchanged); triangles 210,444 / 216,010 / 172,886.
+- **Left:** the carry_jog hem flip and the crouch crease above (single corners, the dress's own fold); the final one-sheet waist step not seen in a frame.
+
 ## 2026-12-06 — PT11-1 Carry pose
 - **Cause:** one carry pose was baked on the rest skeleton (`build_figure_anims.gd`) and shared by six bodies with different heads, and the bundle sat on the WRIST midpoint + 3. So the palms ended beside the head, and the clavicles were part of the baked arm pose.
 - **What changed** (presentation only; nothing in `sim/`, the snapshot or the network):

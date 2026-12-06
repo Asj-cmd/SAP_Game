@@ -1335,9 +1335,9 @@ func _ray_reach(segments: PackedVector2Array, centre: Vector2, phi: float) -> fl
 
 ## PT11-2: mom's apron, one clean panel laid over the dress (it was the dress's
 ## own triangles repainted, PT6-12, and on the low-poly mesh its edge followed the
-## triangles: a jagged white strip through the dress). Two thin slabs cast on the
-## body's outline: a bib from the waist up the chest and a wider skirt from the
-## waist to above the knee, straight sides. Each station sits APRON_GAP outside the
+## triangles: a jagged white strip through the dress). One thin sheet cast on the
+## body's outline: a skirt from above the knee to the waist, straight sides, that
+## steps in to a narrower bib up to the chest. Each station sits APRON_GAP outside the
 ## dress, the cloth bridged over hollows (between the bust, under it, between the
 ## legs) like stretched fabric; each slab is a sheet APRON_THICK thick. Every
 ## station takes the weights of the dress right behind it ("@given", the hit
@@ -1386,31 +1386,34 @@ func _build_apron(cm: float, points: PackedVector3Array, colours: PackedColorArr
 	var bib_w: float = 7.5 * cm
 	var skirt_top_w: float = minf(12.0 * cm, hips_half * 0.72)
 	var skirt_hem_w: float = minf(13.0 * cm, hem_half * 0.72)
+	# One sheet, no seam: the skirt's rows from the hem up to the waist, a step
+	# row just over the waist where it narrows to the bib, the bib's rows up to
+	# the chest. (Two slabs meeting at the waist pulled apart when the waist bent
+	# and showed a sliver of dress, PT11-2's first frames.) The cloth is bridged
+	# over the skirt part and over the bib part separately: one span from the hem
+	# to the bust would lift the waist off the body.
 	var cols: int = 5
-	var bib_rows: PackedFloat32Array = []
-	var skirt_rows: PackedFloat32Array = []
-	for r: int in 6:
-		bib_rows.append(lerpf(waist, bib_top, r / 5.0))
+	var step: float = waist + 1.5 * cm
+	var rows: PackedFloat32Array = []
 	for r: int in 5:
-		skirt_rows.append(lerpf(hem, waist, r / 4.0))
-	var bib: Dictionary = _apron_grid(points, ok, weights, bib_rows, func(_y: float) -> float: return bib_w,
-		mid_x, cols, fwd, cm)
-	var skirt: Dictionary = _apron_grid(points, ok, weights, skirt_rows,
-		func(y: float) -> float: return lerpf(skirt_hem_w, skirt_top_w, inverse_lerp(hem, waist, y)),
-		mid_x, cols, fwd, cm)
-	if bib.is_empty() or skirt.is_empty():
+		rows.append(lerpf(hem, waist, r / 4.0))
+	for r: int in 5:
+		rows.append(lerpf(step, bib_top, r / 4.0))
+	var sheet: Dictionary = _apron_grid(points, ok, weights, rows,
+		func(y: float) -> float: return bib_w if y > waist + 0.01 * cm else lerpf(skirt_hem_w, skirt_top_w, inverse_lerp(hem, waist, y)),
+		mid_x, cols, fwd, cm, [Vector2i(0, 4), Vector2i(4, 9)])
+	if sheet.is_empty():
 		push_error("apron: the cuts found no dress front")
 		return 0
 	_cur_paint = PAINT["apron"]
 	_cur_bone = "@given"
 	var before: int = _hair.size()
-	_apron_slab(bib, cols, fwd, cm)
-	_apron_slab(skirt, cols, fwd, cm)
+	_apron_slab(sheet, cols, fwd, cm)
 	var panel_tris: int = (_hair.size() - before) / 3
-	var bridged: float = maxf(float(bib["bridged"]), float(skirt["bridged"]))
 	print("apron: panel %d triangles; bib %.1f..%.1f x %.1f wide, skirt %.1f..%.1f x %.1f..%.1f wide (dress %.1f / %.1f), hem of dress %.1f, most bridged %.1f" % [
-		panel_tris, waist, bib_top, 2.0 * bib_w, hem, waist, 2.0 * skirt_hem_w, 2.0 * skirt_top_w,
-		2.0 * hips_half, 2.0 * hem_half, dress_hem, bridged])
+		panel_tris, step, bib_top, 2.0 * bib_w, hem, waist, 2.0 * skirt_hem_w, 2.0 * skirt_top_w,
+		2.0 * hips_half, 2.0 * hem_half, dress_hem, float(sheet["bridged"])])
+	var bib: Dictionary = sheet
 	# Straps: bib corners up to the sides of the neck, then round the back of it.
 	_cur_bone = "spine_03"
 	# The neck by place, not weight: the egg hands most of it to the Head bone.
@@ -1428,7 +1431,7 @@ func _build_apron(cm: float, points: PackedVector3Array, colours: PackedColorArr
 			neck_front = maxf(neck_front, points[i].z * fwd)
 	var neck_mid: float = (neck_back + neck_front) * 0.5
 	var sides: Array[Vector3] = []
-	var top_row: Array = bib["front"][bib_rows.size() - 1]
+	var top_row: Array = bib["front"][rows.size() - 1]
 	for s: float in [-1.0, 1.0]:
 		# Out of the bib's top edge, one station in from each side corner.
 		var at: Vector3 = top_row[1 if s < 0.0 else cols - 1]
@@ -1456,7 +1459,8 @@ const APRON_THICK: float = 0.6
 ## points (APRON_THICK behind), "bridged": the most any station was raised};
 ## empty if a row's cut found nothing.
 func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, weights: Array[Dictionary],
-		rows: PackedFloat32Array, half: Callable, mid_x: float, cols: int, fwd: float, cm: float) -> Dictionary:
+		rows: PackedFloat32Array, half: Callable, mid_x: float, cols: int, fwd: float, cm: float,
+		sections: Array[Vector2i]) -> Dictionary:
 	var raw: Array[PackedFloat32Array] = []
 	var xs: Array[PackedFloat32Array] = []
 	var skin: Array = []  # rows of each station's weights
@@ -1495,12 +1499,23 @@ func _apron_grid(points: PackedVector3Array, ok: PackedByteArray, weights: Array
 	var lifted: Array[PackedFloat32Array] = []
 	for r: int in rows.size():
 		lifted.append(_upper_hull(xs[r], raw[r]))
+	# Down each column, within each section (rows sec.x..sec.y); a row in two
+	# sections keeps the higher.
 	var hulls: Array[PackedFloat32Array] = []
 	for j: int in cols + 1:
-		var col: PackedFloat32Array = []
-		for r: int in rows.size():
-			col.append(lifted[r][j])
-		hulls.append(_upper_hull(rows, col))
+		var out_col: PackedFloat32Array = []
+		out_col.resize(rows.size())
+		out_col.fill(-INF)
+		for sec: Vector2i in sections:
+			var at: PackedFloat32Array = []
+			var col: PackedFloat32Array = []
+			for r: int in range(sec.x, sec.y + 1):
+				at.append(rows[r])
+				col.append(lifted[r][j])
+			var hull: PackedFloat32Array = _upper_hull(at, col)
+			for k: int in hull.size():
+				out_col[sec.x + k] = maxf(out_col[sec.x + k], hull[k])
+		hulls.append(out_col)
 	for r: int in rows.size():
 		var row: PackedFloat32Array = []
 		for j: int in cols + 1:
@@ -1590,7 +1605,8 @@ func _apron_slab(grid: Dictionary, cols: int, fwd: float, cm: float) -> void:
 				var c: Vector3 = g[r + 1][j + 1]
 				var d: Vector3 = g[r + 1][j]
 				_quad(a, b, c, d, (a + b + c + d) * 0.25 + deep * float(sheet[1]))
-	var mid: Vector3 = (front[0][0] + front[rows - 1][cols]) * 0.5 + deep * 0.05
+	# The ring runs counter-clockwise seen from the front (x right, y up), so each
+	# edge's outside is its direction turned a quarter clockwise.
 	var ring: Array[Vector2i] = []
 	for j: int in cols:
 		ring.append(Vector2i(0, j))
@@ -1603,7 +1619,11 @@ func _apron_slab(grid: Dictionary, cols: int, fwd: float, cm: float) -> void:
 	for k: int in ring.size():
 		var p: Vector2i = ring[k]
 		var q: Vector2i = ring[(k + 1) % ring.size()]
-		_quad(front[p.x][p.y], front[q.x][q.y], back[q.x][q.y], back[p.x][p.y], mid)
+		var a: Vector3 = front[p.x][p.y]
+		var b: Vector3 = front[q.x][q.y]
+		var out: Vector3 = Vector3(b.y - a.y, -(b.x - a.x), 0.0).normalized()
+		var centre: Vector3 = (a + b + back[q.x][q.y] + back[p.x][p.y]) * 0.25
+		_quad(a, b, back[q.x][q.y], back[p.x][p.y], centre - out * cm)
 
 ## The paint region nearest a corner's colour.
 func _region_of(colour: Color) -> String:

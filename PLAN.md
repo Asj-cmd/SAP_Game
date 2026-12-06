@@ -367,7 +367,7 @@ the end.
   younger). The same pose while walking, running and crouching (where carrying is allowed). Presentation only.
   Test the hand and bundle positions per member (palms under the bundle, bundle above the head top).
   **Frames allowed: one carry close-up per member, front and side, at the end; at most one redo.**
-- [ ] **PT11-2 Mom's dress.** The front panel of the dress looks broken: a white apron strip cuts through it.
+- [x] **PT11-2 Mom's dress.** *(Done 2026-12-06: the apron stays, as ONE clean sheet cast over the dress (skirt from above the knee to the waist, a step in to the bib up to the chest, straight sides, 0.8 cm out, 0.6 cm thick), each station skinned to the dress triangle right behind it; the dress itself is no longer repainted. Mom 4,823 triangles (apron 236 + straps 48). `tools/apron_probe.gd`: no dress corner in front of the apron in idle / walk / jog (was 7.7 cm mid-jog with nearest-point weights). Frames in `autobuild/frames/pt11_2/`, one redo; the final one-sheet step is unseen. See PROGRESS.md.)* The front panel of the dress looks broken: a white apron strip cuts through it.
   Make a clean dress, either with a proper apron (one clean shape that follows the body) or with no apron.
   Say which in `PROGRESS.md`. Both families, elder and younger variants alike. **Frames allowed: one set at
   the end, at most one redo.**
