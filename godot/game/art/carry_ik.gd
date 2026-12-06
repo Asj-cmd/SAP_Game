@@ -37,6 +37,10 @@ const HAND_RISE_DEG: float = 4.0
 ## Share of the hand's palm-up turn taken by a roll of the forearm.
 const FOREARM_ROLL: float = 0.7
 const CLAVICLE_MAX_DEG: float = 10.0
+## A palm this far (world units) under its target counts as out of reach.
+const REACH_SLACK: float = 0.2
+## Solve passes per arm (each moves the wrist target by the palm's miss).
+const PASSES: int = 5
 ## How many of the mesh's highest rest vertices stand for the head top.
 const CROWN_POINTS: int = 24
 const SIDES: Array[String] = ["l", "r"]
@@ -52,9 +56,8 @@ var _base_local: Vector3 = Vector3.INF
 ## Per side: clavicle, upper arm, forearm, hand, middle_01.
 var _chain: Dictionary = {}
 var _head: int = -1
-## Skeleton-space forward and the left side's outward direction, from the rest.
-var _forward: Vector3 = Vector3.FORWARD
-var _left_out: Vector3 = Vector3.LEFT
+## The shaped model: its +Z is the way the figure faces.
+var _art: Node3D = null
 ## Hand-local length axis and palm normal per side.
 var _axis_local: Dictionary = {}
 var _palm_local: Dictionary = {}
@@ -82,12 +85,10 @@ static func make(art: Node3D, bones: Skeleton3D, drawn_height: float) -> CarryIK
 	made._head = bones.find_bone("Head")
 	if made._head < 0:
 		return null
-	var forward: Vector3 = bones.get_bone_global_rest(bones.find_bone("ball_l")).origin \
-		- bones.get_bone_global_rest(bones.find_bone("foot_l")).origin
-	made._forward = Vector3(forward.x, 0.0, forward.z).normalized()
-	var across: Vector3 = bones.get_bone_global_rest(made._chain["l"][1]).origin \
-		- bones.get_bone_global_rest(made._chain["r"][1]).origin
-	made._left_out = Vector3(across.x, 0.0, across.z).normalized()
+	# Forward is the figure's own facing (+Z of the shaped model), taken each
+	# solve: the rig's rest pose stands mid-stride with the shoulders turned
+	# ~10 deg, so neither the feet nor the shoulders at rest give it.
+	made._art = art
 	for found: Node in art.find_children("*", "MeshInstance3D", true, false):
 		var view: MeshInstance3D = found as MeshInstance3D
 		if view.skin != null and view.mesh != null:
@@ -208,7 +209,14 @@ func apply(weight: float) -> void:
 	var up: Vector3 = (to_local * Vector3.UP).normalized()
 	# World units -> skeleton units (the figure is scaled uniformly).
 	var unit: float = 1.0 / to_world.basis.get_scale().x
-	var forward: Vector3 = (_forward - up * _forward.dot(up)).normalized()
+	var facing: Vector3 = to_local * _art.global_transform.basis.z
+	var forward: Vector3 = (facing - up * facing.dot(up)).normalized()
+	# The left side's "out": square to forward, on the left shoulder's side.
+	var left_out: Vector3 = up.cross(forward).normalized()
+	var across: Vector3 = skeleton.get_bone_global_pose(_chain["l"][1]).origin \
+		- skeleton.get_bone_global_pose(_chain["r"][1]).origin
+	if left_out.dot(across) < 0.0:
+		left_out = -left_out
 	var top: Vector3 = crown(up)
 	if top == Vector3.INF:
 		return
@@ -221,11 +229,25 @@ func apply(weight: float) -> void:
 		var ids: PackedInt32Array = _chain[side]
 		before[side] = [skeleton.get_bone_pose_rotation(ids[0]), skeleton.get_bone_pose_rotation(ids[1]),
 			skeleton.get_bone_pose_rotation(ids[2]), skeleton.get_bone_pose_rotation(ids[3])]
+	_solve_both(base, up, forward, left_out, size, unit)
+	# A body whose arms cannot reach over its hair (the boys' mohawk spikes stand
+	# 5-6 cm over the scalp) holds the bundle where its palms do reach: the base
+	# comes down to the lower palm and both arms are solved again from the clip's
+	# pose, so both palms sit under it and the spike tips are inside the bundle.
+	var short: float = 0.0
 	for side: String in SIDES:
-		var out: Vector3 = _left_out if side == "l" else -_left_out
-		out = (out - up * out.dot(up)).normalized()
-		var palm: Vector3 = base + out * HALF_SPREAD * size * unit - up * PALM_SINK * unit
-		_solve(side, palm, up, forward, out)
+		short = maxf(short, (base - up * PALM_SINK * unit - palm_centre(side)).dot(up))
+	if short > REACH_SLACK * unit:
+		base -= up * short
+		_restore(before)
+		_solve_both(base, up, forward, left_out, size, unit)
+	# A nearly straight arm can end its palm a little high; the bundle never
+	# sinks into a hand: it rests on the higher palm.
+	var over: float = -INF
+	for side: String in SIDES:
+		over = maxf(over, (palm_centre(side) - (base - up * PALM_SINK * unit)).dot(up))
+	if over > REACH_SLACK * unit:
+		base += up * over
 	if weight < 1.0:
 		for side: String in SIDES:
 			var ids: PackedInt32Array = _chain[side]
@@ -240,6 +262,21 @@ func apply(weight: float) -> void:
 		var wrists: Vector3 = (skeleton.get_bone_global_pose(_chain["l"][3]).origin
 			+ skeleton.get_bone_global_pose(_chain["r"][3]).origin) * 0.5 + up * 3.0 * unit
 		_base_local = wrists.lerp(base, weight)
+
+func _solve_both(base: Vector3, up: Vector3, forward: Vector3, left_out: Vector3, size: float,
+		unit: float) -> void:
+	for side: String in SIDES:
+		var out: Vector3 = left_out if side == "l" else -left_out
+		var palm: Vector3 = base + out * HALF_SPREAD * size * unit - up * PALM_SINK * unit
+		_solve(side, palm, up, forward, out)
+
+## Puts the four arm bones of each side back to the rotations in `was`.
+func _restore(was: Dictionary) -> void:
+	for side: String in SIDES:
+		var ids: PackedInt32Array = _chain[side]
+		var rotations: Array = was[side]
+		for i: int in 4:
+			skeleton.set_bone_pose_rotation(ids[i], rotations[i] as Quaternion)
 
 ## Where the bundle's bottom centre is drawn, world space (INF: no solve yet).
 func base_point() -> Vector3:
@@ -267,17 +304,18 @@ func _solve(side: String, palm: Vector3, up: Vector3, forward: Vector3, out: Vec
 	var aim: Vector3 = (forward - out * HAND_INWARD).normalized()
 	var rise: float = deg_to_rad(HAND_RISE_DEG)
 	aim = (aim * cos(rise) + up * sin(rise)).normalized()
-	# The hand first (relative to the forearm it will have), so the wrist target
-	# accounts for where the palm centre sits on the hand.
-	for attempt: int in 3:
-		var wrist: Vector3 = palm - _palm_offset(side, aim, up)
+	# The wrist target allows for where the palm centre sits on the hand; after
+	# each pass it moves by what the palm still misses (the hand's turn shifts it).
+	var wrist: Vector3 = palm - _palm_offset(side, aim, up)
+	var clip_clavicle: Quaternion = skeleton.get_bone_pose_rotation(ids[0])
+	for attempt: int in PASSES:
 		var shoulder: Vector3 = skeleton.get_bone_global_pose(ids[1]).origin
 		var elbow: Vector3 = skeleton.get_bone_global_pose(ids[2]).origin
 		var hand: Vector3 = skeleton.get_bone_global_pose(ids[3]).origin
 		var l1: float = shoulder.distance_to(elbow)
 		var l2: float = elbow.distance_to(hand)
 		if attempt == 0 and shoulder.distance_to(wrist) > (l1 + l2) * 0.995:
-			_raise_clavicle(side, wrist, l1 + l2, up)
+			_raise_clavicle(side, wrist, l1 + l2, up, clip_clavicle)
 			shoulder = skeleton.get_bone_global_pose(ids[1]).origin
 		var reach: Vector3 = wrist - shoulder
 		var d: float = clampf(reach.length(), absf(l1 - l2) + 0.001, (l1 + l2) * 0.999)
@@ -290,6 +328,11 @@ func _solve(side: String, palm: Vector3, up: Vector3, forward: Vector3, out: Vec
 		elbow = skeleton.get_bone_global_pose(ids[2]).origin
 		_aim(ids[2], ids[3], shoulder + u * d - elbow)
 		_orient_hand(side, aim, up)
+		if reach.length() >= (l1 + l2) * 0.999:
+			# Out of reach: the arm is straight. Correcting further would only
+			# swing it up and in; apply() lowers the bundle to what it reaches.
+			break
+		wrist += palm - palm_centre(side)
 
 ## The palm centre's offset from the wrist with the hand turned to `aim`, palm `up`.
 func _palm_offset(side: String, aim: Vector3, up: Vector3) -> Vector3:
@@ -340,12 +383,12 @@ func _orient_hand(side: String, aim: Vector3, up: Vector3) -> void:
 	skeleton.set_bone_pose_rotation(ids[2], (skeleton.get_bone_pose_rotation(ids[2]) * share).normalized())
 	skeleton.set_bone_pose_rotation(ids[3], (share.inverse() * turn).normalized())
 
-## Raises the clavicle (at most CLAVICLE_MAX_DEG) until the shoulder is within
-## `reach` of `wrist`, if that is possible at all.
-func _raise_clavicle(side: String, wrist: Vector3, reach: float, up: Vector3) -> void:
+## Raises the clavicle from the clip's rotation `start` (at most CLAVICLE_MAX_DEG)
+## until the shoulder is within `reach` of `wrist`, if that is possible at all.
+func _raise_clavicle(side: String, wrist: Vector3, reach: float, up: Vector3, start: Quaternion) -> void:
 	var ids: PackedInt32Array = _chain[side]
 	var clav: int = ids[0]
-	var start: Quaternion = skeleton.get_bone_pose_rotation(clav)
+	skeleton.set_bone_pose_rotation(clav, start)
 	var parent: int = skeleton.get_bone_parent(clav)
 	var frame: Basis = skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
 	var root: Vector3 = skeleton.get_bone_global_pose(clav).origin

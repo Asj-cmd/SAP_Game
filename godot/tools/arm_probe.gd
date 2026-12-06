@@ -73,8 +73,9 @@ func _carry_ik(art: Node3D, bones: Skeleton3D, who: FamilyMember) -> void:
 		var elbow: Vector3 = _world(bones, StringName("lowerarm_" + side))
 		var wrist: Vector3 = _world(bones, StringName("hand_" + side))
 		var rel: Vector3 = palm - base
-		print("     %s palm rel base (%.1f, %.1f, %.1f)  up %.2f  reach %.1f/%.1f  clav %.1f deg  elbow out %.1f" % [
-			side, rel.x, rel.y, rel.z, normal.dot(Vector3.UP), shoulder.distance_to(wrist),
+		var fingers: Vector3 = (_world(bones, StringName("middle_01_" + side)) - wrist).normalized()
+		print("     %s palm rel base (%.1f, %.1f, %.1f)  fingers %s  up %.2f  reach %.1f/%.1f  clav %.1f deg  elbow out %.1f" % [
+			side, rel.x, rel.y, rel.z, fingers.snappedf(0.01), normal.dot(Vector3.UP), shoulder.distance_to(wrist),
 			shoulder.distance_to(elbow) + elbow.distance_to(wrist),
 			ik.clavicle_change(side, clav[0 if side == "l" else 1]), absf(elbow.x - feet.x)])
 

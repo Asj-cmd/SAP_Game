@@ -150,10 +150,6 @@ var _anim_fired: Dictionary[StringName, int] = {}
 ## How far from a seized or freed body the actor who did it may be, to be
 ## animated reaching for it. Generous: the victim's last confirmed spot lags.
 const INTERACT_REACH: float = 400.0
-## Lift from the hands' midpoint (the wrist bones) to the carried bundle's base.
-## PT10-10: 6 -> 3, the palms face up now (level hands, the palm ~half a hand's
-## thickness over the wrist bone), so the bundle rests on them.
-const CARRY_HAND_LIFT: float = 3.0
 ## Capsule height currently being drawn per actor, eased toward the stance's
 ## target. Presentation state, never read by a rule.
 var _view_heights: Dictionary[int, float] = {}
@@ -699,6 +695,8 @@ func _arm_capture() -> void:
 			var seconds: float = 0.0 if at < 0 else float(clip.substr(at + 1))
 			if not FigureAnimation.pose(art, StringName(clip_name), seconds):
 				push_error("frame capture: no figure clip %s" % clip_name)
+			elif clip_name.begins_with("carry_"):
+				_capture_carry(posed, art)
 	for i: int in request.props.size():
 		var spot: Vector4 = request.props[i]
 		var prop: Node3D = ArtTheme.current().prop_instance(request.prop_models[i])
@@ -2058,6 +2056,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		add_child(prop)
 		prop.rotation = Vector3(0.0, heading, 0.0)
 		cast["bundle"] = prop
+		cast["carry_ik"] = CarryIK.make(art, skeleton, height)
 
 ## A cast figure in the `sit` clip, measured in its holder's space (PT7-5, for
 ## EndSet.dress_role): {hip, knee (the middles of the two thigh / calf joints),
@@ -2161,15 +2160,14 @@ func _animate_end_cast() -> void:
 			(extra["node"] as Node3D).global_transform = skeleton.global_transform \
 				* skeleton.get_bone_global_pose(int(extra["bone"])) * (extra["rel"] as Transform3D)
 		var prop: Node3D = cast["bundle"]
-		if prop != null:
-			# FigureAnimator.hands_point's rule: the wrists' midpoint, the bundle's
-			# bottom CARRY_HAND_LIFT above it.
-			var left: int = skeleton.find_bone("hand_l")
-			var right: int = skeleton.find_bone("hand_r")
-			if left >= 0 and right >= 0:
-				var mid: Vector3 = (skeleton.get_bone_global_pose(left).origin
-					+ skeleton.get_bone_global_pose(right).origin) * 0.5
-				prop.position = skeleton.global_transform * mid + Vector3(0.0, CARRY_HAND_LIFT, 0.0)
+		var carry: CarryIK = cast.get("carry_ik", null)
+		if prop != null and carry != null:
+			# The game's rule (PT11-1): arms solved on this figure, the bundle on
+			# its palms.
+			carry.apply(1.0)
+			var on_palms: Vector3 = carry.base_point()
+			if on_palms != Vector3.INF:
+				prop.position = on_palms
 
 ## Ends the sequence (if running) and frees its figures, props and sets.
 func _stop_end_sequence() -> void:
@@ -2933,13 +2931,13 @@ func _hold_carried(truth: SimWorld) -> void:
 		if view == null or carrier == null:
 			continue
 		view.rotation = Vector3(0.0, _facings.get(entity.carried_by, 0.0), 0.0)
-		# An animated figure holds it up in its hands (the carry_* clips, P2-2):
-		# the bundle sits on the hands as posed this frame.
+		# An animated figure holds it up on its palms (PT11-1, CarryIK): the
+		# bundle's bottom (its origin) sits where this frame's solve put it.
 		var animator: FigureAnimator = _animators.get(entity.carried_by, null)
 		if animator != null:
-			var hands: Vector3 = animator.hands_point()
-			if hands != Vector3.INF:
-				view.position = hands + Vector3(0.0, CARRY_HAND_LIFT, 0.0)
+			var on_palms: Vector3 = animator.bundle_point()
+			if on_palms != Vector3.INF:
+				view.position = on_palms
 				continue
 		# The carrier's view sits at the middle of the height drawn for it, so
 		# half that height up is the top of its head, crouched or not.
@@ -3172,6 +3170,26 @@ func _invisible() -> StandardMaterial3D:
 	hide.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
 	hide.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return hide
+
+## PT11-1: a capture stand-in held in a carry clip holds a bundle on its palms,
+## solved as in play (CarryIK). Debug capture path only.
+func _capture_carry(posed: Node3D, art: Node3D) -> void:
+	var found: Array[Node] = art.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty() or _cash_model() == null:
+		return
+	var carry: CarryIK = CarryIK.make(art, found[0] as Skeleton3D,
+		float(posed.get_meta(&"drawn_height", ACTOR_HEIGHT)))
+	if carry == null:
+		return
+	carry.apply(1.0)
+	var at: Vector3 = carry.base_point()
+	if at == Vector3.INF:
+		return
+	var prop: Node3D = _cash_model().instantiate() as Node3D
+	ArtTheme.current().dress(prop, ArtTheme.current().cash)
+	add_child(prop)
+	prop.position = at
+	prop.rotation = Vector3(0.0, posed.rotation.y, 0.0)
 
 func _cash_model() -> PackedScene:
 	if not _cash_looked:

@@ -89,6 +89,8 @@ const HOP_HEIGHT: float = 60.0
 const HOP_TIME: float = 0.5
 ## The part of a hop drawn with the lift-off clip; the rest is the air pose.
 const HOP_START: float = 0.18
+## Without the carry arms (a grab's reach), the bundle's bottom over the wrists.
+const CARRY_HANDS_LIFT: float = 3.0
 ## Intent shorter than this is no intent (MovementSystem.INTENT_DEADZONE).
 const HELD_DEADZONE: float = 0.05
 
@@ -130,6 +132,10 @@ var _strides: Dictionary[StringName, float] = {}
 var _held_jumps: int = 0
 ## Time into the current jail hop, or -1 when not hopping.
 var _hop_for: float = -1.0
+## PT11-1: the carry arms, solved on this figure after each advance (null when
+## the skeleton lacks the bones), and how much of it is on (0..1).
+var carry_ik: CarryIK = null
+var _carry_weight: float = 0.0
 
 ## A driver for `art` (an instanced, shaped figure, already in the tree or about
 ## to be). Null when the animation set is not built or the figure has no
@@ -153,6 +159,12 @@ static func attach(art_root: Node3D) -> FigureAnimator:
 	for name: StringName in BASE_CLIPS:
 		made._strides[name] = float(clips.get_animation(name).get_meta(&"stride_speed", 0.0))
 	made._build_tree(clips, skeleton_path)
+	# The holder (ArtTheme / GreyBoxMain._figure_instance) carries the drawn height.
+	var holder: Node = art_root.get_parent()
+	var height: float = 180.0
+	if holder != null and holder.has_meta(&"drawn_height"):
+		height = float(holder.get_meta(&"drawn_height"))
+	made.carry_ik = CarryIK.make(art_root, bones, height)
 	return made
 
 func _build_tree(clips: AnimationLibrary, skeleton_path: String) -> void:
@@ -312,6 +324,29 @@ func update(entity: SimEntity, carrying: bool, captured: bool, move_speed: float
 		if _startle_for >= STARTLE_TIME:
 			_startle_for = -1.0
 	tree.advance(delta)
+	_carry_arms(delta)
+
+## PT11-1: on a carry clip the arms are solved on this figure so the palms hold
+## the bundle just over its own head (CarryIK); eased in and out over XFADE like
+## the clips, and off at once while a one-shot (grab, throw) has the arms.
+func _carry_arms(delta: float) -> void:
+	if carry_ik == null:
+		return
+	var acting: bool = bool(tree.get(&"parameters/action/active"))
+	var want: float = 1.0 if String(clip).begins_with("carry_") and not acting else 0.0
+	_carry_weight = 0.0 if acting else move_toward(_carry_weight, want, delta / XFADE)
+	carry_ik.apply(_carry_weight)
+
+## Where the carried bundle's bottom centre is drawn, world space: on the palms
+## while the carry arms are on, else CARRY_HANDS_LIFT over the wrists' midpoint
+## (the grab's reach). Vector3.INF when there is no skeleton.
+func bundle_point() -> Vector3:
+	if carry_ik != null and _carry_weight > 0.0:
+		var on_palms: Vector3 = carry_ik.base_point()
+		if on_palms != Vector3.INF:
+			return on_palms
+	var hands: Vector3 = hands_point()
+	return hands if hands == Vector3.INF else hands + Vector3(0.0, CARRY_HANDS_LIFT, 0.0)
 
 ## Starts the spotted startle (PT2-2) from the top; presentation only.
 func startle() -> void:
