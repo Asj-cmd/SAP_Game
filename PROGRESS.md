@@ -2,7 +2,33 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-- 2026-12-05 — PT10-1 unfinished, not started: the usage wrap-up arrived during the first code read, so no code was changed (next session: follow the BRIEF.md section).
+## 2026-12-05 — PT10-1 Crouch bugs
+- **(b) Stuck low beside the fence or a wall: cause found and fixed.**
+  - A crouched body has radius 10, so it can rest closer to a wall than a standing one (20).
+  - Standing up tested the full-radius sphere moving straight up. That sphere was already inside the wall, so `blocks_segment` read the move as "sliding at the same depth" and refused it every tick.
+  - (`contains` was never the blocker: it only tests the world shell.)
+  - Fix (`MovementSystem.stand_up_spot`, REVIEW): first try straight up as before. If the column above the crouched body is clear, stand at the upright spot pushed sideways out of the wall, at most 10 per axis, in a fixed order. A body under a counter still stays down.
+- **(c) A bot crouch-walking: cause found and fixed.**
+  - Bots never sent a StanceCommand, so a crouched bot body could only be one a player had left crouched.
+  - `SimWorld.invalidate_intent` cleared travel intent but not `crouch_intent`. The round reset kept the stance. A crouch release pressed while the world was not listening (results screen, countdown) was thrown away.
+  - So a body the player then left (member pick, Random redraw, rematch) stayed crouched as a bot for the whole match.
+  - Fixed in three places: invalidation clears crouch intent; the round reset stands everyone up; `LocalPlayerInput` re-declares travel and crouch when its body changes.
+  - Bots also stand up any crouch left on their body.
+- **Bot crouch rule (REVIEW):** bots crouch only under Low catch, while defending against a crouched target within 300 (`BotProfileDef.low_catch_crouch_distance`), and never while carrying. Under Sneak bots never crouch. A bot sends a stance only when it differs from its body's.
+- **(a) "As the daughter I cannot crouch": no member-specific cause found.**
+  - Sim: the new table crouches all 8 roster slots of both teams at 4v4 on their spawns, and every one crouches and stands again.
+  - Drawn pose (scratch probe, deleted): every member's crouch clip lowers the head to about 46 % of standing. Head height idle → crouch_idle, in cm: dad 152→68, mom 148→69, elder girl 134→63, elder boy 134→64, younger girl 118→54, younger boy 118→55.
+  - Input: `LocalPlayerInput` has no per-member path.
+  - The defects found next to it are fixed: a body switch never re-sent the crouch state, and the stale stance came from (c).
+  - Also: under Low catch a body carrying cash cannot crouch, by rule.
+  - **Left:** the user should crouch as the daughter again. If it still fails, note the crouch rule, whether they carried cash, and which raid it was.
+- **Tests:** movement_system 152 → 189 (stand-up rows: open ground, flush against a wall, 5 off a wall, the fence slab from both sides, a corner, under a lid, under a lid beside a wall; the real boundary fence from both sides; all slots crouch at 4v4; a phase change drops a held crouch). bot_director 63 → 74 (8 crouch-choice rows under both rules, plus the drain standing up a stale crouch and staying quiet otherwise).
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match identical to PT9-6: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls. The match runs the default Sneak rule, so no bot crouched.
+  - Ticks over budget: 1v1 0, 3v3 3, 4v4 9 (not gated).
+  - net_smoke: 1609 ticks agree.
+  - Render draws 428 / 379 / 330 (unchanged).
 
 ## 2026-12-05 — PLAN.md has no open tasks
 - After PT9-6, every task in PLAN.md is either done `[x]` or deferred by the user `[-]`; none are blocked or open. The loop is waiting for a new plan or playtest notes.

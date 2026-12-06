@@ -285,7 +285,7 @@ full `verify.mjs` once at the end. **PT10-10 and PT10-11 are marked `[B]` until 
 set** (PT10-9 asks in `BLOCKED.md`). Only the user, or a session they ask, reopens them after the pick is
 recorded in `DECISIONS.md`.
 
-- [ ] **PT10-1 Crouch bugs.** (a) As the daughter the user cannot crouch at all. (b) Crouching right next to
+- [x] **PT10-1 Crouch bugs.** *(Done 2026-12-05: stand-up pushes out from a wall/fence beside the body (REVIEW); crouch intent cleared on phase change, round reset and body switch; bots crouch only under Low catch to catch a crouched target (REVIEW). (a) no member-specific cause found: every slot crouches in the sim, every member's crouch pose drops it to ~46 % height. See PROGRESS.md.)* (a) As the daughter the user cannot crouch at all. (b) Crouching right next to
   the boundary fence and letting go of Shift leaves the player stuck low until they back away: the stand-up
   headroom check is blocked by the fence cap or a wall. Stand up whenever the drawn body fits, and never test
   headroom against things beside the body. (c) The daughter bot moves crouched most of the time. Find out if

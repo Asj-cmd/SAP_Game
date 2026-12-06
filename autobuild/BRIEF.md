@@ -2,42 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT10-1 — Crouch bugs
-
-**Approach**
-1. Read first: `MovementSystem.wants_crouch` / `_resolve_stance` (`godot/sim/systems/movement_system.gd` ~451-510), `_crouch_radius_scale` / `CROUCH_RADIUS_SCALE`, `FigureAnimator.base_clip` (`godot/game/art/figure_animator.gd` ~215), and how a seat is mapped to a family member (`family_order` / `family_order_by_team` in the theme, the kid swap).
-2. (a) "Daughter cannot crouch": the sim body is the same for every member (180 tall, one radius), so look for something member- or slot-specific: the seat the daughter's player gets (input device / key lookup for that seat), the slot order after the kid swap, or a drawn-only cause (the younger girl is drawn 145 tall, close to the 130 crawl gap, so her crouch clip may barely differ from standing). Write a table test that crouches every slot of both teams at 4v4 and checks `stance == CROUCHED`; if the sim passes for all, the bug is in input or presentation: fix it there.
-3. (b) Stand-up beside the fence/wall: a crouched body has a smaller radius, so it can stand closer to a fence cap or wall than a standing radius allows; the upright sphere then overlaps the thing BESIDE it and `contains()` refuses forever. Fix as decided below.
-4. (c) Bots send no `StanceCommand` today (grep: none in `sim/ai/`), so "the daughter bot moves crouched" is either the same stuck stance as (b) (e.g. a pushed/snapshot stance never reset), or presentation (step 2's drawn height / clip choice). Find which, fix it, then add the bot crouch rule decided below.
-5. Write each cause in `PROGRESS.md` (one line each: what it was, where).
-6. Table tests (one table function per system, rows not functions): crouch allowed per member slot; stand-up beside the fence cap and beside a wall (and still NOT under a 130 counter); bot crouch choice under SNEAK and LOW_CATCH. Ratchet the pins in `autobuild/test_baseline.json`.
-7. Full `node autobuild/verify.mjs` once at the end, then commit.
-
-**Already decided**
-- Stand-up rule: headroom is tested only ABOVE the body. If the upright sphere is refused, test the column above the crouched body (crouched radius, from the crouched centre up to the standing centre, `blocks_segment`). If that column is clear, the refusal came from something beside the body: try the upright position pushed horizontally away from the blocker by at most (standing radius − crouched radius), in a fixed order (away-from-contact direction first, then +x, −x, +z, −z), and stand at the first that `contains()` accepts. If none fits, stay crouched. Deterministic, no RNG. Log as REVIEW.
-- Bot crouch rule (REVIEW): under LOW_CATCH a bot with a DEFEND task crouches when its target is crouched and within `low_catch_crouch_distance` = 300 (flat), stands otherwise, never while carrying. Under SNEAK bots never crouch (it only slows them; the notice rule is for players). The number lives in `BotProfileDef` (`godot/content/ai/bot_profile_def.gd` + `bot_profile_standard.tres`). Bots send a `StanceCommand` only when their wanted stance changes (as `local_player_input.gd` does), never every tick.
-- Under LOW_CATCH a bot defender that is crouched may seize a crouched intruder (this is what makes the rule playable against bots; it also covers PT10-2's "bots alike").
-
-**Files likely touched**
-- `godot/sim/systems/movement_system.gd`
-- `godot/sim/ai/bot_director.gd` (and maybe `godot/sim/ai/bot_crew.gd`, wherever bot commands are emitted)
-- `godot/content/ai/bot_profile_def.gd`, `godot/content/ai/bot_profile_standard.tres`
-- possibly `godot/game/art/figure_animator.gd`, `godot/game/greybox/local_player_input.gd`, `godot/game/greybox/greybox_main.gd` (only if cause (a)/(c) is there)
-- `godot/tests/movement_system_test.gd`, `godot/tests/bot_director_test.gd`, `autobuild/test_baseline.json`
-- `PROGRESS.md`, `DECISIONS.md`, `PLAN.md` (tick)
-
-**Done means**
-- New table rows pass: every slot of both teams can crouch; a crouched body pressed against the boundary fence cap and against a wall stands up the tick Shift is released; a body under a 130 counter still cannot stand; bot stance rows under both rules.
-- Existing suites unchanged at their pins (only raised by the new rows); symmetry 190/190.
-- Full `node autobuild/verify.mjs` healthy, run once at the end: bot match may shift slightly (bots now crouch under LOW_CATCH only; verify's match runs the default SNEAK, so it should be identical — if it is not, say why); tick budget within the gate; net_smoke agrees.
-- `PROGRESS.md` names cause (a), (b) and (c).
-
-**Do NOT**
-- No frames, sheets or anim captures (testing diet). No bot-balance tuning or sweeps.
-- Do not make crouch a toggle, change crouch speed, the 130 crawl gap or the crouch radius.
-- Do not let a body stand up into a ceiling or end inside a wall/fence (the push-out must be checked with `contains()`).
-- Do not touch the seize rules (PT10-2/PT10-4) or the HUD label.
-
 ## PT10-2 — Low catch logic
 
 **Approach**
