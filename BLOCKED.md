@@ -3,6 +3,7 @@
 The loop adds entries here: what, why, what you must do, and what it did instead.
 
 ## 2026-12-06 — Pick the character set (PT10-9; PT10-10 and PT10-11 wait on it)
+- **Resolved 2026-12-06:** the user picked **keep current** (DECISIONS.md). PT10-10 now improves the current figures; PT10-10 and PT10-11 are open again.
 - **What:** open `autobuild/slice/characters_compare.png`. It shows three sets of the family (dad, mom, daughter, son), each from the front, from 3/4 and at 20 m, in the same light:
   - **CURRENT**: the figures in the game today.
   - **A**: Quaternius Ultimate Modular. Realistic low-poly people with modelled hair (dad short hair, mom bob, daughter long hair, son a spiky mohawk), repainted in the family outfit.

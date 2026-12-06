@@ -281,9 +281,8 @@ walkthrough. Planner and workers are Opus. **Each task is checked as written: ne
 still see broken.** Frames: only PT10-5, PT10-6, PT10-7, PT10-8, PT10-9, PT10-10 and PT10-11 may capture them,
 one set at the end and at most one redo (`PROMPT.md`). PT10-7's set is one frame per screen for both
 instances, and PT10-9's is its comparison sheet. Every other task is checked by tests and numbers, with the
-full `verify.mjs` once at the end. **PT10-10 and PT10-11 are marked `[B]` until the user picks the character
-set** (PT10-9 asks in `BLOCKED.md`). Only the user, or a session they ask, reopens them after the pick is
-recorded in `DECISIONS.md`.
+full `verify.mjs` once at the end. **Character pick (2026-12-06): keep the current figures**, so PT10-10 improves them
+and PT10-11 uses them (both reopened).
 
 - [x] **PT10-1 Crouch bugs.** *(Done 2026-12-05: stand-up pushes out from a wall/fence beside the body (REVIEW); crouch intent cleared on phase change, round reset and body switch; bots crouch only under Low catch to catch a crouched target (REVIEW). (a) no member-specific cause found: every slot crouches in the sim, every member's crouch pose drops it to ~46 % height. See PROGRESS.md.)* (a) As the daughter the user cannot crouch at all. (b) Crouching right next to
   the boundary fence and letting go of Shift leaves the player stuck low until they back away: the stand-up
@@ -335,16 +334,21 @@ recorded in `DECISIONS.md`.
   `autobuild/slice/characters_compare.png`: current vs option A vs option B, close and at 20 m. Log the packs
   in `ASSETS.md`. Do not swap the game's figures yet. Add a `BLOCKED.md` entry asking the user to pick (A, B
   or keep current), pointing to the sheet. **Frames allowed: the comparison sheet, at most one redo.**
-- [B] **PT10-10 Character rebuild in the chosen set.** *(Blocked until the user's pick from PT10-9 is recorded
-  in `DECISIONS.md`.)* Rebuild the family in the chosen set: rig, the existing animations, family outfits,
-  accessories that do not clip, a proper hair-shaped mohawk, and a natural two-handed overhead carry (the hands
-  on top look unfinished). Stay inside the P1-1 budgets; the elder/younger variants follow the same idea; the
-  strip head icons (PT7-5) follow the new hair. Log in `ASSETS.md` and `CREDITS.md`. **Frames allowed: one
-  lineup and one carry close-up at the end, at most one redo.**
-- [B] **PT10-11 Ending redo.** *(Blocked until PT10-10 can start: it uses the new characters.)* The end
+- [ ] **PT10-10 Improve the current characters** (the user's pick, 2026-12-06: **keep current**). The
+  user looked at `autobuild/slice/characters_compare.png` and finds the current in-game figures the best and
+  funniest. Do **not** switch to the Quaternius Ultimate Modular or Kenney sets. Keep improving the current
+  figures until they are the best they can look within today's constraints (same bodies and rig, the P1-1
+  budgets, plain painted shapes in the figure material, colours in the theme, the deadpan mannequin tone).
+  Fix what the user saw: accessories that clip (the daughter's bag straps through her chest; the mom's dress
+  breaking), a mohawk that reads as real hair (short, chunky, slightly messy; PT9-4), and a natural two-handed
+  overhead carry (the hands on top look unfinished). Then refine silhouettes, proportions, shading and
+  details so each member reads clearly at close, 20 m and 40 m. The elder/younger variants follow the same
+  idea, and the strip head icons (PT7-5) follow any hair change. Say in `PROGRESS.md` what changed per member.
+  **Frames allowed: one lineup and one carry close-up at the end, at most one redo.**
+- [ ] **PT10-11 Ending redo.** The end
   sequence is blocky and not cohesive. Losers sit on the kerb of the street with their belongings and a
   **"SOLD"** sign on their house; winners by the pool with cash bundles that never sink into the pool edge. Use
-  the new characters and better CC0 props (logged in `ASSETS.md`); one consistent look. Captions as in PT6-11
+  the current characters as improved by PT10-10 (real animated figures, as in PT7-5) and better CC0 props (logged in `ASSETS.md`); one consistent look. Captions as in PT6-11
   / PT7-5. **Skippable only with Space, and only after 3 s.** Presentation only. **Frames allowed: one set at
   the end, at most one redo.**
 
