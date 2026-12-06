@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-06 — PT10-11 unfinished (usage wrap-up; no code changed yet).** Read end_set.gd / end_sequence.gd / greybox_main `_end_frame` / exterior_builder street layout. Plan for the next session: losers on the pavement at the kerb (house-local z ~-560; railings at -350, kerb face -556..-570), sitting on their belongings (box, Kenney `chair`, sofa) beside `table_lamp`, `screen`, `potted_plant` (all already in `art/props/kenney/`, no fetch needed); a tall-post SOLD board rising above the railings; keep clear of the near-kerb car, hydrant, lamps and bins (`_street_dressing`); pool cash off the water; `SKIP_AFTER` 3.0, Space only.
+
 ## 2026-12-06 — PT10-10 Improve the current characters
 - **What changed, per member** (same bodies, rig, clips, theme colours; presentation only):
   - **Girls (both):** the backpack straps now lie on the body. Each strap is cast on a plane cut of the mesh (over the shoulder in the plane 6.5 cm either side of the middle, then level round the side under the arm), 0.9 cm outside the outline. Each strap corner takes the skin weights of the nearest body point (`@skin`; round the side `@torso`, because the arm hangs there), so the strap bends with the chest. Before, they were four straight bars between a few measured points, rigid on spine_03; the bar down the front cut through the chest. First try sampled vertices, but the low-poly mesh has too few vertex rows (2-4 stations per strap); plane cuts give 8-9 over the shoulder and 6 round the side.
