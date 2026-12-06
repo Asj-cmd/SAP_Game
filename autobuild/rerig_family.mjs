@@ -29,7 +29,8 @@ const BODIES = {
   female: { src: join(WOMEN, "Female_Casual.fbx"), rig: "figure_female", out: "figure_lp_female" },
   dress: { src: join(WOMEN, "Female_Dress.fbx"), rig: "figure_female", out: "figure_lp_dress",
     // Her bun makes the head box 1.77 deep for 1 wide; the other women are 1.27.
-    args: ["--egg-depth-max=1.27", "--hair=bob", "--accessory=apron"] },
+    // PT10-10: --skirt eases the dress's weights across the legs (it tore in a stride).
+    args: ["--egg-depth-max=1.27", "--hair=bob", "--accessory=apron", "--skirt=1"] },
   alt: { src: join(WOMEN, "Female_Alternative.fbx"), rig: "figure_female", out: "figure_lp_alt",
     args: ["--hair=pigtails_long", "--accessory=backpack"] },
   tank: { src: join(WOMEN, "Female_TankTop.fbx"), rig: "figure_female", out: "figure_lp_tank",
@@ -48,7 +49,7 @@ for (const [name, b] of Object.entries(BODIES)) {
   const r = spawnSync(process.execPath, [join(ROOT, "autobuild", "run_tool.mjs"), "rerig_character", "--",
     `--src=${b.src.replace(/\\/g, "/")}`, `--rig=res://art/characters/${b.rig}.gltf`,
     `--out=res://art/characters/${b.out}.gltf`, ...(b.kinds ? [`--kinds=${b.kinds}`] : []), ...(b.args ?? [])], { cwd: ROOT, encoding: "utf8", timeout: 300000, maxBuffer: 1 << 26 });
-  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n").filter((l) => /wrote|egg:|hair:|mohawk:|pigtail|belly:|accessory:|backpack:|apron:|strap|facing:|dropped|ERROR|error/i.test(l));
+  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n").filter((l) => /wrote|egg:|hair:|mohawk:|pigtail|belly:|skirt:|accessory:|backpack:|apron:|strap|facing:|dropped|ERROR|error/i.test(l));
   console.log(`== ${name} (exit ${r.status})\n${lines.join("\n")}`);
   if (r.status !== 0) failed++;
 }

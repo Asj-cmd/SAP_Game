@@ -151,7 +151,9 @@ var _anim_fired: Dictionary[StringName, int] = {}
 ## animated reaching for it. Generous: the victim's last confirmed spot lags.
 const INTERACT_REACH: float = 400.0
 ## Lift from the hands' midpoint (the wrist bones) to the carried bundle's base.
-const CARRY_HAND_LIFT: float = 6.0
+## PT10-10: 6 -> 3, the palms face up now (level hands, the palm ~half a hand's
+## thickness over the wrist bone), so the bundle rests on them.
+const CARRY_HAND_LIFT: float = 3.0
 ## Capsule height currently being drawn per actor, eased toward the stance's
 ## target. Presentation state, never read by a rule.
 var _view_heights: Dictionary[int, float] = {}

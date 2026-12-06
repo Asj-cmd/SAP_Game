@@ -288,6 +288,42 @@ func _run() -> int:
 		push_error("cannot tell which way the body faces")
 		return 1
 
+	# --- 2a. The skirt (PT10-10, --skirt): the dress's cloth below the hips takes
+	# new weights, so a stride cannot tear it. The pack weights it to the thigh
+	# each corner is nearest, split hard down the middle, so in walk and jog the
+	# front and back of the skirt pulled apart between the legs ("mom's dress
+	# breaking"). Now each corner hangs partly from the pelvis and partly from both
+	# thighs, the share between them eased across the middle; the thighs' share
+	# grows toward the hem. The waist keeps its own weights.
+	if _opts.get("skirt", "0") != "0":
+		var pelvis_b: int = r_bones.find_bone("pelvis")
+		var thigh_b: Dictionary[String, int] = {"l": r_bones.find_bone("thigh_l"), "r": r_bones.find_bone("thigh_r")}
+		var hip_y: float = joint["UpperLeg.L"].y
+		var mid_x: float = (joint["UpperLeg.L"].x + joint["UpperLeg.R"].x) * 0.5
+		var leg_x: float = absf(joint["UpperLeg.L"].x - mid_x)
+		var l_side: float = signf(joint["UpperLeg.L"].x - mid_x)
+		var cloth: Array[int] = []
+		var hem_y: float = INF
+		for i: int in points.size():
+			if colours[i] == PAINT["shirt"] and points[i].y < hip_y + 4.0 * cm:
+				cloth.append(i)
+				hem_y = minf(hem_y, points[i].y)
+		for i: int in cloth:
+			var p: Vector3 = points[i]
+			var t: float = clampf((hip_y + 4.0 * cm - p.y) / maxf(hip_y + 4.0 * cm - hem_y, cm), 0.0, 1.0)
+			var on_l: float = smoothstep(-leg_x, leg_x, (p.x - mid_x) * l_side)
+			var share: float = lerpf(0.3, 0.7, t)
+			var made: Dictionary = {pelvis_b: 1.0 - share, thigh_b["l"]: share * on_l, thigh_b["r"]: share * (1.0 - on_l)}
+			var keep: float = 1.0 - smoothstep(0.0, 0.3, t)
+			var mixed: Dictionary = {}
+			for rb: int in weights_out[i]:
+				mixed[rb] = float(weights_out[i][rb]) * keep
+			for rb: int in made:
+				mixed[rb] = float(mixed.get(rb, 0.0)) + float(made[rb]) * (1.0 - keep)
+			weights_out[i] = mixed
+		print("skirt: %d corners reweighted, hips %.1f, hem %.1f, legs %.1f apart" % [
+			cloth.size(), hip_y, hem_y, 2.0 * leg_x])
+
 	# --- 2b. The belly (P2-6): the front of the lower torso pushed forward, fading
 	# out up, down and to the sides. A bone scale would widen the whole torso.
 	var belly: float = float(_opts.get("belly", "0")) * cm
@@ -600,13 +636,55 @@ func _begin_soup(paint: String, bone: String) -> void:
 func _add_soup(points: PackedVector3Array, colours: PackedColorArray, weights_out: Array[Dictionary],
 		egg_normal: PackedVector3Array, egg_w: PackedFloat32Array, r_bones: Skeleton3D) -> AABB:
 	var box: AABB = AABB(_hair[0], Vector3.ZERO) if not _hair.is_empty() else AABB()
+	# PT10-10: corners on "@skin" / "@torso" take the weights of the nearest body
+	# point (any but head and hands / the torso's own), so a strap lying on the
+	# chest bends with the chest's skin instead of riding one bone through it.
+	var body_n: int = points.size()
+	var skin_ok: PackedByteArray = []
+	var torso_ok: PackedByteArray = []
+	skin_ok.resize(body_n)
+	torso_ok.resize(body_n)
+	var head: int = r_bones.find_bone("Head")
+	var torso_bones: Array[int] = []
+	for bname: String in ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r"]:
+		torso_bones.append(r_bones.find_bone(bname))
+	for i: int in body_n:
+		var on_torso: float = 0.0
+		var on_hand: float = 0.0
+		for rb: int in weights_out[i]:
+			var bname: String = r_bones.get_bone_name(rb)
+			if torso_bones.has(rb):
+				on_torso += float(weights_out[i][rb])
+			if bname.begins_with("hand") or bname.begins_with("lowerarm") or bname.begins_with("index") \
+					or bname.begins_with("middle") or bname.begins_with("ring") or bname.begins_with("pinky") \
+					or bname.begins_with("thumb"):
+				on_hand += float(weights_out[i][rb])
+		skin_ok[i] = 1 if float(weights_out[i].get(head, 0.0)) < 0.3 and on_hand < 0.3 else 0
+		torso_ok[i] = 1 if on_torso >= 0.6 else 0
+	var skinned: int = 0
 	for i: int in _hair.size():
 		points.append(_hair[i])
 		colours.append(_hair_paint[i])
-		weights_out.append({r_bones.find_bone(_hair_bone[i]): 1.0})
+		if _hair_bone[i].begins_with("@"):
+			var allowed: PackedByteArray = torso_ok if _hair_bone[i] == "@torso" else skin_ok
+			var best: int = -1
+			var near: float = INF
+			for j: int in body_n:
+				if allowed[j] == 0:
+					continue
+				var d: float = points[j].distance_squared_to(_hair[i])
+				if d < near:
+					near = d
+					best = j
+			weights_out.append(weights_out[best].duplicate() if best >= 0 else {r_bones.find_bone("spine_03"): 1.0})
+			skinned += 1
+		else:
+			weights_out.append({r_bones.find_bone(_hair_bone[i]): 1.0})
 		egg_normal.append(Vector3.ZERO)
 		egg_w.append(0.0)
 		box = box.expand(_hair[i])
+	if skinned > 0:
+		print("strap: %d corners skinned to the nearest body point" % skinned)
 	return box
 
 func _hp(u: Vector3, k: float = 1.0) -> Vector3:
@@ -732,23 +810,6 @@ func _on_horseshoe(d: Vector3) -> float:
 func _flat(_t: float) -> float:
 	return 0.0
 
-var _crest: float = 0.0
-
-## PT9-4: each station's height off the full crest, a fixed table (no RNG, so a
-## rebake gives the same hair): the top is uneven, slightly messy.
-const CREST_JITTER: Array[float] = [0.0, 0.12, -0.1, 0.15, -0.06, 0.09, -0.15, 0.11, -0.08, 0.13, 0.0]
-
-## PT9-4: a flat-topped strip (it rises fast off both ends and is then level),
-## not the sqrt-sine fin it was (that read as a blade). It lies lower toward the
-## nape (CREST_BACK of the front height at the end), so from the side it stays
-## a strip along the top rather than a dark shape round the back of the head.
-const CREST_BACK: float = 0.45
-
-func _crest_at(t: float) -> float:
-	var k: int = clampi(roundi(t * float(CREST_JITTER.size() - 1)), 0, CREST_JITTER.size() - 1)
-	return _crest * minf(1.0, 2.2 * maxf(0.0, sin(PI * t))) * lerpf(1.0, CREST_BACK, t) \
-		* (1.0 + CREST_JITTER[k])
-
 ## The five styles (P2-6 brief). `cm` is one centimetre in root units, `height`
 ## the mohawk's, `shoulder_y` where the long pigtails must stop. False = unknown.
 func _build_hair(style: String, cm: float, height: float, shoulder_y: float) -> bool:
@@ -779,13 +840,11 @@ func _build_hair(style: String, cm: float, height: float, shoulder_y: float) -> 
 			# PT2-8: a wider base (0.24 -> 0.32), height from --hair-height.
 			# PT4-8 REDO: base half-width from --hair-width (egg radii), so the
 			# younger boy's can be narrower than the elder boy's.
-			# PT9-4: a short, chunky, slightly messy strip, not a blade: flat top
-			# (CREST_JITTER makes it uneven), the top nearly as wide as the base.
-			_crest = height
+			# PT10-10: the strip still read as one smooth dark shape (a beanie from
+			# behind). Now a low strip lying on the scalp plus a row of chunky
+			# tufts of uneven height, lean and twist along it: hair, not a fin.
 			var half_w: float = float(_opts.get("hair-width", "0.32"))
-			_hair_arc(true, 0.0, half_w, 52.0, -125.0, _crest_at, 0.85, 1.0, 10)
-			print("mohawk: height %.1f cm, base width %.1f cm, head width %.1f cm, ratio %.2f, top k 0.85" % [
-				height / cm, 2.0 * half_w * 0.95 * _hr.x / cm, 2.0 * _hr.x / cm, half_w * 0.95])
+			_build_mohawk_tufts(cm, height, half_w)
 		"pigtails_long":
 			_hair_cap(_on_top_back, 1.05)
 			# PT2-8: two shabby, uneven bunches from behind the ears. One side
@@ -841,6 +900,42 @@ func _build_hair(style: String, cm: float, height: float, shoulder_y: float) -> 
 		_:
 			return false
 	return true
+
+## PT10-10: the boys' mohawk. A fixed table (no RNG, so a rebake gives the same
+## hair): [angle from the crown, degrees, + toward the face; height k; lean back,
+## degrees; lean to the side, degrees; width k; twist, degrees]. The front tuft
+## comes up just behind the sweatband's top edge; the last lies low at the back.
+const MOHAWK_TUFTS: Array[Array] = [
+	[44.0, 0.75, 18.0, -7.0, 0.9, 12.0],
+	[22.0, 1.1, 26.0, 6.0, 1.0, -10.0],
+	[0.0, 0.95, 30.0, -4.0, 1.05, 8.0],
+	[-23.0, 1.15, 36.0, 8.0, 1.0, -14.0],
+	[-48.0, 0.85, 44.0, -6.0, 0.95, 6.0],
+	[-74.0, 0.55, 55.0, 4.0, 0.85, -8.0],
+]
+
+func _build_mohawk_tufts(cm: float, height: float, half_w: float) -> void:
+	# The strip under the tufts: lies on the scalp, a little narrower than they are.
+	_hair_arc(true, 0.0, half_w * 0.8, 50.0, -95.0, _flat, 0.92, 1.06, 8)
+	var across: float = half_w * _hr.x * 0.8
+	var tops: PackedStringArray = []
+	for row: Array in MOHAWK_TUFTS:
+		var ang: float = deg_to_rad(float(row[0]))
+		var dir: Vector3 = Vector3(0.0, cos(ang), sin(ang))
+		var base: Vector3 = _hp(dir)
+		var normal: Vector3 = _egg_n(dir)
+		# Back = away from the face (-z * _hf); a turn round +x by a positive angle
+		# takes +y toward +z, so leaning back is the negative angle times _hf.
+		var axis: Vector3 = Basis(Vector3.RIGHT, -deg_to_rad(float(row[2])) * _hf) * normal
+		axis = (Basis(Vector3.BACK, deg_to_rad(float(row[3]))) * axis).normalized()
+		var h: float = height * float(row[1])
+		var x_axis: Vector3 = (Vector3.RIGHT - axis * axis.x).normalized()
+		var turn: Basis = Basis(x_axis, axis, x_axis.cross(axis).normalized())
+		turn = Basis(axis, deg_to_rad(float(row[5]))) * turn
+		_hair_blob(base + axis * h * 0.35, Vector3(across * float(row[4]), h * 0.62, 2.7 * cm), turn, 4, 6)
+		tops.append("%.1f" % (h * 0.97 / cm))
+	print("mohawk: %d tufts, tops %s cm over the scalp, %.1f cm across (head %.1f cm)" % [
+		MOHAWK_TUFTS.size(), ", ".join(tops), 2.0 * across / cm, 2.0 * _hr.x / cm])
 
 ## A point in the head's frame (egg radii, z toward the face) on a surface of
 ## revolution: `rho` out from the head's vertical axis at height `v`, `th` round
@@ -1079,42 +1174,132 @@ func _build_backpack(cm: float, points: PackedVector3Array, weights: Array[Dicti
 	_hair_blob(centre + Vector3.UP * half.y, Vector3(half.x, 3.0 * cm, half.z), Basis.IDENTITY, 4, 10)
 	_box(centre + Vector3(0.0, -half.y * 0.35, -(half.z + 1.4 * cm) * fwd),
 		Vector3(half.x * 0.62, half.y * 0.4, 1.6 * cm), Basis.IDENTITY)
+	# PT10-10: the straps follow the body's own outline. Each is the body cut by a
+	# plane (its triangles, so the low-poly mesh's few vertex rows don't matter),
+	# with rays cast from a point inside the chest: over the shoulder from the
+	# pack's top down the front to arm height, then level round the side under the
+	# arm to the pack's lower corner. Each station sits STRAP_GAP outside the
+	# outline. They were straight bars between a few measured points, and the
+	# ones across the chest cut through it (the user saw it, PT10-9).
+	var head_bone: int = r_bones.find_bone("Head")
+	var neck_bone: int = r_bones.find_bone("neck_01")
+	var arm_y: float = lerpf(y0, y1, 0.62)
+	var band_y: float = arm_y - 2.5 * cm
+	var cu: float = (back + front) * 0.5
+	# Which triangles each cut may use: no head, hair, neck (a ray straight up
+	# would climb it) or hands for the shoulder cut; no arm for the side cut (it
+	# hangs right beside the torso there).
+	var over_ok: PackedByteArray = []
+	var side_ok: PackedByteArray = []
+	for t: int in points.size() / 3:
+		var bad: int = 0
+		var torso_n: int = 0
+		for k: int in 3:
+			var wt: Dictionary = weights[t * 3 + k]
+			var hand_w: float = 0.0
+			for rb: int in wt:
+				var bn: String = r_bones.get_bone_name(rb)
+				if bn.begins_with("hand") or bn.begins_with("lowerarm"):
+					hand_w += float(wt[rb])
+			if float(wt.get(head_bone, 0.0)) >= 0.3 or float(wt.get(neck_bone, 0.0)) >= 0.4 or hand_w >= 0.3:
+				bad += 1
+			var arm_w: float = hand_w
+			for rb: int in wt:
+				if r_bones.get_bone_name(rb).begins_with("upperarm"):
+					arm_w += float(wt[rb])
+			if arm_w < 0.5:
+				torso_n += 1
+		var low_y: float = minf(points[t * 3].y, minf(points[t * 3 + 1].y, points[t * 3 + 2].y))
+		over_ok.append(1 if bad == 0 and low_y > lerpf(y0, y1, 0.3) else 0)
+		side_ok.append(1 if torso_n >= 2 else 0)
 	for s: float in [-1.0, 1.0]:
 		var sx: float = mid_x + s * 6.5 * cm
-		var shoulder: float = -INF
-		for i: int in points.size():
-			var p: Vector3 = points[i]
-			if absf(p.x - sx) < 2.0 * cm and p.y < y1 + 4.0 * cm and p.y > lerpf(y0, y1, 0.6) \
-					and float(weights[i].get(r_bones.find_bone("Head"), 0.0)) < 0.3:
-				shoulder = maxf(shoulder, p.y)
-		# Top of the pack, over the shoulder, a short way down the front, then
-		# back under the arm to the pack's lower corner (PT6-12 redo: straps that
-		# stopped on the chest read as drips).
-		var arm_y: float = lerpf(y0, y1, 0.62)
-		var chest_front: float = -INF
+		# Shoulder cut: plane x = sx; u = forward (z * fwd), v = up.
+		var over: PackedVector2Array = _plane_cut(points, over_ok, Vector3.RIGHT, sx,
+			Vector3(0.0, 0.0, fwd), Vector3.UP)
+		var path: Array[Vector3] = []
+		for deg: float in [140.0, 124.0, 108.0, 92.0, 76.0, 60.0, 44.0, 28.0, 14.0, 0.0, -6.0]:
+			var r: float = _ray_reach(over, Vector2(cu, arm_y), deg_to_rad(deg))
+			if r > 0.0:
+				r += STRAP_GAP * cm
+				path.append(Vector3(sx, arm_y + sin(deg_to_rad(deg)) * r, (cu + cos(deg_to_rad(deg)) * r) * fwd))
+		if path.size() < 2:
+			push_error("backpack: the shoulder cut found no outline")
+			return
+		_cur_bone = "@skin"
+		for k: int in path.size() - 1:
+			_bar(path[k], path[k + 1], 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
+		# Side cut: plane y = band_y; u = out to this side (x * s), v = forward.
+		var ring: PackedVector2Array = _plane_cut(points, side_ok, Vector3.UP, band_y,
+			Vector3(s, 0.0, 0.0), Vector3(0.0, 0.0, fwd))
+		_cur_bone = "@torso"
+		var round_side: Array[Vector3] = [path[path.size() - 1]]
 		var side_x: float = 0.0
-		for i: int in points.size():
-			var p: Vector3 = points[i]
-			var w: float = float(weights[i].get(chest[0], 0.0)) + float(weights[i].get(chest[1], 0.0))
-			if w >= 0.5 and absf(p.y - arm_y) < 3.0 * cm:
-				side_x = maxf(side_x, (p.x - mid_x) * s)
-				if absf(p.x - sx) < 3.0 * cm:
-					chest_front = maxf(chest_front, p.z * fwd)
-		# The chest there is often weighted to the arms: then the torso's front.
-		chest_front = maxf(chest_front, front - 2.0 * cm)
-		side_x = maxf(side_x, 13.0 * cm)
-		print("strap %+.0f: chest front %.1f, side %.1f, shoulder %.1f" % [s, chest_front, side_x, shoulder])
-		var a: Vector3 = Vector3(sx, top - 1.0 * cm, (back - 0.5 * cm) * fwd)
-		var b: Vector3 = Vector3(sx, shoulder + 1.2 * cm, (back + front) * 0.5 * fwd)
-		var c: Vector3 = Vector3(sx + s * 1.5 * cm, arm_y, (chest_front + 0.6 * cm) * fwd)
-		var d: Vector3 = Vector3(mid_x + s * (side_x - 1.0 * cm), arm_y - 3.0 * cm, (back + front) * 0.5 * fwd)
-		var e: Vector3 = Vector3(mid_x + s * half.x * 0.8, bottom + 3.0 * cm, (back - 0.5 * cm) * fwd)
-		_bar(a, b, 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
-		_bar(b, c, 3.0 * cm, 0.8 * cm, Vector3.RIGHT)
-		_bar(c, d, 3.0 * cm, 0.8 * cm, Vector3.UP)
-		_bar(d, e, 3.0 * cm, 0.8 * cm, Vector3.UP)
+		for deg: float in [45.0, 60.0, 75.0, 90.0, 105.0, 122.0]:
+			# Angle from straight ahead (0) round to this side (90).
+			var r: float = _ray_reach(ring, Vector2(mid_x * s, cu), deg_to_rad(90.0 - deg))
+			if r > 0.0:
+				r += STRAP_GAP * cm
+				var th: float = deg_to_rad(deg)
+				round_side.append(Vector3(mid_x + s * sin(th) * r, band_y, (cu + cos(th) * r) * fwd))
+				side_x = maxf(side_x, sin(th) * r)
+		round_side.append(Vector3(mid_x + s * half.x * 0.8, bottom + 3.0 * cm, (back - 0.5 * cm) * fwd))
+		for k: int in round_side.size() - 1:
+			_bar(round_side[k], round_side[k + 1], 3.0 * cm, 0.8 * cm, Vector3.UP)
+		var top_y: float = -INF
+		for p: Vector3 in path:
+			top_y = maxf(top_y, p.y)
+		print("strap %+.0f: cuts of %d + %d segments, %d stations over the shoulder (top %.1f), %d round the side (out %.1f), chest front %.1f" % [
+			s, over.size() / 2, ring.size() / 2, path.size(), top_y, round_side.size() - 2, side_x,
+			path[path.size() - 1].z * fwd])
+		_cur_bone = "spine_03"
 	print("backpack: torso back %.1f front %.1f, pack %.1f x %.1f x %.1f" % [back, front,
 		2.0 * half.x / cm, 2.0 * half.y / cm, depth / cm])
+
+## PT10-10: how far a backpack strap's centre line sits outside the body's
+## outline (cm): half its 0.8 cm thickness plus a little air.
+const STRAP_GAP: float = 0.9
+
+## PT10-10: the body's triangles (those `keep` allows) cut by the plane
+## p . normal = offset, as 2D segments (u = p . u_axis, v = p . v_axis), two
+## points per segment.
+func _plane_cut(points: PackedVector3Array, keep: PackedByteArray, normal: Vector3, offset: float,
+		u_axis: Vector3, v_axis: Vector3) -> PackedVector2Array:
+	var out: PackedVector2Array = []
+	for t: int in points.size() / 3:
+		if keep[t] == 0:
+			continue
+		var hits: PackedVector2Array = []
+		for k: int in 3:
+			var a: Vector3 = points[t * 3 + k]
+			var b: Vector3 = points[t * 3 + (k + 1) % 3]
+			var da: float = a.dot(normal) - offset
+			var db: float = b.dot(normal) - offset
+			if (da < 0.0) == (db < 0.0) or da == db:
+				continue
+			var p: Vector3 = a.lerp(b, da / (da - db))
+			hits.append(Vector2(p.dot(u_axis), p.dot(v_axis)))
+		if hits.size() == 2:
+			out.append_array(hits)
+	return out
+
+## PT10-10: the furthest crossing of a ray from `centre` (direction `phi`, from
+## +u toward +v) with the cut's segments; 0 when it crosses none.
+func _ray_reach(segments: PackedVector2Array, centre: Vector2, phi: float) -> float:
+	var d: Vector2 = Vector2(cos(phi), sin(phi))
+	var reach: float = 0.0
+	for k: int in range(0, segments.size() - 1, 2):
+		var a: Vector2 = segments[k]
+		var e: Vector2 = segments[k + 1] - a
+		var denom: float = d.cross(e)
+		if absf(denom) < 1e-9:
+			continue
+		var ac: Vector2 = a - centre
+		var t: float = ac.cross(e) / denom
+		var u: float = ac.cross(d) / denom
+		if t > 0.0 and u >= 0.0 and u <= 1.0:
+			reach = maxf(reach, t)
+	return reach
 
 ## PT6-12: mom's apron. The front of the dress is repainted triangle by triangle
 ## (no new triangles, so it bends with the skirt): a bib on the chest and a skirt

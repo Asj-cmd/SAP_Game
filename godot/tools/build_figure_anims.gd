@@ -303,16 +303,21 @@ func _arm_poses(bones: Skeleton3D, crouch: Animation) -> Dictionary[String, Dict
 	var low: Dictionary = {}
 	for side: String in ["l", "r"]:
 		var outward: Vector3 = Vector3(signf(_at(bones, "upperarm_" + side).x - pelvis.x), 0.0, 0.0)
-		var target: Vector3 = crouched_head + outward * 0.09 + up * 0.24 + forward * 0.04
-		_solve_arm(bones, side, target, outward - up * 0.2, low, _carry_hand_aim(forward, outward))
+		# PT10-10: hands under the bundle's two ends (13 cm out, was 9), palms up.
+		var target: Vector3 = crouched_head + outward * 0.13 + up * 0.24 + forward * 0.02
+		_solve_arm(bones, side, target, outward - up * 0.2, low, _carry_hand_aim(forward, outward), outward)
 	poses["carry_crouch"] = low
 	bones.reset_bone_poses()
 	# Each pose: per side, hand target = shoulder + (out, up, forward) in reach
 	# fractions, and the way the elbow points.
 	var specs: Dictionary[String, Array] = {
-		# Cash held stiffly over the head like a brick (D9): hands together a
-		# hand-width apart above the crown, elbows out to the sides.
-		"carry": [Vector3(-0.30, 0.86, 0.10), Vector3(1.0, -0.2, -0.3)],
+		# Cash held stiffly over the head like a brick (D9), elbows out to the
+		# sides. PT10-10: the hands sit under the bundle's two ends (a little
+		# inside the shoulders, ~13-14 cm either side of the middle; the bundle is
+		# 44 across), palms up, fingers forward and in, so it rests ON them. They
+		# were a hand-width apart under its middle, fingers tipped up: from the
+		# chase camera two stubs poking into the bundle's underside.
+		"carry": [Vector3(-0.07, 0.86, 0.06), Vector3(1.0, -0.15, -0.3)],
 		# Throw: hands drawn back behind the head, then pushed forward together.
 		"throw_back": [Vector3(-0.28, 0.66, -0.22), Vector3(1.0, -0.3, -0.4)],
 		"throw_push": [Vector3(-0.26, 0.20, 0.92), Vector3(1.0, -0.6, 0.0)],
@@ -327,7 +332,7 @@ func _arm_poses(bones: Skeleton3D, crouch: Animation) -> Dictionary[String, Dict
 			var target: Vector3 = shoulder + (outward * aim.x + up * aim.y + forward * aim.z) * reach
 			var pole: Vector3 = outward * bend.x + up * bend.y + forward * bend.z
 			var hand_aim: Vector3 = _carry_hand_aim(forward, outward) if pose == "carry" else Vector3.ZERO
-			_solve_arm(bones, side, target, pole, table, hand_aim)
+			_solve_arm(bones, side, target, pole, table, hand_aim, outward if pose == "carry" else Vector3.ZERO)
 		poses[pose] = table
 	return poses
 
@@ -335,8 +340,10 @@ func _arm_poses(bones: Skeleton3D, crouch: Animation) -> Dictionary[String, Dict
 ## the fingers point forward (a little inward) and only slightly up, palms under
 ## the bundle. With the hand straight along the forearm the fingers stood 3-6 cm
 ## up into the bundle's front face. Direction in skeleton space.
-const CARRY_HAND_RISE_DEG: float = 20.0
-const CARRY_HAND_INWARD: float = 0.3
+## PT10-10: palms up (see _palm_up_roll), the hand nearly level and turned in
+## further, so the two hands make a flat shelf under the bundle.
+const CARRY_HAND_RISE_DEG: float = 4.0
+const CARRY_HAND_INWARD: float = 0.55
 
 func _carry_hand_aim(forward: Vector3, outward: Vector3) -> Vector3:
 	var flat: Vector3 = (forward - outward * CARRY_HAND_INWARD).normalized()
@@ -356,8 +363,12 @@ func _bend_into(bones: Skeleton3D, clip: Animation, t: float) -> void:
 ## local rotations for clavicle (unchanged), upper arm, forearm and hand
 ## (unchanged, or turned so the fingers point along `hand_aim` when it is not
 ## zero) into `table`.
+##
+## PT10-10: `palm_outward` not zero (the arm's outward direction) also turns the
+## palm to face up: most of the turn at the forearm (round its own length, so
+## the wrist stays put), the rest at the hand round its aim.
 func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3, table: Dictionary,
-		hand_aim: Vector3 = Vector3.ZERO) -> void:
+		hand_aim: Vector3 = Vector3.ZERO, palm_outward: Vector3 = Vector3.ZERO) -> void:
 	var clav: int = bones.find_bone("clavicle_" + side)
 	var upper: int = bones.find_bone("upperarm_" + side)
 	var lower: int = bones.find_bone("lowerarm_" + side)
@@ -381,6 +392,23 @@ func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3,
 	var lower_global: Basis = upper_global * lower_rest.basis
 	var along: Vector3 = (lower_global * bones.get_bone_rest(hand).origin).normalized()
 	lower_global = Basis(Quaternion(along, (wrist - elbow).normalized())) * lower_global
+	var palm: Vector3 = Vector3.ZERO
+	if hand_aim != Vector3.ZERO and palm_outward != Vector3.ZERO:
+		palm = _palm_normal(bones, side, palm_outward)
+		var fore_axis: Vector3 = (wrist - elbow).normalized()
+		var best: float = -INF
+		var best_deg: float = 0.0
+		for step: int in 72:
+			var deg: float = -180.0 + step * 5.0
+			var rolled: Basis = Basis(fore_axis, deg_to_rad(deg)) * lower_global
+			var up_dot: float = (_aimed_hand(bones, side, rolled, hand_aim) * palm).normalized().dot(Vector3.UP)
+			# A small cost per degree: of two near-equal rolls, the smaller twist.
+			var score: float = up_dot - absf(deg) * 0.0004
+			if score > best:
+				best = score
+				best_deg = deg
+		lower_global = Basis(fore_axis, deg_to_rad(best_deg)) * lower_global
+		print("  carry %s: forearm roll %+.0f deg, palm up %.2f" % [side, best_deg, best + absf(best_deg) * 0.0004])
 	table["clavicle_" + side] = bones.get_bone_rest(clav).basis.get_rotation_quaternion()
 	table["upperarm_" + side] = (clav_global.inverse() * upper_global).get_rotation_quaternion()
 	table["lowerarm_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
@@ -392,7 +420,46 @@ func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3,
 		var hand_global: Basis = lower_global * bones.get_bone_rest(hand).basis
 		var axis: Vector3 = (hand_global * axis_local).normalized()
 		hand_global = Basis(Quaternion(axis, hand_aim.normalized())) * hand_global
+		if palm != Vector3.ZERO:
+			# What the forearm's 5-degree steps left: a roll round the aim.
+			var aim: Vector3 = hand_aim.normalized()
+			var now: Vector3 = hand_global * palm
+			now = (now - aim * now.dot(aim)).normalized()
+			var want: Vector3 = (Vector3.UP - aim * aim.y).normalized()
+			var angle: float = now.signed_angle_to(want, aim)
+			hand_global = Basis(aim, angle) * hand_global
+			print("  carry %s: hand roll %+.0f deg" % [side, rad_to_deg(angle)])
 		table["hand_" + side] = (lower_global.inverse() * hand_global).get_rotation_quaternion()
+
+## The hand's global basis with the forearm at `lower_global` and the hand's
+## length turned (shortest arc) to `hand_aim`, as _solve_arm does.
+func _aimed_hand(bones: Skeleton3D, side: String, lower_global: Basis, hand_aim: Vector3) -> Basis:
+	var hand: int = bones.find_bone("hand_" + side)
+	var finger: int = bones.find_bone("middle_01_" + side)
+	var axis_local: Vector3 = Vector3.UP if finger < 0 else bones.get_bone_rest(finger).origin.normalized()
+	var hand_global: Basis = lower_global * bones.get_bone_rest(hand).basis
+	var axis: Vector3 = (hand_global * axis_local).normalized()
+	return Basis(Quaternion(axis, hand_aim.normalized())) * hand_global
+
+## PT10-10: the palm's normal in the hand bone's own space: across the knuckles
+## (pinky to index) crossed with the hand's length, on the side the thumb's tip
+## curls toward. Also checked against the rest stance (arms hanging, palms in):
+## both are printed so a rebuild shows if they disagree.
+func _palm_normal(bones: Skeleton3D, side: String, outward: Vector3) -> Vector3:
+	var hand: int = bones.find_bone("hand_" + side)
+	var across: Vector3 = bones.get_bone_rest(bones.find_bone("index_01_" + side)).origin \
+		- bones.get_bone_rest(bones.find_bone("pinky_01_" + side)).origin
+	var length: Vector3 = bones.get_bone_rest(bones.find_bone("middle_01_" + side)).origin.normalized()
+	var n: Vector3 = length.cross(across).normalized()
+	var thumb: Transform3D = Transform3D.IDENTITY
+	for bone: String in ["thumb_01_", "thumb_02_", "thumb_03_", "thumb_04_leaf_"]:
+		var b: int = bones.find_bone(bone + side)
+		if b >= 0:
+			thumb = thumb * bones.get_bone_rest(b)
+	var by_thumb: float = n.dot(thumb.origin.normalized())
+	var by_rest: float = (bones.get_bone_global_rest(hand).basis.orthonormalized() * n).dot(-outward)
+	print("  palm %s: thumb side %+.2f, faces in at rest %+.2f" % [side, by_thumb, by_rest])
+	return n * (1.0 if by_thumb >= 0.0 else -1.0)
 
 ## Root travel per second of a root-motion clip, library metres.
 func _travel(clip: Animation) -> float:
