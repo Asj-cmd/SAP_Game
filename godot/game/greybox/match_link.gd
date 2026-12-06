@@ -43,6 +43,9 @@ const JOIN_DEADLINE_MS: int = 10000
 ## Unreachable rather than gone. Said separately because "the host left" about a
 ## host that was never there sends people looking for the wrong problem.
 const UNREACHABLE: String = "could not reach the host - check the code, and that the host has pressed Host"
+## Added to the stored token by a window joining a host on this same computer
+## (PT10-7, `joins_this_computer`).
+const SAME_PC_SUFFIX: String = "-same-pc"
 
 ## Which body this machine drives. Assigned by the host; a guest is told.
 var actor_id: int = SimEntity.NO_ENTITY
@@ -154,11 +157,25 @@ static func guest(
 		link.transport = _transport(backend)
 		link.failure = "that is not a session code"
 		return link
+	# PT10-7: joining a host on THIS computer (a second window) with no
+	# --identity took the host's own seat, so both windows drove one body. Such a
+	# window is a different person; the suffix is fixed, so it still reclaims its
+	# own seat after a drop.
+	if as_identity == "" and joins_this_computer(handle, IP.get_local_addresses()):
+		link.identity = PlayerIdentity.local() + SAME_PC_SUFFIX
 	# The backend of a join comes from the handle, never from a menu toggle.
 	link.transport = _transport(String(handle.backend))
 	link.transport.join_session(handle)
 	link._joining_since = Time.get_ticks_msec()
 	return link
+
+## Is `handle` an ENet session on one of `local_addresses` (this computer's,
+## IP.get_local_addresses) or the loopback? Steam sessions never are.
+static func joins_this_computer(handle: SessionHandle, local_addresses: PackedStringArray) -> bool:
+	if not handle.is_for(&"enet"):
+		return false
+	var host_part: String = handle.token.get_slice(":", 0)
+	return host_part.begins_with("127.") or host_part == "localhost" or local_addresses.has(host_part)
 
 static func _transport(backend: String) -> SessionTransport:
 	match backend:

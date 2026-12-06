@@ -2,6 +2,16 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-06, PT10-7 part, cut off by the usage wrap-up):**
+- **Done:** the host/guest pilot now walks the whole flow, run by `node autobuild/mp_walkthrough.mjs`. A second window joining a host on its own computer gets the stored token + `-same-pc`; before this it took the host's own seat. Rows added in identity_test (15 → 20).
+- **Run 1:** with "Fill empty seats with bots" on, the guest is seated in the HOST's family. Bots fill team_b's seats, and `Lobby._emptiest_where` counts bot seats as occupied. The guest's typed family name was then overwritten by the host's.
+- **Left:**
+  - Fix that seating: count humans only when picking a family.
+  - Rerun the walkthrough and fix what it finds.
+  - Read the frames.
+  - Add "Playing online with a friend" to HOW_TO_PLAY.md (firewall prompt, UDP 24545, Tailscale under Advanced).
+  - Run the full verify once. net_smoke's guest now takes its own seat; it no longer shares the host's.
+
 ## 2026-12-06 — PT10-6 Rug flicker
 - **Cause:** the shell draws the ground floor's finish 1.2 over the lot ground (`ShellBuilder.GROUND_LIFT`). A rug's border top was at base + 1.2: exactly coplanar with that floor. Its field was 0.4 above the floor and 0.1 from the contact-shadow disc (slab + 1.5). On upper floors the border was only 0.2–1.2 over the slab top. The Kenney doormat (0–2.6 tall) stood at its base.
 - **Fix (drawn rug only):** `FurnitureDresser.rug_layers(variant, lift)` and `floor_lift(base, ground)`; `greybox_main` now passes the lot ground's top in.

@@ -9,7 +9,7 @@ extends SceneTree
 ## looks like the game forgot them. Nothing errors, nothing logs, and it happens
 ## most often to whoever has the worst connection.
 
-const EXPECTED_CHECKS: int = 15
+const EXPECTED_CHECKS: int = 20
 
 var _passed: int = 0
 var _failed: int = 0
@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_shapes()
 	_test_wire()
 	_test_seats_follow_the_token()
+	_test_same_computer()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -40,6 +41,23 @@ func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	else:
 		_failed += 1
 		_failures.append("%s: expected %s, got %s" % [case_name, expected, actual])
+
+# ---- a second window on the host's own computer (PT10-7) ----
+
+## Two windows on one desktop share the stored token; a window joining a host on
+## its own computer is told apart by MatchLink.SAME_PC_SUFFIX. Rows: the code's
+## session, this computer's addresses, whether it is "this computer".
+func _test_same_computer() -> void:
+	var here: PackedStringArray = PackedStringArray(["192.168.1.20", "100.70.1.2", "127.0.0.1"])
+	var rows: Array[Array] = [
+		["loopback", SessionHandle.new(&"enet", "127.0.0.1:24545"), here, true],
+		["own home address", SessionHandle.new(&"enet", "192.168.1.20:24545"), here, true],
+		["own tailscale address", SessionHandle.new(&"enet", "100.70.1.2:24545"), here, true],
+		["a friend's computer", SessionHandle.new(&"enet", "192.168.1.31:24545"), here, false],
+		["a steam lobby", SessionHandle.new(&"steam", "109775241234"), here, false],
+	]
+	for row: Array in rows:
+		_check("same pc/%s" % row[0], MatchLink.joins_this_computer(row[1], row[2]), row[3])
 
 # ---- the token itself ----
 

@@ -197,22 +197,34 @@ func _run_jail() -> void:
 	else:
 		print("PILOT jail: never seized (me %s)" % _me_state())
 
-## The menu's Host / Join path, between two windows on this machine.
+## The whole multiplayer flow (PT10-7), between two windows on this machine,
+## every step through the screens a player clicks: title > Multiplayer > Host
+## (guest: Multiplayer > Join > code > Join); in the lobby each types a player
+## name and its family's name and clicks a member card; the host leaves "Fill
+## empty seats with bots" on and clicks Start feud; raid 1's lineup; a live raid;
+## raid 2's countdown; the feud played out by the bots (`--pilot-speed`); the
+## receipt; the host's "Another raid"; the rematch lineup; then Esc > leave, the
+## guest first. One frame per screen. The guest needs `--identity=<any>`: two
+## windows on one desktop share the stored token.
 func _run_network() -> void:
 	var host: bool = _role == "host"
+	var saved_name: String = PlayerSettings.current().player_name
 	if host:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(CODE_FILE))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GUEST_DONE_FILE))
 	await _wait(1.5)
-	await _shot("menu")
+	await _shot("title")
 	if host:
 		await _menu_open("Multiplayer")
+		await _type_into(_name_field(), "Ana")
+		await _shot("multiplayer")
 		await _menu_click("Host")
 	else:
 		await _menu_join()
 	if not await _until(_in_network_match, 30.0):
-		_note("in match", false, "no match (menu %s, banner: %s)" % [
+		_note("in lobby", false, "no session (menu %s, banner: %s)" % [
 			"shown" if _game.menu_screen().visible else "hidden", _game.banner_text()])
+		_restore_name(saved_name)
 		_finish()
 		return
 	if host:
@@ -220,28 +232,215 @@ func _run_network() -> void:
 		var file: FileAccess = FileAccess.open(CODE_FILE, FileAccess.WRITE)
 		file.store_string(code)
 		file.close()
-		_note("hosting", true, "code %s, %d bodies" % [code, _world().actor_ids().size()])
+		_note("hosting", _game._lobby.is_open(), "code %s, lobby %s" % [
+			code, "open" if _game._lobby.is_open() else "NOT open"])
 		var joined: bool = await _until(_guest_connected, 60.0)
 		_note("guest joined", joined, "%d connected" % _game.link.transport.peers().size())
 	else:
-		_note("joined", true, "seated as actor %d (team %s), %d bodies" % [
-			_game.link.actor_id, _me().team, _world().actor_ids().size()])
+		var seated: bool = await _until(func() -> bool: return _game._lobby.is_open(), 15.0)
+		_note("joined", seated, "seated as actor %d (family %s), lobby %s" % [
+			_game.link.actor_id, _game.link.own_team(), "open" if seated else "NOT open"])
+	await _wait(1.0)
+	await _lobby_choices(host)
 	await _shot("lobby")
 	if host:
-		_game._lobby_start(true)
-	await _until(_phase_live, 15.0)
+		# The guest's choices are in (`_lobby_choices`); give it time for its lobby frame.
+		await _wait(3.0)
+		var bots: CheckBox = _game._lobby.find_child("FillBots", true, false) as CheckBox
+		_note("bots switch", bots != null and bots.button_pressed, "Fill empty seats with bots is %s" % (
+			"on" if bots != null and bots.button_pressed else "OFF"))
+		await _click_button(_game._lobby, "StartFeud")
+	var started: bool = await _until(_match_started, 20.0)
+	_note("start feud", started, "phase %s, round %d, %d bodies, lobby %s" % [
+		SimWorld.MatchPhase.keys()[_phase()], _world().round_number if _world() != null else 0,
+		_world().actor_ids().size() if _world() != null else 0,
+		"still open" if _game._lobby.is_open() else "closed"])
+	if not started:
+		_restore_name(saved_name)
+		_finish()
+		return
+	_note("member", _me().slot == _wanted_slot(host), "playing slot %d (asked for %d), family %s" % [
+		_me().slot, _wanted_slot(host), FamilyNames.name_of(_me().team)])
+	await _wait(1.0)
+	await _shot("lineup")
+	_note("lineup", _game._lineup.active, "raid 1 lineup %s" % ("shown" if _game._lineup.active else "NOT shown"))
+	await _until(_phase_live, 20.0)
 	_turn_by_mouse = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	await _step_walk()
-	await _step_jump()
-	await _wait(2.0)
-	await _shot("in_match")
+	await _wait(1.0)
+	await _shot("raid")
+	await _play_out_network()
+	await _results_and_rematch(host)
+	# The guest leaves first, so it sees its own leave rather than "host left".
 	if host:
-		# The guest leaves first, so it sees its own F10 rather than "host left".
 		await _until(_guest_left, 60.0)
-	await _step_leave()
+		await _wait(1.0)
+	else:
+		await _wait(2.0)
+	await _leave_by_pause()
 	if not host:
 		FileAccess.open(GUEST_DONE_FILE, FileAccess.WRITE).close()
+	_note("names", true, "this machine shows %s" % " / ".join(PackedStringArray([
+		FamilyNames.name_of(&"team_a"), FamilyNames.name_of(&"team_b")])))
+	_restore_name(saved_name)
 	_finish()
+
+## The member each walkthrough window asks for (host: the mom; guest: slot 2).
+func _wanted_slot(host: bool) -> int:
+	return 1 if host else 2
+
+## Clicks this window's member card and types its family's name, then waits until
+## the other window's choices have arrived here.
+func _lobby_choices(host: bool) -> void:
+	var team: StringName = _game.link.own_team()
+	var slot: int = _wanted_slot(host)
+	await _click_button(_game._lobby, "Seat_%s_%d" % [team, slot])
+	await _wait(0.5)
+	var seat: LobbyState.Seat = _game.link.lobby_view().seat_at(team, slot) if _game.link.lobby_view() != null else null
+	_note("pick member", seat != null and seat.chosen and seat.occupant == LobbyState.Occupant.HUMAN,
+		"clicked %s %d: %s" % [team, slot, "chosen" if seat != null and seat.chosen else "NOT chosen"])
+	var typed: String = "patel" if host else "kumar"
+	var box: FamilyNameBox = null
+	for node: Node in _game._lobby.find_children("*", "FamilyNameBox", true, false):
+		if (node as FamilyNameBox).team_id == team:
+			box = node as FamilyNameBox
+	var field: LineEdit = box.find_children("*", "LineEdit", true, false)[0] as LineEdit if box != null else null
+	await _type_into(field, typed)
+	await _key_tap(KEY_ENTER)
+	_note("family name", FamilyNames.typed_of(team) == typed, "typed '%s' for %s, stored '%s'" % [
+		typed, team, FamilyNames.typed_of(team)])
+	# What the other window typed and picked, as this one sees it.
+	var other: StringName = &"team_b" if team == &"team_a" else &"team_a"
+	var other_typed: String = "kumar" if host else "patel"
+	var arrived: bool = await _until(func() -> bool: return FamilyNames.typed_of(other) == other_typed \
+		and _other_pick_seen(other, _wanted_slot(not host)), 30.0)
+	_note("other's choices", arrived, "%s is '%s', its member %d %s" % [other, FamilyNames.typed_of(other),
+		_wanted_slot(not host), "chosen" if _other_pick_seen(other, _wanted_slot(not host)) else "NOT chosen"])
+
+func _other_pick_seen(team: StringName, slot: int) -> bool:
+	var view: LobbyState = _game.link.lobby_view()
+	if view == null:
+		return false
+	var seat: LobbyState.Seat = view.seat_at(team, slot)
+	return seat != null and seat.chosen and seat.occupant == LobbyState.Occupant.HUMAN
+
+## Lets the bots play the feud out, photographing raid 2's countdown.
+func _play_out_network() -> void:
+	Engine.time_scale = _speed
+	var started: float = _now()
+	var raids_seen: int = 0
+	var raid_two_shot: bool = false
+	while _world() != null and _phase() != SimWorld.MatchPhase.MATCH_END \
+			and _since(started) < MATCH_LIMIT_SECONDS:
+		if _phase() == SimWorld.MatchPhase.ROUND_END and _world().round_number > raids_seen:
+			raids_seen = _world().round_number
+			_note("raid %d" % raids_seen, true, _game.headline_text().replace("\n", " "))
+		if not raid_two_shot and _phase() == SimWorld.MatchPhase.COUNTDOWN and _world().round_number == 2:
+			raid_two_shot = true
+			Engine.time_scale = 1.0
+			await _wait(0.6)
+			await _shot("raid2_countdown")
+			_note("raid 2 start", not _game._lineup.active and _game.headline_text().to_upper().contains("2"),
+				"headline '%s', lineup %s" % [_game.headline_text().replace("\n", " "),
+				"shown" if _game._lineup.active else "not shown"])
+			Engine.time_scale = _speed
+		await _frames(1)
+	Engine.time_scale = 1.0
+	var over: bool = _world() != null and _phase() == SimWorld.MatchPhase.MATCH_END
+	_note("feud", over, "%s after %.0f s" % [
+		"winner %s (%s)" % [_world().match_winner, FamilyNames.name_of(_world().match_winner)]
+		if over else "no winner", _since(started)])
+
+## Waits out the end sequence, photographs the receipt; the host clicks "Another
+## raid"; both photograph the rematch lineup.
+func _results_and_rematch(host: bool) -> void:
+	if _world() == null or _phase() != SimWorld.MatchPhase.MATCH_END:
+		_note("results", false, "the feud never ended")
+		return
+	var shown: bool = await _until(func() -> bool: return _game._results.visible, 40.0)
+	await _wait(1.0)
+	await _shot("results")
+	_note("results", shown, "receipt %s" % ("shown" if shown else "NOT shown"))
+	if host:
+		# Long enough for the guest's frame of its receipt.
+		await _wait(3.0)
+		await _click_button(_game._results, Words.say(&"play_again", "Play again"))
+	var restarted: bool = await _until(_restarted, 30.0)
+	await _wait(1.0)
+	await _shot("rematch_lineup")
+	_note("rematch", restarted and _game._lineup.active, "phase %s, round %d, lineup %s" % [
+		SimWorld.MatchPhase.keys()[_phase()], _world().round_number,
+		"shown" if _game._lineup.active else "NOT shown"])
+
+## Esc, then the pause menu's leave button: back to the title, session closed.
+func _leave_by_pause() -> void:
+	await _key_tap(KEY_ESCAPE)
+	await _wait(0.5)
+	await _click_button(_game._pause, Words.say(&"leave", "Leave to menu"))
+	await _wait(1.0)
+	var back: bool = _game.menu_screen().visible and _game.link == null
+	await _shot("title_after")
+	_note("leave", back, "menu %s, session %s" % [
+		"shown" if _game.menu_screen().visible else "hidden",
+		"closed" if _game.link == null else "still open"])
+
+## Puts the player name back as it was before the walkthrough typed one (the two
+## windows share one settings file).
+func _restore_name(saved: String) -> void:
+	PlayerSettings.current().set_player_name(saved)
+
+## The Multiplayer card's "Your name" field (the shown one).
+func _name_field() -> LineEdit:
+	for node: Node in _game.menu_screen().find_children("*", "LineEdit", true, false):
+		var field: LineEdit = node as LineEdit
+		if field.is_visible_in_tree() and field.placeholder_text == LobbyState.DEFAULT_PLAYER:
+			return field
+	return null
+
+## Clicks a field, selects what is in it and types `text` one key at a time.
+func _type_into(field: LineEdit, text: String) -> void:
+	if field == null:
+		_note("type", false, "no field to type '%s' into" % text)
+		return
+	await _click(MOUSE_BUTTON_LEFT, field.get_global_rect().get_center())
+	if not field.has_focus():
+		field.grab_focus()
+	field.select_all()
+	for character: String in text:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = OS.find_keycode_from_string(character.to_upper())
+		event.unicode = character.unicode_at(0)
+		event.pressed = true
+		Input.parse_input_event(event)
+		await _frames(1)
+		event = event.duplicate()
+		event.pressed = false
+		Input.parse_input_event(event)
+		await _frames(1)
+
+## Clicks the shown button under `root` named `label` or whose text starts with
+## it; presses it directly if the click did not land (and says so).
+func _click_button(root: Node, label: String) -> void:
+	var button: BaseButton = null
+	for node: Node in root.find_children("*", "BaseButton", true, false):
+		var candidate: BaseButton = node as BaseButton
+		var text: String = (candidate as Button).text if candidate is Button else ""
+		if candidate.is_visible_in_tree() and (candidate.name == label or (text != "" and text.begins_with(label))):
+			button = candidate
+	if button == null:
+		_note("click", false, "no %s button shown" % label)
+		return
+	var presses: Array[bool] = [false]
+	var counter: Callable = func() -> void: presses[0] = true
+	button.pressed.connect(counter)
+	await _click(MOUSE_BUTTON_LEFT, button.get_global_rect().get_center())
+	await _wait(0.3)
+	if button.pressed.is_connected(counter):
+		button.pressed.disconnect(counter)
+	if not presses[0] and is_instance_valid(button) and button.is_visible_in_tree():
+		_note("click", false, "click on %s did not land; pressed it directly" % label)
+		button.pressed.emit()
+		await _wait(0.3)
 
 ## Clicks the code box, types the host's code one key at a time, clicks Join.
 func _menu_join() -> void:
@@ -252,6 +451,8 @@ func _menu_join() -> void:
 	await _wait(0.5)
 	var code: String = FileAccess.get_file_as_string(CODE_FILE).strip_edges()
 	await _menu_open("Multiplayer")
+	await _type_into(_name_field(), "Ben")
+	await _shot("multiplayer")
 	await _menu_open("Join")
 	var box: LineEdit = null
 	for node: Node in _game.menu_screen().find_children("*", "LineEdit", true, false):
@@ -261,20 +462,9 @@ func _menu_join() -> void:
 	if box == null:
 		_note("code", false, "no code box on the menu")
 		return
-	await _click(MOUSE_BUTTON_LEFT, box.get_global_rect().get_center())
-	for character: String in code:
-		var event: InputEventKey = InputEventKey.new()
-		event.keycode = OS.find_keycode_from_string(character)
-		event.unicode = character.unicode_at(0)
-		event.pressed = true
-		Input.parse_input_event(event)
-		await _frames(1)
-		event = event.duplicate()
-		event.pressed = false
-		Input.parse_input_event(event)
-		await _frames(1)
+	await _type_into(box, code)
 	_note("code typed", box.text == code, "box reads '%s', code '%s'" % [box.text, code])
-	await _shot("join_typed")
+	await _shot("join")
 	await _menu_click("JoinGo")
 
 func _step_walk() -> void:
