@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/televisionVintage.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/tv_vintage.glb",
+    "--units=200",
+    "--material=metalDark:screen,metalMedium:wood,metal:wood,wood:wood"
+  ]
+}

@@ -1840,18 +1840,24 @@ func _rosters() -> Dictionary:
 	return out
 
 ## The match end sequence (PT6-11, EndSequence): when the confirmed world first
-## shows MATCH_END with a winner, the losers sit in squalor on their own front
-## lawn, then the winners lounge in luxury on theirs (EndSet), under captions
+## shows MATCH_END with a winner, the losers sit with their belongings on the
+## kerb outside their own (SOLD) house, then the winners lounge in luxury by the
+## pool in their back yard (EndSet), under captions
 ## from end_captions.cfg; the results panel opens when it ends or is skipped.
 ## A drawn match, a dedicated host, the debug split and joining a match that had
 ## already ended go straight to the results. Drawn only: the sim is untouched.
-## Where a family's set stands: in its BACK yard (the front lawn is only 350
+## Where the winners' set stands: in their BACK yard (the front lawn is only 350
 ## deep, the street railings right behind it), from the middle of its spawn row
 ## (house-local (675, -150)): END_YARD_SIDE along the row toward the house's
 ## east end and END_YARD_BACK behind the house, i.e. house-local (1650, 2600),
 ## 510 off the back wall and clear of the back stair and the yard props.
 const END_YARD_SIDE: float = 975.0
 const END_YARD_BACK: float = 2750.0
+## PT10-11: the losers' kerb set (see `_end_frame`): along the street from the
+## spawn row's middle, and out from the railings onto the pavement (220 wide,
+## its kerb at 206 .. 220: EndSet.SQUALOR_KERB is measured from here).
+const END_KERB_SIDE: float = 1230.0
+const END_KERB_OUT: float = 140.0
 ## Sunglasses: eye level above the head bone, and the band (height, either side
 ## of the midline) searched for the front of the face, as shares of the body's
 ## rest height; the head's width for the glasses' size. REVIEW by eye.
@@ -1911,10 +1917,10 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	var families: Array[TeamDef] = [lost, won]
 	for shot: int in families.size():
 		var team: TeamDef = families[shot]
-		var frame: Dictionary = _end_frame(team)
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
+		var frame: Dictionary = _end_frame(team, kind)
 		var made: EndSet = EndSet.build(kind, frame["centre"], frame["out"], bundle, null,
-			UiTheme.display_font(), Words.say(&"end_for_sale", "FOR SALE"))
+			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"))
 		add_child(made)
 		_end_sets.append(made)
 		shots.append({"centre": frame["centre"], "out": frame["out"],
@@ -1941,10 +1947,15 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		_set_paused(false)
 	audio.match_end_jingle(winner, own_team)
 
-## Where a family's end set goes: {centre (feet), out (from the house's back wall
-## into the back yard, toward the camera)}, from all four spawn markers so the
-## set sits the same at any team size.
-func _end_frame(team: TeamDef) -> Dictionary:
+## Where a family's end set goes: {centre (feet), out (toward the camera)}, from
+## all four spawn markers so the set sits the same at any team size.
+## LUXURY: in the back yard, `out` from the house's back wall into it.
+## SQUALOR (PT10-11): on the pavement outside the family's own front railings,
+## END_KERB_SIDE along the street from the spawn row's middle (clear of the
+## parked near-kerb car and the gate path, between the street's mailbox and
+## hydrant), END_KERB_OUT out from the railings' line, at the pavement's top;
+## `out` from the lot to the road.
+func _end_frame(team: TeamDef, kind: EndSet.Kind = EndSet.Kind.LUXURY) -> Dictionary:
 	var feet: Array[Vector3] = []
 	for slot: int in 4:
 		feet.append(team.spawn_point_for_slot(slot) - Vector3(0.0, level.tuning.actor_radius, 0.0))
@@ -1956,6 +1967,17 @@ func _end_frame(team: TeamDef) -> Dictionary:
 	var framed: Array[Vector3] = FamilyLineup.frame(feet, indoors, 0.0)
 	var front: Vector3 = framed[1]
 	var side: Vector3 = front.cross(Vector3.UP).normalized()
+	if kind == EndSet.Kind.SQUALOR:
+		# How far the spawn row's middle is from the lot's edge in front of it.
+		var bounds: AABB = level.collision.bounds
+		var row: Vector3 = framed[0]
+		var to_edge: float = 0.0
+		if absf(front.z) >= absf(front.x):
+			to_edge = row.z - bounds.position.z if front.z < 0.0 else bounds.end.z - row.z
+		else:
+			to_edge = row.x - bounds.position.x if front.x < 0.0 else bounds.end.x - row.x
+		return {"centre": row + side * END_KERB_SIDE + front * (to_edge + END_KERB_OUT)
+			+ Vector3.UP * ExteriorBuilder.PAVEMENT_RISE, "out": front}
 	return {"centre": framed[0] + side * END_YARD_SIDE - front * END_YARD_BACK, "out": -front}
 
 ## The cash bundle as one mesh (its parts' transforms and dressed materials baked

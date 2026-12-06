@@ -2,15 +2,16 @@ class_name EndSequence
 extends Node
 ## The match end sequence (PT6-11, replacing PT2-7's single arc): about ten
 ## seconds between the match ending and the results panel, in two shots.
-##   0-4 s   the losing family in squalor on their own front lawn (EndSet
-##           SQUALOR): one slow push-in.
-##   4-10 s  the winning family in luxury on theirs (EndSet LUXURY): a slow arc
-##           of at most 60 degrees, bundles raining down.
+##   0-4 s   the losing family on the kerb outside their own SOLD house with
+##           their belongings (EndSet SQUALOR, PT10-11): one slow push-in from
+##           the road.
+##   4-10 s  the winning family in luxury by the pool in their back yard (EndSet
+##           LUXURY): a slow arc of at most 60 degrees, bundles raining down.
 ## Every machine sees the same shots; only the captions differ by view:
 ##   winners' view: the loss caption over shot 1, the win caption over shot 2;
 ##   losers' view: the win caption (smaller, top) from 0 s, then their own loss
 ##   caption (large, under it) from LOSER_CAPTION_AT, both staying.
-## Any key or mouse button after SKIP_AFTER ends it early.
+## Space (or a pad's A button) after SKIP_AFTER ends it early (PT10-11).
 ##
 ## Presentation only. The sim's MATCH_END already holds everyone; the bodies in
 ## the shots are drawn-only figures GreyBoxMain stands there (the real bodies are
@@ -93,11 +94,12 @@ const BUILT_IN: Dictionary = {
 const LENGTH: float = 10.0
 const SPLIT: float = 4.0
 const LOSER_CAPTION_AT: float = 2.0
-const SKIP_AFTER: float = 0.5
+## PT10-11: only Space (or a pad's A button) skips, and only after 3 s. REVIEW.
+const SKIP_AFTER: float = 3.0
 ## Shot 1, the push-in: from FAR to NEAR out in front of the losers' row,
 ## drifting DRIFT along it, at EYE, looking at LOOK above their feet.
-## (The back yard is 1280 deep from the wall; the set's middle is 510 off it, so
-## the camera stays under ~700 out to keep inside the lot's railings.)
+## (PT10-11: the row is 140 out on the pavement and the road runs 220 .. 920
+## out, so the camera stands on the road, short of the far kerb's parked cars.)
 const SQUALOR_FAR: float = 650.0
 const SQUALOR_NEAR: float = 540.0
 const SQUALOR_DRIFT: float = 50.0
@@ -381,20 +383,30 @@ func _place_camera() -> void:
 		_camera.global_position = at + Vector3.UP * LUXURY_EYE
 		_camera.look_at(middle + Vector3.UP * LUXURY_LOOK, Vector3.UP)
 
-## Any key or mouse button skips it after SKIP_AFTER, and is used up here so it
-## does not also act in the match (Enter would ask for a rematch at once).
+## Whether `event` skips a sequence `elapsed` seconds in (PT10-11): a fresh
+## press of Space or a pad's A button, once SKIP_AFTER has passed.
+static func skips(event: InputEvent, at: float) -> bool:
+	if at < SKIP_AFTER:
+		return false
+	var key: InputEventKey = event as InputEventKey
+	if key != null:
+		return key.pressed and not key.is_echo() and key.keycode == KEY_SPACE
+	var joy: InputEventJoypadButton = event as InputEventJoypadButton
+	return joy != null and joy.pressed and joy.button_index == JOY_BUTTON_A
+
+## Every key, mouse button and pad button press is used up here while it runs, so it
+## does not also act in the match (Enter would ask for a rematch at once); only
+## Space or pad A after SKIP_AFTER (`skips`) ends it early.
 func _input(event: InputEvent) -> void:
 	if not running:
 		return
 	var key: InputEventKey = event as InputEventKey
 	var button: InputEventMouseButton = event as InputEventMouseButton
-	var pressed: bool = (key != null and key.pressed and not key.is_echo()) \
-		or (button != null and button.pressed)
 	var joy: InputEventJoypadButton = event as InputEventJoypadButton
-	if joy != null and joy.pressed:
-		pressed = true
+	var pressed: bool = (key != null and key.pressed and not key.is_echo()) \
+		or (button != null and button.pressed) or (joy != null and joy.pressed)
 	if not pressed:
 		return
 	get_viewport().set_input_as_handled()
-	if elapsed >= SKIP_AFTER:
+	if skips(event, elapsed):
 		finished = true

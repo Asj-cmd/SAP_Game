@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/lampRoundFloor.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/floor_lamp.glb",
+    "--units=200",
+    "--material=lamp:lampshade,metal:steel"
+  ]
+}

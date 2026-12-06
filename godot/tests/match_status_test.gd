@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 254
+const EXPECTED_CHECKS: int = 260
 
 var _passed: int = 0
 var _failed: int = 0
@@ -570,6 +570,25 @@ func _test_end_captions() -> void:
 	for seed_value: int in 20:
 		seen[EndSequence.pick_captions(missing, 1, seed_value, "A", "B")[&"win"]] = true
 	_count(seen.size() >= 4, "20 seeds picked only %d different win captions" % seen.size())
+	# PT10-11: only a fresh Space (or pad A) skips, and only after 3 s.
+	var space: InputEventKey = InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	var enter: InputEventKey = InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	var held: InputEventKey = space.duplicate() as InputEventKey
+	held.echo = true
+	var pad_a: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad_a.button_index = JOY_BUTTON_A
+	pad_a.pressed = true
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	for row: Array in [[space, 2.9, false], [space, 3.0, true], [enter, 5.0, false], [held, 5.0, false],
+			[pad_a, 4.0, true], [click, 5.0, false]]:
+		_count(EndSequence.skips(row[0], row[1]) == row[2], "skip %s at %.1f s: expected %s"
+			% [(row[0] as InputEvent).as_text(), row[1], row[2]])
 
 ## PT7-3: the receipt's closing line. The shipped file equals the built-in lines
 ## (at least 12, names always plural); a missing or empty file falls back; one seed

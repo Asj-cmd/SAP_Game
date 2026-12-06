@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/kenney/furniture-kit/Models/GLTF format/bear.glb",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/kenney/bear.glb",
+    "--units=110",
+    "--material=fur:fabric,wood:fabric,metalDark:screen"
+  ]
+}

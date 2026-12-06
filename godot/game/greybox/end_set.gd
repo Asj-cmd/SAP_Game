@@ -4,33 +4,57 @@ extends Node3D
 ## sequence and freed when it ends. Never in LevelDef, collision or the sim;
 ## nothing here is read by a rule.
 ##
-## SQUALOR, on the losing family's back lawn: a shopping cart, cardboard boxes
-## (the dad sits on one), a metal bin with a small fire, instant-noodle cups, a
-## FOR SALE sign.
+## SQUALOR (PT10-11), on the pavement in front of the losing family's own house,
+## at the street kerb: they sit on their belongings (two cardboard boxes, their
+## old armchair), with a sofa, a TV on a box, a floor lamp, a teddy bear, a
+## plant, a shopping cart, a metal bin with a small fire and instant-noodle cups
+## about them, and a SOLD board on a tall post in their front lawn behind the
+## railings. The street's own hydrant and mailbox (ExteriorBuilder) stand among
+## them; the layout leaves their spots clear.
 ## LUXURY, on the winners' back lawn: a pool, two armchairs (a winner sits in
-## one), a gold bathtub, potted plants, piles of cash bundles and a rain of
-## bundles falling over the family.
+## one), a gold bathtub, potted plants, piles of cash bundles (on the lawn and on
+## the pool's rim) and a rain of bundles that lands on the lawn, never in the
+## pool, and stays there.
 ##
-## PT7-5: boxes, armchairs, the tub and the plants are Kenney Furniture Kit pieces
-## (CC0, `res://art/props/kenney/`), merged into this set's meshes in the colours
-## below by their surface names (KENNEY_COLOURS); a missing file falls back to
-## the primitive. The pack has no cart, bin to burn in, pool, noodle cup or sign:
-## those stay primitives.
+## PT7-5: boxes, armchairs, the tub, the plants and (PT10-11) the losers'
+## furniture are Kenney Furniture Kit pieces (CC0, `res://art/props/kenney/`),
+## merged into this set's meshes in the colours below by their surface names
+## (KENNEY_COLOURS, or a per-piece override); a missing file falls back to the
+## primitive or is left out. The pack has no cart, bin to burn in, pool, noodle
+## cup or sign: those stay primitives.
 ##
 ## The set's own frame: origin at the middle of the family's row (at the feet),
-## +Z the way out of their house (toward the camera), +X = UP x out. Every prop is
-## placed in that frame, so the set is the same on both lots (mirrored houses).
+## +Z toward the camera (SQUALOR: out of the lot to the road; LUXURY: out of the
+## house's back wall), +X = UP x out. Every prop is placed in that frame, so the
+## set is the same on both lots (the houses are point-symmetric).
 ## Static props are merged into one mesh per material; the fire, smoke and the
 ## cash rain move in `advance`. Colours are the constants below (one file).
 
 enum Kind { SQUALOR, LUXURY }
 
 ## What each family member does, by slot (slot % 4), per set.
-const SQUALOR_ROLES: Array[StringName] = [&"box", &"shiver", &"sip", &"shiver"]
+const SQUALOR_ROLES: Array[StringName] = [&"box", &"armchair", &"sip", &"box"]
 const LUXURY_ROLES: Array[StringName] = [&"dance", &"cash_overhead", &"lounge", &"tub"]
 ## Where each slot stands in the set's frame (x, z) and which way it faces.
-const SQUALOR_SPOTS: Array[Vector2] = [Vector2(-110, 0), Vector2(70, -10), Vector2(280, -10), Vector2(-270, 20)]
-const SQUALOR_FACES: Array[Vector2] = [Vector2(0.25, 1), Vector2(0.45, 1), Vector2(-0.35, 1), Vector2(0.15, 1)]
+## SQUALOR (PT10-11): the row along the pavement, the kerb's inner edge at
+## SQUALOR_KERB; the street hydrant stands at SQUALOR_HYDRANT, between slots 2 and 3.
+const SQUALOR_SPOTS: Array[Vector2] = [Vector2(60, 0), Vector2(270, -15), Vector2(-50, 10), Vector2(-262, 5)]
+const SQUALOR_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.3, 1), Vector2(0.2, 1), Vector2(0.25, 1)]
+## Where the street is in the SQUALOR frame (GreyBoxMain places the frame from
+## ExteriorBuilder's street): the railings' line, the kerb's inner edge, the
+## hydrant and the mailbox (x, z). Props keep clear of them.
+const SQUALOR_RAILING: float = -140.0
+const SQUALOR_KERB: float = 66.0
+const SQUALOR_HYDRANT: Vector2 = Vector2(-155.0, 50.0)
+const SQUALOR_MAILBOX: Vector2 = Vector2(150.0, -78.0)
+## The SOLD board: its post's foot (x, z: in the front lawn behind the railings),
+## how far below the pavement the lawn is, the post's height, the board's size
+## and how far the board's bottom clears the railings' piers (232 over the lawn).
+const SOLD_FOOT: Vector2 = Vector2(-90.0, -235.0)
+const SOLD_LAWN_DROP: float = 12.0
+const SOLD_POST: float = 372.0
+const SOLD_BOARD: Vector2 = Vector2(170.0, 92.0)
+const SOLD_BOARD_BOTTOM: float = 250.0
 const LUXURY_SPOTS: Array[Vector2] = [Vector2(-80, 0), Vector2(120, -10), Vector2(-330, 30), Vector2(350, 20)]
 const LUXURY_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.1, 1), Vector2(0.35, 1), Vector2(-0.35, 1)]
 
@@ -56,7 +80,20 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"shades": [Color(0.04, 0.04, 0.05), 0.15, 0.2],
 	&"leaf": [Color(0.28, 0.42, 0.22), 0.8, 0.0],
 	&"pot": [Color(0.86, 0.84, 0.8), 0.5, 0.0],
+	# PT10-11: the losers' furniture, faded.
+	&"armchair": [Color(0.45, 0.37, 0.3), 0.95, 0.0],
+	&"sofa": [Color(0.5, 0.44, 0.27), 0.95, 0.0],
+	&"shade": [Color(0.9, 0.85, 0.72), 0.85, 0.0],
+	&"bear": [Color(0.58, 0.41, 0.25), 1.0, 0.0],
+	&"screen": [Color(0.12, 0.13, 0.13), 0.3, 0.0],
 }
+## PT10-11: per-piece surface colours for the losers' furniture (over KENNEY_COLOURS).
+const NO_COLOURS: Dictionary[String, StringName] = {}
+const SHABBY_ARMCHAIR: Dictionary[String, StringName] = {"fabric": &"armchair", "wood": &"wood"}
+const SHABBY_SOFA: Dictionary[String, StringName] = {"fabric": &"sofa", "wood": &"wood"}
+const SHABBY_TV: Dictionary[String, StringName] = {"screen": &"screen", "wood": &"wood"}
+const SHABBY_LAMP: Dictionary[String, StringName] = {"lampshade": &"shade", "steel": &"chrome"}
+const SHABBY_BEAR: Dictionary[String, StringName] = {"fabric": &"bear", "screen": &"dark"}
 
 ## PT7-5: the Kenney pieces, and which colour above each of their surface names
 ## (the names import_asset.gd gave them, see each .source.json) takes.
@@ -95,12 +132,29 @@ const SMOKE_COLOUR: Color = Color(0.45, 0.44, 0.43, 0.38)
 ## The gold tub's rim (a winner stands in it).
 const LUXURY_TUB_RIM: float = 52.0
 
-## The cash rain: how many bundles, over what box (set frame), how fast.
+## The cash rain: how many bundles, over what box (set frame), how fast. PT10-11:
+## each bundle falls once from RAIN_LOW .. RAIN_LOW + RAIN_SPREAD high (at the
+## start of the winners' shot, EndSequence.SPLIT), turns flat over its last
+## RAIN_SETTLE and stays on the lawn. Bundles are only dropped over open lawn:
+## never over the pool and its rim (POOL_* below, plus RAIN_CLEAR), nor within
+## RAIN_CLEAR of a family spot, the tub or the spare armchair.
 const RAIN_COUNT: int = 54
 const RAIN_HALF_X: float = 480.0
 const RAIN_Z: Vector2 = Vector2(-160.0, 380.0)
-const RAIN_TOP: float = 720.0
+const RAIN_LOW: float = 220.0
+const RAIN_SPREAD: float = 950.0
 const RAIN_SPEED: float = 170.0
+const RAIN_SETTLE: float = 40.0
+const RAIN_CLEAR: float = 45.0
+## The pool, in the LUXURY frame: its middle, the water's size, the rim's height
+## and width.
+const POOL_AT: Vector3 = Vector3(0.0, 0.0, 300.0)
+const POOL_SIZE: Vector2 = Vector2(540.0, 210.0)
+const POOL_RIM: float = 22.0
+const POOL_EDGE: float = 24.0
+## The spare armchair (LUXURY), its foot and turn.
+const SPARE_CHAIR_AT: Vector3 = Vector3(-470.0, 0.0, -90.0)
+const SPARE_CHAIR_TURN: float = 18.0
 
 var kind: Kind = Kind.SQUALOR
 ## Per slot (0..3): {at: Vector3 world feet, face: Vector3 world direction, role}.
@@ -111,19 +165,21 @@ var _tools: Dictionary[StringName, SurfaceTool] = {}
 var _flames: Array[MeshInstance3D] = []
 var _smoke: Array[MeshInstance3D] = []
 var _rain: MultiMeshInstance3D = null
+## Per rain bundle: (x, z, speed share, start height share) and its tumble axis.
 var _rain_seeds: Array[Vector4] = []
 var _rain_axes: Array[Vector3] = []
 var _bundle_mesh: Mesh = null
 var _bundle_material: Material = null
 var _bundle_size: Vector3 = Vector3(20.0, 8.0, 10.0)
 var _font: Font = null
-var _for_sale: String = "FOR SALE"
+var _sign_text: String = "SOLD"
 
-## A set of `kind` for a family whose row middle (feet) is `centre` and whose way
-## out of the house is `out`. `bundle_mesh` / `bundle_material` draw the cash (may
-## be null: then a plain green box). `font` and `for_sale` dress the sign.
+## A set of `kind` for a family whose row middle (feet) is `centre` and whose
+## camera side is `out` (see the frame above). `bundle_mesh` / `bundle_material`
+## draw the cash (may be null: then a plain green box). `font` and `sign_text`
+## dress the losers' sign.
 static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Mesh,
-		bundle_material: Material, font: Font = null, for_sale: String = "FOR SALE") -> EndSet:
+		bundle_material: Material, font: Font = null, sign_text: String = "SOLD") -> EndSet:
 	var made: EndSet = EndSet.new()
 	made.kind = set_kind
 	made.name = "EndSet%s" % ("Squalor" if set_kind == Kind.SQUALOR else "Luxury")
@@ -135,7 +191,7 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 	if bundle_mesh != null:
 		made._bundle_size = bundle_mesh.get_aabb().size
 	made._font = font
-	made._for_sale = for_sale
+	made._sign_text = sign_text
 	var roles: Array[StringName] = SQUALOR_ROLES if set_kind == Kind.SQUALOR else LUXURY_ROLES
 	var places: Array[Vector2] = SQUALOR_SPOTS if set_kind == Kind.SQUALOR else LUXURY_SPOTS
 	var faces: Array[Vector2] = SQUALOR_FACES if set_kind == Kind.SQUALOR else LUXURY_FACES
@@ -153,7 +209,7 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 ## The clip a role plays.
 static func clip_for(role: StringName) -> StringName:
 	match role:
-		&"box", &"lounge":
+		&"box", &"lounge", &"armchair":
 			return &"sit"
 		&"sip":
 			return &"interact"
@@ -174,7 +230,7 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 	var local: Transform3D = transform.affine_inverse() * stand
 	var placed: Transform3D = stand
 	match role:
-		&"box", &"lounge":
+		&"box", &"lounge", &"armchair":
 			var seat: Vector3 = seat_for(sit, height)
 			var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
 			placed = Transform3D(stand.basis, stand.origin + Vector3.UP * lift)
@@ -190,7 +246,8 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 					var depth: float = (seat.z - seat.y) / CHAIR_CUSHION_SHARE
 					var chair_at: Transform3D = Transform3D(local.basis,
 						local.origin + local.basis.z * (seat.y + depth * CHAIR_BACK_SHARE))
-					_kenney("lounge_chair", Vector3(natural.x * grow, natural.y * grow, depth), chair_at)
+					_kenney("lounge_chair", Vector3(natural.x * grow, natural.y * grow, depth), chair_at,
+						SHABBY_ARMCHAIR if role == &"armchair" else NO_COLOURS)
 				else:
 					_box(&"cushion", Vector3(SEAT_BOX_WIDTH, seat.x, seat.z - seat.y), Transform3D(local.basis,
 						local.origin + local.basis.z * (seat.y + seat.z) * 0.5 + Vector3.UP * seat.x * 0.5))
@@ -232,13 +289,18 @@ func advance(t: float) -> void:
 		cloud.scale = Vector3.ONE * (0.6 + cycle * 1.1)
 		cloud.transparency = clampf(cycle * 1.1, 0.0, 1.0)
 	if _rain != null:
-		var height: float = RAIN_TOP
+		var since: float = maxf(t - EndSequence.SPLIT, 0.0)
+		var rest: float = -_bundle_aabb_bottom()
 		for i: int in _rain_seeds.size():
 			var drop: Vector4 = _rain_seeds[i]
-			var fall: float = fmod(drop.w * height + t * RAIN_SPEED * (0.8 + 0.4 * drop.z), height)
-			var y: float = height - fall
-			var spin: Basis = Basis(_rain_axes[i], t * (3.0 + 4.0 * drop.z) + drop.w * TAU)
-			_rain.multimesh.set_instance_transform(i, Transform3D(spin, Vector3(drop.x, y, drop.y)))
+			var start: float = RAIN_LOW + drop.w * RAIN_SPREAD
+			var y: float = maxf(start - since * RAIN_SPEED * (0.8 + 0.4 * drop.z), rest)
+			var spin: Quaternion = Quaternion(_rain_axes[i], since * (3.0 + 4.0 * drop.z) + drop.w * TAU)
+			# Lying flat once down, turned about UP only; eased in over RAIN_SETTLE.
+			var flat: Quaternion = Quaternion(Vector3.UP, drop.w * TAU * 3.0)
+			var settle: float = clampf(1.0 - (y - rest) / RAIN_SETTLE, 0.0, 1.0)
+			_rain.multimesh.set_instance_transform(i, Transform3D(Basis(spin.slerp(flat, settle)),
+				Vector3(drop.x, y, drop.y)))
 
 ## Sunglasses for a head (PT6-11, every winner): two dark lenses, a bridge and
 ## two arms, sized from `head` (the head's width). Origin between the lenses,
@@ -267,8 +329,8 @@ static func noodle_cup() -> Node3D:
 # ---- the two sets ----
 
 func _squalor() -> void:
-	# The bin with its fire, front right of the row.
-	var bin_at: Vector3 = Vector3(190.0, 0.0, 95.0)
+	# The bin with its fire, at the kerb between the dad's box and the armchair.
+	var bin_at: Vector3 = Vector3(168.0, 0.0, 42.0)
 	_cylinder(&"bin", 30.0, 26.0, 72.0, Transform3D(Basis(), bin_at + Vector3(0.0, 36.0, 0.0)))
 	_cylinder(&"bin", 32.0, 32.0, 4.0, Transform3D(Basis(), bin_at + Vector3(0.0, 71.0, 0.0)))
 	for ring: float in [20.0, 48.0]:
@@ -316,36 +378,56 @@ func _squalor() -> void:
 		add_child(cloud)
 		_smoke.append(cloud)
 
-	# The shopping cart, far left, angled, a box and a blanket in it.
-	_cart(Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-430.0, 0.0, 40.0)))
-	# Cardboard boxes stacked on the right, two more open ones about.
-	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(410.0, 0.0, -50.0)), Vector3(70.0, 55.0, 60.0), 0.0)
-	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(415.0, 55.0, -48.0)), Vector3(52.0, 42.0, 46.0), 0.0)
-	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(450.0, 0.0, 50.0)), Vector3(46.0, 36.0, 40.0), 1.0)
-	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(-30.0)), Vector3(-200.0, 0.0, -110.0)), Vector3(60.0, 48.0, 50.0), 1.0)
-	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(70.0)), Vector3(-330.0, 0.0, -150.0)), Vector3(56.0, 44.0, 48.0), 0.0)
-	# Noodle cups on the lawn.
-	for at: Vector2 in [Vector2(-50, 70), Vector2(-170, 85), Vector2(245, 30), Vector2(10, 120),
-			Vector2(360, 75), Vector2(-260, 110)]:
+	# PT10-11: their belongings along the railings behind them, and on the kerb.
+	# The sofa against the railings at the left end, the teddy bear on it.
+	var sofa: Vector3 = kenney_size("sofa")
+	var sofa_at: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(6.0)), Vector3(-385.0, 0.0, -80.0))
+	if sofa.y > 0.0:
+		var grow: float = 170.0 / maxf(sofa.x, 1.0)
+		_kenney("sofa", sofa * grow, sofa_at, SHABBY_SOFA)
+		var bear: Vector3 = kenney_size("bear")
+		if bear.y > 0.0:
+			_kenney("bear", bear, sofa_at * Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)),
+				Vector3(45.0, sofa.y * grow * 0.42, 4.0)), SHABBY_BEAR)
+	# The TV on a closed box, screen out, the floor lamp beside it.
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(-8.0)), Vector3(-185.0, 0.0, -88.0)), Vector3(62.0, 48.0, 54.0), 0.0)
+	var tv: Vector3 = kenney_size("tv_vintage")
+	if tv.y > 0.0:
+		_kenney("tv_vintage", tv * 0.8, Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)),
+			Vector3(-185.0, 48.0, -86.0)), SHABBY_TV)
+	var lamp: Vector3 = kenney_size("floor_lamp")
+	if lamp.y > 0.0:
+		_kenney("floor_lamp", lamp * 0.95, Transform3D(Basis(), Vector3(-95.0, 0.0, -112.0)), SHABBY_LAMP)
+	# A potted plant and a stack of boxes by the gate end, an open box at the kerb.
+	# (A railing pier stands at about x 15, the gate's piers at 208 and 482.)
+	_kenney("potted_plant", kenney_size("potted_plant") * 1.1, Transform3D(Basis(), Vector3(390.0, 0.0, -92.0)))
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(88.0, 0.0, -92.0)), Vector3(70.0, 55.0, 60.0), 0.0)
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(-14.0)), Vector3(92.0, 55.0, -90.0)), Vector3(52.0, 42.0, 46.0), 0.0)
+	_box_prop(Transform3D(Basis(Vector3.UP, deg_to_rad(35.0)), Vector3(-430.0, 0.0, 30.0)), Vector3(46.0, 36.0, 40.0), 1.0)
+	# The shopping cart at the right end, angled, a box and a blanket in it.
+	_cart(Transform3D(Basis(Vector3.UP, deg_to_rad(-24.0)), Vector3(445.0, 0.0, -20.0)))
+	# Noodle cups on the pavement, one tipped over in the gutter.
+	for at: Vector2 in [Vector2(-110, 40), Vector2(10, 52), Vector2(215, 60), Vector2(-205, 55),
+			Vector2(330, 30)]:
 		_cup(Transform3D(Basis(), Vector3(at.x, 0.0, at.y)))
-	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(120.0, 7.0, 140.0)))
-	# FOR SALE on a post in the lawn, behind the family, facing out, in the
-	# gap between the seated dad and mom so neither covers it (PT7-5 redo).
-	_sign(Vector3(-50.0, 0.0, -230.0))
+	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(95.0, -5.0, SQUALOR_KERB + 30.0)))
+	# SOLD on a tall post in their front lawn, behind the railings, its board
+	# above the railings and the family's heads, facing the street.
+	_sign(Vector3(SOLD_FOOT.x, -SOLD_LAWN_DROP, SOLD_FOOT.y))
 
 func _luxury() -> void:
 	# The pool: a low box, stone rim, blue water just under the rim.
-	var pool: Vector3 = Vector3(0.0, 0.0, 300.0)
-	var size: Vector2 = Vector2(540.0, 210.0)
-	var rim: float = 22.0
-	var edge: float = 24.0
+	var pool: Vector3 = POOL_AT
+	var size: Vector2 = POOL_SIZE
+	var rim: float = POOL_RIM
+	var edge: float = POOL_EDGE
 	_box(&"stone", Vector3(size.x + edge * 2.0, rim, edge), Transform3D(Basis(), pool + Vector3(0, rim * 0.5, -(size.y + edge) * 0.5)))
 	_box(&"stone", Vector3(size.x + edge * 2.0, rim, edge), Transform3D(Basis(), pool + Vector3(0, rim * 0.5, (size.y + edge) * 0.5)))
 	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3(-(size.x + edge) * 0.5, rim * 0.5, 0)))
 	_box(&"stone", Vector3(edge, rim, size.y), Transform3D(Basis(), pool + Vector3((size.x + edge) * 0.5, rim * 0.5, 0)))
 	_box(&"water", Vector3(size.x, rim - 4.0, size.y), Transform3D(Basis(), pool + Vector3(0, (rim - 4.0) * 0.5, 0)))
 	# The second (empty) armchair, at the far left, cash on its seat.
-	var spare: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(18.0)), Vector3(-470.0, 0.0, -90.0))
+	var spare: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(SPARE_CHAIR_TURN)), SPARE_CHAIR_AT)
 	var chair: Vector3 = kenney_size("lounge_chair")
 	if chair.y > 0.0:
 		var grow: float = 40.0 / (chair.y * CHAIR_SEAT_SHARE)
@@ -361,6 +443,11 @@ func _luxury() -> void:
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), Vector3(250.0, 0.0, -80.0)), 4, 3)
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), Vector3(-210.0, 0.0, 110.0)), 3, 2)
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), Vector3(40.0, 0.0, 150.0)), 2, 1)
+	# PT10-11: two more on the near rim's TOP, square to it so they stay on it
+	# (a 2 x 2 layer is 2 bundle depths across, inside the rim's width).
+	var near_rim: float = pool.z - (size.y + edge) * 0.5
+	for x: float in [-170.0, 190.0]:
+		_pile(Transform3D(Basis(), Vector3(x, rim, near_rim)), 2, 2)
 	# The rain.
 	_rain = MultiMeshInstance3D.new()
 	var many: MultiMesh = MultiMesh.new()
@@ -374,11 +461,33 @@ func _luxury() -> void:
 	add_child(_rain)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 6011
-	for i: int in RAIN_COUNT:
-		_rain_seeds.append(Vector4(rng.randf_range(-RAIN_HALF_X, RAIN_HALF_X),
-			rng.randf_range(RAIN_Z.x, RAIN_Z.y), rng.randf(), rng.randf()))
-		_rain_axes.append(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized())
+	var keep_clear: Array[Vector3] = [SPARE_CHAIR_AT, Vector3(250.0, 0.0, -80.0), Vector3(-210.0, 0.0, 110.0),
+		Vector3(40.0, 0.0, 150.0), Vector3(-250.0, 0.0, -170.0), Vector3(250.0, 0.0, -200.0)]
+	for spot: Vector2 in LUXURY_SPOTS:
+		keep_clear.append(Vector3(spot.x, 0.0, spot.y))
+	while _rain_seeds.size() < RAIN_COUNT:
+		var x: float = rng.randf_range(-RAIN_HALF_X, RAIN_HALF_X)
+		var z: float = rng.randf_range(RAIN_Z.x, RAIN_Z.y)
+		var speed: float = rng.randf()
+		var start: float = rng.randf()
+		var axis: Vector3 = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+		if not rain_lands_clear(Vector2(x, z), keep_clear):
+			continue
+		_rain_seeds.append(Vector4(x, z, speed, start))
+		_rain_axes.append(axis.normalized() if axis.length() > 0.01 else Vector3.UP)
 	advance(0.0)
+
+## True when a rain bundle dropped at `at` (LUXURY frame, x/z) lands on open
+## lawn: off the pool and its rim by RAIN_CLEAR, and RAIN_CLEAR from every point
+## in `keep_clear` (the family's spots, the spare armchair).
+static func rain_lands_clear(at: Vector2, keep_clear: Array[Vector3]) -> bool:
+	var half: Vector2 = POOL_SIZE * 0.5 + Vector2(POOL_EDGE, POOL_EDGE) + Vector2(RAIN_CLEAR, RAIN_CLEAR)
+	if absf(at.x - POOL_AT.x) < half.x and absf(at.y - POOL_AT.z) < half.y:
+		return false
+	for point: Vector3 in keep_clear:
+		if at.distance_to(Vector2(point.x, point.z)) < RAIN_CLEAR + 25.0:
+			return false
+	return true
 
 # ---- props ----
 
@@ -424,9 +533,10 @@ static func _kenney_mesh(file: String) -> Mesh:
 	return mesh
 
 ## Kenney piece `file` stretched to `size` (its base centre at `at`, its front
-## +Z), merged into this set's meshes surface by surface in KENNEY_COLOURS (an
-## unlisted name: cardboard). False when the file is not there.
-func _kenney(file: String, size: Vector3, at: Transform3D) -> bool:
+## +Z), merged into this set's meshes surface by surface in `colours`, else
+## KENNEY_COLOURS (an unlisted name: cardboard). False when the file is not there.
+func _kenney(file: String, size: Vector3, at: Transform3D,
+		colours: Dictionary[String, StringName] = NO_COLOURS) -> bool:
 	var mesh: Mesh = _kenney_mesh(file)
 	if mesh == null:
 		return false
@@ -436,7 +546,8 @@ func _kenney(file: String, size: Vector3, at: Transform3D) -> bool:
 	for surface: int in mesh.get_surface_count():
 		var material: Material = mesh.surface_get_material(surface)
 		var named: String = material.resource_name if material != null else ""
-		_append_stretched(KENNEY_COLOURS.get(named, &"cardboard"), mesh.surface_get_arrays(surface), stretch, at)
+		var key: StringName = colours.get(named, KENNEY_COLOURS.get(named, &"cardboard"))
+		_append_stretched(key, mesh.surface_get_arrays(surface), stretch, at)
 	return true
 
 ## An instant-noodle cup, base centre at `at`.
@@ -487,24 +598,32 @@ func _cart(at: Transform3D) -> void:
 	_carton(at * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.0, bottom + 1.0, 14.0)), Vector3(38.0, 34.0, 34.0), 1.0)
 	_cylinder(&"blanket", 13.0, 13.0, 50.0, at * Transform3D(Basis(Vector3.BACK, deg_to_rad(84.0)), Vector3(0.0, bottom + 14.0, -24.0)))
 
-## FOR SALE on a post, its foot at `foot`, the board facing +Z.
+## The SOLD board (PT10-11) on a tall estate-agent post, its foot at `foot`: an
+## arm from the post's top, the board hanging from it on two short rods, its
+## bottom SOLD_BOARD_BOTTOM over the foot (clear of the railings), facing +Z.
 func _sign(foot: Vector3) -> void:
-	_box(&"wood", Vector3(8.0, 180.0, 8.0), Transform3D(Basis(), foot + Vector3(0.0, 90.0, 0.0)))
-	_box(&"wood", Vector3(132.0, 7.0, 7.0), Transform3D(Basis(), foot + Vector3(62.0, 174.0, 0.0)))
-	var board: Vector3 = foot + Vector3(66.0, 128.0, 4.0)
-	_box(&"red", Vector3(124.0, 74.0, 2.0), Transform3D(Basis(), board))
-	_box(&"white", Vector3(114.0, 64.0, 2.4), Transform3D(Basis(), board + Vector3(0.0, 0.0, 0.4)))
+	var board_size: Vector2 = SOLD_BOARD
+	_box(&"wood", Vector3(9.0, SOLD_POST, 9.0), Transform3D(Basis(), foot + Vector3(0.0, SOLD_POST * 0.5, 0.0)))
+	var reach: float = board_size.x + 16.0
+	var arm_y: float = SOLD_POST - 10.0
+	_box(&"wood", Vector3(reach, 8.0, 8.0), Transform3D(Basis(), foot + Vector3(reach * 0.5, arm_y, 0.0)))
+	var middle_x: float = 12.0 + board_size.x * 0.5
+	var board: Vector3 = foot + Vector3(middle_x, SOLD_BOARD_BOTTOM + board_size.y * 0.5, 0.0)
+	_box(&"red", Vector3(board_size.x, board_size.y, 2.5), Transform3D(Basis(), board))
+	_box(&"white", Vector3(board_size.x - 12.0, board_size.y - 12.0, 2.9), Transform3D(Basis(), board + Vector3(0.0, 0.0, 0.4)))
+	var hang: float = arm_y - 4.0 - (SOLD_BOARD_BOTTOM + board_size.y)
 	for side: float in [-1.0, 1.0]:
-		_box(&"chrome", Vector3(0.8, 10.0, 0.8), Transform3D(Basis(), foot + Vector3(66.0 + side * 50.0, 168.0, 4.0)))
+		_box(&"chrome", Vector3(1.0, hang, 1.0), Transform3D(Basis(), foot + Vector3(middle_x + side * board_size.x * 0.38,
+			SOLD_BOARD_BOTTOM + board_size.y + hang * 0.5, 0.0)))
 	var words: Label3D = Label3D.new()
-	words.text = _for_sale
-	words.font_size = 110
-	words.pixel_size = 0.17
+	words.text = _sign_text
+	words.font_size = 160
+	words.pixel_size = 0.3
 	words.outline_size = 0
 	words.modulate = COLOURS[&"red"][0]
 	if _font != null:
 		words.font = _font
-	words.position = board + Vector3(0.0, 0.0, 1.8)
+	words.position = board + Vector3(0.0, 0.0, 2.2)
 	words.double_sided = false
 	add_child(words)
 
