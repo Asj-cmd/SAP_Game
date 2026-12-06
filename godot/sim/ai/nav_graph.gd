@@ -185,8 +185,12 @@ func is_on_foot(world: SimWorld, point: Vector3) -> bool:
 ## Where to stand to seize a body at `point` that stands on something no walk
 ## reaches - the yard table, a counter, a bed (PT10-4). `point` itself when its
 ## stance is on foot, which is nearly always. Otherwise the on-foot stance
-## nearest it across the floor, within `reach` flat and `rise` in height, with no
-## wall between them at chest height (CaptureSystem's own reach test). Ties
+## nearest it across the floor, within `reach` flat plus one grid cell, and `rise`
+## in height, with no wall between them at chest height (CaptureSystem's own
+## reach test). The cell of slack because stances sit on a grid: on the house
+## (reach 80) the floor stance beside the yard table's long side is 90 from its
+## middle, while a body pressed against the side is 80; the bot walks that last
+## bit itself (BotDirector._lean_in_heading). Ties
 ## (within _ZONE_TIE) break toward the asker, then the lower index, as
 ## zone_point does, so the two houses stay twins. `point` again when there is no
 ## such stance: the route then comes back empty, as before.
@@ -222,14 +226,15 @@ func _foot_spots(world: SimWorld, foot: PackedInt32Array, point: Vector3, reach:
 	var found: PackedInt32Array = PackedInt32Array()
 	var gaps: PackedFloat32Array = PackedFloat32Array()
 	var best: float = INF
-	for node: int in surface.stances_near(point, reach):
+	var search: float = reach + maxf(surface.cell_size, 0.0)
+	for node: int in surface.stances_near(point, search):
 		if foot[node] < 0:
 			continue
 		var at: Vector3 = surface.nodes[node]
 		if absf(at.y - point.y) > rise:
 			continue
 		var gap: float = Vector2(at.x - point.x, at.z - point.z).length()
-		if gap > reach or gap > best + _ZONE_TIE:
+		if gap > search or gap > best + _ZONE_TIE:
 			continue
 		if CaptureSystem.reach_blocked(world, at, point):
 			continue

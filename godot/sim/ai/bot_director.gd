@@ -734,7 +734,9 @@ func _lean_in_heading(world: SimWorld, me: SimEntity) -> Vector3:
 	if target == null or target.is_captured:
 		return Vector3.ZERO
 	var flat: float = _flat_distance(me.position, target.position)
-	if flat > world.tuning.capture_range + profile.arrive_radius:
+	# The route ends within arrive_radius of a spot up to a grid cell beyond reach
+	# (NavGraph.foot_spot_near).
+	if flat > world.tuning.capture_range + nav.surface.cell_size + profile.arrive_radius:
 		return Vector3.ZERO
 	if _within(world, me, world.tuning.capture_range, true) or nav.is_on_foot(world, target.position):
 		return Vector3.ZERO
@@ -895,7 +897,9 @@ func _act(world: SimWorld, me: SimEntity, tick: int) -> Array[SimCommand]:
 ## Is the task's target close enough to act on, allowing for the profile's
 ## willingness to act at the edge of a range rather than well inside it?
 ## `seize_reach` measures as a seizure does (CaptureSystem.reach_gap_squared,
-## PT10-4: flat for a body on a prop).
+## PT10-4: flat for a body on a prop). A target standing where no walk reaches
+## (on a prop) is seized at the full range: a bot pressed against the prop's
+## side cannot come any closer, and the edge of reach is all there is.
 func _within(world: SimWorld, me: SimEntity, full_range: float, seize_reach: bool = false) -> bool:
 	var target: SimEntity = world.get_entity(_task.target_id)
 	if target == null:
@@ -903,7 +907,9 @@ func _within(world: SimWorld, me: SimEntity, full_range: float, seize_reach: boo
 	var usable: float = full_range * profile.action_range_scale
 	var gap: float = CaptureSystem.reach_gap_squared(world, me.position, target.position) \
 		if seize_reach else me.position.distance_squared_to(target.position)
-	return gap <= usable * usable
+	if gap <= usable * usable:
+		return true
+	return seize_reach and gap <= full_range * full_range and not nav.is_on_foot(world, target.position)
 
 func _jitter_ticks() -> int:
 	var spread: int = SimWorld.seconds_to_ticks(profile.decide_jitter_seconds)

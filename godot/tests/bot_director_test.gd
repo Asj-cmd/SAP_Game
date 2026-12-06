@@ -13,7 +13,7 @@ extends SceneTree
 ##   3. Filling a lobby is FAIR. A bot may never be the reason one side is
 ##      bigger, and declining to add one is a legitimate outcome.
 
-const EXPECTED_CHECKS: int = 74
+const EXPECTED_CHECKS: int = 87
 
 const RADIUS: float = 10.0
 const FLOOR_TOP: float = 10.0
@@ -511,6 +511,72 @@ func _test_pursuit() -> void:
 
 	_test_noticing()
 	_test_bot_crouch()
+	_test_defend_beside_a_prop()
+
+## PT10-4: a DEFEND on a raider standing on the real house's yard table (top 120,
+## one per yard). The table top is no walk's stance, so the bot goes to the floor
+## beside it (NavGraph.foot_spot_near): a spot on foot, within capture_range plus
+## one grid cell across the floor of the raider, no wall between, and a route
+## there from the defending family's spawn that ends there. The two houses are
+## half-turned twins, so both spots are as far from their raider. Then played
+## live (movement and capture): a defend-minded bot from its spawn seizes a raider
+## standing 15 off the table's middle, toward its side, within 20 s.
+func _test_defend_beside_a_prop() -> void:
+	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var gaps: Array[float] = []
+	for prop: PropPlacement in level.level.props:
+		if prop.model != &"yard_table":
+			continue
+		var world: SimWorld = SimWorld.new(7)
+		world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface)
+		world.add_system(MovementSystem.new())
+		world.add_system(CaptureSystem.new())
+		world.match_phase = SimWorld.MatchPhase.PLAYING
+		var nav: NavGraph = NavGraph.of(world.surface)
+		var box: AABB = prop.box
+		var top: Vector3 = Vector3(box.get_center().x, box.end.y + world.tuning.actor_radius, box.get_center().z)
+		var owner: StringName = world.zone_at(Vector3(top.x, box.position.y + world.tuning.actor_radius, top.z)).owner_team
+		var spawn: Vector3 = Vector3.ZERO
+		for team: TeamDef in level.teams:
+			if team.id == owner:
+				spawn = team.spawn_points[0]
+		var raider: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.ACTOR)
+		raider.team = &"team_b" if owner == &"team_a" else &"team_a"
+		raider.position = top
+		world.add_entity(raider)
+		var me: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.ACTOR)
+		me.team = owner
+		me.position = spawn
+		world.add_entity(me)
+		var profile: BotProfileDef = _profile()
+		profile.value_defend = 90000.0
+		profile.value_steal = 0.0
+		profile.value_patrol = 0.0
+		var director: BotDirector = BotDirector.for_actor(me.id, profile, nav, 5)
+		var spot: Vector3 = director._defend_spot(world, me, raider.position)
+		var flat: float = Vector2(spot.x - top.x, spot.z - top.z).length()
+		var route: PackedVector3Array = nav.route(spawn, spot)
+		var label: String = "defend on a prop/%s table" % owner
+		_check("%s: the table top is not on foot" % label, nav.is_on_foot(world, top), false)
+		_check("%s: the spot is on foot" % label, nav.is_on_foot(world, spot), true)
+		_check("%s: the spot is beside it (%.0f flat)" % [label, flat],
+			flat <= world.tuning.capture_range + nav.surface.cell_size
+			and not CaptureSystem.reach_blocked(world, spot, top), true)
+		_check("%s: a route there" % label, route.size() > 0, true)
+		_check("%s: the route ends at the spot" % label,
+			route.size() > 0 and route[route.size() - 1].distance_to(spot) < 1.0, true)
+		gaps.append(flat)
+
+		var toward: Vector3 = Vector3(spot.x - top.x, 0.0, spot.z - top.z).normalized()
+		raider.position = top + toward * 15.0
+		var limit: int = SimWorld.seconds_to_ticks(20.0)
+		var ticks: int = 0
+		while ticks < limit and not raider.is_captured:
+			world.step(director.drain(world, world.tick, {}))
+			ticks += 1
+		_check("%s: the bot seizes the raider on it (%d ticks, raider at %s)" % [label, ticks, raider.position],
+			raider.is_captured, true)
+	_check("defend on a prop/two tables, twin spots", gaps.size() == 2 and absf(gaps[0] - gaps[1]) < 0.01, true)
 
 ## When a bot crouches (PT10-1, REVIEW): only under LOW_CATCH, on a DEFEND task
 ## whose target is crouched within low_catch_crouch_distance (300, flat), never
