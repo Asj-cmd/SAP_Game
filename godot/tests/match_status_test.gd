@@ -620,7 +620,7 @@ func _test_stance_mark() -> void:
 	var countdown: SimWorld.MatchPhase = SimWorld.MatchPhase.COUNTDOWN
 	var protected: String = Words.stance_mark(low)
 	var crouched: String = Words.stance_mark(sneak)
-	_count(protected == "CROUCHED · PROTECTED" and crouched == "CROUCHED",
+	_count(protected == "CROUCHED · SAFE FROM STANDERS" and crouched == "CROUCHED",
 		"shipped marks are %s / %s" % [protected, crouched])
 	# name, phase, rule, body: "" none, "stand", "crouch", "jailed"; expected text
 	var cases: Array[Array] = [

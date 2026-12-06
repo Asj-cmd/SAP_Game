@@ -2,37 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT10-2 — Low catch logic
-
-**Approach**
-1. Read `CaptureSystem.may_seize_stance` / `is_low_this_tick` (`godot/sim/systems/capture_system.gd` ~95-130) and the existing PT6-5/PT7-2 rows in `godot/tests/capture_system_test.gd` (~250-290; the 4×4 captor/target table already covers standing/crouched under both rules).
-2. Check whether the table already has, under LOW_CATCH: crouched target + crouched captor = seized; crouched target + standing captor = not seized; standing target + crouched captor = seized. Add whichever row is missing, and one row with the captor being a bot-controlled entity (the sim does not know who is a bot; the row states that the answer does not change).
-3. If any row fails, fix the rule (two attempts max, per policy).
-4. Change the label: `godot/content/words.cfg` `stance_protected = CROUCHED · SAFE FROM STANDERS`; the fallback string in `godot/game/greybox/words.gd` (~93); the expected string in `godot/tests/match_status_test.gd` (~623); the wording in `godot/content/rules.txt` (line 9) and `HOW_TO_PLAY.md` where they quote the mark.
-5. Make sure the HUD chip (`MatchHud.stance_mark_text`, `godot/game/greybox/match_hud.gd` ~334) sizes to its text and does not clip the longer label (read the code; no frame).
-6. Full `node autobuild/verify.mjs` once, commit.
-
-**Already decided**
-- The rule itself is unchanged (D9 / PT6-5 / PT7-2): under LOW_CATCH a crouched body can only be seized by a crouched captor; a crouched captor seizes anyone; a carrier cannot crouch.
-- Label text exactly `CROUCHED · SAFE FROM STANDERS` (middle dot U+00B7 as today). Sneak's `CROUCHED` stays.
-- Nothing new for REVIEW unless the rule had to be fixed.
-
-**Files likely touched**
-- `godot/tests/capture_system_test.gd`, `godot/tests/match_status_test.gd`, `autobuild/test_baseline.json`
-- `godot/content/words.cfg`, `godot/game/greybox/words.gd`, `godot/content/rules.txt`, `HOW_TO_PLAY.md`
-- maybe `godot/game/greybox/match_hud.gd`
-- `PROGRESS.md`, `PLAN.md`
-
-**Done means**
-- capture_system_test passes with the rows above; match_status_test passes with the new label; pins raised only by the added rows.
-- `grep "PROTECTED"` finds nothing in `godot/content`, `godot/game` or `HOW_TO_PLAY.md` except history.
-- Full `node autobuild/verify.mjs` healthy once at the end; bot match identical to the previous run (no sim change expected).
-
-**Do NOT**
-- No frames. No change to seize range, territory or the crouch rule numbers.
-- Do not add bot crouch logic here (that is PT10-1 (c)); if PT10-1 is not done yet, say so in `PROGRESS.md` instead of duplicating it.
-- Do not reword other `words.cfg` lines.
-
 ## PT10-3 — Controls: E only
 
 **Approach**

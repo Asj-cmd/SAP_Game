@@ -90,7 +90,7 @@ static func crouch_rule_line(rule: int) -> String:
 ## The HUD's stance mark for a crouched body under `rule` (PT7-2).
 static func stance_mark(rule: int) -> String:
 	if rule == GameModeDef.CrouchRule.LOW_CATCH:
-		return say(&"stance_protected", "CROUCHED · PROTECTED")
+		return say(&"stance_protected", "CROUCHED · SAFE FROM STANDERS")
 	return say(&"stance_crouched", "CROUCHED")
 
 ## Forgets the cached file (a test, or after an edit while running).

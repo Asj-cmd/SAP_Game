@@ -217,6 +217,16 @@ func _test_crouch_rule() -> void:
 		{"name": "low: crouched seizes standing", "rule": low, "captor": down, "target": up, "expect": true},
 		{"name": "low: crouched seizes crouched", "rule": low, "captor": down, "target": down, "expect": true},
 		{"name": "no mode: standing seizes crouched", "rule": -1, "captor": up, "target": down, "expect": true},
+		# PT10-2: bots and players alike. is_bot is presentation's flag; no rule
+		# reads it, so a bot on either side gets the same answer as a player.
+		{"name": "low: standing bot cannot seize crouched player", "rule": low, "captor": up, "target": down,
+		 "captor_bot": true, "expect": false},
+		{"name": "low: crouched bot seizes crouched player", "rule": low, "captor": down, "target": down,
+		 "captor_bot": true, "expect": true},
+		{"name": "low: standing player cannot seize crouched bot", "rule": low, "captor": up, "target": down,
+		 "target_bot": true, "expect": false},
+		{"name": "low: crouched bot seizes crouched bot", "rule": low, "captor": down, "target": down,
+		 "captor_bot": true, "target_bot": true, "expect": true},
 	]
 	for case: Dictionary in cases:
 		var world: SimWorld = _build_world(VARIANT_NONE)
@@ -228,6 +238,8 @@ func _test_crouch_rule() -> void:
 		var target: SimEntity = _add_actor(world, &"team_b", Vector3(60, 50, 50))
 		captor.stance = case["captor"]
 		target.stance = case["target"]
+		captor.is_bot = bool(case.get("captor_bot", false))
+		target.is_bot = bool(case.get("target_bot", false))
 		_run(world, [CaptureCommand.capture(captor.id, target.id)])
 		_check("crouch rule/%s" % case["name"], target.is_captured, case["expect"])
 	_test_crouch_on_the_seize_tick()

@@ -6,7 +6,7 @@ To catch you, a member of the other family has to be on their own side too, with
 
 Nobody can be caught inside a jail. A team-mate who gets into the other family's jail to free you is safe while they are in it, but not on the way there.
 
-If the host picked the "Low catch" crouch rule, a crouched player can only be caught by someone who is crouched too. It protects you from the moment you press crouch, and the screen shows CROUCHED · PROTECTED while it does.
+If the host picked the "Low catch" crouch rule, a crouched player can only be caught by someone who is crouched too. It protects you from the moment you press crouch, and the screen shows CROUCHED · SAFE FROM STANDERS while it does.
 
 # Cash rooms
 

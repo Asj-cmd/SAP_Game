@@ -2,6 +2,26 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-05 — PT10-2 Low catch logic
+- **The rule was already right; nothing in the sim changed.** The table in `capture_system_test` already covered every case under Low catch:
+  - a crouched target is seized by a crouched captor, but not by a standing one;
+  - a crouched captor seizes a standing target.
+- **Bot rows added (4):** a bot as captor, as target, and on both sides. `is_bot` is presentation's flag and no rule reads it, so all four give the same answers as players. All pass.
+- PT10-1 is done, so bots already crouch under Low catch to catch a crouched target. Nothing was added to bot logic here.
+- **Label:** "CROUCHED · SAFE FROM STANDERS" replaces "CROUCHED · PROTECTED" in:
+  - `words.cfg` and the `words.gd` fallback;
+  - `rules.txt` (the pause menu's Rules page);
+  - `HOW_TO_PLAY.md` (twice);
+  - the `match_status_test` expectation.
+- The HUD chip calls `reset_size()` before centring, so it grows to fit the longer text. 18 px font, about 350 px wide at 1600x900. No frame taken (per the task).
+- **Tests:** capture_system 241 → 245 (pin raised); match_status 241, unchanged.
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match identical to PT10-1: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks over budget: 1v1 0, 3v3 0, 4v4 9 (not gated).
+  - net_smoke: 1614 ticks agree.
+  - Render draws 428 / 379 / 330 (unchanged).
+
 ## 2026-12-05 — PT10-1 Crouch bugs
 - **(b) Stuck low beside the fence or a wall: cause found and fixed.**
   - A crouched body has radius 10, so it can rest closer to a wall than a standing one (20).

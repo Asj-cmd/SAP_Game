@@ -292,7 +292,7 @@ recorded in `DECISIONS.md`.
   that is bot logic or a bug, and make bots crouch only when the active Crouch rule (PT6-5) makes it useful.
   Say in `PROGRESS.md` what each cause was. Deterministic; table tests for each member (crouch allowed, stand
   up beside the fence and a wall, bot crouch choice under both rules). No frames.
-- [ ] **PT10-2 Low catch logic.** Confirm by a table test that under Low catch a crouched player can be
+- [x] **PT10-2 Low catch logic.** *(Done 2026-12-05: the rule was already right; the table now also has bot captor/target rows (same answers); label is "CROUCHED · SAFE FROM STANDERS" in words.cfg, words.gd, rules.txt and HOW_TO_PLAY.md. See PROGRESS.md.)* Confirm by a table test that under Low catch a crouched player can be
   seized by a crouched defender and not by a standing one (bots and players alike). Fix it if not. Change
   the HUD label from "CROUCHED · PROTECTED" to **"CROUCHED · SAFE FROM STANDERS"**, through `words.cfg`. No
   frames.
