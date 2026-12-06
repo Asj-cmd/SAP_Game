@@ -175,6 +175,12 @@ func crouch_speed() -> float:
 @export var pickup_range: float = 144.0
 @export var capture_range: float = 164.0
 @export var rescue_range: float = 164.0
+## How far above or below a captor a target may stand and still be in reach
+## across the floor (PT10-4, REVIEW): within this height gap, capture_range is
+## measured flat (x/z), so a defender beside the yard table (top 120) can seize a
+## raider standing on it. Beyond it, the 3D distance counts as before. A 120 top
+## plus a margin, well short of a storey (300).
+@export var capture_reach_up: float = 130.0
 ## Under the SNEAK crouch rule (PT6-5, REVIEW): how near, across the floor, a
 ## crouched body must be before a bot takes it as a target or the spotted
 ## startle fires. Half the spotted distance (600) a standing carrier is noticed at.

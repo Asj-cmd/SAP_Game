@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_test_holding_spots()
 	_test_every_member_catches_alike()
 	_test_contextual_verb()
+	_test_standing_on_props()
 
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	if _failed > 0:
@@ -701,7 +702,8 @@ const TREAD_RISE: float = 30.0
 ## spawn row, standing or crouched (a crouched body's centre sits lower, as
 ## MovementSystem puts it), under both crouch rules; plus a captor one stair
 ## tread above its target. Expected: a seize iff the bodies' centres are within
-## capture_range in 3D and the crouch rule allows it, the same for every pair.
+## capture_range (flat within capture_reach_up in height, PT10-4, else 3D) and
+## the crouch rule allows it, the same for every pair.
 ## The sim has one body size and reads no member: this pins that.
 func _test_every_member_catches_alike() -> void:
 	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
@@ -756,8 +758,10 @@ func _test_every_member_catches_alike() -> void:
 						target.stance = SimEntity.Stance.CROUCHED
 					_run(world, [CaptureCommand.capture(captor.id, target.id)])
 					got.append(target.is_captured)
-					var centres: float = Vector2(d, raised + (drop if target_low else 0.0)
-						- (drop if captor_low else 0.0)).length()
+					# PT10-4: within capture_reach_up in height the reach is flat.
+					var rise: float = raised + (drop if target_low else 0.0) - (drop if captor_low else 0.0)
+					var centres: float = d if absf(rise) <= level.tuning.capture_reach_up \
+						else Vector2(d, rise).length()
 					want.append(centres <= reach and not (rule == low and target_low and not captor_low))
 				var label: String = "members/slot %d seizes slot %d, %s%s%s%s" % [captor_slot, target_slot,
 					"low catch" if rule == low else "sneak", ", captor crouched" if captor_low else "",
@@ -766,3 +770,77 @@ func _test_every_member_catches_alike() -> void:
 				signature += str(got)
 			signatures[signature] = true
 	_check("members/all 16 pairs give the same outcomes", signatures.size(), 1)
+
+# ---- standing on props (PT10-4) ----
+
+## The real house's yard tables (model `yard_table`, top 120), one per yard.
+func _yard_tables(level: GreyBoxLevel) -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for prop: PropPlacement in level.level.props:
+		if prop.model == &"yard_table":
+			boxes.append(prop.box)
+	return boxes
+
+## A raider standing on the yard table, a defender on the ground beside it, in
+## both yards (the house is two half-turned twins). Reach is flat within
+## capture_reach_up of height (130), so the table's long side is in reach and its
+## far end is not; a fence panel between them still cuts the reach; a raider just
+## over capture_reach_up above the defender is measured in 3D, out of reach. The
+## E key's verb agrees with the seizure.
+func _test_standing_on_props() -> void:
+	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var tables: Array[AABB] = _yard_tables(level)
+	_check("props/one yard table per yard", tables.size(), 2)
+	var radius: float = level.tuning.actor_radius
+	var reach_up: float = level.tuning.capture_reach_up
+	_check("props/capture_reach_up comes from the tuning", reach_up, 130.0)
+	for box: AABB in tables:
+		var long_x: bool = box.size.x >= box.size.z
+		var l: Vector3 = Vector3.RIGHT if long_x else Vector3.BACK
+		var n: Vector3 = Vector3.BACK if long_x else Vector3.RIGHT
+		var half_long: float = (box.size.x if long_x else box.size.z) * 0.5
+		var half_short: float = (box.size.z if long_x else box.size.x) * 0.5
+		var centre: Vector3 = box.get_center()
+		var ground: float = box.position.y + radius
+		var top: float = box.end.y + radius
+		var on_table: Vector3 = Vector3(centre.x, top, centre.z) + n * (half_short - 20.0)
+		var beside: Vector3 = Vector3(centre.x, ground, centre.z) + n * (half_short + radius + 5.0)
+		var probe: SimWorld = _house_world()
+		var owner: StringName = probe.zone_at(beside).owner_team
+		var raider_team: StringName = &"team_b" if owner == &"team_a" else &"team_a"
+		# A fence panel (230, the boundary fence's height) along the long side,
+		# between the table's edge and the defender.
+		var fence_from: Vector3 = Vector3(centre.x, box.position.y, centre.z) \
+			+ n * (half_short + 8.0) - l * (half_long + 50.0)
+		var fence: AABB = AABB(fence_from, Vector3.ZERO).expand(
+			fence_from + l * (2.0 * half_long + 100.0) + n * 4.0 + Vector3.UP * 230.0)
+		var cases: Array[Dictionary] = [
+			{"name": "beside the long side", "target": on_table, "captor": beside, "want": true},
+			{"name": "beside the other long side", "target": on_table - n * (2.0 * half_short - 40.0),
+				"captor": beside - n * (2.0 * half_short + 2.0 * radius + 10.0), "want": true},
+			{"name": "beside the far end", "target": on_table,
+				"captor": Vector3(centre.x, ground, centre.z) + l * (half_long + radius + 5.0), "want": false},
+			{"name": "a fence between them", "target": on_table, "captor": beside, "fence": true, "want": false},
+			{"name": "exactly capture_reach_up above",
+				"target": on_table + Vector3.UP * (reach_up - (top - ground)), "captor": beside, "want": true},
+			{"name": "just over capture_reach_up above",
+				"target": on_table + Vector3.UP * (reach_up + 1.0 - (top - ground)), "captor": beside, "want": false},
+		]
+		for case: Dictionary in cases:
+			var world: SimWorld = _house_world()
+			if case.get("fence", false):
+				var walled: WorldCollisionDef = WorldCollisionDef.new()
+				walled.bounds = world.collision.bounds
+				var blockers: Array[AABB] = []
+				blockers.assign(world.collision.blockers)
+				blockers.append(fence)
+				walled.blockers = blockers
+				world.collision = walled
+			var captor: SimEntity = _add_actor(world, owner, case["captor"])
+			var target: SimEntity = _add_actor(world, raider_team, case["target"])
+			var label: String = "props/%s table, %s" % [owner, case["name"]]
+			if case["name"] == "beside the long side" or case["name"] == "beside the far end":
+				_check("%s: E means %s" % [label, "seize" if case["want"] else "nothing"],
+					CaptureSystem.contextual_verb(world, captor.id), &"seize" if case["want"] else &"")
+			_run(world, [CaptureCommand.capture(captor.id, target.id)])
+			_check(label, target.is_captured, case["want"])

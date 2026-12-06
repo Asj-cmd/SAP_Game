@@ -323,7 +323,7 @@ func _candidates(world: SimWorld, me: SimEntity) -> Array[BotTask]:
 				continue
 			if standing != null and standing.is_owned_by(me.team) and standing.role != ZoneDef.Role.JAIL:
 				tasks.append(BotTask.make(
-					BotTask.Kind.DEFEND, entity_id, other.position, standing.id
+					BotTask.Kind.DEFEND, entity_id, _defend_spot(world, me, other.position), standing.id
 				))
 
 	# A point IN the zone that can be walked to, not its box's centre: a yard's
@@ -524,10 +524,19 @@ func _destination_of(world: SimWorld, me: SimEntity) -> Vector3:
 	if _task.target_id != SimEntity.NO_ENTITY:
 		var target: SimEntity = world.get_entity(_task.target_id)
 		if target != null and _task.kind == BotTask.Kind.DEFEND:
-			return _lead_point(me, target, world.tuning.move_speed)
+			return _defend_spot(world, me, _lead_point(me, target, world.tuning.move_speed))
 		if target != null and _task.kind != BotTask.Kind.DEPOSIT:
 			return target.position
 	return _task.destination
+
+## Where to go to seize a body at `point` (PT10-4): the point itself, unless it
+## stands on something no walk reaches (a table, a counter); then the floor beside
+## it, within seizing reach (NavGraph.foot_spot_near). Bots never jump up.
+func _defend_spot(world: SimWorld, me: SimEntity, point: Vector3) -> Vector3:
+	if world.tuning == null:
+		return point
+	return nav.foot_spot_near(world, point, world.tuning.capture_range,
+		world.tuning.capture_reach_up, me.position)
 
 ## Where to run to catch `target` (PT4-8): where it will be by the time this
 ## body covers the gap, not where it is. Aiming at the body itself is a pursuit
@@ -565,6 +574,9 @@ func _steer(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[String
 	while _leg < _route.size() and _has_reached(me, _route[_leg]):
 		_leg += 1
 	if _leg >= _route.size():
+		var lean: Vector3 = _lean_in_heading(world, me)
+		if lean != Vector3.ZERO:
+			return _send_intent(lean, tick)
 		return _stop_if_moving(tick)
 
 	# A drop still to make: keep walking the way it was going until it has fallen.
@@ -710,6 +722,26 @@ func _close_in_heading(world: SimWorld, me: SimEntity) -> Vector3:
 		return Vector3.ZERO
 	return heading.normalized()
 
+## At the end of a route to the floor beside a DEFEND target standing on a prop
+## (PT10-4), still short of seizing reach: the flat heading straight at the
+## target, so the body walks up against the prop's side instead of stopping an
+## arrival radius short of the spot. Zero otherwise (an ordinary chase ends at
+## the target itself and stops as before).
+func _lean_in_heading(world: SimWorld, me: SimEntity) -> Vector3:
+	if _task.kind != BotTask.Kind.DEFEND or world.tuning == null:
+		return Vector3.ZERO
+	var target: SimEntity = world.get_entity(_task.target_id)
+	if target == null or target.is_captured:
+		return Vector3.ZERO
+	var flat: float = _flat_distance(me.position, target.position)
+	if flat > world.tuning.capture_range + profile.arrive_radius:
+		return Vector3.ZERO
+	if _within(world, me, world.tuning.capture_range, true) or nav.is_on_foot(world, target.position):
+		return Vector3.ZERO
+	var heading: Vector3 = target.position - me.position
+	heading.y = 0.0
+	return heading.normalized() if heading.length_squared() > 0.0 else Vector3.ZERO
+
 ## The neighbouring stance that gets closest to `goal`, or -1.
 ##
 ## The escape hatch for a body whose route is fine but whose straight line to it
@@ -848,7 +880,7 @@ func _act(world: SimWorld, me: SimEntity, tick: int) -> Array[SimCommand]:
 			if _within(world, me, world.tuning.rescue_range):
 				commands.append(CaptureCommand.release(actor_id, _task.target_id, tick))
 		BotTask.Kind.DEFEND:
-			if _within(world, me, world.tuning.capture_range):
+			if _within(world, me, world.tuning.capture_range, true):
 				commands.append(CaptureCommand.capture(actor_id, _task.target_id, tick))
 		_:
 			pass
@@ -862,12 +894,16 @@ func _act(world: SimWorld, me: SimEntity, tick: int) -> Array[SimCommand]:
 
 ## Is the task's target close enough to act on, allowing for the profile's
 ## willingness to act at the edge of a range rather than well inside it?
-func _within(world: SimWorld, me: SimEntity, full_range: float) -> bool:
+## `seize_reach` measures as a seizure does (CaptureSystem.reach_gap_squared,
+## PT10-4: flat for a body on a prop).
+func _within(world: SimWorld, me: SimEntity, full_range: float, seize_reach: bool = false) -> bool:
 	var target: SimEntity = world.get_entity(_task.target_id)
 	if target == null:
 		return false
 	var usable: float = full_range * profile.action_range_scale
-	return me.position.distance_squared_to(target.position) <= usable * usable
+	var gap: float = CaptureSystem.reach_gap_squared(world, me.position, target.position) \
+		if seize_reach else me.position.distance_squared_to(target.position)
+	return gap <= usable * usable
 
 func _jitter_ticks() -> int:
 	var spread: int = SimWorld.seconds_to_ticks(profile.decide_jitter_seconds)

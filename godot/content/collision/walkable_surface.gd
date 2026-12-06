@@ -572,6 +572,9 @@ func _nearest_scan(point: Vector3, limit: float = INF) -> int:
 ## Every stance whose horizontal cell lies in the square of `reach` around
 ## `point` - a superset of those within `reach`. All of them when there is no
 ## index, or the reach is unbounded.
+func stances_near(point: Vector3, reach: float) -> PackedInt32Array:
+	return _stances_near(point, reach)
+
 func _stances_near(point: Vector3, reach: float) -> PackedInt32Array:
 	if _near_buckets.is_empty() or cell_size <= 0.0 or reach == INF:
 		var all: PackedInt32Array = PackedInt32Array()

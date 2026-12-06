@@ -75,11 +75,9 @@ func _try_capture(world: SimWorld, command: CaptureCommand) -> void:
 		return
 	if not _may_capture_on(target_zone, captor.team):
 		return
-	if captor.position.distance_squared_to(target.position) > _capture_range_squared(world):
-		return
-	# Reaching through a wall is not a capture. This used to be "both in the
+	# In reach, and not through a wall. The wall test used to be "both in the
 	# same zone", which also forbade the doorway seizure above.
-	if _reach_blocked(world, captor.position, target.position):
+	if not within_reach(world, captor.position, target.position):
 		return
 	if not may_seize_stance(world, captor, target):
 		return
@@ -145,7 +143,6 @@ static func contextual_verb(world: SimWorld, actor_id: int) -> StringName:
 		return &""
 	var jail: ZoneDef = _jail_for(world, me.team)
 	var rescue: float = _release_range_squared(world)
-	var reach: float = _capture_range_squared(world)
 	var may_seize: bool = _may_capture_on(here, me.team)
 	var seize_possible: bool = false
 	for entity_id: int in world.sorted_entity_ids():
@@ -156,7 +153,8 @@ static func contextual_verb(world: SimWorld, actor_id: int) -> StringName:
 		if other.team == me.team:
 			if other.is_captured and jail != null and here.id == jail.id and gap <= rescue:
 				return &"free"
-		elif may_seize and not other.is_captured and gap <= reach:
+		elif may_seize and not other.is_captured \
+				and reach_gap_squared(world, me.position, other.position) <= _capture_range_squared(world):
 			var there: ZoneDef = world.zone_at(other.position)
 			if there != null and _may_capture_on(there, me.team):
 				seize_possible = true
@@ -178,13 +176,35 @@ static func _may_capture_on(zone: ZoneDef, team: StringName) -> bool:
 ## floor grazes the tread's own edge.
 const REACH_LIFT: float = 60.0
 
+## The one reach rule for a seizure (PT10-4), for players, bots and the E key
+## alike: within capture_range, and not through a wall. Static and public for
+## the bot director, the input and the tests.
+static func within_reach(world: SimWorld, captor_pos: Vector3, target_pos: Vector3) -> bool:
+	if reach_gap_squared(world, captor_pos, target_pos) > _capture_range_squared(world):
+		return false
+	return not reach_blocked(world, captor_pos, target_pos)
+
+## The squared distance a reach is measured over (PT10-4). Within
+## TuningDef.capture_reach_up of each other's height it is FLAT (x/z): a raider
+## standing on the yard table (top 120) is as near as the floor beside it, so a
+## defender there can seize them. Further apart in height it is the 3D distance,
+## as it always was. Stairs and steps fall under the flat rule too.
+static func reach_gap_squared(world: SimWorld, from: Vector3, to: Vector3) -> float:
+	var up: float = world.tuning.capture_reach_up if world.tuning != null else 0.0
+	if absf(to.y - from.y) <= up:
+		return Vector2(to.x - from.x, to.z - from.z).length_squared()
+	return from.distance_squared_to(to)
+
 ## Is there a blocker between the two bodies at chest height? No collision
-## authored (a rule rig) means nothing is in the way.
-func _reach_blocked(world: SimWorld, from: Vector3, to: Vector3) -> bool:
+## authored (a rule rig) means nothing is in the way. Bodies at different
+## heights are tested at the HIGHER one's chest, at each body's x/z (PT10-4):
+## the top of the prop a raider stands on is then under the line, while walls
+## (300) and the fence (230) still cut it. Equal heights: as before.
+static func reach_blocked(world: SimWorld, from: Vector3, to: Vector3) -> bool:
 	if world.collision == null:
 		return false
-	var lift: Vector3 = Vector3(0.0, REACH_LIFT, 0.0)
-	return world.collision.blocks_segment(from + lift, to + lift)
+	var chest: float = maxf(from.y, to.y) + REACH_LIFT
+	return world.collision.blocks_segment(Vector3(from.x, chest, from.z), Vector3(to.x, chest, to.z))
 
 func _seize(world: SimWorld, captor: SimEntity, target: SimEntity) -> void:
 	# A held actor cannot keep hold of anything. Capture states only that the

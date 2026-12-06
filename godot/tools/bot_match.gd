@@ -1059,7 +1059,7 @@ func _walk_to(world: SimWorld, nav: NavGraph, body: SimEntity, goal: Vector3, st
 ## as soon as it is in range.
 func _hunt(world: SimWorld, nav: NavGraph, body: SimEntity, prey: SimEntity, state: Dictionary) -> Array[SimCommand]:
 	var commands: Array[SimCommand] = []
-	if body.position.distance_to(prey.position) <= world.tuning.capture_range:
+	if CaptureSystem.within_reach(world, body.position, prey.position):
 		commands.append(CaptureCommand.capture(body.id, prey.id, world.tick))
 	var lift: Vector3 = Vector3(0.0, CaptureSystem.REACH_LIFT, 0.0)
 	if _flat(body.position, prey.position) <= HUMAN_STRAIGHT and absf(body.position.y - prey.position.y) < 100.0 \

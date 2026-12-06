@@ -238,7 +238,7 @@ func drain(world: SimWorld, tick: int) -> Array[SimCommand]:
 			if ally != SimEntity.NO_ENTITY:
 				commands.append(CaptureCommand.release(actor_id, ally, tick))
 		elif verb == &"seize":
-			var enemy: int = _nearest(world, _is_capture_target, world.tuning.capture_range)
+			var enemy: int = _nearest(world, _is_capture_target, world.tuning.capture_range, true)
 			if enemy != SimEntity.NO_ENTITY:
 				commands.append(CaptureCommand.capture(actor_id, enemy, tick))
 
@@ -254,7 +254,9 @@ func drain(world: SimWorld, tick: int) -> Array[SimCommand]:
 
 	return commands
 
-func _nearest(world: SimWorld, predicate: Callable, range_limit: float) -> int:
+## `seize_reach`: measure as a seizure does (CaptureSystem.reach_gap_squared,
+## PT10-4: flat for a body standing on a prop), not in plain 3D.
+func _nearest(world: SimWorld, predicate: Callable, range_limit: float, seize_reach: bool = false) -> int:
 	var me: SimEntity = world.get_entity(actor_id)
 	if me == null:
 		return SimEntity.NO_ENTITY
@@ -264,7 +266,8 @@ func _nearest(world: SimWorld, predicate: Callable, range_limit: float) -> int:
 		var candidate: SimEntity = world.entities[entity_id]
 		if entity_id == actor_id or not predicate.call(me, candidate):
 			continue
-		var distance: float = me.position.distance_squared_to(candidate.position)
+		var distance: float = CaptureSystem.reach_gap_squared(world, me.position, candidate.position) \
+			if seize_reach else me.position.distance_squared_to(candidate.position)
 		if distance <= best_distance:
 			best_distance = distance
 			best = entity_id

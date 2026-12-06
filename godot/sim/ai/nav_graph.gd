@@ -173,6 +173,76 @@ func _zone_candidates(world: SimWorld, zone: ZoneDef) -> PackedVector3Array:
 	_zone_points[zone.id] = points
 	return points
 
+## Is the stance nearest `point` one a body reaches on foot (see zone_point)?
+## True when there is no flood to ask (no spawn), so nothing changes there.
+func is_on_foot(world: SimWorld, point: Vector3) -> bool:
+	var foot: PackedInt32Array = _on_foot(world)
+	if foot.is_empty():
+		return true
+	var node: int = node_at(point)
+	return node >= 0 and foot[node] >= 0
+
+## Where to stand to seize a body at `point` that stands on something no walk
+## reaches - the yard table, a counter, a bed (PT10-4). `point` itself when its
+## stance is on foot, which is nearly always. Otherwise the on-foot stance
+## nearest it across the floor, within `reach` flat and `rise` in height, with no
+## wall between them at chest height (CaptureSystem's own reach test). Ties
+## (within _ZONE_TIE) break toward the asker, then the lower index, as
+## zone_point does, so the two houses stay twins. `point` again when there is no
+## such stance: the route then comes back empty, as before.
+##
+## Remembered per exact point: a body standing still on a table asks the same
+## question every decision, of every bot.
+func foot_spot_near(world: SimWorld, point: Vector3, reach: float, rise: float, asker: Vector3) -> Vector3:
+	if not is_ready() or is_on_foot(world, point):
+		return point
+	var foot: PackedInt32Array = _on_foot(world)
+	var spots: PackedInt32Array
+	if _foot_spot_memo.has(point):
+		spots = _foot_spot_memo[point]
+	else:
+		spots = _foot_spots(world, foot, point, reach, rise)
+		if _foot_spot_memo.size() >= _NEAR_MEMO_LIMIT:
+			_foot_spot_memo.clear()
+		_foot_spot_memo[point] = spots
+	var pick: int = -1
+	var pick_gap: float = INF
+	for node: int in spots:
+		var at: Vector3 = surface.nodes[node]
+		var gap: float = Vector2(at.x - asker.x, at.z - asker.z).length_squared()
+		if gap < pick_gap or (gap == pick_gap and node < pick):
+			pick = node
+			pick_gap = gap
+	return surface.nodes[pick] if pick >= 0 else point
+
+var _foot_spot_memo: Dictionary[Vector3, PackedInt32Array] = {}
+
+## The tied-nearest on-foot stances for foot_spot_near, in index order.
+func _foot_spots(world: SimWorld, foot: PackedInt32Array, point: Vector3, reach: float, rise: float) -> PackedInt32Array:
+	var found: PackedInt32Array = PackedInt32Array()
+	var gaps: PackedFloat32Array = PackedFloat32Array()
+	var best: float = INF
+	for node: int in surface.stances_near(point, reach):
+		if foot[node] < 0:
+			continue
+		var at: Vector3 = surface.nodes[node]
+		if absf(at.y - point.y) > rise:
+			continue
+		var gap: float = Vector2(at.x - point.x, at.z - point.z).length()
+		if gap > reach or gap > best + _ZONE_TIE:
+			continue
+		if CaptureSystem.reach_blocked(world, at, point):
+			continue
+		found.append(node)
+		gaps.append(gap)
+		best = minf(best, gap)
+	var tied: PackedInt32Array = PackedInt32Array()
+	for i: int in found.size():
+		if gaps[i] <= best + _ZONE_TIE:
+			tied.append(found[i])
+	tied.sort()
+	return tied
+
 ## Hops from the first team's first spawn: which stances a body reaches on
 ## foot. Empty when the world has no spawn to start from.
 func _on_foot(world: SimWorld) -> PackedInt32Array:

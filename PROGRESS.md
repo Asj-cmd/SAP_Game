@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-05, PT10-4 part, usage wrap-up):** the flat reach rule (`CaptureSystem.within_reach` / `reach_gap_squared`, `TuningDef.capture_reach_up` 130), bot foot spot (`NavGraph.foot_spot_near`, `_defend_spot`, `_lean_in_heading`) and the capture_system prop rows are written but NOT yet run. Still to do: run capture_system_test (pin 256 → 273 if it passes), add the bot_director row (route to the foot spot, both houses; pin 74), the full verify, DECISIONS (capture_reach_up REVIEW), tick PT10-4, delete its BRIEF section.
+
 ## 2026-12-05 — PT10-3 Controls: E only
 - **The rule for E** (`CaptureSystem.contextual_verb`, in the sim):
   - If you stand in the pen that holds your team-mates and a held team-mate is in rescue range, E **frees** the nearest one.
