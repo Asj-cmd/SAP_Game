@@ -206,7 +206,7 @@ func _bake() -> int:
 					normals.append((to_world.basis * norms[i]).normalized() if norms.size() > i else Vector3.UP)
 					colours.append(tri[k])
 			if _blank_face and String(view.mesh.resource_name).to_lower().contains("head"):
-				_blank(points, colours, start)
+				_blank(points, normals, colours, start)
 	if points.is_empty():
 		print("FAIL nothing left to bake")
 		return 1
@@ -280,7 +280,7 @@ func _family_paint() -> void:
 ## surface (points[start..]) below 70 % of the head's height takes the colour
 ## most of those triangles have (the skin), so painted or modelled eyes, brows,
 ## mouths and glasses go. Figures face +z.
-func _blank(points: PackedVector3Array, colours: PackedColorArray, start: int) -> void:
+func _blank(points: PackedVector3Array, normals: PackedVector3Array, colours: PackedColorArray, start: int) -> void:
 	var low: float = INF
 	var high: float = -INF
 	for i: int in range(start, points.size()):
@@ -289,15 +289,16 @@ func _blank(points: PackedVector3Array, colours: PackedColorArray, start: int) -
 	var face: Array[int] = []
 	var votes: Dictionary[String, float] = {}
 	for t: int in range(start, points.size(), 3):
+		# The stored normals, not the winding: Godot's front faces wind the other
+		# way from glTF's, so a cross product here picked the BACK of the head.
 		var a: Vector3 = points[t]
-		var n: Vector3 = (points[t + 1] - a).cross(points[t + 2] - a)
-		if n.length() <= 0.0:
-			continue
+		var area: float = (points[t + 1] - a).cross(points[t + 2] - a).length()
+		var n: Vector3 = (normals[t] + normals[t + 1] + normals[t + 2]).normalized()
 		var centre: Vector3 = (a + points[t + 1] + points[t + 2]) / 3.0
-		if n.normalized().z > 0.6 and centre.y < low + 0.7 * (high - low):
+		if area > 0.0 and n.z > 0.6 and centre.y < low + 0.7 * (high - low):
 			face.append(t)
 			var key: String = colours[t].to_html(false)
-			votes[key] = votes.get(key, 0.0) + n.length()
+			votes[key] = votes.get(key, 0.0) + area
 	var skin: String = ""
 	for key: String in votes:
 		if skin == "" or votes[key] > votes[skin]:

@@ -2,6 +2,48 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT10-9 Character art choice (the user decides)
+- **What was made** (nothing in the game changed; the theme's members are untouched):
+  - `tools/convert_character.gd` can now:
+    - keep a pack's modelled hair, choosing paint per "mesh/material";
+    - paint a member in a family's outfit, skin and hair colours read from the theme (`--member= --team=`), divided by the figure albedo as `ArtTheme._outfit_mesh` does;
+    - sample a textured material per vertex (`--texture`, for Kenney colormaps);
+    - push out a belly (`--belly=`) and blank a head's face (`--blank-face`).
+  - New `tools/compose_sheet.gd` lays frames out as one labelled sheet, with crops.
+  - `character_compare.mjs` gains `--spacing`, `--front` and `--far-height`.
+  - Recipes: `autobuild/_pt10_9_bake.mjs` (the eight candidates) and `_pt10_9_sheet.mjs` (the sheet).
+  - The candidate .glb files are in the gitignored `godot/art/characters/candidates/`.
+- **A: Quaternius Ultimate Modular** (zips already in Incoming): dad `Casual_2`, mom `Casual` (bob), daughter `Soldier` (long hair), son `Punk` (modelled mohawk). Eyes and brows dropped, hair as modelled, team_a colours. 5.3–7.9k triangles each (the current bodies are 3.6–4.6k).
+- **B: Kenney Mini Characters** (CC0, fetched now): chosen over KayKit, which only has fantasy adventurers. Dad `male-e`, mom `female-b`, daughter `female-a`, son `male-a`, in their own colours, at the member heights. 758–924 triangles.
+- **What the sheet actually shows** (`autobuild/slice/characters_compare.png`; rows: front, 3/4 view, 20 m; columns: current, A, B; one set plus one redo):
+  - **Current:**
+    - Dad: glasses frames and mustache on a blank egg head, teal-green shirt.
+    - Mom: red-brown stacked bob, green dress with a white apron.
+    - Daughter: blond ponytail with a backpack.
+    - Son: green sweatband over a short strip of hair, shorts.
+    - All four stand stiffly with their arms a little out, like mannequins.
+  - **A:** slim, natural low-poly people in green tees, with modelled noses and ears but no eyes or mouth.
+    - Dad: short dark hair, very dark trousers. The 9 cm belly can't be seen from the front and barely from 3/4.
+    - Mom: auburn shoulder-length bob, dark trousers. From the front she reads almost as dad's twin.
+    - Daughter: dirty-blond shoulder-length hair, light-blue cargo trousers with pocket bulges, dark boots.
+    - Son: a black spiky modelled mohawk that reads as hair, not a blade; white tank top under a green open vest, light-blue jeans.
+    - No clipping is visible in these poses. At 20 m all four are thin green figures told apart only by height and trousers; the current set reads a little better there (mom's white apron).
+  - **B:** chunky chibi toys with heads about 40 % of the body, as wide as they are tall at full member height. Own colours:
+    - dad: cream shirt and round glasses;
+    - mom: yellow top, purple trousers, orange buns;
+    - daughter: purple top, dark hair bun;
+    - son: teal shirt and glasses.
+    - **Their faces still show modelled eyes and smiles.** The face-blank pass found its "front" triangles by winding, and Godot winds front faces the other way from glTF, so it repainted 42 back-of-head triangles instead. That was the redo, so the fix (use the stored normals) is in the tool and the B previews are rebaked, but not rendered. At 20 m B reads best of the three: bright, chunky silhouettes.
+  - The first set (before the redo) showed the figures at a third of their size and hid the 20 m row behind the back fence's pickets. The redo crops to native size and raises the 20 m camera to 9 m.
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match identical: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s.
+  - Ticks over budget: 1v1 0, 3v3 1, 4v4 9 (not gated).
+  - net_loopback, net_lobby, 100 ms + 5 % loss ok; net_smoke 1593 ticks agree.
+  - Draws 428 / 379 / 330.
+- **Asked:** `BLOCKED.md`: pick A, B or keep current. PT10-10 and PT10-11 stay `[B]`.
+- **Seen, not fixed:** none of the packs has a heavy dad body, a comb-over or pigtails. A's mom and dad differ mainly by hair at a distance. B would need new body proportions (sim radius, camera, carry pose) as well as a repaint.
+
 ## 2026-12-06 — PT10-8 Receipt
 - **What changed** (presentation only; sim, snapshot, LobbyState untouched):
   - The "WINNER: <family>" / "WINNER: NOBODY (DRAW)" row is gone; the stamp is the only winner. `bill_winner` / `bill_draw` deleted from words.cfg.

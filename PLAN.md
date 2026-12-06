@@ -325,7 +325,7 @@ recorded in `DECISIONS.md`.
   **Capitalise the first letter of each family name everywhere** (players type lowercase). This replaces
   PT7-1 (b)'s "exactly as typed"; all-caps headlines stay all caps. Table test of the tally, the MVP pick and
   the capitalising. **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT10-9 Character art choice (the user decides).** The figures look blocky and crude, "like AI slop".
+- [x] **PT10-9 Character art choice (the user decides).** *(Done 2026-12-06: `autobuild/slice/characters_compare.png` shows current vs A (Quaternius Ultimate Modular, modelled hair, family outfit) vs B (Kenney Mini Characters, chibi, own colours), front / 3-4 / 20 m. B's faces still show eyes on the sheet: the blank pass hit the back of the head; fixed in the tool, not re-rendered. The pick is asked in `BLOCKED.md`. See PROGRESS.md.)* The figures look blocky and crude, "like AI slop".
   Hair and accessories built from shapes clip: the daughter's bag straps pass through her chest, the mom's
   dress breaks, and the mohawk looks wrong. Build the family of four from the **Quaternius Ultimate Modular
   Men and Women** packs already in `autobuild/Incoming` (modelled hair, clothes, accessories), and one more
