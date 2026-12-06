@@ -296,7 +296,7 @@ recorded in `DECISIONS.md`.
   seized by a crouched defender and not by a standing one (bots and players alike). Fix it if not. Change
   the HUD label from "CROUCHED · PROTECTED" to **"CROUCHED · SAFE FROM STANDERS"**, through `words.cfg`. No
   frames.
-- [ ] **PT10-3 Controls: E only.** Today E seizes and R frees jailed teammates. Make **E** seize or free
+- [x] **PT10-3 Controls: E only.** *(Done 2026-12-05: `CaptureSystem.contextual_verb` picks free or seize for E (free wins); R / pad Y removed from bindings and settings, old saves load; rules text names E. See PROGRESS.md.)* Today E seizes and R frees jailed teammates. Make **E** seize or free
   depending on context (a stated rule for when both are possible, in `PROGRESS.md`). Remove R from the
   bindings, settings, controls help, the Rules page and `HOW_TO_PLAY.md`. Bots unchanged. Table test of the
   context choice. No frames.

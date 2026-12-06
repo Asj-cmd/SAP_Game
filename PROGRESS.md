@@ -2,6 +2,28 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-05 — PT10-3 Controls: E only
+- **The rule for E** (`CaptureSystem.contextual_verb`, in the sim):
+  - If you stand in the pen that holds your team-mates and a held team-mate is in rescue range, E **frees** the nearest one.
+  - Otherwise, if you are on ground your team may seize on and an intruder there is in capture range, E **seizes** the nearest intruder.
+  - Otherwise E does nothing.
+  - Free is tested first, so it wins if both were ever possible. Today they cannot both be: the pen is the other family's ground, where you may not seize.
+- **What changed:**
+  - **Input:** before, E sent both a capture and a release and let the rules refuse one. Now `LocalPlayerInput` sends only the command `contextual_verb` names; gamepad B does the same. The `free` action is gone: R and pad Y no longer free (Y is unbound).
+  - **Settings:** the Free row has left the settings screen; that screen builds its rows from `PlayerSettings.ACTIONS`. A settings file saved by an older build that still has `[keys] free` loads with its other keys intact, and the stale entry is dropped on the next save.
+  - **HUD:** the "[E] FREE A TEAMMATE" prompt now shows exactly when E means free (`rescue_target` asks the same rule). Before, it could also show outside the pen.
+- **Text:** no R was written anywhere: the controls help, first-run strip and main-menu controls page already said "E seize or free". `rules.txt` (pause menu Rules) and `HOW_TO_PLAY.md` now say a team-mate frees you "by reaching you there and pressing E (the same key catches)".
+- **Unchanged:** bots, capture range, rescue range, jail rules. The `free` sound and the interact one-shot stay.
+- **Tests:**
+  - capture_system 245 → 256: 11 `contextual_verb` rows (free in the pen; ally out of range; ally not held; outside the pen; seize on own ground; out of range; enemy just over the line; enemy ground; team-mate; held actor; free wins).
+  - player_settings 109 → 114: an old save with `free = R`.
+- **Full verify (once): healthy.**
+  - Every suite at its pin; symmetry 190/190.
+  - Bot match identical: 3v3 team_b 217 s, 21 s stalls; 1v1 team_b 256 s, 5 s stalls.
+  - Ticks over budget: 1v1 1, 3v3 3 (gate ≤5), 4v4 13 (not gated).
+  - net_smoke: 1597 ticks agree.
+  - Render draws 428 / 379 / 330.
+
 ## 2026-12-05 — PT10-2 Low catch logic
 - **The rule was already right; nothing in the sim changed.** The table in `capture_system_test` already covered every case under Low catch:
   - a crouched target is seized by a crouched captor, but not by a standing one;
