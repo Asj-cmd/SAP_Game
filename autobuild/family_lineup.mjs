@@ -5,7 +5,7 @@
 // the four sizes must read by outline alone at 20 m).
 //
 //   node autobuild/family_lineup.mjs [--out=autobuild/frames/p2_1] [--import]
-//        [--theme=res://art/theme/default_theme.tres] [--members=dad,mom,...]
+//        [--theme=res://art/theme/default_theme.tres] [--members=dad,mom,...] [--clip=jog@0.2]
 //
 // Writes <out>/lineup_{front,front_20m,front_40m,side,back}.png and prints the
 // render counters per shot. Drawn-only figures (--capture-figure); the sim and
@@ -24,6 +24,9 @@ const arg = (name, fallback) => {
 const OUT = resolve(ROOT, arg("out", "autobuild/frames/p2_1"));
 const THEME = arg("theme", "res://art/theme/default_theme.tres");
 const MEMBERS = arg("members", "dad,mom,elder_girl,elder_boy,younger_girl,younger_boy").split(",");
+// PT10-10: hold every figure in a clip of the animation set (e.g. jog@0.2), to see
+// clothes and straps mid-stride.
+const CLIP = arg("clip", "");
 const ANSI = /\x1b\[[0-9;]*m/g;
 
 if (process.argv.includes("--import")) {
@@ -54,7 +57,7 @@ for (const run of RUNS) {
   const a = ["--rendering-driver", "opengl3", "--path", join(ROOT, "godot"), "--",
     `--art-theme=${THEME}`, "--capture", "--capture-clean", "--capture-stats", "--capture-delay=3",
     `--capture-path=${stem}`];
-  MEMBERS.forEach((m, i) => a.push(`--capture-figure=${xs[i]},${Y},${Z},${run.yaw},${m}`));
+  MEMBERS.forEach((m, i) => a.push(`--capture-figure=${xs[i]},${Y},${Z},${run.yaw},${m}${CLIP ? `,${CLIP}` : ""}`));
   for (const s of run.shots) a.push(`--capture-at=${s.at.join(",")}`, `--capture-look=${s.look.join(",")}`);
   const r = spawnSync(GODOT, a, { cwd: ROOT, encoding: "utf8", timeout: 240000, maxBuffer: 1 << 26 });
   const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.replace(ANSI, "");

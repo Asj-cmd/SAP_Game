@@ -914,10 +914,15 @@ const MOHAWK_TUFTS: Array[Array] = [
 	[-74.0, 0.55, 55.0, 4.0, 0.85, -8.0],
 ]
 
+## Redo (first frames): round blobs 3-6 cm tall read as a row of beads along the
+## scalp. Each tuft is now a flattened pointed spike, 1.7x taller, on a raised
+## strip, so the row reads as one mohawk of chunky, uneven spikes.
+const MOHAWK_TUFT_K: float = 1.7
+
 func _build_mohawk_tufts(cm: float, height: float, half_w: float) -> void:
-	# The strip under the tufts: lies on the scalp, a little narrower than they are.
-	_hair_arc(true, 0.0, half_w * 0.8, 50.0, -95.0, _flat, 0.92, 1.06, 8)
-	var across: float = half_w * _hr.x * 0.8
+	# The strip under the tufts: stands ~1.5 cm off the scalp, as wide as they are.
+	_hair_arc(true, 0.0, half_w * 0.9, 52.0, -100.0, _flat, 0.9, 1.12, 8)
+	var across: float = half_w * _hr.x * 0.85
 	var tops: PackedStringArray = []
 	for row: Array in MOHAWK_TUFTS:
 		var ang: float = deg_to_rad(float(row[0]))
@@ -928,14 +933,36 @@ func _build_mohawk_tufts(cm: float, height: float, half_w: float) -> void:
 		# takes +y toward +z, so leaning back is the negative angle times _hf.
 		var axis: Vector3 = Basis(Vector3.RIGHT, -deg_to_rad(float(row[2])) * _hf) * normal
 		axis = (Basis(Vector3.BACK, deg_to_rad(float(row[3]))) * axis).normalized()
-		var h: float = height * float(row[1])
+		var h: float = height * float(row[1]) * MOHAWK_TUFT_K
 		var x_axis: Vector3 = (Vector3.RIGHT - axis * axis.x).normalized()
 		var turn: Basis = Basis(x_axis, axis, x_axis.cross(axis).normalized())
 		turn = Basis(axis, deg_to_rad(float(row[5]))) * turn
-		_hair_blob(base + axis * h * 0.35, Vector3(across * float(row[4]), h * 0.62, 2.7 * cm), turn, 4, 6)
-		tops.append("%.1f" % (h * 0.97 / cm))
+		_tuft(base - normal * 0.8 * cm, turn, h + 0.8 * cm, across * float(row[4]), 3.6 * cm)
+		tops.append("%.1f" % (h / cm))
 	print("mohawk: %d tufts, tops %s cm over the scalp, %.1f cm across (head %.1f cm)" % [
 		MOHAWK_TUFTS.size(), ", ".join(tops), 2.0 * across / cm, 2.0 * _hr.x / cm])
+
+## PT10-10: one mohawk spike: a cone flattened to `rx` across (turn.x) by `rz`
+## along the ridge (turn.z), `h` up turn.y from `base`, bulging a little before
+## it narrows to its point. Six sides, so it stays chunky, not round.
+func _tuft(base: Vector3, turn: Basis, h: float, rx: float, rz: float) -> void:
+	var profile: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.4, 0.82), Vector2(0.75, 0.42)]
+	var segs: int = 6
+	var rings: Array[PackedVector3Array] = []
+	for row: Vector2 in profile:
+		var ring: PackedVector3Array = []
+		for j: int in segs:
+			var th: float = TAU * (j + 0.5) / segs
+			ring.append(base + turn * Vector3(cos(th) * rx * row.y, row.x * h, sin(th) * rz * row.y))
+		rings.append(ring)
+	var tip: Vector3 = base + turn.y * h
+	var inside: Vector3 = base + turn.y * h * 0.3
+	for i: int in rings.size() - 1:
+		for j: int in segs:
+			var k: int = (j + 1) % segs
+			_quad(rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j], inside)
+	for j: int in segs:
+		_tri(rings[rings.size() - 1][j], rings[rings.size() - 1][(j + 1) % segs], tip, inside)
 
 ## A point in the head's frame (egg radii, z toward the face) on a surface of
 ## revolution: `rho` out from the head's vertical axis at height `v`, `th` round

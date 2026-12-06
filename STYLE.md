@@ -136,6 +136,14 @@ Accessories never change height, collision, the sim body or the animation set. T
 each one's triangle count (glasses and mustache 424, backpack 180, sweatband 88, apron straps 48
 plus 48 triangles repainted).
 
+**PT10-10.** The backpack straps lie on the body's own outline (plane cuts of the mesh, 0.9 cm
+out) and each strap corner takes the skin weights of the nearest body point, so they bend with
+the chest; backpack and straps are now 432-444 triangles. Mom's skirt hangs partly from the pelvis
+and partly from both thighs, eased across the middle (`--skirt`), so a stride cannot tear it. The
+boys' mohawk is six flattened pointed spikes of uneven height (elder 5-10 cm, younger 4-8 cm),
+lean and twist on a raised strip, 232 triangles. The carry pose holds the bundle on both palms,
+turned up under its two ends (`CARRY_HAND_LIFT` 3).
+
 **No figure outline (PT8-1).** The PT6-12 outline (an inverted-hull shader) was removed: the user
 found it anime-like. Figures read by a clean silhouette and form shading instead. The figure
 material has no rim light (the old rim 0.2 lightened every edge toward the background and softened

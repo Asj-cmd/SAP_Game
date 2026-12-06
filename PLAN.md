@@ -334,7 +334,7 @@ and PT10-11 uses them (both reopened).
   `autobuild/slice/characters_compare.png`: current vs option A vs option B, close and at 20 m. Log the packs
   in `ASSETS.md`. Do not swap the game's figures yet. Add a `BLOCKED.md` entry asking the user to pick (A, B
   or keep current), pointing to the sheet. **Frames allowed: the comparison sheet, at most one redo.**
-- [ ] **PT10-10 Improve the current characters** (the user's pick, 2026-12-06: **keep current**). The
+- [x] **PT10-10 Improve the current characters** *(Done 2026-12-06: daughters' backpack straps cast on the body's own outline and skinned to it; mom's skirt weights eased across the legs; both boys' mohawk six uneven pointed spikes; carry on both palms turned up under the bundle's ends (`CARRY_HAND_LIFT` 3); strip head icon follows. No other proportion or colour change. Frames in `autobuild/frames/pt10_10/`, one redo (mohawk). See PROGRESS.md.)* (the user's pick, 2026-12-06: **keep current**). The
   user looked at `autobuild/slice/characters_compare.png` and finds the current in-game figures the best and
   funniest. Do **not** switch to the Quaternius Ultimate Modular or Kenney sets. Keep improving the current
   figures until they are the best they can look within today's constraints (same bodies and rig, the P1-1

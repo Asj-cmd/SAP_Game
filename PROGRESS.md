@@ -2,6 +2,32 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT10-10 Improve the current characters
+- **What changed, per member** (same bodies, rig, clips, theme colours; presentation only):
+  - **Girls (both):** the backpack straps now lie on the body. Each strap is cast on a plane cut of the mesh (over the shoulder in the plane 6.5 cm either side of the middle, then level round the side under the arm), 0.9 cm outside the outline. Each strap corner takes the skin weights of the nearest body point (`@skin`; round the side `@torso`, because the arm hangs there), so the strap bends with the chest. Before, they were four straight bars between a few measured points, rigid on spine_03; the bar down the front cut through the chest. First try sampled vertices, but the low-poly mesh has too few vertex rows (2-4 stations per strap); plane cuts give 8-9 over the shoulder and 6 round the side.
+  - **Mom:** `--skirt=1`. The dress below the hips (209 corners) hangs from the pelvis and both thighs, with the share between the thighs eased across the middle. The thighs' share is 30 % at the waist and 70 % at the hem. The pack split it hard between the thighs, which tore it in a stride. Apron, bob and body unchanged.
+  - **Boys (both):** the mohawk is six flattened pointed spikes (six-sided cones) of uneven height, back-lean and twist on a strip ~1.5 cm off the scalp. Elder spikes 4.7-9.8 cm, younger 3.7-7.8 cm, 232 triangles. The PT9-4 flat strip read as a dark cap from behind. The `boy` strip head icon (`MatchHud.HEAD_SHAPES`) now has uneven spikes.
+  - **Everyone, carry:** `build_figure_anims.gd`. The hands sit under the bundle's two ends, about 13-14 cm either side of the middle (they were a hand-width apart under its middle). The palms turn up, most of the turn in the forearm (+50 / -75 deg standing, ~0 crouched), the rest at the wrist (±1 deg). The hands are nearly level (4 deg), fingers forward and in. The palm side is found from the knuckles and the thumb, checked against the rest stance: both agree on both hands. `CARRY_HAND_LIFT` is 6 → 3.
+  - **Dad:** nothing of his own beyond the carry.
+  - **Not done:** no other silhouette, proportion or colour refinement. The brief's "refine per member" is left for a later pass with frames.
+- **Numbers** (rerig output): dad 4,639 (not rebaked), mom 4,587, elder girl 4,184, younger girl 3,903, elder boy 4,603, younger boy 4,316 triangles, all ≤ 5,000. Mohawk 232. Mom's bob was already 1,036 hair triangles, over STYLE's 400; unchanged here.
+- **Tools:** `family_lineup.mjs --clip=` holds every figure in a clip. New `tools/crop_frame.gd` crops and scales a frame region for a close look.
+- **Frames** (`autobuild/frames/pt10_10/`; lineup held mid-jog, `jog@0.2`):
+  - First set: `lineup_*`, `zoom_*`.
+    - Mom: the dress was whole mid-stride, apron white on green. The hem is a little jagged where the apron's repainted triangles end, with a small dark notch between the legs; no gap shows the background.
+    - Girls: light straps show as two lines down the chest from the shoulders, on the surface, nowhere through it. From behind, the light-blue pack sits on the back with the straps over the shoulders.
+    - Boys: the tufts read as a row of small dark beads along the top of the head (side view) and a thin dark column (back).
+  - **Redo** (`redo/`, the one redo), mohawk only, spikes 1.7x taller and pointed:
+    - From the side, both boys have a spiky dark crest of uneven spikes leaning back, over the green band. It reads as punk hair, not a blade or a cap.
+    - From the front: a dark spiky crest above the band.
+    - From behind: a narrow spiky dark ridge.
+  - The 20 m and 40 m shots of `family_lineup.mjs` show only the front street fence and a parked white car (PT9-6) in the foreground. The figures are specks behind the fence, so the far reading was not judged. The script's far cameras need moving.
+  - **Carry close-up** (`carry_side_chase.png`, `zoom_carry.png`, pilot `--pilot=carry`, dad):
+    - From the chase camera behind, the bundle rests flat on both hands. Both hands are under its two ends, palms up, forearms rising from elbows held out, and the head is under the middle.
+    - It reads as a brick held overhead. No redo.
+    - The side follow sheet (`carry_side_sheet.png`) is cropped at the top: the bundle is out of frame.
+- **Full verify (once): healthy.** Every suite at its pin; symmetry 190/190. Bot match identical to PT10-9: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s. Ticks over budget: 1v1 0, 3v3 2, 4v4 7 (not gated). net_loopback, net_lobby, 100 ms + 5 % loss ok; net_smoke 1617 ticks agree. Draws 428 / 379 / 330, as before.
+
 ## 2026-12-06 — No open task left
 Every remaining task in `PLAN.md` is `[B]` (PT10-10 and PT10-11 wait on the character pick in `BLOCKED.md`) or `[-]` (deferred by the user). Nothing more to start until the user picks A, B or keep current.
 
