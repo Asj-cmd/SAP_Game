@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- **2026-12-06 PT11-3 unfinished (usage wrap-up, no code changed, nothing captured):** read so far: the lot lawn (`exterior_builder._flat(&"yard", _lot, LAWN_LIFT 0.3)`) and the outdoor yard patches (`ShellBuilder.floor_mesh`, lift 0.6) share the theme `lawn` material and world UVs (x, z), only 0.3 apart; the `lawn` material lacks `texture_filter = 5`; nothing else started.
+
 ## 2026-12-06 — PT11-2 Mom's dress
 - **Which one shipped: the apron stays**, as one clean sheet. There is no fallback to a plain dress.
 - **Cause:** `_paint_apron` (PT6-12) repainted the dress's own triangles white. On the low-poly mesh the edge followed the triangles, which made the jagged strip through the dress.
