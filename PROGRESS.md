@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- 2026-12-05 — PT10-1 unfinished, not started: the usage wrap-up arrived during the first code read, so no code was changed (next session: follow the BRIEF.md section).
+
 ## 2026-12-05 — PLAN.md has no open tasks
 - After PT9-6, every task in PLAN.md is either done `[x]` or deferred by the user `[-]`; none are blocked or open. The loop is waiting for a new plan or playtest notes.
 
