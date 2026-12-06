@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** waiting for limit until Sun, Dec 6, 4:53 PM New York time
+**State:** running
 
-- Doing: paused at 76% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
+- Doing: worker session
 - Task: PT11-1
 - Model: opus
-- Session: 1
-- Usage: 5-hour 76%, weekly 18%
+- Session: 2
+- Usage: weekly 18%
 - Last commit: PT11-1 (part): CarryIK runtime carry solver and arm_probe measurement (not wired yet)
-- Updated: 2026-12-06T20:02:54.921Z (Sun, Dec 6, 3:02 PM, New York)
+- Updated: 2026-12-06T21:53:00.504Z (Sun, Dec 6, 4:53 PM, New York)
