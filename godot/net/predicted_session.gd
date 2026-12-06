@@ -38,6 +38,8 @@ var input_delay: int = 0
 ## order. Predictable ones are replayed after every rollback; the rest are here
 ## purely so presentation can show that something was asked for.
 var _pending: Array[SimCommand] = []
+## The target tick of a rebuild deferred by `confirm(batch, false)`, or -1.
+var _rebase_due: int = -1
 
 ## `scratch` is where arriving snapshots are decoded before being adopted. It
 ## must carry the same content as the other two and is never read for state -
@@ -100,7 +102,15 @@ func _due_at(tick: int) -> Array[SimCommand]:
 ## adopt the truth, guess again from there. Anything that tried to patch the
 ## predicted world in place would be reconciling two states neither of which is
 ## authoritative.
-func confirm(batch: Array[SimCommand]) -> void:
+##
+## `settle_now` false (PT10-7) steps the truth only and leaves the rebuild for
+## `settle()`, so a burst of confirmations that arrived in one frame costs ONE
+## rebuild rather than one each. A guest that had fallen behind (a hitch, a slow
+## laptop) paid a world copy plus a replay per host tick and never caught up:
+## in the two-window walkthrough its clock stood still while the host finished
+## the feud. The result is the same as settling each one: the target below only
+## ever grows, and nothing reads the prediction in between.
+func confirm(batch: Array[SimCommand], settle_now: bool = true) -> void:
 	# Where prediction had reached, remembered BEFORE anything moves.
 	#
 	# Expressed as a target tick rather than as a lead, because a lead is
@@ -108,9 +118,18 @@ func confirm(batch: Array[SimCommand]) -> void:
 	# first and replaying that many ticks afterwards gains one tick on every
 	# confirmation, and the prediction runs away from the host at a steady drift
 	# that looks like latency and is not.
-	var target: int = maxi(predicted.tick, confirmed.tick + 1)
+	var target: int = maxi(maxi(predicted.tick, _rebase_due), confirmed.tick + 1)
 	confirmed.step(batch)
-	_rebase(target)
+	if settle_now:
+		_rebase(target)
+	else:
+		_rebase_due = target
+
+## Rebuilds the prediction once for every confirmation deferred since the last
+## rebuild. Nothing to do when none is.
+func settle() -> void:
+	if _rebase_due >= 0:
+		_rebase(_rebase_due)
 
 ## Adopts a full snapshot of the world as the new confirmed truth.
 ##
@@ -134,13 +153,14 @@ func reconcile(snapshot: PackedByteArray) -> bool:
 	# A snapshot may be AHEAD of the prediction (a late joiner has predicted
 	# nothing at all) or behind it (a keyframe arriving while running ahead).
 	# Either way the prediction resumes from the further of the two.
-	var target: int = maxi(predicted.tick, staging.tick)
+	var target: int = maxi(maxi(predicted.tick, _rebase_due), staging.tick)
 	confirmed.adopt_state(staging)
 	_rebase(target)
 	return true
 
 ## The correction path, shared by every kind of correction.
 func _rebase(target: int) -> void:
+	_rebase_due = -1
 	# Anything the host has now had its chance to apply is no longer pending -
 	# whether it took effect or was refused. A command kept past its tick would
 	# be replayed forever.

@@ -45,6 +45,46 @@ Quit are the small links under them).
   gives your pick back. The host has **Fill empty seats with bots** and **Start feud**. Join asks
   for the code and puts you in the same lobby, where you pick your member the same way.
 
+### Playing online with a friend
+
+Walked through with two windows on one PC (PT10-7). The game talks over UDP port **24545** on the
+host's computer.
+
+**Which network.** The join code contains the host's address, and the game picks the best one it
+finds (Multiplayer > **Advanced** shows it and lets you change it):
+- **Tailscale** (an address starting 100.x): friends on your tailnet can join from their own homes.
+  This is the way to play with someone in another house: both install Tailscale (free) and join the
+  same tailnet.
+- **Home network** (192.168.x / 10.x): only computers in the same house.
+- **127.0.0.1**: only a second window on the same computer.
+
+The first time you host, Windows may ask whether Cash Grab may use the network: allow it (private
+networks are enough for Tailscale and home networks). Without that, the friend's Join waits forever.
+
+**The host:**
+1. Title > **Multiplayer**. Type your name, pick the team size (3v3 is the usual one).
+2. Press **Host**. The lobby opens with the join code at the top. Press **Copy** and send the code to
+   your friend (chat, message, read it out: it is made to survive being read aloud).
+3. Type your family's name in your family's column; you may also name the other family. Click a
+   member card to play that member (or leave it on Random).
+4. Turn on **Fill empty seats with bots** if there are fewer people than seats.
+5. When everyone is in, press **Start feud**.
+
+**The friend:**
+1. Title > **Multiplayer** > **Join**. Paste or type the code, press **Join**.
+2. You land in the same lobby, in the family with fewer people (bots do not count). Type your
+   family's name, click a member card. The lobby says "Waiting for the host to start" until the
+   host presses Start feud.
+
+**In the feud.** Raid 1 opens with the lineup (both families at the fence, then your own); raids 2
+and 3 count down in the live view under "RAID 2" / "RAID 3". After the last raid comes the end
+sequence and the results bill. On the bill the host has **Another raid** (Enter), which starts a
+fresh feud for everyone with the same seats; the friend sees "Waiting for the host" and follows
+automatically. **Back to the street** (or F10) returns to the title screen. If the host leaves,
+the feud ends: the friend's screen stops on its last frame with "the host left" and F10 takes them
+back to the title. If a friend drops out, a bot plays their
+member until they join again with the same code.
+
 ## Your name
 
 Type it once in the **Your name** box on the Single player or Multiplayer card. It is saved (in the

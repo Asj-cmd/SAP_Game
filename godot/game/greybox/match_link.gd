@@ -342,6 +342,9 @@ func poll_network() -> void:
 			NetEvent.Kind.SESSION_FAILED:
 				failure = UNREACHABLE if role == Role.GUEST and actor_id == SimEntity.NO_ENTITY \
 					else event.reason
+	# Every confirmation that arrived this frame, rebuilt into the prediction once.
+	if role == Role.GUEST and session != null:
+		session.settle()
 
 ## Seats an arriving player under the identity THEY supplied.
 ##
@@ -419,7 +422,8 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 	match MatchChannel.tag_of(payload):
 		MatchChannel.TAG_COMMANDS:
 			if role == Role.GUEST:
-				session.confirm(CommandCodec.decode_batch(body))
+				# Rebuilt once after the whole poll (`poll_network`), PT10-7.
+				session.confirm(CommandCodec.decode_batch(body), false)
 		MatchChannel.TAG_SNAPSHOT:
 			if role == Role.GUEST:
 				session.reconcile(body)
