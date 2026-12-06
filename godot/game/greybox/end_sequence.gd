@@ -100,11 +100,13 @@ const SKIP_AFTER: float = 3.0
 ## drifting DRIFT along it, at EYE, looking at LOOK above their feet.
 ## (PT10-11: the row is 140 out on the pavement and the road runs 220 .. 920
 ## out, so the camera stands on the road, short of the far kerb's parked cars.)
+## (PT10-11 redo: LOOK 85 -> 140, EYE 170 -> 160: the first frame was a third
+## empty road.)
 const SQUALOR_FAR: float = 650.0
-const SQUALOR_NEAR: float = 540.0
+const SQUALOR_NEAR: float = 560.0
 const SQUALOR_DRIFT: float = 50.0
-const SQUALOR_EYE: float = 170.0
-const SQUALOR_LOOK: float = 85.0
+const SQUALOR_EYE: float = 160.0
+const SQUALOR_LOOK: float = 140.0
 ## Shot 2, the arc: LUXURY_ARC degrees centred on the set's out direction,
 ## RADIUS from a point AHEAD in front of their row, at EYE, looking at LOOK.
 const LUXURY_ARC: float = 50.0

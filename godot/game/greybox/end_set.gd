@@ -72,7 +72,7 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"blanket": [Color(0.33, 0.38, 0.5), 0.95, 0.0],
 	&"noodle": [Color(0.93, 0.83, 0.5), 0.8, 0.0],
 	&"stone": [Color(0.86, 0.83, 0.77), 0.8, 0.0],
-	&"water": [Color(0.22, 0.6, 0.86), 0.08, 0.0],
+	&"water": [Color(0.2, 0.5, 0.66), 0.1, 0.0],
 	&"teak": [Color(0.55, 0.38, 0.22), 0.7, 0.0],
 	&"cushion": [Color(0.96, 0.95, 0.9), 0.85, 0.0],
 	&"gold": [Color(1.0, 0.8, 0.32), 0.25, 0.65],
@@ -127,7 +127,11 @@ const SIT_DEFAULT_LIFT: float = 0.029
 const SEAT_BOX_WIDTH: float = 52.0
 const FLAME_COLOURS: Array[Color] = [Color(1.0, 0.42, 0.08), Color(1.0, 0.62, 0.12),
 	Color(1.0, 0.82, 0.3), Color(0.98, 0.5, 0.1)]
-const SMOKE_COLOUR: Color = Color(0.45, 0.44, 0.43, 0.38)
+## PT10-11: the smoke puffs read as brown balls against the brick in both
+## frames (also after the redo made them lighter), so none are drawn; set
+## SMOKE_PUFFS to 2 to bring them back.
+const SMOKE_COLOUR: Color = Color(0.74, 0.73, 0.72, 0.3)
+const SMOKE_PUFFS: int = 0
 
 ## The gold tub's rim (a winner stands in it).
 const LUXURY_TUB_RIM: float = 52.0
@@ -357,7 +361,7 @@ func _squalor() -> void:
 		flame.set_meta(&"base", base)
 		add_child(flame)
 		_flames.append(flame)
-	# Two soft grey puffs rising over it, out of step.
+	# SMOKE_PUFFS soft grey puffs rising over it, out of step (none, see above).
 	var puff: SphereMesh = SphereMesh.new()
 	puff.radius = 16.0
 	puff.height = 28.0
@@ -367,7 +371,7 @@ func _squalor() -> void:
 	smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smoke.albedo_color = SMOKE_COLOUR
 	smoke.roughness = 1.0
-	for i: int in 2:
+	for i: int in SMOKE_PUFFS:
 		var cloud: MeshInstance3D = MeshInstance3D.new()
 		cloud.mesh = puff
 		cloud.material_override = smoke
@@ -443,11 +447,12 @@ func _luxury() -> void:
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), Vector3(250.0, 0.0, -80.0)), 4, 3)
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), Vector3(-210.0, 0.0, 110.0)), 3, 2)
 	_pile(Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), Vector3(40.0, 0.0, 150.0)), 2, 1)
-	# PT10-11: two more on the near rim's TOP, square to it so they stay on it
-	# (a 2 x 2 layer is 2 bundle depths across, inside the rim's width).
+	# PT10-11: two short stacks on the family-side rim's TOP, one bundle across
+	# (its short side over the rim's width), so they neither hang over the water
+	# nor sink into the stone.
 	var near_rim: float = pool.z - (size.y + edge) * 0.5
 	for x: float in [-170.0, 190.0]:
-		_pile(Transform3D(Basis(), Vector3(x, rim, near_rim)), 2, 2)
+		_rim_row(Vector3(x, rim, near_rim), 3, 2)
 	# The rain.
 	_rain = MultiMeshInstance3D.new()
 	var many: MultiMesh = MultiMesh.new()
@@ -682,6 +687,34 @@ func _pile(at: Transform3D, base: int, layers: int) -> void:
 	var lift: Vector3 = Vector3(0.0, -_bundle_aabb_bottom(), 0.0)
 	for i: int in placed.size():
 		many.set_instance_transform(i, placed[i] * Transform3D(Basis(), lift))
+	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	drawn.multimesh = many
+	if _bundle_material != null:
+		drawn.material_override = _bundle_material
+	add_child(drawn)
+
+## A row of `count` bundles along X centred at `at` (a rim's top middle), its
+## short side across, stacked `layers` high, each layer one shorter.
+func _rim_row(at: Vector3, count: int, layers: int) -> void:
+	var size: Vector3 = _bundle_size
+	var turned: bool = size.x < size.z
+	var long: float = maxf(size.x, size.z)
+	var turn: Basis = Basis(Vector3.UP, PI * 0.5) if turned else Basis()
+	var lift: Vector3 = Vector3(0.0, -_bundle_aabb_bottom(), 0.0)
+	var placed: Array[Transform3D] = []
+	var y: float = 0.0
+	for layer: int in layers:
+		var n: int = count - layer
+		for i: int in n:
+			var x: float = (i - (n - 1) * 0.5) * long * 1.03
+			placed.append(Transform3D(turn, at + Vector3(x, y, 0.0) + lift))
+		y += size.y
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+	many.instance_count = placed.size()
+	for i: int in placed.size():
+		many.set_instance_transform(i, placed[i])
 	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	drawn.multimesh = many
 	if _bundle_material != null:

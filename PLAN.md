@@ -345,7 +345,7 @@ and PT10-11 uses them (both reopened).
   details so each member reads clearly at close, 20 m and 40 m. The elder/younger variants follow the same
   idea, and the strip head icons (PT7-5) follow any hair change. Say in `PROGRESS.md` what changed per member.
   **Frames allowed: one lineup and one carry close-up at the end, at most one redo.**
-- [ ] **PT10-11 Ending redo.** The end
+- [x] **PT10-11 Ending redo.** *(Done 2026-12-06: losers sit on the pavement at the kerb outside their own railings, on boxes and their armchair, with a sofa and teddy bear, TV, floor lamp, plant, cart, bin fire and noodles (Kenney TV / bear / floor lamp added), under a SOLD board on a tall post in their front lawn; camera on the road. Winners' rain lands on the lawn and stays, never over the pool; stacks on the rim's top. Space only, after 3 s (`EndSequence.skips`). `match_status_test` 254 -> 260. Frames in `autobuild/frames/pt10_11/`, one redo; smoke puffs dropped after it (unseen). See PROGRESS.md.)* The end
   sequence is blocky and not cohesive. Losers sit on the kerb of the street with their belongings and a
   **"SOLD"** sign on their house; winners by the pool with cash bundles that never sink into the pool edge. Use
   the current characters as improved by PT10-10 (real animated figures, as in PT7-5) and better CC0 props (logged in `ASSETS.md`); one consistent look. Captions as in PT6-11

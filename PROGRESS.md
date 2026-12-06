@@ -2,7 +2,32 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**2026-12-06 — PT10-11 unfinished (usage wrap-up; no code changed yet).** Read end_set.gd / end_sequence.gd / greybox_main `_end_frame` / exterior_builder street layout. Plan for the next session: losers on the pavement at the kerb (house-local z ~-560; railings at -350, kerb face -556..-570), sitting on their belongings (box, Kenney `chair`, sofa) beside `table_lamp`, `screen`, `potted_plant` (all already in `art/props/kenney/`, no fetch needed); a tall-post SOLD board rising above the railings; keep clear of the near-kerb car, hydrant, lamps and bins (`_street_dressing`); pool cash off the water; `SKIP_AFTER` 3.0, Space only.
+## 2026-12-06 — PT10-11 Ending redo
+- **What changed** (presentation only; nothing in `sim/`, LevelDef, collision or network):
+  - **Losers' shot (0-4 s):** the family now sits on the pavement at the kerb, just outside their own front railings. Placement: `_end_frame(team, SQUALOR)`, 1230 along the street from the spawn row and 140 out from the railings, at the pavement's top. The gap was measured with a scratch probe: lot 7280 x 3720; team A's gate is at x 1910, its near-kerb SUV covers x 856-1310, and its hydrant stands at x 2410. So the set sits between the street's own mailbox and hydrant, clear of the parked car and the far-kerb cars behind the camera. Team B gets the same layout by the lot's point symmetry.
+    - Who does what: dad and the younger child sit on cardboard boxes, mom sits in their old armchair (role `armchair`, the Kenney lounge chair in faded brown), and the elder child stands with noodles.
+    - Around them: a sofa with a teddy bear on it, a TV on a box, a floor lamp, stacked boxes, a plant, the cart, the bin fire, noodle cups, and one cup tipped over in the gutter.
+    - **SOLD** board on a 372 tall estate-agent post in their front lawn; the board's bottom is 250 up, above the railings. The word is `end_sold` in `words.cfg` (`end_for_sale` removed).
+    - The camera is on the road: 650 → 560 out, eye 160, looking at 140.
+  - **Winners' shot:** each rain bundle now falls once (from 220-1170 up), turns flat over its last 40 and stays on the lawn (`EndSet.rain_lands_clear`). Drop points are open lawn only: never over the pool or its rim, nor near a family spot, the tub, the armchair, a pile or a plant. Two short stacks (3 + 2) sit on the family-side rim's top, one bundle across (`_rim_row`). The pool water is less cyan.
+  - **Skip:** only a fresh Space press (or pad A), only after 3 s (`EndSequence.skips`). Every other press is still used up while the sequence runs.
+  - New Kenney Furniture Kit imports (CC0): `tv_vintage`, `bear`, `floor_lamp`. `_kenney` takes per-piece colour overrides.
+  - `HOW_TO_PLAY.md` updated.
+- **Tests:** `match_status_test` 254 -> 260 (six rows of the skip rule: Space at 2.9 / 3.0 s, Enter, a held Space, pad A, a click).
+- **Frames** (`autobuild/frames/pt10_11/`, 4v4, `--capture-screen=end`):
+  - `lose_kerb.png` at 2 s:
+    - All four losers in green sit or stand in a row on the grey pavement behind the kerb. From the left: the younger boy on a box in front of the mustard sofa (the bear on it), the TV on a box behind the red hydrant, the daughter standing with a noodle cup in front of the floor lamp, dad (glasses, mustache) on a box, the mailbox, the bin with orange flames, mom in the brown armchair, the plant, and the cart at the right edge.
+    - Railings behind them. The brick house front fills the right half with the red-and-white **SOLD** board, clearly readable above the railings; the left half shows the side yard and trees.
+    - The bottom third was empty road. Two grey-brown smoke balls hung over the bin against the brick.
+  - `win_pool.png` at 7 s:
+    - The winners on the back lawn wear sunglasses: dad dancing, mom holding a bundle overhead, the daughter in a white armchair, the son in the gold tub. Cash piles and landed rain bundles lie flat on the lawn, bundles tumble in the air, and none are in the water.
+    - The bright cyan pool fills the bottom third. Two 2 x 2 piles sit on the rim's top but look wider than the rim.
+  - **Redo** (`redo/`, the one redo: camera framing, lighter smoke, water colour, rim rows):
+    - Losers: the road is now about a fifth of the frame, and the family, props and SOLD board fill the rest. The smoke still read as two brownish balls.
+    - Winners: the water is a softer blue, and the rim stacks sit as rows on the rim's top.
+  - **After the redo (unseen):** the smoke puffs are no longer drawn (`SMOKE_PUFFS` 0); the flames alone remain.
+- **Full verify (once): healthy.** Every suite at its pin; symmetry 190/190. Bot match identical to PT10-10: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s. Ticks over budget: 1v1 0, 3v3 0, 4v4 10 (not gated). net_loopback, net_lobby, 100 ms + 5 % loss ok; net_smoke 1598 ticks agree. Draws 428 / 379 / 330, as before.
+- **Left:** the rim stacks may hang a little over the rim's edges (the bundle is wider than the 24 cm rim). The brief's facts held; nothing in it was wrong.
 
 ## 2026-12-06 — PT10-10 Improve the current characters
 - **What changed, per member** (same bodies, rig, clips, theme colours; presentation only):
