@@ -25,7 +25,10 @@ const MERGE_CELL: float = 1200.0
 ## One node holding every piece, merged (MeshMerge) into a mesh per MERGE_CELL
 ## square by the centre of each piece's box. `merge = false` keeps one node per
 ## piece (named by model), for looking at a single piece.
-static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = true) -> Node3D:
+## `ground_y` is the lot ground's top (PT10-6: rugs and mats on it clear the
+## ground floor's drawn finish); INF when not known.
+static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = true,
+		ground_y: float = INF) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "Furniture"
 	var cells: Dictionary[Vector2i, Array] = {}
@@ -45,7 +48,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 				&"jail_pen":
 					piece = _pen(placement, theme)
 				_:
-					piece = _model(placement, theme)
+					piece = _model(placement, theme, ground_y)
 		if piece == null:
 			continue
 		if not merge:
@@ -69,7 +72,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		view.name = "furniture_%d_%d" % [cell.x, cell.y]
 		view.mesh = mesh
 		root.add_child(view)
-	_add_dressing(root, dressing, theme, merge)
+	_add_dressing(root, dressing, theme, merge, ground_y)
 	return root
 
 # ---- PT6-13 dressing built in code ----
@@ -96,7 +99,7 @@ static func is_dressing(model: StringName) -> bool:
 
 ## One mesh per half of the lot (each house), or one per piece without merging.
 static func _add_dressing(root: Node3D, pieces: Array[PropPlacement], theme: ArtTheme,
-		merge: bool) -> void:
+		merge: bool, ground_y: float) -> void:
 	if pieces.is_empty():
 		return
 	var lo: float = INF
@@ -118,7 +121,7 @@ static func _add_dressing(root: Node3D, pieces: Array[PropPlacement], theme: Art
 			continue
 		var into: DressingMesh = DressingMesh.new(theme)
 		for placement: PropPlacement in groups[i]:
-			_dress(into, placement, theme)
+			_dress(into, placement, theme, ground_y)
 		var view: MeshInstance3D = MeshInstance3D.new()
 		view.name = "dressing_%d" % i if merge else String(groups[i][0].model)
 		view.mesh = into.commit(theme)
@@ -127,7 +130,8 @@ static func _add_dressing(root: Node3D, pieces: Array[PropPlacement], theme: Art
 
 ## Builds one piece in model space (front +z, width along x, floor at y 0,
 ## centred on x / z, its back on the wall) and places it like `_placed`.
-static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme) -> void:
+static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme,
+		ground_y: float) -> void:
 	var box: AABB = placement.box
 	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
 	var w: float = box.size.z if quarter else box.size.x
@@ -144,7 +148,7 @@ static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme
 		"curtains": _curtains(into, w, h, d, StringName(variant) if variant != "" else &"linen")
 		"banner": _banner(into, w, h, d)
 		"shelf": _shelf(into, w, h, d, variant)
-		"rug": _rug(into, w, d, variant)
+		"rug": _rug(into, w, d, variant, floor_lift(box.position.y, ground_y))
 		"band": into.box(false, Vector3(0.0, h * 0.5, 0.0), Vector3(w, h, d), &"main")
 		"boxes": _boxes(into, w, h, d)
 		"basket": _basket(into, w, h, d)
@@ -280,14 +284,53 @@ static func _shelf(into: DressingMesh, w: float, h: float, d: float, what: Strin
 				into.box(false, Vector3(w * 0.36, 3.0 + 2.0 + 4.0 * float(s), 0.0),
 					Vector3(22.0 - float(s) * 3.0, 3.8, d * 0.7), BOOK_COLOURS[(s * 3 + 1) % BOOK_COLOURS.size()])
 
+## PT10-6: rugs and mats against the floor DRAWN under them. The ground floor's
+## finish is drawn ShellBuilder.GROUND_LIFT (1.2) over the lot ground a rug's
+## base stands on; an upper floor's is the slab top itself (no lift). The old
+## layers (border top at base + 1.2, field + 1.6) were coplanar with the ground
+## floor's finish and 0.1 from a contact-shadow disc (ContactShadows.LIFT over
+## the slab): the flicker. Now every flat top is at least RUG_GAP over the drawn
+## floor, RUG_STEP over the layer under it, and clear of the disc; the edges
+## reach RUG_SKIRT below the base, so no gap shows under a rug at any angle.
+const RUG_GAP: float = 2.0
+const RUG_STEP: float = 0.6
+const RUG_SKIRT: float = 0.5
+
+## How high the floor drawn under a rug stands over its base: the shell's ground
+## floor finish on the lot ground (`ground_y`, its top; INF = not known, taken
+## as the ground), else 0 (a slab's own top).
+static func floor_lift(base_y: float, ground_y: float) -> float:
+	if is_inf(ground_y) or absf(base_y - ground_y) < 0.5:
+		return ShellBuilder.GROUND_LIFT
+	return 0.0
+
+## A rug's layers over its base, each Vector2(bottom, top): border, field, and
+## for the `family` variant the stripe. Each sits inside the one below it.
+static func rug_layers(variant: String, lift: float) -> Array[Vector2]:
+	var top: float = lift + RUG_GAP
+	var layers: Array[Vector2] = [Vector2(-RUG_SKIRT, top),
+		Vector2(top - RUG_STEP * 0.5, top + RUG_STEP)]
+	if variant == "family":
+		layers.append(Vector2(top + RUG_STEP * 0.5, top + RUG_STEP * 2.0))
+	return layers
+
+## How far an imported mat (the Kenney doormat, its top `model_top` over its
+## base) is raised so its top is RUG_GAP over the drawn floor.
+static func mat_raise(model_top: float, lift: float) -> float:
+	return maxf(0.0, lift + RUG_GAP - model_top)
+
 ## A flat rug or mat: a border and a raised field, clear of the floor.
-static func _rug(into: DressingMesh, w: float, d: float, variant: String) -> void:
+static func _rug(into: DressingMesh, w: float, d: float, variant: String, lift: float) -> void:
 	var pair: Array = [&"main", &"dark"] if variant == "family" else RUGS[int(variant) % RUGS.size()]
 	var b: float = minf(w, d) * 0.09
-	into.box(true, Vector3(0.0, 0.7, 0.0), Vector3(w, 1.0, d), pair[1])
-	into.box(true, Vector3(0.0, 1.0, 0.0), Vector3(w - b * 2.0, 1.2, d - b * 2.0), pair[0])
-	if variant == "family":
-		into.box(true, Vector3(0.0, 1.3, 0.0), Vector3(w - b * 4.0, 1.2, d * 0.1), &"second")
+	var layers: Array[Vector2] = rug_layers(variant, lift)
+	var sizes: Array[Vector2] = [Vector2(w, d), Vector2(w - b * 2.0, d - b * 2.0),
+		Vector2(w - b * 4.0, d * 0.1)]
+	var colours: Array[StringName] = [pair[1], pair[0], &"second"]
+	for i: int in layers.size():
+		var span: Vector2 = layers[i]
+		into.box(true, Vector3(0.0, (span.x + span.y) * 0.5, 0.0),
+			Vector3(sizes[i].x, span.y - span.x, sizes[i].y), colours[i])
 
 ## Cardboard boxes, two side by side and one on top, taped.
 static func _boxes(into: DressingMesh, w: float, h: float, d: float) -> void:
@@ -422,7 +465,7 @@ class DressingMesh:
 
 ## An imported model, turned to face `yaw_deg` and fitted to its box (or stood
 ## on the box's point at its own size).
-static func _model(placement: PropPlacement, theme: ArtTheme) -> Node3D:
+static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = INF) -> Node3D:
 	var made: Node3D = theme.prop_instance(theme.furniture_models.get(placement.model, ""))
 	if made == null:
 		return _stand_in(placement, theme)
@@ -447,6 +490,9 @@ static func _model(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 		var want: Vector3 = Vector3(box.size.z, box.size.y, box.size.x) if quarter else box.size
 		basis = turn * Basis.from_scale(Vector3(want.x / bounds.size.x,
 			want.y / maxf(top - bounds.position.y, 0.01), want.z / bounds.size.z))
+	if placement.model == &"doormat":
+		# PT10-6: a mat's top clear of the floor drawn under it.
+		target.y += mat_raise(bounds.size.y, floor_lift(box.position.y, ground_y))
 	made.transform = Transform3D(basis, target - basis * anchor)
 	made.name = String(placement.model)
 	return made

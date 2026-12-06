@@ -13,7 +13,9 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 40
+const EXPECTED_CHECKS: int = 69
+## PT10-6: rugs and doormats in the baked house (both houses), one row each.
+const RUG_COUNT: int = 28
 
 var _passed: int = 0
 var _failed: int = 0
@@ -26,6 +28,7 @@ func _initialize() -> void:
 	_test_spawn_lineup()
 	_test_tuning_tracks_defaults()
 	_test_minimap_outline()
+	_test_rug_gaps()
 
 	if _passed + _failed != EXPECTED_CHECKS:
 		_failed += 1
@@ -59,6 +62,70 @@ func _test_minimap_outline() -> void:
 	_check("map/same outline on a second build",
 		[again.lot, again.houses, again.yards, again.fence_panels, again.gates],
 		[outline.lot, outline.houses, outline.yards, outline.fence_panels, outline.gates])
+
+## PT10-6: every rug and mat in both houses against the floor DRAWN under it, one
+## row each. The floor is found here, not asked of the dresser: the blocker whose
+## top the rug's base stands on; on the lot ground the shell draws the ground
+## floor ShellBuilder.GROUND_LIFT over it, on a slab the floor is the slab top.
+## The piece is built as the game builds it and measured. Each row: its lowest
+## flat top at least 1.5 over the floor, every layer's top 0.6 over the one under
+## it, every top 0.3 clear of the contact-shadow disc (ContactShadows.LIFT over
+## the slab), and its edge reaching down to the floor (no gap under it).
+func _test_rug_gaps() -> void:
+	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var blockers: Array[AABB] = level.collision.blockers
+	var ground: AABB = WorldBackdrop.widest_blocker(blockers)
+	var theme: ArtTheme = ArtTheme.current()
+	var count: int = 0
+	for placement: PropPlacement in level.level.props:
+		var model: String = String(placement.model)
+		if not model.begins_with("rug/") and model != "doormat":
+			continue
+		count += 1
+		var base: Vector3 = placement.box.get_center() if placement.box.size.x > 0.0 \
+			else placement.box.position
+		base.y = placement.box.position.y
+		var under: AABB = AABB()
+		var found: bool = false
+		for box: AABB in blockers:
+			if absf(box.end.y - base.y) < 0.5 and base.x >= box.position.x and base.x <= box.end.x \
+					and base.z >= box.position.z and base.z <= box.end.z:
+				under = box
+				found = true
+				if box == ground:
+					break
+		var floor_top: float = base.y + (ShellBuilder.GROUND_LIFT if under == ground else 0.0)
+		var built: Node3D = FurnitureDresser.build([placement] as Array[PropPlacement], theme, false,
+			ground.end.y)
+		var drawn: AABB = FurnitureDresser._bounds(built, Transform3D.IDENTITY)
+		built.free()
+		var tops: Array[float] = []
+		if model == "doormat":
+			tops.append(drawn.end.y)
+		else:
+			for layer: Vector2 in FurnitureDresser.rug_layers(model.get_slice("/", 1),
+					FurnitureDresser.floor_lift(base.y, ground.end.y)):
+				tops.append(base.y + layer.y)
+		var disc: float = base.y + ContactShadows.LIFT
+		var problems: PackedStringArray = PackedStringArray()
+		if not found:
+			problems.append("stands on no blocker top")
+		if tops[0] - floor_top < 1.5:
+			problems.append("gap %.2f" % (tops[0] - floor_top))
+		for i: int in range(1, tops.size()):
+			if tops[i] - tops[i - 1] < 0.6 - 0.001:
+				problems.append("layer %d only %.2f over the one under it" % [i, tops[i] - tops[i - 1]])
+		for top: float in tops:
+			if absf(top - disc) < 0.3:
+				problems.append("top %.2f by the shadow disc" % top)
+		if drawn.position.y > floor_top:
+			problems.append("edge %.2f over the floor" % (drawn.position.y - floor_top))
+		if absf(drawn.end.y - tops[tops.size() - 1]) > 0.01:
+			problems.append("drawn top %.2f, layers say %.2f" % [drawn.end.y, tops[tops.size() - 1]])
+		print("  %-10s at (%.0f, %.0f, %.0f): floor top %.1f, edge %.1f, lowest top %.1f, gap %.1f" % [
+			model, base.x, base.y, base.z, floor_top, drawn.position.y, tops[0], tops[0] - floor_top])
+		_check("rug/%s at (%.0f, %.0f, %.0f)" % [model, base.x, base.y, base.z], ", ".join(problems), "")
+	_check("rug/count (rugs and mats in both houses)", count, RUG_COUNT)
 
 func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	if actual == expected:
