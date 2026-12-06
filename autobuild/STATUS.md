@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: No open tasks left
+**State:** running
 
-- Doing: loop ended
-- Task: PT10-11
+- Doing: loop started
+- Task: PT11-1
 - Model: opus
-- Session: 3
-- Usage: 5-hour 38%, weekly 13%
-- Last commit: PT10-11: log that no open task is left
-- Updated: 2026-12-06T17:14:33.798Z (Sun, Dec 6, 12:14 PM, New York)
+- Session: -
+- Usage: 5-hour 49%, weekly 16%
+- Last commit: Plan: playtest 11 feedback
+- Updated: 2026-12-06T19:51:28.906Z (Sun, Dec 6, 2:51 PM, New York)
