@@ -2,6 +2,9 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — No open task left
+After PT10-11 every task in `PLAN.md` is done `[x]`, deferred by the user `[-]` or blocked `[B]` (GodotSteam, `BLOCKED.md`). Nothing more to start until the planner or the user adds tasks.
+
 ## 2026-12-06 — PT10-11 Ending redo
 - **What changed** (presentation only; nothing in `sim/`, LevelDef, collision or network):
   - **Losers' shot (0-4 s):** the family now sits on the pavement at the kerb, just outside their own front railings. Placement: `_end_frame(team, SQUALOR)`, 1230 along the street from the spawn row and 140 out from the railings, at the pavement's top. The gap was measured with a scratch probe: lot 7280 x 3720; team A's gate is at x 1910, its near-kerb SUV covers x 856-1310, and its hydrant stands at x 2410. So the set sits between the street's own mailbox and hydrant, clear of the parked car and the far-kerb cars behind the camera. Team B gets the same layout by the lot's point symmetry.
