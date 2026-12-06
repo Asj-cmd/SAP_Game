@@ -2453,6 +2453,11 @@ func _render(alpha: float, delta: float) -> void:
 	var own_body: SimEntity = truth.get_entity(mine) if mine != SimEntity.NO_ENTITY else null
 	audio.match_state(truth, own_body.team if own_body != null else &"")
 	_feedback_scores(truth)
+	# PT10-8: the tally sees every confirmed tick through the link (a frame can run
+	# several), so every machine credits the same busts and rescues; this look
+	# catches a snapshot jump and the first tick after a new link.
+	if link != null and not link.on_confirmed_tick.is_valid():
+		link.on_confirmed_tick = _tally.observe
 	_tally.observe(truth)
 	_animate(drawn, truth, mine, remote, delta)
 	_hold_carried(truth)

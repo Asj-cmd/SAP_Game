@@ -81,6 +81,11 @@ var player_name: String = ""
 var _member_rng: RandomNumberGenerator = null
 ## The host's lineup title seed (PT6-9), sent in the lobby state; see lineup_seed.
 var title_seed: int = 0
+## Called with outcome_world() after EVERY tick the confirmed world steps
+## (PT10-8), so a watcher sees each tick even when a frame runs several (a host
+## at speed, a guest receiving a burst). The results tally hangs off it: per-tick
+## looks give every machine the same receipt. Presentation only; may be empty.
+var on_confirmed_tick: Callable = Callable()
 
 # ---- construction ----
 
@@ -261,6 +266,7 @@ func advance(local_commands: Array[SimCommand]) -> void:
 			stamp = FrameLog.now()
 			_authoritative.step(batch)
 			FrameLog.add("step", stamp)
+			_confirmed_ticked()
 		Role.HOST:
 			_advance_host(local_commands)
 		Role.GUEST:
@@ -286,6 +292,7 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 	stamp = FrameLog.now()
 	_authoritative.step(batch)
 	FrameLog.add("step", stamp)
+	_confirmed_ticked()
 
 	for event: LobbyEvent in lobby.advance(_authoritative.tick):
 		if event.kind == LobbyEvent.Kind.TAKEOVER_DUE:
@@ -417,6 +424,10 @@ func _depart(peer: int) -> void:
 			failure = event.reason
 	_seat_of_peer.erase(peer)
 
+func _confirmed_ticked() -> void:
+	if on_confirmed_tick.is_valid():
+		on_confirmed_tick.call(outcome_world())
+
 func _receive(peer: int, payload: PackedByteArray) -> void:
 	var body: PackedByteArray = MatchChannel.body_of(payload)
 	match MatchChannel.tag_of(payload):
@@ -424,6 +435,7 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 			if role == Role.GUEST:
 				# Rebuilt once after the whole poll (`poll_network`), PT10-7.
 				session.confirm(CommandCodec.decode_batch(body), false)
+				_confirmed_ticked()
 		MatchChannel.TAG_SNAPSHOT:
 			if role == Role.GUEST:
 				session.reconcile(body)
