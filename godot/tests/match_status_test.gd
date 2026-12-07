@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 389
+const EXPECTED_CHECKS: int = 750
 
 var _passed: int = 0
 var _failed: int = 0
@@ -40,6 +40,7 @@ func _initialize() -> void:
 	_test_hint_text()
 	_test_lineup_gestures()
 	_test_end_clips()
+	_test_end_set_clearance()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -1042,6 +1043,159 @@ func _test_end_clips() -> void:
 		criers += 1 if EndSet.clip_for(role) == &"cry" else 0
 	_count(criers == 1, "end clips: %d losers cry, expected 1" % criers)
 	_count(EndSet.clip_for(EndSet.SQUALOR_ROLES[0]) == &"cry", "end clips: slot 0 (every size) does not cry")
+	# PT12-2: every role's clip row in the builder is a library clip played as
+	# authored, at most with ONE held arm pose: no {cycle} and no keyed arm list.
+	var tool: GDScript = load("res://tools/build_figure_anims.gd") as GDScript
+	_count(tool != null, "end clips: build_figure_anims.gd missing")
+	if tool == null:
+		return
+	var rows: Array = tool.get_script_constant_map().get("CLIPS", [])
+	for roles: Array[StringName] in [EndSet.SQUALOR_ROLES, EndSet.LUXURY_ROLES]:
+		for role: StringName in roles:
+			var clip: String = String(EndSet.clip_for(role))
+			var row: Dictionary = {}
+			for each: Dictionary in rows:
+				if String(each.get("name", "")) == clip:
+					row = each
+			_count(not row.is_empty(), "end clips: no builder row for %s" % clip)
+			_count(row.get("arms", "") is String, "end clips: %s (%s) moves its arms by code: %s" % [
+				role, clip, row.get("arms")])
+
+## PT12-2: nothing in the end sets clips. Every family spot (at the drawn
+## body's half width) and every role's seat / tub stays outside every prop it
+## does not use (and the street's hydrant and mailbox, the noodle cups); every
+## cash pile and every rain landing point is outside the pool and its coping;
+## the cash on the spare armchair lies on its seat. The camera's two shots are
+## straight push-ins (only the distance changes, never growing).
+func _test_end_set_clearance() -> void:
+	print("=== End-set clearance ===")
+	var street: Array[Vector2] = [EndSet.SQUALOR_HYDRANT, EndSet.SQUALOR_MAILBOX]
+	const STREET_RADIUS: float = 14.0
+	const CUP_RADIUS: float = 6.0
+	for kind: EndSet.Kind in [EndSet.Kind.SQUALOR, EndSet.Kind.LUXURY]:
+		var label: String = "squalor" if kind == EndSet.Kind.SQUALOR else "luxury"
+		var spots: Array[Vector2] = EndSet.SQUALOR_SPOTS if kind == EndSet.Kind.SQUALOR else EndSet.LUXURY_SPOTS
+		var things: Array[Dictionary] = EndSet.footprints(kind)
+		_count(things.size() >= 3, "%s: only %d footprints" % [label, things.size()])
+		for height: float in [EndSet.RAIN_ROLE_HEIGHT, 145.0]:
+			var seats: Array[Dictionary] = EndSet.role_footprints(kind, height)
+			for slot: int in spots.size():
+				var spot: Vector2 = spots[slot]
+				for box: Dictionary in things:
+					var gap: float = EndSet.outside_by(box, spot)
+					_count(gap >= EndSet.FIGURE_RADIUS, "%s slot %d (%d cm): %.0f into %s" % [
+						label, slot, int(height), EndSet.FIGURE_RADIUS - gap, box["name"]])
+				for seat: Dictionary in seats:
+					if int(seat["slot"]) == slot:
+						continue
+					var gap: float = EndSet.outside_by(seat, spot)
+					_count(gap >= EndSet.FIGURE_RADIUS, "%s slot %d (%d cm): %.0f into slot %d's %s" % [
+						label, slot, int(height), EndSet.FIGURE_RADIUS - gap, seat["slot"], seat["name"]])
+			for seat: Dictionary in seats:
+				for box: Dictionary in things:
+					_count(not _footprints_overlap(seat, box), "%s (%d cm): slot %d's %s overlaps %s" % [
+						label, int(height), seat["slot"], seat["name"], box["name"]])
+				for other: Dictionary in seats:
+					if int(other["slot"]) > int(seat["slot"]):
+						_count(not _footprints_overlap(seat, other), "%s (%d cm): slot %d's and %d's seats overlap" % [
+							label, int(height), seat["slot"], other["slot"]])
+				if kind == EndSet.Kind.SQUALOR:
+					for point: Vector2 in street:
+						_count(EndSet.outside_by(seat, point) >= STREET_RADIUS, "squalor (%d cm): slot %d's %s on the street furniture at %s" % [
+							int(height), seat["slot"], seat["name"], point])
+		if kind == EndSet.Kind.SQUALOR:
+			for slot: int in spots.size():
+				for point: Vector2 in street:
+					_count(spots[slot].distance_to(point) >= EndSet.FIGURE_RADIUS + STREET_RADIUS,
+						"squalor slot %d stands on the street furniture at %s" % [slot, point])
+				for cup: Vector2 in EndSet.CUPS:
+					_count(spots[slot].distance_to(cup) >= EndSet.FIGURE_RADIUS + CUP_RADIUS,
+						"squalor slot %d stands on the noodle cup at %s" % [slot, cup])
+			for box: Dictionary in things:
+				for point: Vector2 in street:
+					_count(EndSet.outside_by(box, point) >= STREET_RADIUS, "squalor: %s on the street furniture at %s" % [
+						box["name"], point])
+				for cup: Vector2 in EndSet.CUPS:
+					_count(EndSet.outside_by(box, cup) >= CUP_RADIUS, "squalor: noodle cup at %s inside %s" % [cup, box["name"]])
+	# The cash: piles off the pool, the seat pile on its seat.
+	var luxury: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
+	var pool: Dictionary = {}
+	var chair: Dictionary = {}
+	for box: Dictionary in luxury:
+		if box["name"] == "pool":
+			pool = box
+		elif box["name"] == "spare_chair":
+			chair = box
+	_count(not pool.is_empty() and not chair.is_empty(), "luxury: no pool or spare chair footprint")
+	if pool.is_empty() or chair.is_empty():
+		return
+	var lawn_piles: int = 0
+	for box: Dictionary in luxury:
+		if box["name"] != "pile":
+			continue
+		_count(not _footprints_overlap(box, pool), "luxury: a cash pile at %s reaches the pool" % [box["centre"]])
+		if float(box["bottom"]) > 1.0:
+			# On the spare armchair: inside its footprint, its bottom on the seat.
+			var seat_top: float = float(chair["bottom"]) + (float(chair["top"]) - float(chair["bottom"])) * EndSet.CHAIR_SEAT_SHARE
+			_count(absf(float(box["bottom"]) - seat_top) < 0.5, "luxury: the seat pile's bottom %.1f, seat top %.1f" % [
+				box["bottom"], seat_top])
+			for corner: Vector2 in _footprint_corners(box):
+				_count(EndSet.outside_by(chair, corner) <= 0.0, "luxury: the seat pile hangs off the chair at %s" % [corner])
+		else:
+			lawn_piles += 1
+			_count(absf(float(box["bottom"])) < 0.01, "luxury: a lawn pile's bottom at %.1f" % box["bottom"])
+	_count(lawn_piles == 2, "luxury: %d piles on the lawn, expected 2" % lawn_piles)
+	# The rain as built (identity frame), every landing point clear of the pool
+	# and the props by a bundle's half length, and enough of it.
+	var made: EndSet = EndSet.build(EndSet.Kind.LUXURY, Vector3.ZERO, Vector3.BACK, null, null)
+	_count(made._rain_seeds.size() >= 40, "luxury: only %d rain bundles land clear" % made._rain_seeds.size())
+	var reach: float = Vector2(made._bundle_size.x, made._bundle_size.z).length() * 0.5
+	var offender: String = ""
+	for drop: Vector4 in made._rain_seeds:
+		for box: Dictionary in luxury:
+			var gap: float = EndSet.outside_by(box, Vector2(drop.x, drop.y))
+			if gap < reach and offender == "":
+				offender = "(%.0f, %.0f) lands %.0f into %s" % [drop.x, drop.y, reach - gap, box["name"]]
+	_count(offender == "", "luxury: a rain bundle at %s" % offender)
+	made.free()
+	# The camera: two straight push-ins.
+	var before: Dictionary = EndSequence.push_in(0.0)
+	var step: float = 0.25
+	var at: float = step
+	while at <= EndSequence.LENGTH + 0.001:
+		var now: Dictionary = EndSequence.push_in(at)
+		if int(now["shot"]) == int(before["shot"]):
+			_count(float(now["distance"]) <= float(before["distance"]) + 0.001
+				and now["ahead"] == before["ahead"] and now["eye"] == before["eye"] and now["look"] == before["look"],
+				"camera at %.2f s: not a straight push-in (%s -> %s)" % [at, before, now])
+		before = now
+		at += step
+	for shot_at: float in [0.0, EndSequence.SPLIT]:
+		var start: float = float(EndSequence.push_in(shot_at)["distance"])
+		var stop: float = float(EndSequence.push_in(shot_at + (EndSequence.SPLIT if shot_at == 0.0 else EndSequence.LENGTH - EndSequence.SPLIT) - 0.001)["distance"])
+		_count(start - stop >= 80.0, "camera shot from %.1f s pushes in only %.0f" % [shot_at, start - stop])
+
+## The four corners (x, z) of a footprint (EndSet.footprints).
+func _footprint_corners(box: Dictionary) -> Array[Vector2]:
+	var half: Vector2 = box["half"]
+	var out: Array[Vector2] = []
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		out.append((box["centre"] as Vector2) + Vector2(s.x * half.x, s.y * half.y).rotated(-float(box["turn"])))
+	return out
+
+## Whether two footprints overlap on the ground: points along each one's edges
+## (and its middle) tested inside the other.
+func _footprints_overlap(a: Dictionary, b: Dictionary) -> bool:
+	for pair: Array in [[a, b], [b, a]]:
+		var corners: Array[Vector2] = _footprint_corners(pair[0])
+		var points: Array[Vector2] = [pair[0]["centre"]]
+		for i: int in 4:
+			for k: int in 8:
+				points.append(corners[i].lerp(corners[(i + 1) % 4], k / 8.0))
+		for point: Vector2 in points:
+			if EndSet.outside_by(pair[1], point) < 0.0:
+				return true
+	return false
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:

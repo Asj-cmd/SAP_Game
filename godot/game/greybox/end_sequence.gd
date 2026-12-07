@@ -73,15 +73,16 @@ const SKIP_AFTER: float = 3.0
 ## out, so the camera stands on the road, short of the far kerb's parked cars.)
 ## (PT10-11 redo: LOOK 85 -> 140, EYE 170 -> 160: the first frame was a third
 ## empty road.)
+## (PT12-2: a straight push-in, eased, no side drift.)
 const SQUALOR_FAR: float = 650.0
-const SQUALOR_NEAR: float = 560.0
-const SQUALOR_DRIFT: float = 50.0
+const SQUALOR_NEAR: float = 540.0
 const SQUALOR_EYE: float = 160.0
 const SQUALOR_LOOK: float = 140.0
-## Shot 2, the arc: LUXURY_ARC degrees centred on the set's out direction,
-## RADIUS from a point AHEAD in front of their row, at EYE, looking at LOOK.
-const LUXURY_ARC: float = 50.0
-const LUXURY_RADIUS: float = 600.0
+## Shot 2 (PT12-2: was an arc), the same straight eased push-in: from FAR to
+## NEAR out from a point AHEAD in front of the winners' row (over the pool), at
+## EYE, looking at LOOK above that point.
+const LUXURY_FAR: float = 660.0
+const LUXURY_NEAR: float = 540.0
 const LUXURY_AHEAD: float = 40.0
 const LUXURY_EYE: float = 240.0
 const LUXURY_LOOK: float = 105.0
@@ -372,21 +373,24 @@ func _place_camera() -> void:
 	var frame: Dictionary = _shots[shot]
 	var centre: Vector3 = frame["centre"]
 	var out: Vector3 = (frame["out"] as Vector3).normalized()
-	var side: Vector3 = (frame["side"] as Vector3).normalized()
+	var push: Dictionary = push_in(elapsed)
+	var middle: Vector3 = centre + out * float(push["ahead"])
+	_camera.global_position = middle + out * float(push["distance"]) + Vector3.UP * float(push["eye"])
+	_camera.look_at(middle + Vector3.UP * float(push["look"]), Vector3.UP)
+
+## PT12-2: the camera `at` seconds in, in its shot's frame: a straight eased
+## push-in along the set's out direction toward a point `ahead` of the row's
+## middle, `distance` out from it, at `eye`, looking at `look` above it. Pure.
+static func push_in(at: float) -> Dictionary:
+	var shot: int = shot_at(at)
+	var t: float = clampf(at / SPLIT, 0.0, 1.0) if shot == 0 \
+		else clampf((at - SPLIT) / (LENGTH - SPLIT), 0.0, 1.0)
+	var eased: float = t * t * (3.0 - 2.0 * t)
 	if shot == 0:
-		var t: float = clampf(elapsed / SPLIT, 0.0, 1.0)
-		var eased: float = t * t * (3.0 - 2.0 * t)
-		var at: Vector3 = centre + out * lerpf(SQUALOR_FAR, SQUALOR_NEAR, eased) \
-			+ side * lerpf(-SQUALOR_DRIFT, SQUALOR_DRIFT, t)
-		_camera.global_position = at + Vector3.UP * SQUALOR_EYE
-		_camera.look_at(centre + Vector3.UP * SQUALOR_LOOK, Vector3.UP)
-	else:
-		var t: float = clampf((elapsed - SPLIT) / (LENGTH - SPLIT), 0.0, 1.0)
-		var angle: float = deg_to_rad(LUXURY_ARC) * (t - 0.5)
-		var middle: Vector3 = centre + out * LUXURY_AHEAD
-		var at: Vector3 = middle + (out * cos(angle) + side * sin(angle)) * LUXURY_RADIUS
-		_camera.global_position = at + Vector3.UP * LUXURY_EYE
-		_camera.look_at(middle + Vector3.UP * LUXURY_LOOK, Vector3.UP)
+		return {"shot": 0, "ahead": 0.0, "distance": lerpf(SQUALOR_FAR, SQUALOR_NEAR, eased),
+			"eye": SQUALOR_EYE, "look": SQUALOR_LOOK}
+	return {"shot": 1, "ahead": LUXURY_AHEAD, "distance": lerpf(LUXURY_FAR, LUXURY_NEAR, eased),
+		"eye": LUXURY_EYE, "look": LUXURY_LOOK}
 
 ## Whether `event` skips a sequence `elapsed` seconds in (PT10-11): a fresh
 ## press of Space or a pad's A button, once SKIP_AFTER has passed.

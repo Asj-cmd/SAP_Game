@@ -2094,6 +2094,16 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 			var wrist: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand).origin
 			var knuckles: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(knuckle).origin
 			_end_attach(cast, EndSet.noodle_cup(), &"hand_l", (knuckles - wrist) * 0.55 + Vector3.UP * 1.5)
+	if role == &"lounge":
+		# PT12-2: a drink in the right hand (in the palm, between the wrist and
+		# the knuckles, a little toward the thumb side), riding the hand as the
+		# seated chat clip moves it.
+		var hand_r: int = skeleton.find_bone("hand_r")
+		var knuckle_r: int = skeleton.find_bone("middle_01_r")
+		if hand_r >= 0 and knuckle_r >= 0:
+			var wrist_r: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand_r).origin
+			var knuckles_r: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(knuckle_r).origin
+			_end_attach(cast, EndSet.drink(), &"hand_r", (knuckles_r - wrist_r) * 0.5 + Vector3.DOWN * 4.0)
 	if role == &"cash_overhead" and _cash_model() != null:
 		var prop: Node3D = _cash_model().instantiate() as Node3D
 		ArtTheme.current().dress(prop, ArtTheme.current().cash)
@@ -2190,17 +2200,7 @@ func _animate_end_cast() -> void:
 		if player != null:
 			player.seek(fmod(t + phase, maxf(player.current_animation_length, 0.001)), true)
 		var holder: Node3D = cast["holder"]
-		var heading: float = cast["heading"]
-		# PT11-4: the crier's sobs shake the whole body a little; the standing
-		# dancers sway (the cash winner turns side to side, the tub winner rolls
-		# its hips with its arms).
-		match cast["role"]:
-			&"cry":
-				holder.rotation = Vector3(0.0, heading + 0.03 * sin(t * 43.0 + phase), 0.0)
-			&"cash_overhead":
-				holder.rotation = Vector3(0.0, heading + 0.3 * sin(t * TAU / 1.5 + phase), 0.0)
-			&"tub":
-				holder.rotation = Vector3(0.0, heading, 0.06 * cos((t + phase) * TAU / 1.2))
+		# PT12-2: no code sway or shake; every body moves only by its clip.
 		var skeleton: Skeleton3D = cast["skeleton"]
 		if skeleton == null:
 			continue
