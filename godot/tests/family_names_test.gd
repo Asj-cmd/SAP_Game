@@ -295,8 +295,9 @@ func _test_case_and_verbs() -> void:
 		if line == "" or line.contains("WINS") or not line.contains("WIN"):
 			singular.append(String(key))
 	_check("verbs/shipped headlines are plural", singular, PackedStringArray())
-	# Captions: "{name}" is never followed by a singular verb, in the file or built in.
-	var verb: RegEx = RegEx.create_from_string("\\{name\\} (is|was|has|wins|loses|gets|lives|does)\\b")
+	# Captions: "{family}" (or the older "{name}") is never followed by a singular
+	# verb, in the file or built in.
+	var verb: RegEx = RegEx.create_from_string("\\{(name|family)\\} (is|was|has|wins|loses|gets|lives|does)\\b")
 	var offenders: PackedStringArray = PackedStringArray()
 	var sections: Dictionary = EndSequence.captions()
 	for group: StringName in EndSequence.GROUPS:

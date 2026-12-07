@@ -193,8 +193,12 @@ their back yard (armchairs, a gold bathtub, cash raining down onto the lawn). Th
   player sees the same two).
 - `[margins]` says what counts as close: `close_at_most = 1` means a feud won 2-1 is close and 2-0 is
   easy (for the winners) or big (for the losers).
-- `{name}` is replaced by the family's name (the typed name, or the default above), for example
-  `The Green Family took everything, including the doormat.`
+- `{family}` is replaced by the family's name (the typed name, or the default above), for example
+  `The {family} renamed the dog 'Dividend'.` shows `The Green Family renamed the dog 'Dividend'.`
+  A line does not need it (`Dad leaves the price tags on everything now.`). The older `{name}` still
+  works the same way. Each group ships with 15 lines. The players come from all over the world, so
+  keep lines free of local slang, real people, brands and swearing, and under about 90 characters
+  (two lines on screen).
 - The winners see the loss caption over the losers' shot, then their own. The losers see the
   winners' caption at the top and their own under it.
 - Edit it in Notepad, save, and start the game again (rebuild the exe with `node autobuild/build.mjs`

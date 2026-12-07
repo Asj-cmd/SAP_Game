@@ -18,10 +18,10 @@ extends Node
 ## hidden while it runs), and nothing here writes to a world or the network.
 ##
 ## Captions live in ONE file, `content/end_captions.cfg`: four groups (close_win,
-## easy_win, close_loss, big_loss), `{name}` = a family's display name, and a
-## [margins] section saying which raid margin still counts as close. Picked with
-## the host's lineup seed (LobbyState.title_seed), so every machine shows the
-## same lines with no new network field.
+## easy_win, close_loss, big_loss), `{family}` = a family's display name (the
+## older `{name}` too), and a [margins] section saying which raid margin still
+## counts as close. Picked with the host's lineup seed (LobbyState.title_seed), so
+## every machine shows the same lines with no new network field.
 
 const CAPTIONS_PATH: String = "res://content/end_captions.cfg"
 const GROUPS: Array[StringName] = [&"close_win", &"easy_win", &"close_loss", &"big_loss"]
@@ -29,62 +29,30 @@ const GROUPS: Array[StringName] = [&"close_win", &"easy_win", &"close_loss", &"b
 const CLOSE_AT_MOST: int = 1
 ## Mixed into the lineup seed so the captions are not drawn in step with the titles.
 const SEED_MIX: int = 0x5E0D11
-## The built-in copy, used for a group the file is missing or leaves empty. The
-## shipped file holds the same lines (a test checks).
+## The built-in copy, used for a group the file is missing or leaves empty:
+## three lines per group, each also in the shipped file (a test checks).
 ## (Untyped: a typed PackedStringArray value here held plain Arrays and crashed
 ## the engine when compared.)
 const BUILT_IN: Dictionary = {
 	&"close_win": [
-		"The {name} won by a bundle. They will mention it at every barbecue.",
-		"Narrowly richer. The {name} have already booked a cruise.",
-		"One raid in it. The {name} are calling it a landslide.",
-		"The {name} won on the last raid and bought a jet ski on credit.",
-		"Close, but the {name} have framed the receipt.",
-		"The {name} scraped it and immediately hired an accountant.",
-		"A narrow win. The {name} have started saying \"summer home\".",
-		"The {name} won. Barely. Loudly.",
-		"Photo finish. The {name} had the photo printed on a towel.",
-		"The {name} won by a nose and are now unbearable at HOA meetings.",
-		"Just enough. The {name} have upgraded to two-ply.",
+		"The {family} won by one bundle and have had it framed.",
+		"The {family} won by a nose. The nose is now insured.",
+		"Dad keeps re-enacting the last raid at dinner. In slow motion.",
 	],
 	&"easy_win": [
-		"The {name} took everything, including the doormat.",
-		"A clean sweep. The {name} now call their lawn \"the grounds\".",
-		"The {name} won so easily they got bored halfway.",
-		"The {name} have retired. Their youngest is eleven.",
-		"Total victory. The {name} have hired someone to hold their drinks.",
-		"The {name} did not break a sweat. They paid someone to.",
-		"The {name} bought the street. Then the next street.",
-		"Not close. The {name} have stopped returning calls from relatives.",
-		"The {name} are old money now. Since this afternoon.",
-		"The {name} are thinking of buying a second, smaller family.",
-		"Flawless. The {name} have a butler called Gary.",
+		"Dad leaves the price tags on everything now.",
+		"The {family} renamed the dog 'Dividend'.",
+		"The {family} bought the house next door just to leave the lights on.",
 	],
 	&"close_loss": [
-		"The {name} lost by a whisker and the house by a lot more.",
-		"So close. The {name} are now very close to the bins.",
-		"The {name} almost won. The bank was unmoved.",
-		"One raid short. The {name} have downsized to a shopping cart.",
-		"The {name} put up a fight. Then a for-sale sign.",
-		"The {name} lost narrowly and are taking it narrowly well.",
-		"Nearly. The {name} are dining on noodles for the foreseeable.",
-		"The {name} were one bundle away from not living outside.",
-		"A respectable defeat. Unrespectable housing.",
-		"The {name} lost a close one, and the deposit.",
-		"The {name} have started calling the cardboard \"the annex\".",
+		"One bundle short. It was under the sofa the whole time.",
+		"The {family} came second. Out of two.",
+		"The {family} lost by a bundle. They are suing the bundle.",
 	],
 	&"big_loss": [
-		"The {name} lost everything. Even the dog moved out.",
-		"The {name} now live on the lawn of a house they used to own.",
-		"Comprehensive defeat. The {name} are selling the lawn by the metre.",
-		"The {name} have learned instant noodles come in seven flavours.",
-		"Not even close. The {name} heat the family home with one bin.",
-		"The {name} lost so badly the house left first.",
-		"The {name} have joined the shopping cart community.",
-		"Total collapse. The {name} are now a cautionary tale.",
-		"The {name} were robbed blind, then robbed again to be thorough.",
-		"The {name} have a new address: \"the bit by the fence\".",
-		"The {name} have stopped opening their post. They have no letterbox.",
+		"The {family} are calling it minimalism.",
+		"Mom is selling Dad's car. Dad is still in it.",
+		"New house rule: one noodle each.",
 	],
 }
 
@@ -279,11 +247,16 @@ static func pick_captions(sections: Dictionary, margin: int, seed_value: int,
 	var win_line: String = wins[rng.randi_range(0, wins.size() - 1)]
 	var loss_line: String = losses[rng.randi_range(0, losses.size() - 1)]
 	return {
-		&"win": win_line.replace("{name}", winner_name),
-		&"loss": loss_line.replace("{name}", loser_name),
+		&"win": fill(win_line, winner_name),
+		&"loss": fill(loss_line, loser_name),
 		&"win_group": win_group,
 		&"loss_group": loss_group,
 	}
+
+## A caption line with its placeholder filled by `family_name`: `{family}` (PT11-5)
+## and the older `{name}`, so a file edited before PT11-5 still works.
+static func fill(line: String, family_name: String) -> String:
+	return line.replace("{family}", family_name).replace("{name}", family_name)
 
 ## BUILT_IN's lines for `group` as a PackedStringArray (the constant's literals
 ## are plain Arrays).

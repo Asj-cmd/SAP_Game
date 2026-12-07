@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 288
+const EXPECTED_CHECKS: int = 348
 
 var _passed: int = 0
 var _failed: int = 0
@@ -536,13 +536,38 @@ func _test_end_captions() -> void:
 		_count(got == row[3], "caption group won=%s margin %d close<=%d: expected %s, got %s"
 			% [row[0], row[1], row[2], row[3], got])
 	var shipped: Dictionary = EndSequence.parse_captions(FileAccess.get_file_as_string(EndSequence.CAPTIONS_PATH))
+	# PT11-5: the built-in fallback is three lines per group, each from the shipped file.
 	var same: bool = int(shipped[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST
 	for group: StringName in EndSequence.GROUPS:
-		same = same and shipped[group] == EndSequence.built_in(group)
-	_count(same, "shipped end_captions.cfg differs from EndSequence.BUILT_IN")
+		same = same and EndSequence.built_in(group).size() == 3
+		for line: String in EndSequence.built_in(group):
+			same = same and PackedStringArray(shipped[group]).has(line)
+	_count(same, "EndSequence.BUILT_IN is not 3 lines per group taken from end_captions.cfg")
 	for group: StringName in EndSequence.GROUPS:
-		var lines: PackedStringArray = EndSequence.built_in(group)
-		_count(lines.size() >= 10, "%s has %d captions, wants at least 10" % [group, lines.size()])
+		var lines: PackedStringArray = shipped[group]
+		_count(lines.size() == 15, "%s has %d captions, wants 15" % [group, lines.size()])
+	# PT11-5: every shipped line, filled with a long name, has no placeholder left
+	# and wraps to at most 2 lines in the big caption's box at 1600x900 (the
+	# 1280 px between CAPTION_SIDE margins, the display font at TITLE_SIZE).
+	var font: Font = UiTheme.display_font()
+	var box: float = 1600.0 - 2.0 * EndSequence.CAPTION_SIDE
+	var line_height: float = font.get_height(EndSequence.TITLE_SIZE)
+	var by_chars: bool = line_height <= 0.0
+	if by_chars:
+		print("  (no font metrics headless: captions capped at 95 characters)")
+	for group: StringName in EndSequence.GROUPS:
+		for line: String in PackedStringArray(shipped[group]):
+			var filled: String = EndSequence.fill(line, "Featherstonehaugh Family")
+			var fits: bool = filled.length() <= 95
+			var wide: float = 0.0
+			var tall: float = 0.0
+			if not by_chars:
+				wide = font.get_string_size(filled, HORIZONTAL_ALIGNMENT_LEFT, -1.0, EndSequence.TITLE_SIZE).x
+				tall = font.get_multiline_string_size(filled, HORIZONTAL_ALIGNMENT_CENTER, box,
+					EndSequence.TITLE_SIZE).y
+				fits = wide <= 2.0 * box * 0.9 and tall <= line_height * 2.0 + 0.5
+			_count(not filled.contains("{") and fits, "%s caption '%s': %.0f px wide (cap %.0f), %.0f px tall (%.0f a line)"
+				% [group, filled, wide, 2.0 * box * 0.9, tall, line_height])
 	var missing: Dictionary = EndSequence.parse_captions("")
 	var fell_back: bool = int(missing[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST
 	for group: StringName in EndSequence.GROUPS:
@@ -556,20 +581,19 @@ func _test_end_captions() -> void:
 		and int(odd[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST, "odd caption file parsed to %s" % [odd])
 	_count(int(EndSequence.parse_captions("[margins]\n close_at_most = 0 \n")[&"close_at_most"]) == 0,
 		"close_at_most = 0 not read")
-	var first: Dictionary = EndSequence.pick_captions(missing, 2, 42, "Green Family", "Orange Family")
-	var again: Dictionary = EndSequence.pick_captions(missing, 2, 42, "Green Family", "Orange Family")
+	var first: Dictionary = EndSequence.pick_captions(shipped, 2, 42, "Green Family", "Orange Family")
+	var again: Dictionary = EndSequence.pick_captions(shipped, 2, 42, "Green Family", "Orange Family")
 	_count(first == again and first[&"win_group"] == &"easy_win" and first[&"loss_group"] == &"big_loss",
 		"pick for one seed: %s then %s" % [first, again])
-	var win_template: String = ""
-	for line: String in EndSequence.built_in(&"easy_win"):
-		if line.replace("{name}", "Green Family") == first[&"win"]:
-			win_template = line
-	_count(win_template != "" and not str(first[&"win"]).contains("{name}")
-		and not str(first[&"loss"]).contains("{name}") and str(first[&"win"]).contains("Green Family"),
-		"names not filled: %s" % [first])
+	# Both placeholders fill: {family} (PT11-5) and the older {name}.
+	var named: Dictionary = EndSequence.pick_captions(
+		{&"close_win": PackedStringArray(["The {name} won."]), &"close_loss": PackedStringArray(["The {family} lost."])},
+		1, 7, "Green Family", "Orange Family")
+	_count(named[&"win"] == "The Green Family won." and named[&"loss"] == "The Orange Family lost.",
+		"placeholders not filled: %s" % [named])
 	var seen: Dictionary = {}
 	for seed_value: int in 20:
-		seen[EndSequence.pick_captions(missing, 1, seed_value, "A", "B")[&"win"]] = true
+		seen[EndSequence.pick_captions(shipped, 1, seed_value, "A", "B")[&"win"]] = true
 	_count(seen.size() >= 4, "20 seeds picked only %d different win captions" % seen.size())
 	# PT10-11: only a fresh Space (or pad A) skips, and only after 3 s.
 	var space: InputEventKey = InputEventKey.new()
