@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: planner session
+- Doing: planner session ended (exit 0, new commit)
 - Task: PT12-1
 - Model: opus
 - Session: before session 1
-- Usage: 5-hour 10%, weekly 41%
-- Last commit: Plan: playtest 12 feedback
-- Updated: 2026-12-07T13:39:55.164Z (Mon, Dec 7, 8:39 AM, New York)
+- Usage: 5-hour 23%, weekly 42%
+- Last commit: Brief: PT12-1, PT12-2, PT12-3
+- Updated: 2026-12-07T13:43:20.691Z (Mon, Dec 7, 8:43 AM, New York)
