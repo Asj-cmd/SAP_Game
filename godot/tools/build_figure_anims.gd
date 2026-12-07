@@ -61,7 +61,10 @@ const ARM_BONES: Array[String] = [
 ##   still    true = one key at `from` (D9: standing still is fully motionless)
 ##   loop     loops
 ##   arms     "" (the clip's own), a pose name from _arm_poses, or keys
-##            [[t, pose], ...] (seconds from the clip's start; "clip" = its own)
+##            [[t, pose], ...] (seconds from the clip's start; "clip" = its own),
+##            or {"cycle": [a, b], "cycles": n}: a -> b -> a, n times per clip
+##   speed    plays the library clip this much slower or faster (loops)
+##   lean     a key of LEANS: the spine, neck and head bent forward
 ##   carry    also emit "carry_<name>" with the arms in the carry pose
 ##            (`carry_arms` names another pose, e.g. carry_crouch)
 ##   no_lift  the pelvis may dip, never rise (the sim moves the body up)
@@ -96,11 +99,52 @@ const CLIPS: Array[Dictionary] = [
 	# rest holds it), so the old IDENTITY fallback tipped the body over, legs in
 	# the air (PT6-11). `rest_fill`: a missing track takes the library's rest.
 	{"name": "sit", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true},
+	# PT11-4: the end sequence only. Every winner dances, no two alike; the
+	# losers cry, slump or poke at their noodles (the one place for acting, D2).
+	# The library has one dance and no crying, so the rest are library bodies
+	# with arm poses solved here (`_arm_poses`), alternating in `cycle`s.
+	# The cash winner: a jog on the spot, slowed, the bundle overhead.
+	{"name": "carry_dance", "src": "Jog_Fwd_Loop", "loop": true, "speed": 0.62, "arms": "carry"},
+	# The armchair winner: "raise the roof", both palms pushing up, ~1.8 a second.
+	{"name": "dance_seat", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true,
+		"arms": {"cycle": ["roof_low", "roof_high"], "cycles": 3}},
+	# The winner in the gold tub: both arms overhead, swung side to side.
+	{"name": "dance_tub", "src": "Idle_Loop", "loop": true, "to": 2.4,
+		"arms": {"cycle": ["sway_l", "sway_r"], "cycles": 2}},
+	# The crier on a box: bent over, hands on the face, shoulders jerking up.
+	{"name": "cry", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "cry",
+		"arms": {"cycle": ["cry", "cry_shrug"], "cycles": 6}},
+	# Slumped on a box or in the old armchair: bent over, arms hanging between
+	# the knees, a slow breath.
+	{"name": "slump", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "slump",
+		"arms": "slump"},
+	# Standing over a noodle cup in the left hand, the right hand jabbing at it.
+	{"name": "poke_noodles", "src": "Idle_Loop", "loop": true, "to": 2.4, "lean": "noodles",
+		"arms": {"cycle": ["poke_up", "poke_down"], "cycles": 4}},
 ]
+
+## PT11-4: a bend forward at the waist and neck for the end-sequence clips:
+## [total degrees (spread over the spine, neck and head by LEAN_SHARES), breath
+## degrees (a sine on top), breaths per clip, extra head degrees]. The arm poses
+## for these bodies are solved on the body bent this way.
+const LEANS: Dictionary[String, Array] = {
+	"cry": [16.0, 0.0, 1.0, 14.0],
+	"slump": [26.0, 3.0, 1.0, 8.0],
+	"noodles": [8.0, 0.0, 1.0, 22.0],
+}
+const LEAN_SHARES: Dictionary[String, float] = {
+	"spine_01": 0.25, "spine_02": 0.25, "spine_03": 0.2, "neck_01": 0.15, "Head": 0.15,
+}
 
 var _opts: Dictionary[String, String] = {}
 ## The library skeleton's rest rotation per bone (for `rest_fill` rows).
 var _source_rest: Dictionary[String, Quaternion] = {}
+## PT11-4: per leaning bone, the axis (in its parent's space) a forward bend
+## turns about: the body's left-right axis, which a forward bend leaves alone.
+var _lean_axes: Dictionary[String, Vector3] = {}
+## The body's forward and its bend axis (UP x forward), skeleton space.
+var _forward: Vector3 = Vector3.FORWARD
+var _bend_axis: Vector3 = Vector3.RIGHT
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
@@ -140,8 +184,8 @@ func _run() -> int:
 	var rm: Node = _read(rm_path)
 	var rm_player: AnimationPlayer = null if rm == null else _find(rm, "AnimationPlayer") as AnimationPlayer
 
-	var poses: Dictionary[String, Dictionary] = _arm_poses(bones,
-		source_player.get_animation(&"Crouch_Idle_Loop"))
+	_lean_setup(bones)
+	var poses: Dictionary[String, Dictionary] = _arm_poses(bones, source_player)
 	var idle: Animation = source_player.get_animation(&"Idle_Loop")
 	var pelvis_zero: Vector3 = _position_at(idle, "pelvis", 0.0)
 	var pelvis: int = bones.find_bone("pelvis")
@@ -167,7 +211,8 @@ func _run() -> int:
 			return 1
 		var made: Animation = _build(row, from_clip, skeleton_path, poses,
 			pelvis_rest, pelvis_zero, leg_ratio, up_local)
-		if rm_player != null and row.get("loop", false) and rm_player.has_animation(StringName(row["src"])):
+		if rm_player != null and row.get("loop", false) and not row.has("speed") \
+				and rm_player.has_animation(StringName(row["src"])):
 			var travel: float = _travel(rm_player.get_animation(StringName(row["src"])))
 			if travel > 0.0:
 				# Library metres -> the figure's model units (armature x100), legs scaled.
@@ -209,12 +254,14 @@ func _build(row: Dictionary, source: Animation, skeleton_path: String,
 	var still_body: bool = row.get("still_body", false)
 	var loop: bool = row.get("loop", false)
 	var arms_only: bool = row.get("arms_only", false)
-	var length: float = 1.0 / FPS if still else end - start
+	var speed: float = float(row.get("speed", 1.0))
+	var length: float = 1.0 / FPS if still else (end - start) / speed
 	var count: int = 1 if still else (int(round(length * FPS)) if loop else int(round(length * FPS)) + 1)
 	var made: Animation = Animation.new()
 	made.length = length
 	made.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	var arms: Variant = row.get("arms", "")
+	var lean: Array = LEANS.get(String(row.get("lean", "")), [])
 	for bone: String in BONES:
 		var is_arm: bool = ARM_BONES.has(bone)
 		if arms_only and not is_arm:
@@ -223,19 +270,21 @@ func _build(row: Dictionary, source: Animation, skeleton_path: String,
 		made.track_set_path(track, NodePath("%s:%s" % [skeleton_path, bone]))
 		for k: int in count:
 			var t: float = minf(k / FPS, length)
-			var at: float = start if (still or still_body) else start + t
+			var at: float = start if (still or still_body) else start + t * speed
 			var turn: Quaternion = _rotation_at(source, bone, at)
 			if row.get("rest_fill", false) and _track(source, bone, Animation.TYPE_ROTATION_3D) < 0:
 				turn = _source_rest.get(bone, Quaternion.IDENTITY)
+			if not lean.is_empty() and not is_arm:
+				turn = _leaned(bone, turn, lean, t / length)
 			if is_arm and not (arms is String and arms == ""):
-				turn = _arm_rotation(arms, bone, t, poses, source, start)
+				turn = _arm_rotation(arms, bone, t, poses, source, start, length)
 			made.rotation_track_insert_key(track, t, turn)
 	if not arms_only:
 		var track: int = made.add_track(Animation.TYPE_POSITION_3D)
 		made.track_set_path(track, NodePath("%s:pelvis" % skeleton_path))
 		for k: int in count:
 			var t: float = minf(k / FPS, length)
-			var at: float = start if (still or still_body) else start + t
+			var at: float = start if (still or still_body) else start + t * speed
 			var change: Vector3 = (_position_at(source, "pelvis", at) - pelvis_zero) * leg_ratio
 			if row.get("no_lift", false):
 				var lift: float = change.dot(up_local)
@@ -246,9 +295,18 @@ func _build(row: Dictionary, source: Animation, skeleton_path: String,
 
 ## The arm bone's rotation at `t` for an `arms` entry: one pose, or keys.
 func _arm_rotation(arms: Variant, bone: String, t: float,
-		poses: Dictionary[String, Dictionary], source: Animation, start: float) -> Quaternion:
+		poses: Dictionary[String, Dictionary], source: Animation, start: float, length: float) -> Quaternion:
 	if arms is String:
 		return _pose_rotation(String(arms), bone, poses, source, start + t)
+	if arms is Dictionary:
+		# PT11-4: a -> b -> a, `cycles` times over the clip, eased at each end.
+		var pair: Array = arms["cycle"]
+		var period: float = length / float(arms.get("cycles", 1))
+		var into: float = fmod(t, period) / period
+		var w: float = 1.0 - absf(1.0 - 2.0 * into)
+		var a0: Quaternion = _pose_rotation(String(pair[0]), bone, poses, source, start + t)
+		var b0: Quaternion = _pose_rotation(String(pair[1]), bone, poses, source, start + t)
+		return a0.slerp(b0, w * w * (3.0 - 2.0 * w))
 	var keys: Array = arms
 	var before: Array = keys[0]
 	var after: Array = keys[keys.size() - 1]
@@ -279,7 +337,8 @@ func _pose_rotation(pose: String, bone: String, poses: Dictionary[String, Dictio
 ## The arm poses the library does not have, by two-bone IK on the figure's rest
 ## skeleton (the idle stance). Each is { bone name: local rotation }. Targets are
 ## in the skeleton's own space, measured from the body (shoulder height, reach).
-func _arm_poses(bones: Skeleton3D, crouch: Animation) -> Dictionary[String, Dictionary]:
+func _arm_poses(bones: Skeleton3D, library: AnimationPlayer) -> Dictionary[String, Dictionary]:
+	var crouch: Animation = library.get_animation(&"Crouch_Idle_Loop")
 	bones.reset_bone_poses()
 	var up: Vector3 = Vector3.UP
 	var head: Vector3 = _at(bones, "Head")
@@ -334,7 +393,122 @@ func _arm_poses(bones: Skeleton3D, crouch: Animation) -> Dictionary[String, Dict
 			var hand_aim: Vector3 = _carry_hand_aim(forward, outward) if pose == "carry" else Vector3.ZERO
 			_solve_arm(bones, side, target, pole, table, hand_aim, outward if pose == "carry" else Vector3.ZERO)
 		poses[pose] = table
+	_end_poses(bones, library, poses)
+	bones.reset_bone_poses()
 	return poses
+
+## PT11-4: the end sequence's arm poses, each solved on the body it is played
+## over (sitting or standing, bent by its LEANS entry), so the hands land where
+## they should: on the face, between the knees, over the head, at a noodle cup.
+## Offsets are skeleton units (metres at the model's size).
+func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[String, Dictionary]) -> void:
+	var sit: Animation = library.get_animation(&"Sitting_Idle_Loop")
+	var stand: Animation = library.get_animation(&"Idle_Loop")
+	var up: Vector3 = Vector3.UP
+	var fwd: Vector3 = _forward
+	var sides: Dictionary[String, Vector3] = {}
+	for side: String in ["l", "r"]:
+		sides[side] = Vector3(signf(_at(bones, "upperarm_" + side).x - _at(bones, "pelvis").x), 0.0, 0.0)
+
+	# Crying: the face in both hands, fingers up, palms on the face, elbows down
+	# and in; `cry_shrug` the same with both shoulders jerked up.
+	for shrug: float in [0.0, 11.0]:
+		_bend_into(bones, sit, 0.0, true, LEANS["cry"])
+		var bend: float = deg_to_rad(float(LEANS["cry"][0]) + float(LEANS["cry"][3]))
+		var face_up: Vector3 = up.rotated(_bend_axis, bend)
+		var face_fwd: Vector3 = fwd.rotated(_bend_axis, bend)
+		var head: Vector3 = _at(bones, "Head")
+		var table: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var out: Vector3 = sides[side]
+			if shrug > 0.0:
+				_raise_clavicle(bones, side, out, shrug)
+			var wrist: Vector3 = head + face_up * 0.015 + face_fwd * 0.125 + out * 0.045
+			_solve_arm(bones, side, wrist, out * 0.5 - face_up + face_fwd * 0.2, table,
+				(face_up - out * 0.2).normalized(), out, -face_fwd)
+			table["clavicle_" + side] = bones.get_bone_pose_rotation(bones.find_bone("clavicle_" + side))
+		poses["cry_shrug" if shrug > 0.0 else "cry"] = table
+
+	# Slumped: arms hanging between the knees, hands down.
+	_bend_into(bones, sit, 0.0, true, LEANS["slump"])
+	var knees: Vector3 = (_at(bones, "calf_l") + _at(bones, "calf_r")) * 0.5
+	var slump: Dictionary = {}
+	for side: String in ["l", "r"]:
+		var out: Vector3 = sides[side]
+		_solve_arm(bones, side, knees + out * 0.06 - up * 0.13 - fwd * 0.04, out - fwd * 0.3, slump)
+	poses["slump"] = slump
+
+	# Raise the roof (sitting): palms up, pushed from the shoulders to overhead.
+	_bend_into(bones, sit, 0.0, true)
+	for pose: String in ["roof_low", "roof_high"]:
+		var table: Dictionary = {}
+		var lift: float = 0.14 if pose == "roof_low" else 0.46
+		for side: String in ["l", "r"]:
+			var out: Vector3 = sides[side]
+			var shoulder: Vector3 = _at(bones, "upperarm_" + side)
+			_solve_arm(bones, side, shoulder + out * 0.13 + up * lift + fwd * 0.1, out - up * 0.2 - fwd * 0.2,
+				table, _carry_hand_aim(fwd, out), out)
+		poses[pose] = table
+
+	# Swaying in the tub (standing): both hands high over the head, leaning to
+	# one side, then the other.
+	_bend_into(bones, stand, 0.0)
+	var middle: Vector3 = (_at(bones, "upperarm_l") + _at(bones, "upperarm_r")) * 0.5
+	for lean_side: String in ["l", "r"]:
+		var toward: Vector3 = sides[lean_side]
+		var table: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var out: Vector3 = sides[side]
+			_solve_arm(bones, side, middle + toward * 0.3 + out * 0.09 + up * 0.5 + fwd * 0.05, out - fwd * 0.3,
+				table, (up + toward * 0.4).normalized(), out, fwd)
+		poses["sway_" + lean_side] = table
+
+	# Noodles (standing, bent over the cup): the cup on the left palm in front of
+	# the belly, the right hand jabbing down into it.
+	_bend_into(bones, stand, 0.0, false, LEANS["noodles"])
+	var pelvis: Vector3 = _at(bones, "pelvis")
+	var hold_out: Vector3 = sides["l"]
+	var hold_wrist: Vector3 = pelvis + up * 0.3 + fwd * 0.26 + hold_out * 0.05
+	var hold_aim: Vector3 = _carry_hand_aim(fwd, hold_out)
+	var cup_top: Vector3 = hold_wrist + hold_aim * 0.05 + up * 0.13
+	for pose: String in ["poke_up", "poke_down"]:
+		var table: Dictionary = {}
+		_solve_arm(bones, "l", hold_wrist, hold_out - up * 0.5, table, hold_aim, hold_out)
+		var high: float = 0.2 if pose == "poke_up" else 0.06
+		_solve_arm(bones, "r", cup_top + up * high + sides["r"] * 0.01, sides["r"] - up * 0.4, table,
+			(-up + fwd * 0.15).normalized())
+		poses[pose] = table
+
+## Turns a clavicle so its shoulder end rises `degrees` (about the body's forward
+## axis), on the skeleton's current pose.
+func _raise_clavicle(bones: Skeleton3D, side: String, outward: Vector3, degrees: float) -> void:
+	var clav: int = bones.find_bone("clavicle_" + side)
+	var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(clav)).basis.orthonormalized()
+	var sign: float = signf(_forward.cross(outward).dot(Vector3.UP))
+	var axis: Vector3 = (parent.inverse() * _forward).normalized()
+	var turned: Quaternion = Quaternion(axis, deg_to_rad(degrees) * sign) * bones.get_bone_pose_rotation(clav)
+	bones.set_bone_pose_rotation(clav, turned)
+	bones.force_update_all_bone_transforms()
+
+## PT11-4: the bend axis per leaning bone, from the rest skeleton.
+func _lean_setup(bones: Skeleton3D) -> void:
+	bones.reset_bone_poses()
+	var forward: Vector3 = _at(bones, "ball_l") - _at(bones, "foot_l")
+	_forward = Vector3(forward.x, 0.0, forward.z).normalized()
+	_bend_axis = Vector3.UP.cross(_forward).normalized()
+	for bone: String in LEAN_SHARES:
+		var index: int = bones.find_bone(bone)
+		var parent: Basis = bones.get_bone_global_rest(bones.get_bone_parent(index)).basis.orthonormalized()
+		_lean_axes[bone] = (parent.inverse() * _bend_axis).normalized()
+
+## `turn` (a body bone's local rotation) bent forward by its share of `lean`
+## (a LEANS entry) at `share` (0..1) through the clip.
+func _leaned(bone: String, turn: Quaternion, lean: Array, share: float) -> Quaternion:
+	if not LEAN_SHARES.has(bone):
+		return turn
+	var total: float = float(lean[0]) + float(lean[1]) * sin(share * TAU * float(lean[2]))
+	var degrees: float = total * LEAN_SHARES[bone] + (float(lean[3]) if bone == "Head" else 0.0)
+	return Quaternion(_lean_axes[bone], deg_to_rad(degrees)) * turn
 
 ## PT4-7 (PT4-6 REDO): in the carry poses the hand is tipped back at the wrist so
 ## the fingers point forward (a little inward) and only slightly up, palms under
@@ -352,11 +526,18 @@ func _carry_hand_aim(forward: Vector3, outward: Vector3) -> Vector3:
 
 ## Poses the body (not the arms) as `clip` at `t`: rotations only, which is all
 ## the arm IK needs to know where the shoulders and head are.
-func _bend_into(bones: Skeleton3D, clip: Animation, t: float) -> void:
+## `rest_fill` and `lean` as the CLIPS row of that name would apply them.
+func _bend_into(bones: Skeleton3D, clip: Animation, t: float, rest_fill: bool = false,
+		lean: Array = []) -> void:
 	bones.reset_bone_poses()
 	for bone: String in BONES:
 		if not ARM_BONES.has(bone):
-			bones.set_bone_pose_rotation(bones.find_bone(bone), _rotation_at(clip, bone, t))
+			var turn: Quaternion = _rotation_at(clip, bone, t)
+			if rest_fill and _track(clip, bone, Animation.TYPE_ROTATION_3D) < 0:
+				turn = _source_rest.get(bone, Quaternion.IDENTITY)
+			if not lean.is_empty():
+				turn = _leaned(bone, turn, lean, 0.0)
+			bones.set_bone_pose_rotation(bones.find_bone(bone), turn)
 	bones.force_update_all_bone_transforms()
 
 ## Two-bone IK for one arm on the skeleton's CURRENT pose (arms at rest): writes
@@ -368,7 +549,8 @@ func _bend_into(bones: Skeleton3D, clip: Animation, t: float) -> void:
 ## palm to face up: most of the turn at the forearm (round its own length, so
 ## the wrist stays put), the rest at the hand round its aim.
 func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3, table: Dictionary,
-		hand_aim: Vector3 = Vector3.ZERO, palm_outward: Vector3 = Vector3.ZERO) -> void:
+		hand_aim: Vector3 = Vector3.ZERO, palm_outward: Vector3 = Vector3.ZERO,
+		palm_want: Vector3 = Vector3.UP) -> void:
 	var clav: int = bones.find_bone("clavicle_" + side)
 	var upper: int = bones.find_bone("upperarm_" + side)
 	var lower: int = bones.find_bone("lowerarm_" + side)
@@ -401,7 +583,7 @@ func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3,
 		for step: int in 72:
 			var deg: float = -180.0 + step * 5.0
 			var rolled: Basis = Basis(fore_axis, deg_to_rad(deg)) * lower_global
-			var up_dot: float = (_aimed_hand(bones, side, rolled, hand_aim) * palm).normalized().dot(Vector3.UP)
+			var up_dot: float = (_aimed_hand(bones, side, rolled, hand_aim) * palm).normalized().dot(palm_want)
 			# A small cost per degree: of two near-equal rolls, the smaller twist.
 			var score: float = up_dot - absf(deg) * 0.0004
 			if score > best:
@@ -409,7 +591,7 @@ func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3,
 				best_deg = deg
 		lower_global = Basis(fore_axis, deg_to_rad(best_deg)) * lower_global
 		print("  carry %s: forearm roll %+.0f deg, palm up %.2f" % [side, best_deg, best + absf(best_deg) * 0.0004])
-	table["clavicle_" + side] = bones.get_bone_rest(clav).basis.get_rotation_quaternion()
+	table["clavicle_" + side] = bones.get_bone_pose_rotation(clav)
 	table["upperarm_" + side] = (clav_global.inverse() * upper_global).get_rotation_quaternion()
 	table["lowerarm_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
 	table["hand_" + side] = bones.get_bone_rest(hand).basis.get_rotation_quaternion()
@@ -425,7 +607,7 @@ func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3,
 			var aim: Vector3 = hand_aim.normalized()
 			var now: Vector3 = hand_global * palm
 			now = (now - aim * now.dot(aim)).normalized()
-			var want: Vector3 = (Vector3.UP - aim * aim.y).normalized()
+			var want: Vector3 = (palm_want - aim * aim.dot(palm_want)).normalized()
 			var angle: float = now.signed_angle_to(want, aim)
 			hand_global = Basis(aim, angle) * hand_global
 			print("  carry %s: hand roll %+.0f deg" % [side, rad_to_deg(angle)])

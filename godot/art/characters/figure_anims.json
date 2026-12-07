@@ -14,6 +14,11 @@
     "loop": true,
     "stride_speed": 73.5
   },
+  "carry_dance": {
+    "length": 1.505,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "carry_idle": {
     "length": 0.033,
     "loop": false,
@@ -54,8 +59,23 @@
     "loop": true,
     "stride_speed": 73.5
   },
+  "cry": {
+    "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "dance": {
     "length": 1.0,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "dance_seat": {
+    "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "dance_tub": {
+    "length": 2.4,
     "loop": true,
     "stride_speed": 0.0
   },
@@ -94,7 +114,17 @@
     "loop": false,
     "stride_speed": 0.0
   },
+  "poke_noodles": {
+    "length": 2.4,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "sit": {
+    "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "slump": {
     "length": 1.667,
     "loop": true,
     "stride_speed": 0.0

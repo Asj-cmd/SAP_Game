@@ -32,8 +32,11 @@ extends Node3D
 
 enum Kind { SQUALOR, LUXURY }
 
-## What each family member does, by slot (slot % 4), per set.
-const SQUALOR_ROLES: Array[StringName] = [&"box", &"armchair", &"sip", &"box"]
+## What each family member does, by slot (slot % 4), per set. PT11-4: the
+## crier is slot 0 (the dad, on a box), so every team size from 2v2 has one;
+## the others slump (a box, the old armchair) or poke at noodles. Every winner
+## dances, each its own way (`clip_for`).
+const SQUALOR_ROLES: Array[StringName] = [&"cry", &"armchair", &"noodles", &"box"]
 const LUXURY_ROLES: Array[StringName] = [&"dance", &"cash_overhead", &"lounge", &"tub"]
 ## Where each slot stands in the set's frame (x, z) and which way it faces.
 ## SQUALOR (PT10-11): the row along the pavement, the kerb's inner edge at
@@ -210,18 +213,29 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 	made._finish()
 	return made
 
-## The clip a role plays.
+## The clip a role plays (PT11-4: every one loops and moves).
 static func clip_for(role: StringName) -> StringName:
 	match role:
-		&"box", &"lounge", &"armchair":
-			return &"sit"
-		&"sip":
-			return &"interact"
+		&"cry":
+			return &"cry"
+		&"box", &"armchair":
+			return &"slump"
+		&"noodles":
+			return &"poke_noodles"
 		&"dance":
 			return &"dance"
 		&"cash_overhead":
-			return &"carry_idle"
+			return &"carry_dance"
+		&"lounge":
+			return &"dance_seat"
+		&"tub":
+			return &"dance_tub"
 	return &"idle"
+
+## True for a role that sits on a seat fitted to the body's `sit` clip (a box,
+## an armchair); its own clip is a sitting one.
+static func sits(role: StringName) -> bool:
+	return role in [&"box", &"cry", &"armchair", &"lounge"]
 
 ## Builds what a member's role needs around it and returns where its figure
 ## goes (world): a closed cardboard box to sit on (the losers' dad), an armchair
@@ -234,11 +248,11 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 	var local: Transform3D = transform.affine_inverse() * stand
 	var placed: Transform3D = stand
 	match role:
-		&"box", &"lounge", &"armchair":
+		&"box", &"cry", &"lounge", &"armchair":
 			var seat: Vector3 = seat_for(sit, height)
 			var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
 			placed = Transform3D(stand.basis, stand.origin + Vector3.UP * lift)
-			if role == &"box":
+			if role == &"box" or role == &"cry":
 				var depth: float = seat.z - seat.y
 				var box_at: Transform3D = Transform3D(local.basis,
 					local.origin + local.basis.z * (seat.y + depth * 0.5))

@@ -2041,9 +2041,12 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	_end_cast.append(cast)
 	# The role's prop around it (seat box, armchair, tub), fitted to where this
 	# body's hips and knees are when it sits; no contact shadow once it is raised.
+	# PT11-4: a sitting role is measured in the `sit` clip, then plays its own.
 	var sit: Dictionary = {}
-	if clip == &"sit" and player != null and skeleton != null and player.has_animation(&"sit"):
+	if EndSet.sits(role) and player != null and skeleton != null and player.has_animation(&"sit"):
 		sit = _end_sit_measure(holder, player, skeleton)
+		player.play(clip if player.has_animation(clip) else &"sit")
+		player.seek(0.0, true)
 	var placed: Transform3D = made.dress_role(role, holder.global_transform, height, sit)
 	if placed != holder.global_transform:
 		holder.global_transform = placed
@@ -2052,8 +2055,14 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		return
 	if shot == 1:
 		_end_attach_glasses(cast)
-	if role == &"sip":
-		_end_attach(cast, EndSet.noodle_cup(), &"hand_r", Vector3(0.0, -6.0, 0.0))
+	if role == &"noodles":
+		# The cup on the left palm (between the wrist and the knuckles), upright.
+		var hand: int = skeleton.find_bone("hand_l")
+		var knuckle: int = skeleton.find_bone("middle_01_l")
+		if hand >= 0 and knuckle >= 0:
+			var wrist: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand).origin
+			var knuckles: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(knuckle).origin
+			_end_attach(cast, EndSet.noodle_cup(), &"hand_l", (knuckles - wrist) * 0.55 + Vector3.UP * 1.5)
 	if role == &"cash_overhead" and _cash_model() != null:
 		var prop: Node3D = _cash_model().instantiate() as Node3D
 		ArtTheme.current().dress(prop, ArtTheme.current().cash)
@@ -2151,12 +2160,16 @@ func _animate_end_cast() -> void:
 			player.seek(fmod(t + phase, maxf(player.current_animation_length, 0.001)), true)
 		var holder: Node3D = cast["holder"]
 		var heading: float = cast["heading"]
+		# PT11-4: the crier's sobs shake the whole body a little; the standing
+		# dancers sway (the cash winner turns side to side, the tub winner rolls
+		# its hips with its arms).
 		match cast["role"]:
-			&"shiver":
-				holder.rotation = Vector3(0.018 * sin(t * 37.0 + phase * 5.0),
-					heading + 0.05 * sin(t * 47.0 + phase * 3.0) + 0.02 * sin(t * 83.0), 0.0)
-			&"box":
-				holder.rotation = Vector3(0.0, heading + 0.035 * sin(t * 43.0 + phase), 0.0)
+			&"cry":
+				holder.rotation = Vector3(0.0, heading + 0.03 * sin(t * 43.0 + phase), 0.0)
+			&"cash_overhead":
+				holder.rotation = Vector3(0.0, heading + 0.3 * sin(t * TAU / 1.5 + phase), 0.0)
+			&"tub":
+				holder.rotation = Vector3(0.0, heading, 0.06 * cos((t + phase) * TAU / 1.2))
 		var skeleton: Skeleton3D = cast["skeleton"]
 		if skeleton == null:
 			continue
@@ -2172,6 +2185,7 @@ func _animate_end_cast() -> void:
 			var on_palms: Vector3 = carry.base_point()
 			if on_palms != Vector3.INF:
 				prop.position = on_palms
+			prop.rotation = Vector3(0.0, holder.rotation.y, 0.0)
 
 ## Ends the sequence (if running) and frees its figures, props and sets.
 func _stop_end_sequence() -> void:

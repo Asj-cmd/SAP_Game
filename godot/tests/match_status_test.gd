@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 260
+const EXPECTED_CHECKS: int = 288
 
 var _passed: int = 0
 var _failed: int = 0
@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_test_wall_nudge()
 	_test_hint_text()
 	_test_lineup_gestures()
+	_test_end_clips()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -877,6 +878,44 @@ func _test_lineup_gestures() -> void:
 			arm[0], "right" if arm[2] else "left", not aim.is_empty(), arm[3]])
 	_count(FamilyLineup.gesture_weight(0.0) == 0.0 and FamilyLineup.gesture_weight(1.0) == 0.0
 		and FamilyLineup.gesture_weight(0.5) == 1.0, "gesture weight not 0 / 1 / 0")
+
+## PT11-4: every end-sequence role plays a shipped clip that loops and moves;
+## the four winners' clips all differ; exactly one loser cries.
+func _test_end_clips() -> void:
+	print("=== End-sequence clips ===")
+	var library: AnimationLibrary = load("res://art/characters/figure_anims.res") as AnimationLibrary
+	_count(library != null, "end clips: figure_anims.res missing")
+	if library == null:
+		return
+	for roles: Array[StringName] in [EndSet.SQUALOR_ROLES, EndSet.LUXURY_ROLES]:
+		for role: StringName in roles:
+			var clip: StringName = EndSet.clip_for(role)
+			var made: Animation = library.get_animation(clip) if library.has_animation(clip) else null
+			_count(made != null, "end clips: %s plays %s, not in the library" % [role, clip])
+			if made == null:
+				continue
+			_count(made.loop_mode != Animation.LOOP_NONE, "end clips: %s (%s) does not loop" % [role, clip])
+			var moves: bool = false
+			for track: int in made.get_track_count():
+				if made.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+					continue
+				var first: Quaternion = made.track_get_key_value(track, 0)
+				for key: int in range(1, made.track_get_key_count(track)):
+					if not (made.track_get_key_value(track, key) as Quaternion).is_equal_approx(first):
+						moves = true
+						break
+				if moves:
+					break
+			_count(moves, "end clips: %s (%s) is still" % [role, clip])
+	var winners: Dictionary = {}
+	for role: StringName in EndSet.LUXURY_ROLES:
+		winners[EndSet.clip_for(role)] = true
+	_count(winners.size() == EndSet.LUXURY_ROLES.size(), "end clips: winners share a clip %s" % [winners.keys()])
+	var criers: int = 0
+	for role: StringName in EndSet.SQUALOR_ROLES:
+		criers += 1 if EndSet.clip_for(role) == &"cry" else 0
+	_count(criers == 1, "end clips: %d losers cry, expected 1" % criers)
+	_count(EndSet.clip_for(EndSet.SQUALOR_ROLES[0]) == &"cry", "end clips: slot 0 (every size) does not cry")
 
 func _count(ok: bool, failure: String) -> void:
 	if ok:
