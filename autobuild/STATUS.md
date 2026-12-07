@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: No open tasks left
+**State:** running
 
-- Doing: loop ended
-- Task: PT11-7
+- Doing: loop started
+- Task: PT12-1
 - Model: opus
-- Session: 8
-- Usage: 5-hour 38%, weekly 39%
-- Last commit: PT11-7: lobby for hosts - move, swap, kick, lock teams; name on connect; clipboard join code; clear join errors
-- Updated: 2026-12-07T08:15:21.549Z (Mon, Dec 7, 3:15 AM, New York)
+- Session: -
+- Usage: 5-hour 10%, weekly 41%
+- Last commit: Plan: playtest 12 feedback
+- Updated: 2026-12-07T13:39:52.233Z (Mon, Dec 7, 8:39 AM, New York)
