@@ -2,7 +2,7 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (usage wrap-up, 2026-12-06):** PT11-6 code, test (351 passing), words and docs are committed as a part, but its full `verify.mjs` did not finish. The next session runs verify once, then ticks PT11-6 in PLAN.md and commits.
+**Usage wrap-up, 2026-12-06:** PT11-6 is finished. Its full verify ended healthy just after the part commit: tests ok, symmetry 190/190, bot match deterministic, tick budget 3v3 2 of 600 (4v4 5, not gated), net_smoke 1584 ticks agree. Next is PT11-7.
 
 ## 2026-12-06 — PT11-6 Receipt order
 - **The bill now reads top to bottom like a real one** (`ResultsPanel.bill_lines`, still a pure function):
