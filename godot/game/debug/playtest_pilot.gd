@@ -234,8 +234,16 @@ func _run_network() -> void:
 		file.close()
 		_note("hosting", _game._lobby.is_open(), "code %s, lobby %s" % [
 			code, "open" if _game._lobby.is_open() else "NOT open"])
+		# PT11-7: Copy puts the code on the clipboard, which fills the guest's Join box.
+		await _click_button(_game._lobby, "Copy")
 		var joined: bool = await _until(_guest_connected, 60.0)
 		_note("guest joined", joined, "%d connected" % _game.link.transport.peers().size())
+		# PT11-7: the name the guest typed is on its seat the first frame the host
+		# sees it seated (it came with the HELLO), not "Player" until a lobby frame.
+		var seen: bool = await _until(func() -> bool: return _guest_seat_name() != "", 15.0)
+		var first_name: String = _guest_seat_name()
+		_note("guest named", seen and first_name == "Ben",
+			"first seen seated as '%s'" % first_name)
 	else:
 		var seated: bool = await _until(func() -> bool: return _game._lobby.is_open(), 15.0)
 		_note("joined", seated, "seated as actor %d (family %s), lobby %s" % [
@@ -463,6 +471,8 @@ func _menu_join() -> void:
 	if box == null:
 		_note("code", false, "no code box on the menu")
 		return
+	# PT11-7: the host pressed Copy, so the box opens filled from the clipboard.
+	_note("clipboard", box.text == code, "box opened with '%s'" % box.text)
 	await _type_into(box, code)
 	_note("code typed", box.text == code, "box reads '%s', code '%s'" % [box.text, code])
 	await _shot("join")
@@ -807,6 +817,14 @@ func _in_network_match() -> bool:
 
 func _guest_connected() -> bool:
 	return _game.link.transport.peers().size() > 0
+
+## The host's lobby: the name on the first seat a person other than the host
+## holds, "" while there is none.
+func _guest_seat_name() -> String:
+	for seat: LobbySeat in _game.link.lobby.seats:
+		if seat.is_played() and seat.identity != _game.link.identity:
+			return seat.display_name
+	return ""
 
 func _guest_left() -> bool:
 	return FileAccess.file_exists(GUEST_DONE_FILE)

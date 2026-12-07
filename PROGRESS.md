@@ -2,6 +2,32 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-07 — PT11-7 Lobby for hosts
+- **Model** (`net/lobby.gd`, pure): `locked`, `kicked` (identities), and four host calls that return "" or a refusal:
+  - `host_move(identity, team, slot)`: onto an empty or filler-bot seat of either family; a person's seat is refused naming them; the old seat empties; counts as their pick.
+  - `host_swap(a, b)`: two players exchange seats (any families), both picked.
+  - `kick(identity)`: seat cleared, identity added to `kicked`; `admit` refuses it from then on. Never the host (`seat.peer == authority`).
+  - `set_locked(on)`: locking marks every seated person picked, so Start's Random draw moves nobody (REVIEW). While locked, `choose` / `host_move` / `host_swap` refuse with "the host has locked the teams". A new player may still join an open seat.
+  - All four refuse after `begin()` ("the match has started"); kick works while locked.
+- **Wire:** `LobbyState` v7 (a `locked` byte after the title seed; a v6 body decodes to null). TAG_HELLO now carries the typed name (length byte, token, name), so `MatchLink._admit` puts it on the seat in the same frame it seats the guest. New TAG_KICK = 7: the host sends it on a kick and again to any HELLO from a kicked identity; the guest sets `failure = KICKED`. No transport method added.
+- **MatchLink:** `host_move` / `host_swap` / `kick` / `set_locked` by family + slot (as the cards name seats). Each runs `_after_seats_moved` / `publish_lobby` like `request_member`, so a guest whose body moved gets a fresh TAG_SEAT and everyone hears the new state. A refusal lands in `member_notice` (shown under the cards).
+- **Lobby panel (host):** click another player's card (mustard edge), then an empty/bot card = move, a person's card (the host's own too) = swap, the same card = let go. "Kick <name>" shows only while a card is selected. A "Lock teams" checkbox, and one note line saying how to arrange. Guest: "Teams locked by the host", and every card is disabled while locked (the host's cards too). No other change to the panel's look.
+- **Join:** the Join box fills from the clipboard when it is empty and the clipboard holds a code `LobbyCode.looks_valid` accepts. Join refuses a code that does not decode before launching (a raw `address:port` / `steam:` handle still passes). Every join failure (bad code, unreachable, kicked) reopens the menu on the Join card, with the code kept and the brief's words (`join_bad_code`, `join_unreachable`, `join_kicked` in `words.cfg`). Before, it went to the title card.
+- **Words:** `lobby_lock`, `lobby_locked`, `lobby_kick`, `lobby_arrange_note`, and the three join lines, each with a fallback in code. HOW_TO_PLAY's host / friend steps cover move, swap, kick, lock, the clipboard and the three failure messages.
+- **Test:** `lobby_test` 187 → 250 (baseline ratcheted). One table, `_test_host_arranging`, 22 cases: move to an empty seat, to a bot seat (refilled), across families, onto a person (refused), to a missing member; swap across families, host with guest; kick (seat empties, re-admit refused, bot refill, host refused); lock (picked marks, choose / move / swap refused, unlock lets through, a join still seats, the Random draw moves nobody); all four refused after begin. Also:
+  - clipboard `looks_valid`: a real code, the same lower case with spaced dashes, without dashes, "", "hello", one character outside the alphabet, a pasted sentence;
+  - the HELLO name (cleaned, absent, an old bare token refused, an oversize name refused) and the TAG_KICK tag;
+  - `locked` round trip, and v6 / out-of-range locked bodies refused.
+  - The existing malformed-body rows got the locked byte. `identity_test` unchanged (20).
+- **Two-instance walkthrough** (`node autobuild/mp_walkthrough.mjs`, 3v3, speed 2): host and guest both "PILOT OK: 0 step(s) failed", exit 0 / 0. The pilot got two new steps:
+  - host "guest named ok: first seen seated as 'Ben'": the first frame the host's lobby had the guest seated, the guest's typed name was already on it, before any lobby frame;
+  - guest "clipboard ok: box opened with '05J7-2X9G-W5FG'": the host pressed Copy and the guest's Join box was filled from it.
+  - The rest as in PT10-7: picks, names, bots, start, lineup, raids, the feud (Kumar after 103 / 104 s), results, rematch, leave.
+  - Frames the pilot wrote were restored to PT10-7's (not looked at, no frames for this task); the two `report.txt` files are updated.
+- **Not exercised live:** move, swap, kick and lock in two windows (the pilot does not click them). They are checked by the table and by reading the code paths.
+- **Verify** (full, once): tests ok (lobby_test 250), symmetry 190/190, bot match deterministic (3v3 team_a, 34 captures; 1v1 team_b), net_smoke 1572 ticks agree (guest seated in 3880 ms), net_loopback / net_lobby ok, render counters ok. One problem: tick budget 3v3 16 of 600 (p99 40.7 ms; 1v1 0, 4v4 10, not gated). perf_probe loads none of the files this task changed (only GreyBoxLevel and the sim, both untouched) and the bot match is deterministic, so that run was already the old code's cost. One rerun of the 3v3 probe alone gave **3 of 600** (p99 29.8 ms, bot thinking 7.9 ms/tick): machine load (the two walkthrough windows had just closed).
+- **Plan:** PT11-7 was the last open task. Every task in `PLAN.md` is now done, deferred `[-]` or blocked `[B]` (GodotSteam, BLOCKED.md). Nothing is left for the loop until the user adds tasks.
+
 **Usage wrap-up, 2026-12-06:** PT11-6 is finished. Its full verify ended healthy just after the part commit: tests ok, symmetry 190/190, bot match deterministic, tick budget 3v3 2 of 600 (4v4 5, not gated), net_smoke 1584 ticks agree. Next is PT11-7.
 
 ## 2026-12-06 — PT11-6 Receipt order

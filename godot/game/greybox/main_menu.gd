@@ -135,14 +135,13 @@ func show_join_problem(problem: String, code: String) -> void:
 
 ## The words for why a join failed (MatchLink.failure), for the Join card.
 static func join_problem(failure: String) -> String:
-	match failure:
-		MatchLink.NOT_A_CODE:
-			return Words.say(&"join_bad_code", "That code doesn't look right. Check it with the host and try again.")
-		MatchLink.UNREACHABLE:
-			return Words.say(&"join_unreachable",
-				"Couldn't reach the host. Check the code, and that the host is still in the lobby.")
-		MatchLink.KICKED:
-			return Words.say(&"join_kicked", "The host removed you from the lobby.")
+	if failure == MatchLink.NOT_A_CODE:
+		return Words.say(&"join_bad_code", "That code doesn't look right. Check it with the host and try again.")
+	if failure == MatchLink.UNREACHABLE:
+		return Words.say(&"join_unreachable",
+			"Couldn't reach the host. Check the code, and that the host is still in the lobby.")
+	if failure == MatchLink.KICKED:
+		return Words.say(&"join_kicked", "The host removed you from the lobby.")
 	return failure
 
 func show_howto() -> void:

@@ -42,8 +42,10 @@ Quit are the small links under them).
   join code at the top (press **Copy** and paste it to your friends), the two families side by side
   with a card per member. Click a card to play that member: in your own family any member nobody
   picked (you swap with a Random player), in the other family only an empty or bot seat. "Random"
-  gives your pick back. The host has **Fill empty seats with bots** and **Start feud**. Join asks
-  for the code and puts you in the same lobby, where you pick your member the same way.
+  gives your pick back. The host has **Fill empty seats with bots**, **Lock teams** and **Start
+  feud**, and can move, swap or kick players by clicking their cards (below). Join asks for the
+  code (filled in from the clipboard when one is there) and puts you in the same lobby, where you
+  pick your member the same way.
 
 ### Playing online with a friend
 
@@ -68,13 +70,29 @@ networks are enough for Tailscale and home networks). Without that, the friend's
 3. Type your family's name in your family's column; you may also name the other family. Click a
    member card to play that member (or leave it on Random).
 4. Turn on **Fill empty seats with bots** if there are fewer people than seats.
-5. When everyone is in, press **Start feud**.
+5. Arrange the teams if you like (PT11-7). Each friend's name is on their card as soon as they
+   connect. Click a friend's card (it gets a mustard edge), then:
+   - click an empty or bot card, in either family, to **move** them there;
+   - click another player's card (your own too) to **swap** the two;
+   - click the same card again to let go;
+   - or press **Kick <name>** under the cards to remove them from the lobby. They go back to the
+     Join screen with "The host removed you from the lobby", and can't come back into this lobby.
+     Leaving the lobby and hosting again starts a fresh one.
+   **Lock teams** stops every seat changing: nobody can click a card, and whoever is on Random
+   keeps the member they are on now (Start draws nobody). A friend who joins while the teams are
+   locked still gets an open seat. Untick it to unlock.
+6. When everyone is in, press **Start feud**.
 
 **The friend:**
-1. Title > **Multiplayer** > **Join**. Paste or type the code, press **Join**.
+1. Title > **Multiplayer** > **Join**. If the code is already on your clipboard (you copied it from
+   the chat), the box fills itself; otherwise paste or type it. Press **Join**.
 2. You land in the same lobby, in the family with fewer people (bots do not count). Type your
    family's name, click a member card. The lobby says "Waiting for the host to start" until the
-   host presses Start feud.
+   host presses Start feud, and "Teams locked by the host" while the host has locked them.
+3. If something goes wrong you stay on the Join screen with the code still typed and one line
+   saying what: "That code doesn't look right" (a mistyped code; nothing was tried),
+   "Couldn't reach the host" (no answer within 10 s: wrong code, the host left the lobby, or the
+   network; see "Which network" above), or "The host removed you from the lobby".
 
 **In the feud.** Raid 1 opens with the lineup (both families at the fence, then your own); raids 2
 and 3 count down in the live view under "RAID 2" / "RAID 3". After the last raid comes the end

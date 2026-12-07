@@ -1,19 +1,20 @@
+PILOT clipboard      ok    box opened with '05J7-2X9G-W5FG'
 PILOT code typed     ok    box reads '05J7-2X9G-W5FG', code '05J7-2X9G-W5FG'
 PILOT menu           ok    clicked JoinGo (team size 3v3)
 PILOT joined         ok    seated as actor 8 (family team_b), lobby open
-PILOT pick member    FAIL  clicked team_b 2: NOT chosen
+PILOT pick member    ok    clicked team_b 2: chosen
 PILOT family name    ok    typed 'kumar' for team_b, stored 'kumar'
 PILOT other's choices ok    team_a is 'patel', its member 1 chosen
 PILOT start feud     ok    phase COUNTDOWN, round 1, 6 bodies, lobby closed
-PILOT member         ok    playing slot 2 (asked for 2), family kumar Family
-PILOT lineup         FAIL  raid 1 lineup NOT shown
-PILOT move           ok    W for 1.4 s moved 3261 units
+PILOT member         ok    playing slot 2 (asked for 2), family Kumar Family
+PILOT lineup         ok    raid 1 lineup shown
+PILOT move           ok    W for 1.4 s moved 2199 units
 PILOT raid 1         ok    KUMAR FAMILY WIN RAID 1
 PILOT raid 2 start   ok    headline 'RAID 2 3', lineup not shown
 PILOT raid 2         ok    KUMAR FAMILY WIN RAID 2
-PILOT feud           ok    winner team_b (kumar Family) after 104 s
+PILOT feud           ok    winner team_b (Kumar Family) after 104 s
 PILOT results        ok    receipt shown
 PILOT rematch        ok    phase COUNTDOWN, round 1, lineup shown
 PILOT leave          ok    menu shown, session closed
-PILOT names          ok    this machine shows patel Family / kumar Family
-PILOT DONE: 2 step(s) failed
+PILOT names          ok    this machine shows Patel Family / Kumar Family
+PILOT OK: 0 step(s) failed

@@ -412,7 +412,7 @@ the end.
   feud) → at the very bottom **"WINNER: <family>"** as the final total line, with the barcode under it.
   Remove the stamp at the top, so the winner appears once, at the bottom (this replaces PT10-8's
   stamp-only choice). Same on every machine; fits at 1600x900. Table test of the line order. No frames.
-- [ ] **PT11-7 Lobby for hosts.** Players still click a seat to pick their member, but the host can also:
+- [x] **PT11-7 Lobby for hosts.** *(Done 2026-12-07: host move / swap / kick / lock (`Lobby.host_move`, `host_swap`, `kick`, `set_locked`; lock marks everyone picked), `LobbyState` v7, HELLO carries the typed name, TAG_KICK; Join box filled from a valid clipboard code, bad codes refused before launch, failures back on the Join card. `lobby_test` 187 -> 250. mp_walkthrough 0 failed on both ends. See PROGRESS.md.)* Players still click a seat to pick their member, but the host can also:
   click a player's card to **move** them to another seat or **swap** two players; **kick** a player from the
   lobby; **lock the teams** so seats stop changing. Joining: the Join box **fills in automatically** if a
   valid code is on the clipboard; the host sees each player's name **the moment they connect**; a **clear
