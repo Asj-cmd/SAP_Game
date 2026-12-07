@@ -2,7 +2,48 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**Usage wrap-up, 2026-12-07 (PT12-2 part, unfinished, not run or verified):** in so far: `EndSet` uses the prop tables `SQUALOR_PROPS` / `LUXURY_PROPS` / `LUXURY_PILES` (statics `props`, `piles`, `footprints`, `role_prop`, `role_footprints`, `outside_by`), with a one-mesh pool (`_pool`), the Kenney `trashcan` as the fire bin (imported, not yet in ASSETS/CREDITS), and no cart, lamp, plant, rim stacks or third pile. Also new clips `sit_talk`, `talk` and `noodles`, the held `cry`, no arm cycles, figure_anims re-baked. Still to do: an `--import`; in greybox_main, drop the holder sway in `_animate_end_cast` and attach `EndSet.drink()` to the `lounge` winner's hand; the EndSequence straight push-in for both shots; the footprint/clip table in `match_status_test`; ASSETS/CREDITS/DECISIONS; verify; frames.
+## 2026-12-07 — PT12-2 Ending quality
+- **Two sessions.** The first (part commit 77b854c) rebuilt `EndSet` from prop tables and re-baked the clips. This one finished it: import, greybox_main, camera, test, docs, frames, verify.
+- **Props** (Kenney Furniture Kit, `SQUALOR_PROPS` / `LUXURY_PROPS` / `LUXURY_PILES`, merged one mesh per material):
+  - kerb: sofa with the bear, the losers' armchair, the dad's box, the TV on a box, an open box, the Kenney `trashcan` as the fire bin (new import), noodle cups, the SOLD board;
+  - pool: two loungers (the daughter's and a spare one with cash on its seat), the gold tub, two potted plants, two cash piles and the rain.
+  - Gone: the cart, the floor lamp, the third pile, the rim stacks and the code-built boxes.
+  - The pool is ONE code-built mesh (no CC0 pool on disk): chamfered coping, a tiled inner wall, water 7 cm under the coping.
+- **Clips:** every role plays a UAL library clip as authored. The table is in DECISIONS (REVIEW).
+  - Winners: `dance`, `carry_dance`, `sit_talk` (now holding a drink, `EndSet.drink()` on `hand_r`) and `talk` (in the tub).
+  - Losers: `cry`, `slump` and `noodles`, each with ONE held arm pose.
+  - No arm cycles anywhere, and `_animate_end_cast` no longer sways, shakes or rolls the body (crier, cash winner, tub winner).
+- **Camera:** each shot is a straight eased push-in (`EndSequence.push_in`, pure): kerb 650 → 540, pool 660 → 540 at eye 195. The kerb drift and the pool arc are gone.
+- **Test:** `match_status_test` 389 → 750 (baseline ratcheted). Most of the added count is the clearance table, at 180 and 145 cm:
+  - every figure spot is ≥ 24 from every prop and every other slot's seat / tub;
+  - seats don't overlap props or each other;
+  - spots, props and seats keep clear of the hydrant, the mailbox and the cups;
+  - both lawn piles and all rain landings (≥ 40 land clear) are off the pool and its coping;
+  - the seat pile lies on the seat;
+  - every end clip row has a String `arms` (no cycle, no keys);
+  - the camera only ever pushes in, with no drift, ≥ 80 cm per shot.
+  - It passed on its first run. The seat-pile corner check shows `outside_by` does see "inside".
+- **Frames** (`autobuild/frames/pt12_2/`, 1600x900). What each one actually showed:
+  - `kerb_lose_2` (3v3, loser view): a street-level shot of the pavement in front of the brick house and railings.
+    - People: the daughter stands with a noodle cup, the dad sits bent on a cardboard box with his hands at his face, the mom slumps in a brown armchair.
+    - Props: the olive sofa with the teddy bear, the TV on a box, the red hydrant, the mailbox, the grey bin with orange flame cones, and an open box at the right.
+    - The SOLD board is large and readable above the railings. There is one loss caption across the top, over the brick, clear of the heads. Nobody is inside a prop.
+  - `kerb_win_3_8` (winner view, orange losers): the same set, visibly closer (push-in), with only the loss caption.
+  - `pool_win_7` (3v3): the problem shot.
+    - What works: three winners in sunglasses (the dad mid-dance, the mom with a bundle on her palms overhead, the daughter in a white lounger next to the spare lounger with its cash), two white-potted plants, two piles and bundles scattered on the lawn, some still falling. One win caption.
+    - What was wrong: the pool filled the bottom third as a flat, glaring blue slab with a near-white coping, and the tub winner is not in a 3v3 match.
+  - `pool_lose_7`: the same shot from a loser's machine, with one caption (the win line).
+  - **Redo** `redo_pool_win_7_4v4` (water (0.1, 0.38, 0.5) roughness 0.35, warmer coping, eye 240 → 195, 4v4):
+    - all four winners show, the son standing in a yellow-gold tub at the right, each in a different pose;
+    - the water is a deeper blue, but the pool still fills the bottom quarter of the frame, and the coping still reads almost white in the sun;
+    - the tub is a plain flat gold block. No bundle sits on the coping or in the water.
+- **Left** (after the one redo):
+  - the pool still fills the bottom quarter, its coping reads pale, and the tub is a plain gold block;
+  - motion was judged from single frames only (no frame shows the clips moving);
+  - the lounger's drink is too small to see at this distance;
+  - the hydrant stands visually in front of the TV box (they are 1.4 m apart in depth).
+- **Verify** (full, once): healthy. Tests ok (match_status 750), symmetry 190/190, bot match deterministic (3v3 team_a, 34 captures; 1v1 team_b), tick budget 3v3 1 of 600 (4v4 11, not gated), net_smoke 1609 ticks agree, render counters ok.
+- **Next:** PT12-3 (results screen as a printing bill).
 
 ## 2026-12-07 — PT12-1 Ending captions overlap
 - **Cause:** on a loser's machine `EndSequence._show_captions` drew the small win line from 0 s and the big loss line from 2 s, both until the end, over both shots. The winner's machine was already right.

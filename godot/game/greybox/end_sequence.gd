@@ -84,8 +84,10 @@ const SQUALOR_LOOK: float = 140.0
 const LUXURY_FAR: float = 660.0
 const LUXURY_NEAR: float = 540.0
 const LUXURY_AHEAD: float = 40.0
-const LUXURY_EYE: float = 240.0
-const LUXURY_LOOK: float = 105.0
+## (PT12-2 redo: EYE 240 -> 195, LOOK 105 -> 110: from 240 the pool filled the
+## bottom third as a flat slab.)
+const LUXURY_EYE: float = 195.0
+const LUXURY_LOOK: float = 110.0
 const FOV: float = 50.0
 ## PT7-5: smaller captions in a top band (the stack starts CAPTION_TOP down and,
 ## two lines each, ends inside the top ~20 % at 900 px), the winners' names on

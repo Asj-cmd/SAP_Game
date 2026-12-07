@@ -8,7 +8,7 @@ Characters are built from Quaternius packs (quaternius.com), all CC0 1.0: Univer
 Animation: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
 
 ## Furniture and props
-Furniture Kit by Kenney (kenney.nl), CC0 1.0.
+Furniture Kit by Kenney (kenney.nl), CC0 1.0 (also the ending's sofa, armchairs, boxes, TV, teddy bear, bathtub, plants and bin).
 Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Kenney (kenney.nl), CC0 1.0.
 Two sample props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Table 02 and Arm Chair 01.
 

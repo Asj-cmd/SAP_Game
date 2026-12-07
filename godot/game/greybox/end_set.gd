@@ -78,8 +78,10 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"red": [Color(0.74, 0.12, 0.1), 0.6, 0.0],
 	&"blanket": [Color(0.33, 0.38, 0.5), 0.95, 0.0],
 	&"noodle": [Color(0.93, 0.83, 0.5), 0.8, 0.0],
-	&"stone": [Color(0.86, 0.83, 0.77), 0.8, 0.0],
-	&"water": [Color(0.2, 0.5, 0.66), 0.1, 0.0],
+	# PT12-2 redo: the coping read pure white and the water a flat glaring blue
+	# slab in the sun; warmer grey stone, deeper rougher water.
+	&"stone": [Color(0.72, 0.69, 0.63), 0.85, 0.0],
+	&"water": [Color(0.1, 0.38, 0.5), 0.35, 0.0],
 	&"teak": [Color(0.55, 0.38, 0.22), 0.7, 0.0],
 	&"cushion": [Color(0.96, 0.95, 0.9), 0.85, 0.0],
 	&"gold": [Color(1.0, 0.8, 0.32), 0.25, 0.65],

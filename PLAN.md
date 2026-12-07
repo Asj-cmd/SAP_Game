@@ -436,7 +436,7 @@ redo (`PROMPT.md`). PT12-1 is checked by tests and numbers, with the full `verif
   `DECISIONS.md`. Table test that each scene shows the right family and caption for both winners (team_a and
   team_b) and both viewers (a winner and a loser), and that no two captions are ever visible at once. No
   frames.
-- [ ] **PT12-2 Ending quality.** It still looks blocky, patchy and broken, and the arm movements look
+- [x] **PT12-2 Ending quality.** *(Done 2026-12-07: props from Kenney Furniture Kit in two tables (sofa + bear, armchair, boxes, TV, `trashcan` fire bin; two loungers, gold tub, two plants, two piles), the pool one code-built mesh; every role a UAL clip as authored (`dance`, `carry_dance`, `sit_talk` with a drink, `talk`; `cry` / `slump` / `noodles` with one held arm pose), no code sway; each shot a straight eased push-in (`EndSequence.push_in`). `match_status_test` 389 -> 750 (clearance, clips, camera). Frames in `autobuild/frames/pt12_2/`, one redo (pool colours, lower eye, 4v4); the pool still fills the bottom quarter, its coping reads pale and the tub is a plain gold block. See PROGRESS.md.)* It still looks blocky, patchy and broken, and the arm movements look
   unnatural: the props are boxes built in code and the arms are moved by code. Rebuild with **fewer, better
   props from free CC0 packs** (Kenney, Quaternius): a proper pool, loungers, sofa, boxes, bin. Use **real
   animation clips** for dancing, sitting, sipping and crying, from the existing Quaternius library or another
