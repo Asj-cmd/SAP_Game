@@ -376,7 +376,7 @@ the end.
   Under the green family's outdoor table the lawn is a flat faded green patch. Find each cause and say it in
   `PROGRESS.md`, fix both, and check every exterior camera (lineup, play, orbit / menu, end sequence). Stay
   inside the P1-1 budgets. **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT11-4 Ending animations.** (a) Every member of the winning family does a funny dance, like the dad's,
+- [x] **PT11-4 Ending animations.** *(Done 2026-12-06: winners `dance` / `carry_dance` (slowed jog on the spot, bundle on the palms, body turning) / `dance_seat` (raise the roof) / `dance_tub` (arms swung overhead, hips rolling); losers: the dad (slot 0, so every size has one) cries on his box, hands on his face, shoulders jerking; mom and the boy slump; the girl pokes at a noodle cup on her left palm. Library bodies plus IK arm poses made in `build_figure_anims.gd`. `match_status_test` 288. Frames in `autobuild/frames/pt11_4/`, no redo. See PROGRESS.md.)* (a) Every member of the winning family does a funny dance, like the dad's,
   and no two are the same; nobody just stands. (b) One member of the losing family cries (shaking shoulders,
   hands to the face); the others slump or poke at noodles. CC0 clips (Quaternius Universal Animation Library
   or similar) or poses made by IK, logged in `ASSETS.md`. Test that every member has a moving clip and the

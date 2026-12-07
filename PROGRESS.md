@@ -2,6 +2,45 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT11-4 Ending animations
+- **The library has one dance (`Dance_Loop`) and no crying** (`--list`: no second dance; Idle_Talking, Sitting_Talking, Push, Swim, Spell, Sword, Pistol only). So, as the brief said, the new clips are library bodies with arm poses solved by two-bone IK in `tools/build_figure_anims.gd`. Each pose is solved on the body it is played over: sitting or standing, bent forward by its `LEANS` entry.
+- **Winners** (every one moves, all four clips differ):
+  - slot 0 dad: `dance` (Dance_Loop, as before);
+  - slot 1 mom, cash overhead: `carry_dance`, Jog_Fwd_Loop slowed to 0.62 on the spot, CarryIK palms under the bundle, the body turning ±17° side to side (the bundle turns with it);
+  - slot 2 armchair: `dance_seat`, Sitting_Idle_Loop with "raise the roof" (palms up, shoulder height to overhead, 3 pumps per 1.67 s);
+  - slot 3 tub: `dance_tub`, Idle_Loop with both arms swung overhead to one side, then the other (1.2 s a swing), hips rolling ±3.4°.
+- **Losers:**
+  - slot 0 dad on his box: `cry`. Bent forward 16° (+14° head), both palms on the face, fingers up. The shoulders jerk up 11° six times a loop (`cry` ↔ `cry_shrug`), and the whole body shakes a little.
+  - slots 1 (mom, old armchair) and 3 (boy, box): `slump`. Bent 26° (+8° head) with a slow breath, arms hanging between the knees.
+  - slot 2 (girl, standing): `poke_noodles`. Bent over the cup on her left palm, the right hand jabbing down into it 4 times per 2.4 s. It replaces the one-shot `interact`.
+- **The brief vs the code:** the brief put the crier in slot 3. Slot 3 only exists at 4v4, so at the default 3v3 (and 2v2) nobody would cry. The crier is slot 0 (the dad), which every size has. The `box` wobble moved to `cry`.
+- **What else changed:**
+  - Seated roles are measured in `sit` (the seat fitting is unchanged), then play their own clip (`EndSet.sits`).
+  - Tool rows gain `speed`, `lean` and `arms: {cycle, cycles}`; `_solve_arm` takes the way the palm should face.
+  - The 24 match clips rebuild unchanged (`figure_anims.json` lists only the 6 new ones as changed).
+  - D2 amendment (REVIEW), ASSETS row.
+- **Test:** `match_status_test` 260 → 288. Every role's clip is in the shipped library, loops and is not still; the four winner clips are different; exactly one loser cries, and it is slot 0.
+- **Frames** (`autobuild/frames/pt11_4/`, 4v4, `--capture-screen=end --capture-end-view=win`):
+  - `lose_1_5` and `lose_3_0` (kerb):
+    - the dad sits on his box in the middle, both hands up on his face;
+    - the mom is in the old armchair on the right, hunched, hands low in her lap between her knees;
+    - the boy is on the left box, bent, hands hanging between his knees;
+    - the girl stands with a cup in her left hand at her chest, her right hand at the cup (lower at 3.0 than at 1.5).
+    - The torso bends read only a little from the front.
+  - `win_6_0` (pool):
+    - the dad mid-dance, arms out;
+    - the mom with knees up in the jog, the bundle on her palms just over her head;
+    - the daughter in the armchair, one arm up high;
+    - the son in the tub, both arms swung up to his left.
+  - `win_8_0`:
+    - the dad's arms bent the other way;
+    - the mom still under the bundle, a different leg up;
+    - the daughter's hands back at her shoulders, elbows out;
+    - the son's arms up near the middle.
+  - Nobody stands with arms at their sides; every winner's pose differs between 6 s and 8 s.
+  - No redo used.
+- **Left:** the crier's shoulder jerk and the body turns only show in motion; the stills cannot show them.
+
 ## 2026-12-06 — PT11-3 Grass patches
 - **Cause, (a) and (b) alike: the lineup camera's near plane.** `FamilyLineup.shoot` made its Camera3D with Godot's default near 0.05 (every other camera uses `ChaseCamera.NEAR_PLANE` 10). At 0.05 the depth buffer has about 0.4–1 unit of precision at lineup distance. Under the lawn lies the lot ground box, whose top is a flat `lawn_colour` (0.36, 0.5, 0.3). The textured lot lawn sits only 0.3 above it and the yard patches 0.6 above. So the flat box won almost everywhere:
   - the lawn looked pale and flat with no texture;
