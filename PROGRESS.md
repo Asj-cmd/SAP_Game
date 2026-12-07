@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**Usage wrap-up, 2026-12-07 (PT12-2 part, unfinished, not run or verified):** in so far: `EndSet` uses the prop tables `SQUALOR_PROPS` / `LUXURY_PROPS` / `LUXURY_PILES` (statics `props`, `piles`, `footprints`, `role_prop`, `role_footprints`, `outside_by`), with a one-mesh pool (`_pool`), the Kenney `trashcan` as the fire bin (imported, not yet in ASSETS/CREDITS), and no cart, lamp, plant, rim stacks or third pile. Also new clips `sit_talk`, `talk` and `noodles`, the held `cry`, no arm cycles, figure_anims re-baked. Still to do: an `--import`; in greybox_main, drop the holder sway in `_animate_end_cast` and attach `EndSet.drink()` to the `lounge` winner's hand; the EndSequence straight push-in for both shots; the footprint/clip table in `match_status_test`; ASSETS/CREDITS/DECISIONS; verify; frames.
+
 ## 2026-12-07 — PT12-1 Ending captions overlap
 - **Cause:** on a loser's machine `EndSequence._show_captions` drew the small win line from 0 s and the big loss line from 2 s, both until the end, over both shots. The winner's machine was already right.
 - **Now:** one label (`_title`, the tilted top band) and one rule for every machine, `EndSequence.scene_at(at, winner, loser, viewer_won)` → {shot, family, caption, captions}: shot 0 (0-4 s, the kerb) shows the losers and the loss line in their colour, shot 1 (4-10 s, the pool) the winners and the win line in theirs. `family_for_shot` states shot 0 = loser, shot 1 = winner. `viewer_won` changes nothing (`begin()` still takes `won_view`; the jingle uses it). Deleted: `_small`, `SMALL_SIZE`, `LOSER_CAPTION_AT`. The winners' names line under shot 1 is unchanged.

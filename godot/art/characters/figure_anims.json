@@ -69,16 +69,6 @@
     "loop": true,
     "stride_speed": 0.0
   },
-  "dance_seat": {
-    "length": 1.667,
-    "loop": true,
-    "stride_speed": 0.0
-  },
-  "dance_tub": {
-    "length": 2.4,
-    "loop": true,
-    "stride_speed": 0.0
-  },
   "grab": {
     "length": 0.833,
     "loop": false,
@@ -114,13 +104,18 @@
     "loop": false,
     "stride_speed": 0.0
   },
-  "poke_noodles": {
-    "length": 2.4,
+  "noodles": {
+    "length": 2.5,
     "loop": true,
     "stride_speed": 0.0
   },
   "sit": {
     "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "sit_talk": {
+    "length": 2.933,
     "loop": true,
     "stride_speed": 0.0
   },
@@ -133,6 +128,11 @@
     "length": 0.667,
     "loop": true,
     "stride_speed": 808.1
+  },
+  "talk": {
+    "length": 2.933,
+    "loop": true,
+    "stride_speed": 0.0
   },
   "throw": {
     "length": 0.9,
