@@ -421,6 +421,42 @@ the end.
   code check), the net smoke test, and a two-instance run with `node autobuild/mp_walkthrough.mjs` (PT10-7)
   checked by its log and numbers, no frames. Update `HOW_TO_PLAY.md`.
 
+## Playtest 12 (user, 2026-12-07): do these next, in this order
+
+Written from the user's eleventh playtest (screenshots from several different matches). Order: PT12-1 to
+PT12-3 as listed. Planner and workers are Opus. **Each task is checked as written: never tick a task the user
+would still see broken.** Frames: only PT12-2 and PT12-3 may capture them, one set at the end and at most one
+redo (`PROMPT.md`). PT12-1 is checked by tests and numbers, with the full `verify.mjs` once at the end.
+
+- [ ] **PT12-1 Ending captions overlap.** On the losing player's view, the winners' caption and the losers'
+  own caption are drawn at the same time, overlapping, over the winners' scene. Show **one caption per
+  scene, in the same screen position**: the winners' caption during the winners' scene, the losers' caption
+  during the losers' scene, never both at once. Check that "close" vs "easy" (and "close loss" vs "big
+  loss") is decided clearly, for example by total bundles across the feud, and log the rule in
+  `DECISIONS.md`. Table test that each scene shows the right family and caption for both winners (team_a and
+  team_b) and both viewers (a winner and a loser), and that no two captions are ever visible at once. No
+  frames.
+- [ ] **PT12-2 Ending quality.** It still looks blocky, patchy and broken, and the arm movements look
+  unnatural: the props are boxes built in code and the arms are moved by code. Rebuild with **fewer, better
+  props from free CC0 packs** (Kenney, Quaternius): a proper pool, loungers, sofa, boxes, bin. Use **real
+  animation clips** for dancing, sitting, sipping and crying, from the existing Quaternius library or another
+  CC0 source, not code-driven arm waving. **One well-framed camera shot per scene, with a slow push-in.**
+  Nothing clipping: no cash sinking into the pool edge, no figures inside props (a test that checks the
+  figures' and bundles' positions against the props' bounds). Keep PT12-1's one caption per scene, PT10-11's
+  layout (losers on the kerb, SOLD sign; winners by the pool) and the Space-only skip after 3 s. Log the props
+  and clips in `ASSETS.md` and `CREDITS.md`. Presentation only. **Frames allowed: one set at the end (both
+  scenes), at most one redo.**
+- [ ] **PT12-3 Results screen as a printing bill** (replaces PT11-6's layout). **Right side, the receipt**,
+  shows only: the shop header (CASH GRAB, date), then one line per raid ("Raid 1 · <family> … <bundles>"),
+  then a TOTAL line per family, then a WINNER stamp. Animate it: the paper slides up; each raid line prints
+  one at a time with its number counting up and a short till "ka-ching"; then the TOTAL lines count up; then a
+  red WINNER stamp thumps down at an angle with a stamp sound. **Left side, a simple stats card per family**
+  (busts made, times busted, rescues, MVP) that fades in after the stamp. **Space skips to the finished
+  state.** Keep the receipt look (paper, zigzag edge, barcode). The same on every machine; fits at 1600x900.
+  CC0 sounds, logged in `ASSETS.md` and `CREDITS.md`. Table test of the line order and the animation steps
+  (and that Space lands on the finished state). **Frames allowed: the finished screen plus one mid-print
+  frame, at the end; at most one redo.**
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
