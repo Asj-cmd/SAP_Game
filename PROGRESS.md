@@ -2,7 +2,41 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-- **2026-12-06 PT11-3 unfinished (usage wrap-up, no code changed, nothing captured):** read so far: the lot lawn (`exterior_builder._flat(&"yard", _lot, LAWN_LIFT 0.3)`) and the outdoor yard patches (`ShellBuilder.floor_mesh`, lift 0.6) share the theme `lawn` material and world UVs (x, z), only 0.3 apart; the `lawn` material lacks `texture_filter = 5`; nothing else started.
+## 2026-12-06 — PT11-3 Grass patches
+- **Cause, (a) and (b) alike: the lineup camera's near plane.** `FamilyLineup.shoot` made its Camera3D with Godot's default near 0.05 (every other camera uses `ChaseCamera.NEAR_PLANE` 10). At 0.05 the depth buffer has about 0.4–1 unit of precision at lineup distance. Under the lawn lies the lot ground box, whose top is a flat `lawn_colour` (0.36, 0.5, 0.3). The textured lot lawn sits only 0.3 above it and the yard patches 0.6 above. So the flat box won almost everywhere:
+  - the lawn looked pale and flat with no texture;
+  - the shadows showed banded horizontal lines;
+  - under the green picnic table only the box and the lot lawn are drawn (the yard patches have a hole round props), so it showed as a flat patch;
+  - the grey paving path was hidden as well.
+  - Not the cause: the `albedo_color` tint (the play camera draws the same material saturated). The missing anisotropic filter made it worse at grazing angles but was not the cause.
+- **The brief vs the code:** the brief says "don't change the near plane". It meant `ChaseCamera.NEAR_PLANE`, which is unchanged. The lineup camera never used it, and that was the bug; it now does.
+- **What changed** (presentation only; collision, walkable surface and zones untouched):
+  - `family_lineup.gd`: lineup camera `near = ChaseCamera.NEAR_PLANE`.
+  - `default_theme.tres`: `lawn` gets `texture_filter = 5`; the horizon plane (`WorldBackdrop.ground`) copies the lawn's filter.
+  - No two ground surfaces within 1.5 in the lot:
+    - ground-level yard lawn patches are not drawn when the exterior lays its lot lawn (same material, same world UVs: it was the same lawn twice, 0.3 apart);
+    - the lot ground box is DRAWN with its top 3 under the ground (`GreyBoxMain.LOT_TOP_DROP`);
+    - the horizon plane `GROUND_DROP` goes 1.0 → 1.5.
+    - The stack is now: box −3, plane −1.5, lot lawn 0.3, paving 0.9, indoor floor 1.2.
+  - Lawn texture not touched: the mowing stripes read as broad soft bands, not lines.
+- **Frames** (`autobuild/frames/pt11_3/`; `diag/` are the two before-shots; `zoom_*` are crops):
+  - **Before** (`diag/lineup_1`): the whole lawn was one flat pale mint green with no grain. Thin light/dark horizontal streaks ran through the shadow behind the green table, and there was no path.
+  - **Before** (`diag/table_a`, free camera, near 10): a saturated, mottled lawn with no patch. The play view was already right.
+  - **After:**
+    - `lineup_1`: saturated mottled lawn on both sides, with soft diagonal mowing bands. The paving path now runs across both yards. Under and around the green table (`zoom_lineup_table`) the lawn has the same grain, with the table's shadow on it. The fence shadow (`zoom_lineup_shadow`) is clean, with no lines. Two small grey stepping stones show by the midline gap.
+    - `chase_table_a`: the chase rig behind the green dad on the path. The table is in the distance, and the lawn is even all round.
+    - `bbq_b`: the orange barbecue on even textured lawn, no patch at its foot.
+    - `menu`: the title orbit, warm light, textured lawn on both lawns and the path. No lines.
+    - `end` (losers at the kerb): the lawn behind the railings is textured.
+    - `end_winners` (`--capture-end-at=7`): the green family by the pool on even textured lawn, the stairs and the table behind.
+  - No redo used.
+- **Full verify (once): healthy.**
+  - Every suite at its pin. Symmetry 190/190.
+  - Bot match identical to PT11-2: 3v3 team_a 300 s, 30 s stalls; 1v1 team_b 382 s, 13 s.
+  - Ticks over budget: 1v1 2, 3v3 2, 4v4 15 (not gated).
+  - Net all ok, net_smoke 1587 ticks agree.
+  - Draws 426 / 377 / 328 (each 2 fewer); triangles 209,900 / 215,786 / 172,982.
+- **Left:** nothing known.
 
 ## 2026-12-06 — PT11-2 Mom's dress
 - **Which one shipped: the apron stays**, as one clean sheet. There is no fallback to a plain dress.

@@ -371,7 +371,7 @@ the end.
   Make a clean dress, either with a proper apron (one clean shape that follows the body) or with no apron.
   Say which in `PROGRESS.md`. Both families, elder and younger variants alike. **Frames allowed: one set at
   the end, at most one redo.**
-- [ ] **PT11-3 Grass patches.** (a) In the lineup shot with both families the lawn looks faded and shows
+- [x] **PT11-3 Grass patches.** *(Done 2026-12-06: one cause for both: the lineup camera had Godot's default near plane 0.05, so the flat lawn-coloured ground box beat the textured lawn 0.3-0.6 above it (pale, flat, banded; under the green table only box + lot lawn, so a flat patch). Lineup camera near 10 like every other; lawn anisotropic; no two ground surfaces within 1.5 (ground-level yard patches dropped under the identical lot lawn, ground box drawn 3 down, horizon plane 1.5 down). Frames in `autobuild/frames/pt11_3/` (diag/ = before), no redo. See PROGRESS.md.)* (a) In the lineup shot with both families the lawn looks faded and shows
   horizontal lines (likely texture mipmaps, anisotropic filtering, or z-fighting with the yard overlay). (b)
   Under the green family's outdoor table the lawn is a flat faded green patch. Find each cause and say it in
   `PROGRESS.md`, fix both, and check every exterior camera (lineup, play, orbit / menu, end sequence). Stay
