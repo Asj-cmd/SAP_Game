@@ -428,7 +428,7 @@ PT12-3 as listed. Planner and workers are Opus. **Each task is checked as writte
 would still see broken.** Frames: only PT12-2 and PT12-3 may capture them, one set at the end and at most one
 redo (`PROMPT.md`). PT12-1 is checked by tests and numbers, with the full `verify.mjs` once at the end.
 
-- [ ] **PT12-1 Ending captions overlap.** On the losing player's view, the winners' caption and the losers'
+- [x] **PT12-1 Ending captions overlap.** *(Done 2026-12-07: one caption per scene in one place, the same on every machine (`EndSequence.scene_at`); close/easy by the feud's bundle margin, `close_bundles_at_most = 4` (`MatchTally.total_banked`, shared with the receipt). `match_status_test` 351 -> 389. See PROGRESS.md.)* On the losing player's view, the winners' caption and the losers'
   own caption are drawn at the same time, overlapping, over the winners' scene. Show **one caption per
   scene, in the same screen position**: the winners' caption during the winners' scene, the losers' caption
   during the losers' scene, never both at once. Check that "close" vs "easy" (and "close loss" vs "big

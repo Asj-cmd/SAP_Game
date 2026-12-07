@@ -2,6 +2,14 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-07 — PT12-1 Ending captions overlap
+- **Cause:** on a loser's machine `EndSequence._show_captions` drew the small win line from 0 s and the big loss line from 2 s, both until the end, over both shots. The winner's machine was already right.
+- **Now:** one label (`_title`, the tilted top band) and one rule for every machine, `EndSequence.scene_at(at, winner, loser, viewer_won)` → {shot, family, caption, captions}: shot 0 (0-4 s, the kerb) shows the losers and the loss line in their colour, shot 1 (4-10 s, the pool) the winners and the win line in theirs. `family_for_shot` states shot 0 = loser, shot 1 = winner. `viewer_won` changes nothing (`begin()` still takes `won_view`; the jingle uses it). Deleted: `_small`, `SMALL_SIZE`, `LOSER_CAPTION_AT`. The winners' names line under shot 1 is unchanged.
+- **Close vs easy:** the feud's bundle margin, winner's TOTAL minus loser's TOTAL. That is each raid's `banked` summed, now one static `MatchTally.total_banked(raids, team)` that the receipt's TOTAL rows also call. Close at `close_bundles_at_most = 4` or less (new line in `end_captions.cfg` `[margins]`, default `CLOSE_BUNDLES_AT_MOST` 4 if the line is missing), or when negative. `EndSequence.feud_margin` falls back to the old raid margin with `close_at_most` (still 1, still read) when the tally has no raid. `pick_captions` gained an optional `close_at_most`. greybox_main's start line still prints `margin %d` (now the bundle margin). HOW_TO_PLAY's captions section explains both lines and the one-caption rule. No network field.
+- **Test:** `match_status_test` 351 → 389 (baseline ratcheted). Scenes: 2 winners × 2 viewers × 4 times (0.5, 3.9, 4.1, 9.5 s) check shot, family, caption and exactly one caption (16), plus a winner's and a loser's scene equal (8). Margin: the shipped value, a file without `close_bundles_at_most` (default 4, not `close_at_most`'s 0), `= 7` read, and 11 feuds: margins 0, 4, 5, 12, −2, 13 (team_b wins), 4 / 5 with the line missing, and three empty tallies on the raid margin (1 close, 2 easy, 1 easy under `close_at_most = 0`).
+- **Verify** (full, once): healthy. Tests ok, symmetry 190/190, bot match deterministic (3v3 team_a, 34 captures; 1v1 team_b), tick budget 3v3 2 of 600 (4v4 6, not gated), net_smoke 1601 ticks agree, render counters ok.
+- **Left:** not seen on screen (no frames for this task, per the plan). PT12-2 rebuilds the sets and camera.
+
 ## 2026-12-07 — PT11-7 Lobby for hosts
 - **Model** (`net/lobby.gd`, pure): `locked`, `kicked` (identities), and four host calls that return "" or a refusal:
   - `host_move(identity, team, slot)`: onto an empty or filler-bot seat of either family; a person's seat is refused naming them; the old seat empties; counts as their pick.
