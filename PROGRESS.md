@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-07, after PT12-3:** no open task is left in PLAN.md (Playtest 12 is done; the Backlog sections are not to be started). The next work needs a new playtest or planner pass.
+
 ## 2026-12-07 — PT12-3 Results screen as a printing bill
 - **Layout** (`ResultsPanel`, presentation only; no new network field, sim and `MatchTally` untouched):
   - **Right, the receipt** (520 px, centred at 62 %): CASH GRAB, the date line (`meta_text`, this machine's clock), a dashed rule, one line per raid ("Raid 1 · Patel Family … 5 bundles", the winner's banked bundles at that raid's end; a drawn raid "Raid 2 · Drawn … 4–4"), a rule, a bold TOTAL per family (`MatchTally.total_banked`), then the red stamp "WINNER · <FAMILY>" (UiTheme.stamp, now with a tilt argument, −10°; "DRAWN" for a level feud), the barcode, the buttons.
