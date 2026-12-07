@@ -65,6 +65,11 @@ const EVENTS: Dictionary = {
 	&"spotted": {"files": ["sting"], "db": -5.0, "pitch": 1.25},
 	&"tick": {"files": ["tick"], "db": -8.0},
 	&"ui": {"files": ["ui_click"], "db": -8.0},
+	# PT12-3: the results receipt. A small till bell (Kenney Impact Sounds
+	# impactBell_heavy_002, pitched up) as each raid line prints, and the seize
+	# thump as the WINNER stamp lands.
+	&"till": {"files": ["till_bell"], "db": -10.0, "pitch": 1.45},
+	&"stamp": {"files": ["seize_thump"], "db": -1.0, "pitch": 0.85},
 }
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()

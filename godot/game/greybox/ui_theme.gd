@@ -467,7 +467,7 @@ static func word_art(label: Label, tilt_deg: float = WORD_ART_TILT_DEG, outline_
 ## tilted STAMP_TILT_DEG, a little see-through, `width` wide. Returns a plain holder
 ## to add to a container in the label's place (a container would reset the tilt);
 ## the holder asks for the stamp's height plus room for the tilt.
-static func stamp(label: Label, width: float) -> Control:
+static func stamp(label: Label, width: float, tilt_deg: float = STAMP_TILT_DEG) -> Control:
 	label.add_theme_color_override("font_color", STAMP_INK)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -475,13 +475,13 @@ static func stamp(label: Label, width: float) -> Control:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", box)
 	panel.modulate.a = STAMP_ALPHA
-	panel.rotation = deg_to_rad(STAMP_TILT_DEG)
+	panel.rotation = deg_to_rad(tilt_deg)
 	label.custom_minimum_size = Vector2(width - 24.0, 0.0)
 	panel.add_child(label)
 	var holder: Control = Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(panel)
-	var rise: float = ceilf(absf(sin(deg_to_rad(STAMP_TILT_DEG))) * width * 0.5) + 4.0
+	var rise: float = ceilf(absf(sin(deg_to_rad(tilt_deg))) * width * 0.5) + 4.0
 	var fit: Callable = func() -> void:
 		var need: Vector2 = panel.get_combined_minimum_size()
 		panel.size = need

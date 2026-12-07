@@ -3,25 +3,33 @@ extends CanvasLayer
 ## Shown at MATCH_END in place of the headline. Reads the confirmed world only.
 ##
 ## PT6-10: a till receipt. PT7-3: a simpler one. PT8-3: a plain bill. PT11-6: in a
-## real bill's order, the total at the bottom. A narrow strip of cream paper with
-## torn edges, charcoal ink, top to bottom (`bill_lines`):
-##   the shop header: CASH GRAB in the display font, a small line with this
-##   machine's date and time and the raid count, a dashed rule;
-##   one block per family: its name (PT10-8: capitalised), in its colour; four line
-##   items with plain numbers (PT9-3: raids won, busts made, times busted,
-##   rescues) and its MVP line (PT10-8);
-##   a dashed rule, one line per raid (who won it and by how many bundles);
-##   a dashed rule, a bold TOTAL line per family (bundles banked across the feud);
-##   "WINNER: <family>" in the winner's colour, the last line; then a barcode.
-## The Another raid / Back to the street buttons sit below the paper. No stamp
-## (PT11-6 replaces PT10-8's stamp: the winner shows once, at the bottom), no
-## awards, no player lines, no closing joke: `title_for`, the PT7-3 closing-line
+## real bill's order. PT12-3: a printing bill, split in two.
+##   Right, the receipt (`receipt_rows`): a narrow strip of cream paper with torn
+##   edges, charcoal ink: CASH GRAB and this machine's date line, a dashed rule,
+##   one line per raid ("Raid 1 · Patel Family", the winner's banked bundles at
+##   that raid's end; a drawn raid both families' "3–3"), a dashed rule, a bold
+##   TOTAL line per family (bundles banked across the feud), the red WINNER stamp
+##   at an angle ("DRAWN" for a level feud), then a barcode. The Another raid /
+##   Back to the street buttons sit below the paper.
+##   Left, one stats card per family (`stat_cards`): its name in its colour, busts
+##   made, times busted, rescues and its MVP.
+## It prints (`print_steps`, `state_at`): the paper slides up, each raid line prints
+## in turn with its number counting up and a till bell, the TOTALs count up, the
+## stamp thumps down, the cards fade in. Space skips to the finished state; the
+## buttons take no focus until then, so that Space can never press one.
+## No awards, no player lines, no closing joke: `title_for`, the PT7-3 closing-line
 ## functions and `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
 
 signal play_again
 signal main_menu
+## A placeless sound to play (GameAudio.play_flat): &"till" or &"stamp".
+signal sound(event: StringName)
 
-const CARD_WIDTH: float = 560.0
+const CARD_WIDTH: float = 520.0
+## Where the receipt's and the cards' centres sit, as a share of the screen width.
+const RECEIPT_CENTRE: float = 0.62
+const STATS_WIDTH: float = 360.0
+const STATS_CENTRE: float = 0.26
 ## Receipt paper: a warmer, flatter cream than the UI cards.
 const PAPER: Color = Color(0.96, 0.94, 0.87)
 const INK: Color = Color(0.16, 0.15, 0.14)
@@ -29,28 +37,45 @@ const INK_SOFT: Color = Color(0.16, 0.15, 0.14, 0.66)
 const ROW_SIZE: int = 18
 const HEAD_SIZE: int = 24
 const TOOTH: float = 9.0
+const SHOP_SIZE: int = 30
+const STAMP_SIZE: int = 30
+const STAMP_WIDTH: float = 380.0
+const STAMP_TILT_DEG: float = -10.0
 
-## The bill's line items (PT9-3), in order: the row id, the words.cfg key and its
-## fallback. How each is counted is in `bill_lines`.
-const BILL_ITEMS: Array[Array] = [
-	[&"raids", &"bill_raids", "Raids won"],
+## The timeline (PT12-3, presentation constants). Seconds.
+const PAPER_SECONDS: float = 0.5
+const RAID_GAP_SECONDS: float = 0.6
+const RAID_COUNT_SECONDS: float = 0.4
+const TOTAL_SECONDS: float = 0.8
+const STAMP_PAUSE_SECONDS: float = 0.3
+const STAMP_SECONDS: float = 0.2
+const CARDS_PAUSE_SECONDS: float = 0.3
+const CARDS_SECONDS: float = 0.4
+## The stamp lands from this scale to 1.
+const STAMP_FROM_SCALE: float = 1.6
+
+## Step kinds `print_steps` returns, in this order.
+const STEP_PAPER: StringName = &"paper"
+const STEP_RAID: StringName = &"raid"
+const STEP_TOTAL: StringName = &"total"
+const STEP_STAMP: StringName = &"stamp"
+const STEP_CARDS: StringName = &"cards"
+const STEP_DONE: StringName = &"done"
+
+## Row kinds `receipt_rows` returns.
+const ROW_SHOP: StringName = &"shop"
+const ROW_RULE: StringName = &"rule"
+const ROW_RAID: StringName = &"raid"
+const ROW_TOTAL: StringName = &"total"
+const ROW_STAMP: StringName = &"stamp"
+
+## A stats card's rows (PT12-3, from PT9-3's bill items), in order: the row id,
+## the words.cfg key and its fallback. Then the MVP row.
+const CARD_ITEMS: Array[Array] = [
 	[&"busts_made", &"bill_busts_made", "Busts made"],
 	[&"busted", &"bill_busted", "Times busted"],
 	[&"rescues", &"bill_rescues", "Rescues"],
 ]
-## Row kinds `bill_lines` returns.
-const ROW_HEADER: StringName = &"header"
-const ROW_ITEM: StringName = &"item"
-## PT10-8: a family's MVP, a dashed rule, one line per raid.
-const ROW_MVP: StringName = &"mvp"
-const ROW_RULE: StringName = &"rule"
-const ROW_RAID: StringName = &"raid"
-## PT11-6: the shop header (label the shop name, note the date/time and raid
-## count), a family's TOTAL (value its bundles) and the WINNER line, the last row.
-const ROW_SHOP: StringName = &"shop"
-const ROW_TOTAL: StringName = &"total"
-const ROW_WINNER: StringName = &"winner"
-const SHOP_SIZE: int = 30
 
 ## The closing lines (PT7-3): `[lines]`, one per line, `{winner}` / `{loser}`
 ## the families' display names. A missing or empty file uses BUILT_IN_LINES.
@@ -78,12 +103,32 @@ const BUILT_IN_LINES: Array[String] = [
 static var _lines: PackedStringArray = PackedStringArray()
 static var _lines_loaded: bool = false
 
+## Debug only (`--capture-screen=results`): raids to print when the tally has none,
+## so a capture over a mid-match world still shows raid lines.
+var capture_raids: Array[Dictionary] = []
+
 var _root: Control = null
+var _receipt: VBoxContainer = null
 var _blocks: VBoxContainer = null
+var _cards: VBoxContainer = null
 var _again: Button = null
+var _menu: Button = null
 var _wait: Label = null
-## What the receipt was last built from (show_for runs every frame).
+## What the screen was last built from (show_for runs every frame).
 var _shown_key: String = ""
+## The built rows, for the timeline: raid / total row nodes and their values.
+var _raid_nodes: Array[Control] = []
+var _raid_values: Array[Label] = []
+var _raid_rows: Array[Dictionary] = []
+var _total_nodes: Array[Control] = []
+var _total_values: Array[Label] = []
+var _total_rows: Array[Dictionary] = []
+var _stamp_holder: Control = null
+var _card_nodes: Array[Control] = []
+## The timeline: its steps, the time into it, and a frozen time (capture only, -1 none).
+var _steps: Array[Dictionary] = []
+var _elapsed: float = 0.0
+var _frozen: float = -1.0
 
 func _ready() -> void:
 	layer = 8
@@ -96,15 +141,9 @@ func _ready() -> void:
 	var shade: ColorRect = UiTheme.shade()
 	shade.color.a = 0.62  # PT6-11 REDO: the world behind the paper a little darker (was 0.45)
 	_root.add_child(shade)
-	var centre: CenterContainer = CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(centre)
-	var outer: VBoxContainer = VBoxContainer.new()
-	outer.custom_minimum_size = Vector2(CARD_WIDTH, 0.0)
-	outer.add_theme_constant_override("separation", 0)
-	centre.add_child(outer)
 
-	outer.add_child(_torn_edge(true))
+	_receipt = _column(RECEIPT_CENTRE, CARD_WIDTH, 0)
+	_receipt.add_child(_torn_edge(true))
 	var paper: PanelContainer = PanelContainer.new()
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = PAPER
@@ -113,13 +152,11 @@ func _ready() -> void:
 	style.content_margin_top = 10.0
 	style.content_margin_bottom = 6.0
 	paper.add_theme_stylebox_override("panel", style)
-	outer.add_child(paper)
-	outer.add_child(_torn_edge(false))
-
+	_receipt.add_child(paper)
+	_receipt.add_child(_torn_edge(false))
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	paper.add_child(column)
-	# PT11-6: no stamp and no band; the shop header is the first of the bill's rows.
 	_blocks = VBoxContainer.new()
 	_blocks.add_theme_constant_override("separation", 4)
 	column.add_child(_blocks)
@@ -130,8 +167,8 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 12.0)
-	outer.add_child(gap)
-	outer.add_child(buttons)
+	_receipt.add_child(gap)
+	_receipt.add_child(buttons)
 	_again = Button.new()
 	_again.text = Words.say(&"play_again", "Play again")
 	_again.custom_minimum_size = Vector2(0.0, 46.0)
@@ -145,13 +182,31 @@ func _ready() -> void:
 	_wait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_wait.theme_type_variation = UiTheme.HUD
 	buttons.add_child(_wait)
-	var menu: Button = Button.new()
-	menu.text = Words.say(&"main_menu", "Main menu")
-	menu.custom_minimum_size = Vector2(0.0, 46.0)
-	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu.pressed.connect(func() -> void: main_menu.emit())
-	buttons.add_child(menu)
+	_menu = Button.new()
+	_menu.text = Words.say(&"main_menu", "Main menu")
+	_menu.custom_minimum_size = Vector2(0.0, 46.0)
+	_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu.pressed.connect(func() -> void: main_menu.emit())
+	buttons.add_child(_menu)
 	UiTheme.animate_buttons(_root)
+
+	_cards = _column(STATS_CENTRE, STATS_WIDTH, 18)
+
+## A full-height column `width` wide whose centre sits at `centre` of the screen
+## width, its children centred top to bottom.
+func _column(centre: float, width: float, separation: int) -> VBoxContainer:
+	var made: VBoxContainer = VBoxContainer.new()
+	made.anchor_left = centre
+	made.anchor_right = centre
+	made.anchor_top = 0.0
+	made.anchor_bottom = 1.0
+	made.offset_left = -width * 0.5
+	made.offset_right = width * 0.5
+	made.alignment = BoxContainer.ALIGNMENT_CENTER
+	made.add_theme_constant_override("separation", separation)
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(made)
+	return made
 
 func _text(content: String, size: int, display: bool, colour: Color) -> Label:
 	var made: Label = Label.new()
@@ -249,70 +304,157 @@ static func closing_line(lines: PackedStringArray, seed_value: int, winner_name:
 	var picked: String = pool[rng.randi_range(0, pool.size() - 1)]
 	return picked.replace("{winner}", winner_name).replace("{loser}", loser_name)
 
-## The bill's rows (PT9-3), a pure function so the test needs no UI. Per family in
-## `order`: a header (its display name as typed, `team`), then the four BILL_ITEMS:
-## raids won (`raids[team]`, the world's round wins; missing is 0), busts made (the
-## `caught` count summed over every OTHER family's members: with two families that
-## is exactly the seizures this family made), times busted (`caught` over its own
-## members) and rescues (`rescues` over its own members). `members[team]` lists
-## entity ids; `stats` maps an entity id to its MatchTally counts (a missing player
-## or count is 0). PT10-8: after the four, the family's MVP (MatchTally.pick_mvp by
-## `weights`, empty = MatchTally.mvp_weights()): "MVP · <name>" with the counts
-## that score as its note; `names` maps an entity id to how the player is named
-## ("Mom - Ana"; missing: "Member n"); no row when nobody scored. Then, if any raid
-## ended (`raid_list`, MatchTally.raids()), a rule row and one row per raid
-## (`raid_text`). Each row is {kind, label, value, note, team}; value is -1 where
-## the row has no number, note "" where it has no right-hand text.
-## PT11-6: first a shop-header row (the shop name, `meta` as its note: the date,
-## time and raid count, `meta_text`); last a rule, one TOTAL row per family in
-## `order` ("TOTAL · <family>", value and note its bundles: `banked[team]` summed
-## over every ended raid in `raid_list`, drawn ones included, an entry without
-## `banked` counting 0) and the WINNER row naming `winner` ("" a drawn match).
-static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dictionary,
-		raids: Dictionary, raid_list: Array = [], names: Dictionary = {},
-		weights: Dictionary[StringName, int] = {}, meta: String = "",
+## The receipt's rows (PT12-3), a pure function so the test needs no UI:
+##   the shop row (label the shop name, note `meta`: the date line, `meta_text`);
+##   if any raid ended (`raid_list`, MatchTally.raids()), a rule and one row per
+##   raid: "Raid 1 · <family>" with `values` [the winner's banked bundles at its
+##   end], or "Raid 2 · Drawn" with `values` [each family's banked, in `order`];
+##   a rule and one TOTAL row per family in `order` ("TOTAL · <family>", `values`
+##   [its banked bundles summed over every raid, MatchTally.total_banked]);
+##   the stamp row ("WINNER · <FAMILY>" naming `winner`, "DRAWN" for "").
+## Each row is {kind, label, values: Array[int], note, team}. No stats, no awards.
+static func receipt_rows(order: Array[StringName], raid_list: Array = [], meta: String = "",
 		winner: StringName = &"") -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	rows.append(_row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), [], meta, &""))
+	if not raid_list.is_empty():
+		rows.append(_row(ROW_RULE, "", [], "", &""))
+		for entry: Dictionary in raid_list:
+			var number: int = int(entry.get(&"raid", 0))
+			var won: StringName = entry.get(&"winner", &"")
+			var banked: Dictionary = entry.get(&"banked", {})
+			if won == &"":
+				var each: Array[int] = []
+				for team: StringName in order:
+					each.append(int(banked.get(team, 0)))
+				rows.append(_row(ROW_RAID, Words.fill(&"bill_raid_draw", "Raid %d · Drawn", [number]),
+					each, "", &""))
+			else:
+				rows.append(_row(ROW_RAID, Words.fill(&"bill_raid", "Raid %d · %s",
+					[number, FamilyNames.name_of(won)]), [int(banked.get(won, 0))], "", won))
+	rows.append(_row(ROW_RULE, "", [], "", &""))
+	for team: StringName in order:
+		rows.append(_row(ROW_TOTAL, "%s · %s" % [Words.say(&"bill_total", "TOTAL"), FamilyNames.name_of(team)],
+			[MatchTally.total_banked(raid_list, team)], "", team))
+	var last: String = Words.say(&"bill_drawn", "DRAWN") if winner == &"" \
+		else Words.fill(&"stamp_winner", "WINNER · %s", [FamilyNames.name_of(winner).to_upper()])
+	rows.append(_row(ROW_STAMP, last, [], "", winner))
+	return rows
+
+## One stats card per family in `order` (PT12-3): {team, title (its display
+## name), rows: [[label, value text, note]]}: busts made (the `caught` count summed
+## over every OTHER family's members: with two families exactly the seizures this
+## family made), times busted (`caught` over its own members), rescues (its own),
+## then the MVP (MatchTally.pick_mvp by `weights`, empty = MatchTally.mvp_weights()):
+## its name from `names` ("Mom - Ana"; missing "Member n") with the counts that
+## score as the note, or "—" when nobody scored. `members[team]` lists entity
+## ids; `stats` maps an entity id to its MatchTally counts (missing = 0).
+static func stat_cards(order: Array[StringName], members: Dictionary, stats: Dictionary,
+		names: Dictionary = {}, weights: Dictionary[StringName, int] = {}) -> Array[Dictionary]:
 	var scoring: Dictionary[StringName, int] = weights if not weights.is_empty() else MatchTally.mvp_weights()
 	var caught: Dictionary = {}
-	var rescues: Dictionary = {}
 	for team: StringName in order:
 		caught[team] = _sum_stat(members.get(team, []), stats, &"caught")
-		rescues[team] = _sum_stat(members.get(team, []), stats, &"rescues")
-	var rows: Array[Dictionary] = []
-	rows.append(_row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), -1, meta, &""))
+	var cards: Array[Dictionary] = []
 	for team: StringName in order:
-		rows.append(_row(ROW_HEADER, FamilyNames.name_of(team), -1, "", team))
 		var busts_made: int = 0
 		for other: StringName in order:
 			if other != team:
 				busts_made += int(caught[other])
-		var values: Dictionary = {&"raids": int(raids.get(team, 0)), &"busts_made": busts_made,
-			&"busted": int(caught[team]), &"rescues": int(rescues[team])}
-		for item: Array in BILL_ITEMS:
-			rows.append(_row(ROW_ITEM, Words.say(item[1], item[2]), values[item[0]], "", team))
+		var values: Dictionary = {&"busts_made": busts_made, &"busted": int(caught[team]),
+			&"rescues": _sum_stat(members.get(team, []), stats, &"rescues")}
+		var rows: Array = []
+		for item: Array in CARD_ITEMS:
+			rows.append([Words.say(item[1], item[2]), str(values[item[0]]), ""])
 		var family: Array = members.get(team, [])
 		var mvp: int = MatchTally.pick_mvp(scoring, family, stats)
 		if mvp != SimEntity.NO_ENTITY:
-			var who: String = str(names.get(mvp, "Member %d" % (family.find(mvp) + 1)))
-			rows.append(_row(ROW_MVP, Words.fill(&"bill_mvp", "MVP · %s", [who]), -1,
-				mvp_note(stats.get(mvp, {}), scoring), team))
-	if not raid_list.is_empty():
-		rows.append(_row(ROW_RULE, "", -1, "", &""))
-		for entry: Dictionary in raid_list:
-			var text: PackedStringArray = raid_text(entry)
-			rows.append(_row(ROW_RAID, text[0], int(entry.get(&"margin", 0)), text[1],
-				entry.get(&"winner", &"")))
-	rows.append(_row(ROW_RULE, "", -1, "", &""))
-	for team: StringName in order:
-		var bundles: int = MatchTally.total_banked(raid_list, team)
-		var value: String = Words.say(&"bill_total_value_one", "1 bundle") if bundles == 1 \
-			else Words.fill(&"bill_total_value", "%d bundles", [bundles])
-		rows.append(_row(ROW_TOTAL, "%s · %s" % [Words.say(&"bill_total", "TOTAL"), FamilyNames.name_of(team)],
-			bundles, value, team))
-	var last: String = Words.say(&"bill_drawn", "DRAWN") if winner == &"" \
-		else Words.fill(&"bill_winner", "WINNER: %s", [FamilyNames.name_of(winner)])
-	rows.append(_row(ROW_WINNER, last, -1, "", winner))
-	return rows
+			rows.append([Words.say(&"card_mvp", "MVP"), str(names.get(mvp, "Member %d" % (family.find(mvp) + 1))),
+				mvp_note(stats.get(mvp, {}), scoring)])
+		else:
+			rows.append([Words.say(&"card_mvp", "MVP"), "—", ""])
+		cards.append({&"team": team, &"title": FamilyNames.name_of(team), &"rows": rows})
+	return cards
+
+## The printing timeline for `raid_count` raid rows and `family_count` TOTALs:
+## [{at, kind, index, length}] in order, times strictly rising. The paper slides
+## up; each raid row prints RAID_GAP_SECONDS after the last, counting up over
+## RAID_COUNT_SECONDS; each TOTAL counts up over TOTAL_SECONDS, one after another;
+## a pause, the stamp lands over STAMP_SECONDS; a pause, the cards fade in; done.
+static func print_steps(raid_count: int, family_count: int) -> Array[Dictionary]:
+	var steps: Array[Dictionary] = []
+	var t: float = 0.0
+	steps.append(_step(t, STEP_PAPER, 0, PAPER_SECONDS))
+	t += PAPER_SECONDS
+	for i: int in raid_count:
+		steps.append(_step(t, STEP_RAID, i, RAID_COUNT_SECONDS))
+		t += RAID_GAP_SECONDS
+	for j: int in family_count:
+		steps.append(_step(t, STEP_TOTAL, j, TOTAL_SECONDS))
+		t += TOTAL_SECONDS
+	t += STAMP_PAUSE_SECONDS
+	steps.append(_step(t, STEP_STAMP, 0, STAMP_SECONDS))
+	t += STAMP_SECONDS + CARDS_PAUSE_SECONDS
+	steps.append(_step(t, STEP_CARDS, 0, CARDS_SECONDS))
+	t += CARDS_SECONDS
+	steps.append(_step(t, STEP_DONE, 0, 0.0))
+	return steps
+
+static func _step(at: float, kind: StringName, index: int, length: float) -> Dictionary:
+	return {&"at": at, &"kind": kind, &"index": index, &"length": length}
+
+## When the timeline is finished: the done step's time.
+static func finish_time(steps: Array[Dictionary]) -> float:
+	return float(steps.back()[&"at"]) if not steps.is_empty() else 0.0
+
+## Where Space leaves the timeline: at its end, or later if already past it.
+static func after_skip(elapsed: float, steps: Array[Dictionary]) -> float:
+	return maxf(elapsed, finish_time(steps))
+
+## What the screen shows `t` seconds in: {paper: 0..1 (slid up), raids: [per raid
+## row, -1 not printed yet, else 0..1 how far its number has counted], totals: [the
+## same per TOTAL], stamp: -1 not yet, else 0..1 how far it has landed, cards: 0..1
+## their alpha, done: bool}.
+static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
+	var state: Dictionary = {&"paper": 0.0, &"raids": [], &"totals": [], &"stamp": -1.0, &"cards": 0.0,
+		&"done": false}
+	for step: Dictionary in steps:
+		var at: float = float(step[&"at"])
+		var length: float = float(step[&"length"])
+		var p: float = -1.0
+		if t >= at:
+			p = 1.0 if length <= 0.0 else clampf((t - at) / length, 0.0, 1.0)
+		match step[&"kind"]:
+			STEP_PAPER:
+				state[&"paper"] = maxf(p, 0.0)
+			STEP_RAID:
+				(state[&"raids"] as Array).append(p)
+			STEP_TOTAL:
+				(state[&"totals"] as Array).append(p)
+			STEP_STAMP:
+				state[&"stamp"] = p
+			STEP_CARDS:
+				state[&"cards"] = maxf(p, 0.0)
+			STEP_DONE:
+				state[&"done"] = p >= 0.0
+	return state
+
+## A number `fill` of the way through counting up to `value` (not printed: 0).
+static func shown(value: int, fill: float) -> int:
+	return roundi(value * clampf(fill, 0.0, 1.0))
+
+## A raid or TOTAL row's right-hand text with its numbers `fill` of the way up:
+## a raid won "5 bundles", a drawn raid "3–3", a TOTAL "12 bundles".
+static func value_text(row: Dictionary, fill: float) -> String:
+	var values: Array = row[&"values"]
+	if values.size() != 1:
+		var parts: PackedStringArray = PackedStringArray()
+		for value: int in values:
+			parts.append(str(shown(value, fill)))
+		return "–".join(parts)
+	var n: int = shown(int(values[0]), fill)
+	return Words.say(&"bill_total_value_one", "1 bundle") if n == 1 \
+		else Words.fill(&"bill_total_value", "%d bundles", [n])
 
 ## The shop header's small line: "06 Dec 2026 · 18:42 · 3 raids" from a
 ## Time datetime dict (this machine's clock, to the minute) and the raids played.
@@ -326,8 +468,8 @@ static func meta_text(when: Dictionary, raid_count: int) -> String:
 		return Words.fill(&"receipt_meta_one", "%s · 1 raid", [stamp])
 	return Words.fill(&"receipt_meta", "%s · %d raids", [stamp, raid_count])
 
-static func _row(kind: StringName, label: String, value: int, note: String, team: StringName) -> Dictionary:
-	return {&"kind": kind, &"label": label, &"value": value, &"note": note, &"team": team}
+static func _row(kind: StringName, label: String, values: Array, note: String, team: StringName) -> Dictionary:
+	return {&"kind": kind, &"label": label, &"values": values, &"note": note, &"team": team}
 
 ## The MVP's counts that score under `weights`, in its order, those above 0:
 ## "2 busts · 1 rescue · 3 bundles moved" (words.cfg `mvp_<stat>` / `_one`).
@@ -341,19 +483,6 @@ static func mvp_note(counts: Dictionary, weights: Dictionary[StringName, int]) -
 			parts.append(Words.fill(StringName("mvp_%s" % stat), "%d " + String(stat), [n]))
 	return " · ".join(parts)
 
-## One raid line, [left, right]: "Raid 1 · Patel Family", "by 3 bundles"; a
-## drawn raid "Raid 2 · Drawn", "replayed" (a draw is played again at its number).
-static func raid_text(entry: Dictionary) -> PackedStringArray:
-	var number: int = int(entry.get(&"raid", 0))
-	var winner: StringName = entry.get(&"winner", &"")
-	if winner == &"":
-		return PackedStringArray([Words.fill(&"bill_raid_draw", "Raid %d · Drawn", [number]),
-			Words.say(&"bill_replayed", "replayed")])
-	var margin: int = int(entry.get(&"margin", 0))
-	var by: String = Words.say(&"bill_margin_one", "by 1 bundle") if margin == 1 \
-		else Words.fill(&"bill_margin", "by %d bundles", [margin])
-	return PackedStringArray([Words.fill(&"bill_raid", "Raid %d · %s", [number, FamilyNames.name_of(winner)]), by])
-
 ## One MatchTally count summed over `entity_ids` (a missing player or count is 0).
 static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) -> int:
 	var total: int = 0
@@ -361,11 +490,13 @@ static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) ->
 		total += int((stats.get(entity_id, {}) as Dictionary).get(stat, 0))
 	return total
 
-## Fills and shows the bill from the confirmed world. `winner` overrides the
+## Fills and shows the screen from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).
 ## `tally` the per-player counts (PT6-10; none prints zeros) and the raids.
 ## `rosters` (team id -> the lineup's player lines in slot order) name the MVPs
-## (PT10-8). `_seed_value` fed the PT7-3 closing line; the bill does not use it.
+## (PT10-8). `_seed_value` fed the PT7-3 closing line; the screen does not use it.
+## Called every frame while the feud is over: rebuilds only when something shown
+## changed, and the timeline restarts only when the panel opens.
 func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: StringName = &"",
 		rosters: Dictionary = {}, tally: MatchTally = null, _seed_value: int = 0) -> void:
 	var won: StringName = winner if winner != &"" else world.match_winner
@@ -385,10 +516,6 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 		(members[team_id] as Array).append(entity_id)
 	_again.visible = can_rematch
 	_wait.visible = not can_rematch
-	# Called every frame while the feud is over: rebuild only when something shown changed.
-	var raids: Dictionary = {}
-	for team_id: StringName in order:
-		raids[team_id] = world.round_wins_for(team_id)
 	var names: Dictionary = {}
 	for team_id: StringName in members:
 		var lines: Array = rosters.get(team_id, [])
@@ -396,28 +523,45 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 		for i: int in (members[team_id] as Array).size():
 			names[members[team_id][i]] = str(lines[i]) if i < lines.size() else words[i]
 	var raid_list: Array[Dictionary] = counted.raids()
+	if raid_list.is_empty() and not capture_raids.is_empty():
+		raid_list = capture_raids
 	var meta: String = meta_text(Time.get_datetime_dict_from_system(), raid_list.size())
-	var rows: Array[Dictionary] = bill_lines(order, members, stats, raids, raid_list, names, {}, meta, won)
-	var key: String = str(rows)
+	var rows: Array[Dictionary] = receipt_rows(order, raid_list, meta, won)
+	var cards: Array[Dictionary] = stat_cards(order, members, stats, names)
+	var key: String = str(rows) + str(cards)
 	if visible and key == _shown_key:
 		return
 	_shown_key = key
-	for child: Node in _blocks.get_children():
-		_blocks.remove_child(child)
-		child.queue_free()
-	for row: Dictionary in rows:
-		_add_row(row, colours)
+	_build(rows, cards, colours)
+	_steps = print_steps(_raid_rows.size(), _total_rows.size())
 	if not visible:
 		visible = true
+		_elapsed = 0.0
 		UiTheme.open_layer(self, _root)
+	_apply(state_at(_elapsed, _steps))
 
-## One bill row on the paper. A header: the family name, in its colour, in the
-## display font. An item: label left, plain number right-aligned. An MVP or raid
-## line: label left (cut short with "…" if it must be), its note right-aligned,
-## the MVP in soft ink. A rule: a dashed line. PT11-6: the shop header (the name
-## centred in the display font, the date line small under it, a dashed rule); a
-## TOTAL in bold, in the family's colour; the WINNER line in the display font, in
-## the winner's colour.
+func _build(rows: Array[Dictionary], cards: Array[Dictionary], colours: Dictionary[StringName, Color]) -> void:
+	for holder: Node in [_blocks, _cards]:
+		for child: Node in holder.get_children():
+			holder.remove_child(child)
+			child.queue_free()
+	_raid_nodes.clear()
+	_raid_values.clear()
+	_raid_rows.clear()
+	_total_nodes.clear()
+	_total_values.clear()
+	_total_rows.clear()
+	_card_nodes.clear()
+	_stamp_holder = null
+	for row: Dictionary in rows:
+		_add_row(row, colours)
+	for card: Dictionary in cards:
+		_add_card(card, colours)
+
+## One receipt row on the paper. The shop header: the name centred in the display
+## font, the date line small under it, a dashed rule. A raid line: label left, in
+## the winner's colour (a drawn raid in ink), its number right. A TOTAL in bold, in
+## the family's colour. A rule: a dashed line. The stamp: UiTheme.stamp, tilted.
 func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 	var kind: StringName = row[&"kind"]
 	var label: String = str(row[&"label"])
@@ -428,69 +572,150 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		var meta: Label = _text(str(row[&"note"]), ROW_SIZE - 3, false, INK_SOFT)
 		meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_blocks.add_child(meta)
-		_blocks.add_child(_dashed())
-	elif kind == ROW_TOTAL:
+	elif kind == ROW_RAID or kind == ROW_TOTAL:
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 14)
-		var ink: Color = _ink(colours.get(row[&"team"], INK))
+		var ink: Color = _ink(colours.get(row[&"team"], INK)) if row[&"team"] != &"" else INK
 		var named: Label = _text(label, ROW_SIZE, false, ink)
-		named.add_theme_font_override("font", UiTheme.body_bold())
 		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		named.clip_text = true
 		named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.add_child(named)
-		var value: Label = _text(str(row[&"note"]), ROW_SIZE, false, ink)
-		value.add_theme_font_override("font", UiTheme.body_bold())
+		var value: Label = _text(value_text(row, 1.0), ROW_SIZE, false, ink)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.custom_minimum_size = Vector2(110.0, 0.0)
 		line.add_child(value)
-		_blocks.add_child(line)
-	elif kind == ROW_WINNER:
-		var top: Control = Control.new()
-		top.custom_minimum_size = Vector2(0.0, 4.0)
-		_blocks.add_child(top)
-		var last: Label = _text(label, HEAD_SIZE, true, _ink(colours.get(row[&"team"], INK)))
-		last.clip_text = true
-		last.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_blocks.add_child(last)
-	elif kind == ROW_HEADER:
-		var top: Control = Control.new()
-		top.custom_minimum_size = Vector2(0.0, 6.0)
-		_blocks.add_child(top)
-		var name_label: Label = _text(label, HEAD_SIZE, true, _ink(colours.get(row[&"team"], INK)))
-		name_label.clip_text = true
-		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_blocks.add_child(name_label)
-	elif kind == ROW_ITEM:
-		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 14)
-		var named: Label = _text(label, ROW_SIZE, false, INK)
-		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(named)
-		var number: Label = _text(str(row[&"value"]), ROW_SIZE, false, INK)
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		number.custom_minimum_size = Vector2(60.0, 0.0)
-		line.add_child(number)
-		_blocks.add_child(line)
-	elif kind == ROW_MVP or kind == ROW_RAID:
-		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 14)
-		var ink: Color = INK
-		if kind == ROW_RAID and row[&"team"] != &"":
-			ink = _ink(colours.get(row[&"team"], INK))
-		var named: Label = _text(label, ROW_SIZE, false, ink)
-		if kind == ROW_MVP:
+		if kind == ROW_TOTAL:
 			named.add_theme_font_override("font", UiTheme.body_bold())
-		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		named.clip_text = true
-		named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		line.add_child(named)
-		var note: Label = _text(str(row[&"note"]), ROW_SIZE - 2 if kind == ROW_MVP else ROW_SIZE, false,
-			INK_SOFT if kind == ROW_MVP else INK)
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		line.add_child(note)
+			value.add_theme_font_override("font", UiTheme.body_bold())
+			_total_nodes.append(line)
+			_total_values.append(value)
+			_total_rows.append(row)
+		else:
+			_raid_nodes.append(line)
+			_raid_values.append(value)
+			_raid_rows.append(row)
 		_blocks.add_child(line)
+	elif kind == ROW_STAMP:
+		var words: Label = _text(label, STAMP_SIZE, true, UiTheme.STAMP_INK)
+		_stamp_holder = UiTheme.stamp(words, STAMP_WIDTH, STAMP_TILT_DEG)
+		_blocks.add_child(_stamp_holder)
 	else:
 		_blocks.add_child(_dashed())
+
+## One family's stats card: a cream card, its name in its colour in the display
+## font, then label / number lines, the MVP's counts small under its name.
+func _add_card(card: Dictionary, colours: Dictionary[StringName, Color]) -> void:
+	var ink: Color = _ink(colours.get(card[&"team"], INK))
+	var body: VBoxContainer = VBoxContainer.new()
+	body.add_theme_constant_override("separation", 4)
+	var title: Label = _text(str(card[&"title"]), HEAD_SIZE, true, ink)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	body.add_child(title)
+	for row: Array in card[&"rows"]:
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 14)
+		var named: Label = _text(str(row[0]), ROW_SIZE, false, INK)
+		line.add_child(named)
+		var value: Label = _text(str(row[1]), ROW_SIZE, false, INK)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.clip_text = true
+		value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		value.add_theme_font_override("font", UiTheme.body_bold())
+		line.add_child(value)
+		body.add_child(line)
+		if str(row[2]) != "":
+			var note: Label = _text(str(row[2]), ROW_SIZE - 3, false, INK_SOFT)
+			note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			body.add_child(note)
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = PAPER
+	style.border_color = ink
+	style.border_width_left = 6
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 22.0
+	style.content_margin_right = 20.0
+	style.content_margin_top = 12.0
+	style.content_margin_bottom = 14.0
+	panel.add_theme_stylebox_override("panel", style)
+	panel.add_child(body)
+	_cards.add_child(panel)
+	_card_nodes.append(panel)
+
+func _process(delta: float) -> void:
+	if not visible or _steps.is_empty():
+		return
+	var before: float = _elapsed
+	_elapsed = _frozen if _frozen >= 0.0 else _elapsed + delta
+	if _elapsed > before and _frozen < 0.0:
+		for step: Dictionary in _steps:
+			var at: float = float(step[&"at"])
+			if at > before and at <= _elapsed:
+				if step[&"kind"] == STEP_RAID:
+					sound.emit(&"till")
+				elif step[&"kind"] == STEP_STAMP:
+					sound.emit(&"stamp")
+	_apply(state_at(_elapsed, _steps))
+
+## Space (a fresh press) jumps to the finished screen while it is printing.
+func _input(event: InputEvent) -> void:
+	if not visible or is_finished():
+		return
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_SPACE:
+		skip()
+		get_viewport().set_input_as_handled()
+
+## Jumps to the finished screen (Space).
+func skip() -> void:
+	_elapsed = after_skip(_elapsed, _steps)
+	_apply(state_at(_elapsed, _steps))
+
+## Capture only: holds the timeline `seconds` in (a negative time lets it run).
+func freeze_at(seconds: float) -> void:
+	_frozen = seconds
+	if seconds >= 0.0:
+		_elapsed = seconds
+		_apply(state_at(_elapsed, _steps))
+
+func is_finished() -> bool:
+	return not _steps.is_empty() and _elapsed >= finish_time(_steps)
+
+## Puts the screen in `state`: the receipt column's slide, each printed row and
+## its counted number, the stamp's landing, the cards' alpha, and the buttons'
+## focus (none until done, so Space never presses one).
+func _apply(state: Dictionary) -> void:
+	var paper: float = float(state[&"paper"])
+	var eased: float = 1.0 - pow(1.0 - paper, 3.0)
+	var drop: float = (1.0 - eased) * get_viewport().get_visible_rect().size.y if is_inside_tree() else 0.0
+	_receipt.offset_top = drop
+	_receipt.offset_bottom = drop
+	var raids: Array = state[&"raids"]
+	for i: int in _raid_nodes.size():
+		var fill: float = float(raids[i]) if i < raids.size() else 1.0
+		_raid_nodes[i].modulate.a = clampf(fill * 4.0, 0.0, 1.0) if fill >= 0.0 else 0.0
+		_raid_values[i].text = value_text(_raid_rows[i], fill)
+	var totals: Array = state[&"totals"]
+	for j: int in _total_nodes.size():
+		var fill: float = float(totals[j]) if j < totals.size() else 1.0
+		_total_nodes[j].modulate.a = clampf(fill * 4.0, 0.0, 1.0) if fill >= 0.0 else 0.0
+		_total_values[j].text = value_text(_total_rows[j], fill)
+	if _stamp_holder != null:
+		var land: float = float(state[&"stamp"])
+		_stamp_holder.modulate.a = 0.0 if land < 0.0 else clampf(land * 3.0, 0.0, 1.0)
+		var inner: Control = _stamp_holder.get_child(0) as Control
+		if inner != null:
+			var s: float = lerpf(STAMP_FROM_SCALE, 1.0, maxf(land, 0.0) * maxf(land, 0.0))
+			inner.scale = Vector2(s, s)
+	var cards: float = float(state[&"cards"])
+	for node: Control in _card_nodes:
+		node.modulate.a = cards
+	var focus: Control.FocusMode = Control.FOCUS_ALL if bool(state[&"done"]) else Control.FOCUS_NONE
+	_again.focus_mode = focus
+	_menu.focus_mode = focus
 
 ## A family colour darkened enough to read as text on the paper.
 static func _ink(colour: Color) -> Color:
@@ -498,3 +723,4 @@ static func _ink(colour: Color) -> Color:
 
 func hide_panel() -> void:
 	visible = false
+	_frozen = -1.0

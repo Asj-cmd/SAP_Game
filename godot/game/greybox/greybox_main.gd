@@ -331,6 +331,7 @@ func _ready() -> void:
 	add_child(_results)
 	_results.play_again.connect(_ask_rematch)
 	_results.main_menu.connect(func() -> void: _return_to_menu(""))
+	_results.sound.connect(func(event: StringName) -> void: audio.play_flat(event))
 	_end = EndSequence.new()
 	add_child(_end)
 	# Plays this window through a whole session by injected input (debug).
@@ -841,8 +842,24 @@ func _pose_screen(screen: String) -> void:
 		"results":
 			if world != null and level != null:
 				_screen_hold = true
-				_results.show_for(world, level, true, level.teams[0].id, _rosters(), _tally,
+				# PT12-3: a mid-match world has no ended raid, so the capture prints
+				# four sample raid lines (raid 2 drawn and replayed); `--capture-results-at=<s>` holds the
+				# printing timeline that far in, otherwise the finished screen.
+				var a: StringName = level.teams[0].id
+				var b: StringName = level.teams[1].id if level.teams.size() > 1 else a
+				_results.capture_raids = [
+					{&"raid": 1, &"winner": a, &"margin": 2, &"banked": {a: 5, b: 3}},
+					{&"raid": 2, &"winner": &"", &"margin": 0, &"banked": {a: 4, b: 4}},
+					{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}},
+					{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}},
+				]
+				_results.show_for(world, level, true, a, _rosters(), _tally,
 					link.lineup_seed() if link != null else 0)
+				var at: float = float(_argument("--capture-results-at=", "-1"))
+				if at >= 0.0:
+					_results.freeze_at(at)
+				else:
+					_results.skip()
 		"end":
 			# The end sequence (PT2-7) over a mid-match world, from this seat's
 			# view: `--capture-end-view=win` (default) makes its family the winner,
