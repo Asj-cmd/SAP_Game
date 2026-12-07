@@ -2,6 +2,26 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-06 — PT11-5 Ending captions
+- **`godot/content/end_captions.cfg` rewritten:** 15 lines in each of the four groups. All 24 of the user's lines are kept word for word (12 easy win, 2 close win, 8 big loss, 2 close loss).
+  - The rest: 10 kept from the old file where they already fit the worldwide rule (the deposit, the bins, the whisker, the for-sale sign, the photo towel, the accountant, the landslide, "Barely. Loudly.", the dog moving out, seven flavours of noodles). Plus 17 new ones at the same level (the boat four hours from the sea, the portrait of their money, tipping the postman with the neighbours' money, "came second. Out of two.", suing the bundle, the crayon letter, Grandma moving in with the neighbours, renting out half the box, ...).
+  - Cut: HOA, two-ply, "Gary", the barbecue, the cruise, the jet ski, the shopping-cart lines (a regional word) and every weaker old line.
+  - The file's comment explains `{family}` and the worldwide rule.
+- **Placeholder:** `EndSequence.fill` replaces `{family}` and the older `{name}`, so a file edited before this still works. `BUILT_IN` is now 3 lines per group, all taken from the new file.
+- **HOW_TO_PLAY** caption section: `{family}`, lines with no placeholder, 15 per group, the worldwide rule. `family_names_test`'s plural-verb check now also covers `{family}` (count unchanged, 109).
+- **Test:** `match_status_test` 288 → 348 (baseline ratcheted 260 → 348). It checks:
+  - 15 lines per group in the shipped file;
+  - the built-in lines are 3 per group, each one in the file;
+  - all 60 lines filled with "Featherstonehaugh Family" have no `{` left and fit the 1280 px caption box at `TITLE_SIZE` 40. The test measures the display font (font metrics work headless): one-line width at most 2304 px, and wrapped height at most 2 lines;
+  - both placeholders fill.
+- **Numbers:** line height 46 px. 26 of the 60 filled lines wrap to 2 lines, none to 3. The widest is the user's dog line at 2010 px of the 2304 px cap, so no line was shortened.
+- **Frames** (`autobuild/frames/pt11_5/`, `--capture-screen=end`, mid-match world so margin 0 → close groups, seed 0):
+  - `win_1_5` (winners' view, kerb): "One bundle short. The Orange Family are blaming the son. The son is blaming the dog. They don't have a dog." in orange word art, two lines, tilted, across the top over the brick wall and sky. Its lowest line ends at y≈150, well over the SOLD board (y≈230) and the figures (heads at y≈440). Nothing is cut off at the sides.
+  - `win_7_0` (winners' view, pool): "The Green Family won by one bundle and have had it framed." in green, one line at the top. Under it a falling bundle crosses the "Gr" of Green. The heads are far below, with the names row at the bottom.
+  - `lose_7_0` (losers' view, pool): a small orange line at the top, "One bundle in it. The Orange Family are calling it a landslide.", and under it the big green "The Green Family lost a close one, and the deposit." Each is one line, both are clear of the figures, and nothing is cut off.
+  - All three lines are new or kept-new (none of the cut ones), and the name is filled in each. No redo used.
+- **Left:** only the close groups were seen in frames (the capture world has margin 0); the easy/big groups are checked by the width test only.
+
 ## 2026-12-06 — PT11-4 Ending animations
 - **The library has one dance (`Dance_Loop`) and no crying** (`--list`: no second dance; Idle_Talking, Sitting_Talking, Push, Swim, Spell, Sword, Pistol only). So, as the brief said, the new clips are library bodies with arm poses solved by two-bone IK in `tools/build_figure_anims.gd`. Each pose is solved on the body it is played over: sitting or standing, bent forward by its `LEANS` entry.
 - **Winners** (every one moves, all four clips differ):

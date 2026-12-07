@@ -7,64 +7,6 @@ with soft mowing bands, the paving path across both yards and clean fence shadow
 shows the same lawn grain under the green table with its shadow on it; `menu` and `end_winners` show
 even textured lawn. No REDO.)
 
-## PT11-5 — Ending captions
-
-**Approach**
-1. Rewrite `godot/content/end_captions.cfg`: four groups, exactly 15 lines each. Keep every line the
-   user gave in PLAN.md PT11-5, word for word. Write the rest at the same level and cut weaker ones of
-   your own. Change the comment at the top to say the placeholder is `{family}`.
-2. Placeholder: `EndSequence.pick_captions` (`godot/game/greybox/end_sequence.gd` ~l.282) replaces
-   `{family}` and also the old `{name}`, so an older edited file still works.
-   - `{family}` fills with the display name as today ("Green Family" → "The Green Family renamed the dog...").
-   - Lines with no placeholder (e.g. "Mom now answers the phone...") are fine.
-3. Replace `BUILT_IN` in `end_sequence.gd` with 3 lines per group taken from the new file, so the
-   fallback matches the new tone.
-4. Update `HOW_TO_PLAY.md` where it explains the caption file (`{name}` → `{family}`).
-5. Table test in `godot/tests/match_status_test.gd`, next to the existing caption cases (~l.537):
-   - the shipped file has 15 lines per group;
-   - every line filled with a long name (e.g. "Featherstonehaugh Family") has no `{` left;
-   - every filled line fits the caption box at 1600x900. The box is 1600 − 2×`CAPTION_SIDE` = 1280 px
-     wide. Measure with the `UiTheme.HUD_BIG` font at `TITLE_SIZE` 40: the one-line width must be at
-     most 2 × 1280 × 0.9, so it wraps to at most 2 lines. Use `Font.get_string_size`. If font metrics
-     are zero headless, fall back to a cap of 95 characters and say so in PROGRESS.md.
-   - Update the existing caption cases that expect `{name}` or the old line counts.
-
-**Already decided**
-- Placeholder `{family}`, with `{name}` still accepted.
-- 15 per group. `close_at_most = 1` unchanged.
-- The worldwide rule:
-  - no "HOA", no "two-ply", no named currency, no first names (drop "Gary"), no brands, shows,
-    sports or holidays tied to one country;
-  - "pavement", not "sidewalk", as in the user's lines;
-  - no swearing.
-- Style: the newly rich showing off, petty neighbour rivalry, family dynamics. Deadpan, one or two
-  short sentences, under ~90 characters with the name filled.
-- Not REVIEW: the user wrote the standard. Log one line in the DECISIONS log (placeholder change).
-
-**Files likely touched**
-- `godot/content/end_captions.cfg`
-- `godot/game/greybox/end_sequence.gd`
-- `godot/tests/match_status_test.gd`
-- `HOW_TO_PLAY.md`, `DECISIONS.md`
-
-**Done means**
-- The caption test passes with 15 / 15 / 15 / 15 and no line over the width. Ratchet the pinned count.
-- Full `node autobuild/verify.mjs` ONCE at the end, just before committing.
-- **Frames, one set at the end: the end card with three captions**, through `--capture-screen=end`:
-  - `--capture-end-view=win --capture-end-at=1.5`: the losers' caption over the kerb shot;
-  - `--capture-end-view=win --capture-end-at=7`: the winners' caption;
-  - `--capture-end-view=lose --capture-end-at=7`: the small winners' line over the big losers' line.
-- Each frame must show a new line (not one of the old ones), the family name filled, at most 2 lines,
-  not covering the figures' heads, and nothing cut off at the edges.
-- Open each frame with Read and write in `PROGRESS.md` what it shows. At most one redo.
-
-**Do NOT**
-- Don't change caption size, position, tilt or font (PT7-5 / PT8-4 settled them). Only shorten a line
-  if one doesn't fit.
-- Don't change the receipt's `receipt_lines.cfg` or the lineup titles.
-- No local slang, real people or brands.
-- Don't touch the end-sequence animations (PT11-4) or the sim.
-
 ## PT11-6 — Receipt order
 
 **Approach**

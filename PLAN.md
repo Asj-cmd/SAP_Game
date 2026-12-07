@@ -381,7 +381,7 @@ the end.
   hands to the face); the others slump or poke at noodles. CC0 clips (Quaternius Universal Animation Library
   or similar) or poses made by IK, logged in `ASSETS.md`. Test that every member has a moving clip and the
   winners' four clips differ. Presentation only. **Frames allowed: one set at the end, at most one redo.**
-- [ ] **PT11-5 Ending captions.** Replace all caption groups in the end-caption content file (PT6-11). The
+- [x] **PT11-5 Ending captions.** *(Done 2026-12-06: 15 lines per group, the user's 24 kept word for word, 10 old ones that pass the worldwide rule kept, 17 new; `{family}` placeholder (`{name}` still works), built-in fallback 3 per group from the file. `match_status_test` 348: 15 per group, every line filled with a long name fits 2 lines of the 1280 px box (widest 2010 of 2304 px). Frames in `autobuild/frames/pt11_5/`, no redo. See PROGRESS.md.)* Replace all caption groups in the end-caption content file (PT6-11). The
   audience is worldwide: jokes must work in any country, with no local slang, no country-specific
   references, no real people, brands or shows, and no swearing. Humour style: the newly rich showing off,
   petty neighbour rivalry, family dynamics. Use these lines as the standard (keep `{family}`), write more at
