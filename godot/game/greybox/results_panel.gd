@@ -717,9 +717,10 @@ func _apply(state: Dictionary) -> void:
 	_again.focus_mode = focus
 	_menu.focus_mode = focus
 
-## A family colour darkened enough to read as text on the paper.
+## A family colour darkened enough to read as text on the paper (PT12-3 REDO:
+## 0.25 left the green family's lines a pale sage on the cream).
 static func _ink(colour: Color) -> Color:
-	return colour.darkened(0.25)
+	return colour.darkened(0.42)
 
 func hide_panel() -> void:
 	visible = false

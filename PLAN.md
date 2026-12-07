@@ -446,7 +446,7 @@ redo (`PROMPT.md`). PT12-1 is checked by tests and numbers, with the full `verif
   layout (losers on the kerb, SOLD sign; winners by the pool) and the Space-only skip after 3 s. Log the props
   and clips in `ASSETS.md` and `CREDITS.md`. Presentation only. **Frames allowed: one set at the end (both
   scenes), at most one redo.**
-- [ ] **PT12-3 Results screen as a printing bill** (replaces PT11-6's layout). **Right side, the receipt**,
+- [x] **PT12-3 Results screen as a printing bill** *(Done 2026-12-07: receipt on the right (CASH GRAB, date, one line per raid with the winner's bundles, a drawn raid "4–4", bold TOTALs, a red "WINNER · <FAMILY>" stamp at −10°, barcode), a stats card per family on the left (busts made, times busted, rescues, MVP); a pure timeline (`ResultsPanel.print_steps` / `state_at`): paper slides up, lines print with a till bell and count up, TOTALs count, the stamp thumps, the cards fade in; Space skips, the buttons take no focus until done. `match_status_test` 750 -> 761. Frames in `autobuild/frames/pt12_3/`, one redo (darker family ink). See PROGRESS.md.)* (replaces PT11-6's layout). **Right side, the receipt**,
   shows only: the shop header (CASH GRAB, date), then one line per raid ("Raid 1 · <family> … <bundles>"),
   then a TOTAL line per family, then a WINNER stamp. Animate it: the paper slides up; each raid line prints
   one at a time with its number counting up and a short till "ka-ching"; then the TOTAL lines count up; then a

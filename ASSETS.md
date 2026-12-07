@@ -122,6 +122,7 @@ Packs: impact-sounds (https://kenney.nl/assets/impact-sounds), interface-sounds 
 | sting | interface-sounds bong_001 | round end (and a match with no winner); also the `spotted` alarm (PT2-2), the same file played at pitch 1.25 |
 | tick | interface-sounds tick_001 | countdown |
 | ui_click | interface-sounds click_001 | every button |
+| till_bell | impact-sounds impactBell_heavy_002 (PT12-3, 0.70 s, unmodified; sha256 a4171ed1…89f5), played at pitch 1.45 | the results receipt: each raid line as it prints (`till`); the WINNER stamp reuses seize_thump at pitch 0.85 (`stamp`) |
 
 PT3-2: every new cash file is an unmodified Kenney file, under 0.6 s, with no leading silence (sound starts at 0.00-0.04 s). Their levels are set in the `GameAudio.EVENTS` dB, matched to the old files by rms over the first 0.25 s (`tools/audio_probe.gd --ends`). None has click, latch, snap, cock, reload or metal in its name. `godot/art/audio/sfx/retired/` has a `.gdignore` and is in the export `exclude_filter`.
 
