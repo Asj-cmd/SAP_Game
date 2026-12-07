@@ -74,6 +74,10 @@ const FACE_MIN_SPEED: float = 40.0
 ## How proud of the floor a team's floor tint sits. Enough to win the depth
 ## test against the floor it is laid on, little enough not to be a step.
 const PATCH_THICKNESS: float = 0.6
+## How far under the ground the lot's ground box is DRAWN when the exterior
+## lays its lawn over it: below the horizon plane (WorldBackdrop.GROUND_DROP),
+## 1.5 clear of it, so no two ground surfaces lie within 1.5 (PT11-3).
+const LOT_TOP_DROP: float = 3.0
 ## How far below the top of a room's zone its ceiling lamp hangs: the slab
 ## above (40) plus a fitting's drop.
 const CEILING_LAMP_DROP: float = 60.0
@@ -3398,7 +3402,9 @@ func _build_geometry() -> void:
 
 	# What surrounds the houses (P3-4): fences, streets, neighbours, trees, and
 	# the lot's flat finishes. Drawn only; the bounds are still the wall.
-	if theme.exterior and not blockers.is_empty() and level.collision.bounds.size.x > 0.0:
+	var lawn_laid: bool = theme.exterior and not blockers.is_empty() \
+		and level.collision.bounds.size.x > 0.0
+	if lawn_laid:
 		for part: Node3D in ExteriorBuilder.build(level, theme, lot_ground.end.y):
 			_geometry.add_child(part)
 
@@ -3414,7 +3420,7 @@ func _build_geometry() -> void:
 
 	for blocker: AABB in blockers:
 		if (not theme.shell or blocker == lot_ground) and not furniture.has(blocker):
-			_blockout_solid(blocker, theme, lot_ground, roof_top)
+			_blockout_solid(blocker, theme, lot_ground, roof_top, lawn_laid)
 		var body: StaticBody3D = StaticBody3D.new()
 		body.position = blocker.get_center()
 		body.collision_layer = CAMERA_COLLISION_LAYER
@@ -3435,8 +3441,16 @@ func _build_geometry() -> void:
 	# world UVs so a textured finish is true size.
 	var indoor_patches: Array[FloorTint.Patch] = []
 	var outdoor_patches: Array[FloorTint.Patch] = []
+	var lawn: StandardMaterial3D = theme.floors.get(&"yard", null)
 	for patch: FloorTint.Patch in FloorTint.patches(level):
 		if patch.zone.outdoor:
+			# With the exterior on, its lot lawn (same material, same world UVs)
+			# already lies under the whole lot: a lawn patch on the ground there
+			# would only be a second identical lawn 0.3 above it (PT11-3).
+			if lawn_laid and lawn != null \
+					and theme.floors.get(ArtTheme.room_kind(patch.zone.id), null) == lawn \
+					and absf(patch.floor_y - lot_ground.end.y) < 1.0:
+				continue
 			outdoor_patches.append(patch)
 		elif not theme.shell:
 			# With the shell on, the shell lays every indoor floor itself, from
@@ -3461,7 +3475,8 @@ func _build_geometry() -> void:
 
 ## One blocker as a P1-4 blockout box: walls, floor and ceiling colours by face
 ## direction, in one material and one draw call (ArtTheme.blockout_box).
-func _blockout_solid(blocker: AABB, theme: ArtTheme, lot_ground: AABB, roof_top: float) -> void:
+func _blockout_solid(blocker: AABB, theme: ArtTheme, lot_ground: AABB, roof_top: float,
+		lawn_laid: bool = false) -> void:
 	var solid: MeshInstance3D = MeshInstance3D.new()
 	# The lot's ground box has a lawn on top, the highest boxes (the roofs) roof tile.
 	var top: Color = theme.floor_colour
@@ -3469,8 +3484,15 @@ func _blockout_solid(blocker: AABB, theme: ArtTheme, lot_ground: AABB, roof_top:
 		top = theme.lawn_colour
 	elif is_equal_approx(blocker.end.y, roof_top):
 		top = theme.roof_colour
-	solid.mesh = theme.blockout_box(blocker.size, top)
-	solid.position = blocker.get_center()
+	var drawn: AABB = blocker
+	if blocker == lot_ground and lawn_laid:
+		# The exterior's textured lot lawn covers this box's top, 0.3 above it;
+		# drawn there too, the flat colour won wherever depth ran short (PT11-3:
+		# a pale flat lawn with banded lines). Drawn only: the sim's box is
+		# unchanged.
+		drawn.size.y -= LOT_TOP_DROP
+	solid.mesh = theme.blockout_box(drawn.size, top)
+	solid.position = drawn.get_center()
 	if blocker == lot_ground:
 		# Out of the room lamps' reach: it fills the screen outdoors, and on
 		# Compatibility every lamp touching it draws it all again.

@@ -357,6 +357,11 @@ func shoot(viewport: Node, eye: Vector3, look: Vector3) -> void:
 	if _camera == null or not is_instance_valid(_camera) or _camera.get_parent() != viewport:
 		_camera = Camera3D.new()
 		_camera.fov = FOV
+		# The chase camera's near plane (PT11-3). Godot's default 0.05 left the
+		# depth buffer a unit or so of precision at lineup distance, so the
+		# flat lawn-coloured ground box won over the textured lawn laid 0.3-0.6
+		# above it: a pale, flat lawn with banded lines in the shadows.
+		_camera.near = ChaseCamera.NEAR_PLANE
 		_camera.far = 20000.0
 		viewport.add_child(_camera)
 	_camera.global_position = eye

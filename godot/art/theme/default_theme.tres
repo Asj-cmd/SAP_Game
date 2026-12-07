@@ -282,6 +282,7 @@ albedo_color = Color(1.0, 0.92, 1.1, 1)
 albedo_texture = ExtResource("t_lawn")
 roughness = 1.0
 uv1_scale = Vector3(0.0025, 0.0025, 1)
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="path"]
 resource_name = "path"

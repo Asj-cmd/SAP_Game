@@ -52,8 +52,10 @@ const F_SIDES: int = F_ALONG_LO | F_ALONG_HI | F_IN | F_OUT
 const F_ALL: int = F_SIDES | F_UP | F_DOWN
 const F_NO_BOTTOM: int = F_SIDES | F_UP
 
-## Flat finishes inside the lot, above the lawn box. The yard patches lie at
-## 0.6 (greybox_main PATCH_THICKNESS) and the indoor ground floor at 1.2.
+## Flat finishes inside the lot, above the lawn box. The indoor ground floor
+## lies at 1.2. A yard's lawn patch on the ground is not drawn over the lot lawn
+## (it would be the same lawn 0.3 higher); the ground box's own flat top is
+## drawn 3 below and the horizon plane 1.5 below (PT11-3).
 const GRAVEL_LIFT: float = 0.6
 const LAWN_LIFT: float = 0.3
 const PAVING_LIFT: float = 0.9

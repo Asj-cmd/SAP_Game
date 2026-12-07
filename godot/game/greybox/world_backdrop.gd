@@ -42,8 +42,10 @@ const OUTDOOR_LAYER: int = 2
 const LAMP_CULL_MASK: int = 1
 
 ## How far below the lot's ground the outer plane sits. It must not share the
-## lot's top face (that would z-fight); one unit is invisible at any distance.
-const GROUND_DROP: float = 1.0
+## lot's top face (that would z-fight); a unit and a half is invisible at any
+## distance. Inside the lot it lies 1.8 under the exterior's lot lawn and 1.5
+## over the ground box's drawn top (GreyBoxMain.LOT_TOP_DROP, PT11-3).
+const GROUND_DROP: float = 1.5
 
 ## A room lamp's drum shade, centred this far above the lamp. The lamp hangs 60
 ## below the top of the room's zone box (greybox_main CEILING_LAMP_DROP), and the
@@ -269,6 +271,7 @@ static func ground(blockers: Array[AABB], far: float, theme: ArtTheme) -> MeshIn
 	if lawn != null and lawn.albedo_texture != null:
 		material.albedo_color = lawn.albedo_color
 		material.albedo_texture = lawn.albedo_texture
+		material.texture_filter = lawn.texture_filter
 		material.uv1_scale = Vector3(reach * lawn.uv1_scale.x, reach * lawn.uv1_scale.y, 1.0)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = plane
