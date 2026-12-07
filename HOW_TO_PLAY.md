@@ -208,9 +208,14 @@ their back yard (armchairs, a gold bathtub, cash raining down onto the lawn). Th
 
 - Four groups: `[close_win]`, `[easy_win]`, `[close_loss]` and `[big_loss]`, one caption per line.
   One line from the win group and one from the loss group are picked at random each feud (every
-  player sees the same two).
-- `[margins]` says what counts as close: `close_at_most = 1` means a feud won 2-1 is close and 2-0 is
-  easy (for the winners) or big (for the losers).
+  player sees the same two). Only one caption is on screen at a time, in the same place: the loss
+  line over the losers' kerb scene, then the win line over the winners' pool scene, the same for
+  winners and losers.
+- `[margins]` says what counts as close: `close_bundles_at_most = 4` means a feud whose winners
+  banked 4 or fewer bundles more than the losers in total (the TOTAL lines on the receipt) is close,
+  and more is easy (for the winners) or big (for the losers). If the winners banked fewer in total,
+  it is close too. `close_at_most = 1` (raids won, 2-1 close, 2-0 easy) is only used if no raid was
+  counted.
 - `{family}` is replaced by the family's name (the typed name, or the default above), for example
   `The {family} renamed the dog 'Dividend'.` shows `The Green Family renamed the dog 'Dividend'.`
   A line does not need it (`Dad leaves the price tags on everything now.`). The older `{name}` still

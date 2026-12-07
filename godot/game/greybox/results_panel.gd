@@ -304,9 +304,7 @@ static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dic
 				entry.get(&"winner", &"")))
 	rows.append(_row(ROW_RULE, "", -1, "", &""))
 	for team: StringName in order:
-		var bundles: int = 0
-		for entry: Dictionary in raid_list:
-			bundles += int((entry.get(&"banked", {}) as Dictionary).get(team, 0))
+		var bundles: int = MatchTally.total_banked(raid_list, team)
 		var value: String = Words.say(&"bill_total_value_one", "1 bundle") if bundles == 1 \
 			else Words.fill(&"bill_total_value", "%d bundles", [bundles])
 		rows.append(_row(ROW_TOTAL, "%s · %s" % [Words.say(&"bill_total", "TOTAL"), FamilyNames.name_of(team)],

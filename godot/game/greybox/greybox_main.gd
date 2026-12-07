@@ -1958,11 +1958,16 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	for view: MeshInstance3D in _actor_views.values():
 		view.visible = false
 
-	# The captions, by the raid margin, drawn from the host's lineup seed.
+	# The captions, by the feud's bundle margin (PT12-1: the receipt's TOTALs; the
+	# raid margin if the tally saw no raid), drawn from the host's lineup seed.
 	var truth: SimWorld = link.outcome_world()
-	var margin: int = maxi(truth.round_wins_for(winner) - truth.round_wins_for(lost.id), 0)
+	var raid_margin: int = maxi(truth.round_wins_for(winner) - truth.round_wins_for(lost.id), 0)
+	var close: Dictionary = EndSequence.feud_margin(EndSequence.captions(), _tally.raids(), winner,
+		lost.id, raid_margin)
+	var margin: int = int(close[&"margin"])
 	var picked: Dictionary = EndSequence.pick_captions(EndSequence.captions(), margin,
-		link.lineup_seed(), FamilyNames.name_of(winner), FamilyNames.name_of(lost.id))
+		link.lineup_seed(), FamilyNames.name_of(winner), FamilyNames.name_of(lost.id),
+		int(close[&"close_at_most"]))
 	var theme: ArtTheme = ArtTheme.current()
 	# PT5-1: the winners by name, under their shot.
 	var players: String = "   ".join(PackedStringArray(_roster_of(winner)))

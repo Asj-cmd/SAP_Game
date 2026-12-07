@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 351
+const EXPECTED_CHECKS: int = 389
 
 var _passed: int = 0
 var _failed: int = 0
@@ -595,6 +595,68 @@ func _test_end_captions() -> void:
 	for seed_value: int in 20:
 		seen[EndSequence.pick_captions(shipped, 1, seed_value, "A", "B")[&"win"]] = true
 	_count(seen.size() >= 4, "20 seeds picked only %d different win captions" % seen.size())
+	_test_end_scenes()
+	_test_end_margin(shipped)
+
+## PT12-1: one caption per scene, the same for every viewer. Shot 0 shows the
+## losers and the loss caption, shot 1 the winners and the win caption, for both
+## winners and on a winner's and a loser's machine alike.
+func _test_end_scenes() -> void:
+	for winner: StringName in [&"team_a", &"team_b"]:
+		var loser: StringName = &"team_b" if winner == &"team_a" else &"team_a"
+		# at, expected shot, expected caption
+		for row: Array in [[0.5, 0, &"loss"], [3.9, 0, &"loss"], [4.1, 1, &"win"], [9.5, 1, &"win"]]:
+			var seen_by: Array[Dictionary] = []
+			for viewer_won: bool in [true, false]:
+				var scene: Dictionary = EndSequence.scene_at(row[0], winner, loser, viewer_won)
+				var family: StringName = loser if int(row[1]) == 0 else winner
+				var shown: Array = scene[&"captions"]
+				_count(int(scene[&"shot"]) == row[1] and scene[&"family"] == family
+					and scene[&"caption"] == row[2] and shown.size() == 1 and shown[0] == row[2],
+					"end scene at %.1f s, %s won, viewer won=%s: expected shot %d / %s / one '%s' caption, got %s"
+					% [row[0], winner, viewer_won, row[1], family, row[2], scene])
+				seen_by.append(scene)
+			_count(seen_by[0] == seen_by[1], "end scene at %.1f s, %s won: a winner sees %s, a loser %s"
+				% [row[0], winner, seen_by[0], seen_by[1]])
+
+## PT12-1: close vs easy by the feud's bundle margin (the receipt's TOTALs), with
+## the raid margin only when the tally has no raid.
+func _test_end_margin(shipped: Dictionary) -> void:
+	_count(int(shipped[&"close_bundles_at_most"]) == EndSequence.CLOSE_BUNDLES_AT_MOST,
+		"shipped close_bundles_at_most is %s" % [shipped[&"close_bundles_at_most"]])
+	var no_bundle_line: Dictionary = EndSequence.parse_captions("[margins]\nclose_at_most = 0\n")
+	_count(int(no_bundle_line[&"close_bundles_at_most"]) == EndSequence.CLOSE_BUNDLES_AT_MOST
+		and int(no_bundle_line[&"close_at_most"]) == 0, "a file without close_bundles_at_most: %s" % [no_bundle_line])
+	_count(int(EndSequence.parse_captions("[margins]\nclose_bundles_at_most = 7\n")[&"close_bundles_at_most"]) == 7,
+		"close_bundles_at_most = 7 not read")
+	var raid: Callable = func(a: int, b: int) -> Dictionary:
+		return {&"raid": 1, &"winner": &"team_a" if a > b else (&"team_b" if b > a else &""),
+			&"banked": {&"team_a": a, &"team_b": b}}
+	# sections, raids, winner, raid margin, expected margin, expected win / loss groups
+	var cases: Array[Array] = [
+		[shipped, [raid.call(3, 2), raid.call(4, 5)], &"team_a", 1, 0, &"close_win", &"close_loss"],
+		[shipped, [raid.call(7, 1), raid.call(5, 7)], &"team_a", 1, 4, &"close_win", &"close_loss"],
+		[shipped, [raid.call(7, 1), raid.call(6, 7)], &"team_a", 1, 5, &"easy_win", &"big_loss"],
+		[shipped, [raid.call(7, 0), raid.call(7, 2)], &"team_a", 2, 12, &"easy_win", &"big_loss"],
+		[shipped, [raid.call(2, 7), raid.call(7, 6), raid.call(7, 5)], &"team_a", 1, -2, &"close_win", &"close_loss"],
+		[shipped, [raid.call(1, 7), raid.call(0, 7)], &"team_b", 2, 13, &"easy_win", &"big_loss"],
+		# The file leaves close_bundles_at_most out: the built-in 4 holds, not close_at_most's 0.
+		[no_bundle_line, [raid.call(7, 1), raid.call(5, 7)], &"team_a", 1, 4, &"close_win", &"close_loss"],
+		[no_bundle_line, [raid.call(7, 1), raid.call(6, 7)], &"team_a", 1, 5, &"easy_win", &"big_loss"],
+		# No raid in the tally: the raid margin against close_at_most (1 shipped, 0 above).
+		[shipped, [], &"team_a", 1, 1, &"close_win", &"close_loss"],
+		[shipped, [], &"team_b", 2, 2, &"easy_win", &"big_loss"],
+		[no_bundle_line, [], &"team_a", 1, 1, &"easy_win", &"big_loss"],
+	]
+	for case: Array in cases:
+		var winner: StringName = case[2]
+		var loser: StringName = &"team_b" if winner == &"team_a" else &"team_a"
+		var close: Dictionary = EndSequence.feud_margin(case[0], case[1], winner, loser, case[3])
+		var picked: Dictionary = EndSequence.pick_captions(case[0], int(close[&"margin"]), 3, "W", "L",
+			int(close[&"close_at_most"]))
+		_count(int(close[&"margin"]) == case[4] and picked[&"win_group"] == case[5]
+			and picked[&"loss_group"] == case[6], "feud %s won %s (raid margin %d): expected margin %d, %s / %s; got %s, %s / %s"
+			% [winner, case[1], case[3], case[4], case[5], case[6], close, picked[&"win_group"], picked[&"loss_group"]])
 	# PT10-11: only a fresh Space (or pad A) skips, and only after 3 s.
 	var space: InputEventKey = InputEventKey.new()
 	space.keycode = KEY_SPACE

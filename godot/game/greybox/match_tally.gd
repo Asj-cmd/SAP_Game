@@ -114,6 +114,16 @@ func stats_of(entity_id: int) -> Dictionary:
 func raids() -> Array[Dictionary]:
 	return _raids.duplicate(true)
 
+## A family's TOTAL across the feud (PT12-1): `team`'s banked bundles at each
+## raid's end, summed over every raid in `raid_list` (as `raids()` gives them),
+## drawn replays included; an entry without `banked` counts 0. The receipt's
+## TOTAL rows and the end sequence's close/easy margin both use this.
+static func total_banked(raid_list: Array, team: StringName) -> int:
+	var bundles: int = 0
+	for entry: Dictionary in raid_list:
+		bundles += int((entry.get(&"banked", {}) as Dictionary).get(team, 0))
+	return bundles
+
 ## Every actor's counts, entity id -> stats_of.
 func all_stats() -> Dictionary:
 	var out: Dictionary = {}

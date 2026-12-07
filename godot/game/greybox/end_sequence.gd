@@ -7,10 +7,10 @@ extends Node
 ##           the road.
 ##   4-10 s  the winning family in luxury by the pool in their back yard (EndSet
 ##           LUXURY): a slow arc of at most 60 degrees, bundles raining down.
-## Every machine sees the same shots; only the captions differ by view:
-##   winners' view: the loss caption over shot 1, the win caption over shot 2;
-##   losers' view: the win caption (smaller, top) from 0 s, then their own loss
-##   caption (large, under it) from LOSER_CAPTION_AT, both staying.
+## Every machine sees the same shots AND the same captions (PT12-1, `scene_at`):
+## one caption at a time, in one place (the tilted top band): the loss line in the
+## losers' colour over shot 1, the win line in the winners' colour over shot 2. A
+## winner's and a loser's machine show exactly the same thing.
 ## Space (or a pad's A button) after SKIP_AFTER ends it early (PT10-11).
 ##
 ## Presentation only. The sim's MATCH_END already holds everyone; the bodies in
@@ -19,14 +19,19 @@ extends Node
 ##
 ## Captions live in ONE file, `content/end_captions.cfg`: four groups (close_win,
 ## easy_win, close_loss, big_loss), `{family}` = a family's display name (the
-## older `{name}` too), and a [margins] section saying which raid margin still
-## counts as close. Picked with the host's lineup seed (LobbyState.title_seed), so
-## every machine shows the same lines with no new network field.
+## older `{name}` too), and a [margins] section saying which margin still counts
+## as close (PT12-1: the feud's bundle margin, `feud_margin`). Picked with the
+## host's lineup seed (LobbyState.title_seed), so every machine shows the same
+## lines with no new network field.
 
 const CAPTIONS_PATH: String = "res://content/end_captions.cfg"
 const GROUPS: Array[StringName] = [&"close_win", &"easy_win", &"close_loss", &"big_loss"]
-## A margin (winner's raids minus loser's) up to this is close. REVIEW.
+## A raid margin (winner's raids minus loser's) up to this is close. Since PT12-1
+## only used when the tally has no raids (`feud_margin`). REVIEW.
 const CLOSE_AT_MOST: int = 1
+## PT12-1: a feud bundle margin (winner's total banked minus loser's, the
+## receipt's TOTALs) up to this, or below 0, is close. REVIEW.
+const CLOSE_BUNDLES_AT_MOST: int = 4
 ## Mixed into the lineup seed so the captions are not drawn in step with the titles.
 const SEED_MIX: int = 0x5E0D11
 ## The built-in copy, used for a group the file is missing or leaves empty:
@@ -56,12 +61,10 @@ const BUILT_IN: Dictionary = {
 	],
 }
 
-## Seconds the sequence lasts, when shot 2 starts, when the losers' own caption
-## joins theirs, and how long before a key may skip it (so a key still held
-## from play does not skip it unseen). REVIEW.
+## Seconds the sequence lasts, when shot 2 starts, and how long before a key may
+## skip it (so a key still held from play does not skip it unseen). REVIEW.
 const LENGTH: float = 10.0
 const SPLIT: float = 4.0
-const LOSER_CAPTION_AT: float = 2.0
 ## PT10-11: only Space (or a pad's A button) skips, and only after 3 s. REVIEW.
 const SKIP_AFTER: float = 3.0
 ## Shot 1, the push-in: from FAR to NEAR out in front of the losers' row,
@@ -90,7 +93,6 @@ const FOV: float = 50.0
 ## as plain outlined text).
 const TITLE_SIZE: int = 40
 const TITLE_TILT_DEG: float = -2.5
-const SMALL_SIZE: int = 22
 const PLAYERS_SIZE: int = 18
 const CAPTION_TOP: float = 22.0
 const CAPTION_SIDE: float = 160.0
@@ -103,7 +105,6 @@ var elapsed: float = 0.0
 
 var _camera: Camera3D = null
 var _layer: CanvasLayer = null
-var _small: Label = null
 var _title: Label = null
 var _players: Label = null
 var _shots: Array[Dictionary] = []
@@ -125,8 +126,8 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(root)
-	# The captions stacked at the top: the small one (the winners', in the
-	# losers' view) over the big one, so a big line that wraps pushes nothing up.
+	# The one caption in the top band (PT12-1: the losers' view no longer adds a
+	# second, smaller line), so a line that wraps pushes nothing up.
 	var stack: VBoxContainer = VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	stack.offset_left = CAPTION_SIDE
@@ -135,8 +136,6 @@ func _ready() -> void:
 	stack.add_theme_constant_override("separation", 4)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stack)
-	_small = _caption_label(UiTheme.HUD_BIG, SMALL_SIZE)
-	stack.add_child(_small)
 	_title = _caption_label(UiTheme.HUD_BIG, TITLE_SIZE)
 	# PT7-6: word art on the big caption; PT8-4 REDO: with the HUD headline's tilt,
 	# so it sits in a plain holder (the stack would reset a rotation).
@@ -185,14 +184,16 @@ func _caption_label(variation: StringName, size: int) -> Label:
 # ---- captions ----
 
 ## Which caption group a family's result falls in: `won` or not, by `margin`
-## (the winner's raids minus the loser's), close when it is at most `close_at_most`.
+## (since PT12-1 normally the feud's bundle margin, `feud_margin`), close when it
+## is at most `close_at_most` (a negative margin is always close).
 static func group_for(won: bool, margin: int, close_at_most: int) -> StringName:
 	var close: bool = margin <= close_at_most
 	if won:
 		return &"close_win" if close else &"easy_win"
 	return &"close_loss" if close else &"big_loss"
 
-## The caption file read once: {group: PackedStringArray, &"close_at_most": int}.
+## The caption file read once: {group: PackedStringArray, &"close_at_most": int,
+## &"close_bundles_at_most": int}.
 static func captions() -> Dictionary:
 	if not _captions_loaded:
 		_captions_loaded = true
@@ -203,13 +204,15 @@ static func captions() -> Dictionary:
 	return _captions
 
 ## Parses the caption file: `[group]` sections, one caption per line; `#`
-## comments and blank lines skipped; `[margins]` holds `close_at_most = N`. A
-## group missing or empty takes BUILT_IN's lines; a bad margin, CLOSE_AT_MOST.
+## comments and blank lines skipped; `[margins]` holds `close_bundles_at_most = N`
+## (PT12-1) and the older `close_at_most = N`. A group missing or empty takes
+## BUILT_IN's lines; a missing or bad margin, CLOSE_BUNDLES_AT_MOST / CLOSE_AT_MOST.
 static func parse_captions(text: String) -> Dictionary:
 	var lines: Dictionary[StringName, Array] = {}
 	for group: StringName in GROUPS:
 		lines[group] = []
-	var close: int = CLOSE_AT_MOST
+	var margins: Dictionary[StringName, int] = {
+		&"close_at_most": CLOSE_AT_MOST, &"close_bundles_at_most": CLOSE_BUNDLES_AT_MOST}
 	var section: StringName = &""
 	for raw: String in text.split("\n"):
 		var line: String = raw.strip_edges()
@@ -220,24 +223,41 @@ static func parse_captions(text: String) -> Dictionary:
 			continue
 		if section == &"margins":
 			var at: int = line.find("=")
-			if at > 0 and line.substr(0, at).strip_edges() == "close_at_most":
+			var key: StringName = StringName(line.substr(0, at).strip_edges()) if at > 0 else &""
+			if margins.has(key):
 				var value: String = line.substr(at + 1).strip_edges()
 				if value.is_valid_int() and int(value) >= 0:
-					close = int(value)
+					margins[key] = int(value)
 		elif lines.has(section):
 			lines[section].append(line)
 	var found: Dictionary = {}
 	for group: StringName in GROUPS:
 		found[group] = built_in(group) if lines[group].is_empty() else PackedStringArray(lines[group])
-	found[&"close_at_most"] = close
+	for key: StringName in margins:
+		found[key] = margins[key]
 	return found
+
+## PT12-1: how close the feud was, {margin, close_at_most}, for `pick_captions`.
+## The margin is the winner's TOTAL minus the loser's, the bundles banked summed
+## over every raid in `raid_list` (MatchTally.total_banked, the receipt's TOTAL
+## rows), held to `sections`' close_bundles_at_most. A tally with no raids falls
+## back to `raid_margin` (raids won minus raids lost) and close_at_most.
+static func feud_margin(sections: Dictionary, raid_list: Array, winner: StringName,
+		loser: StringName, raid_margin: int) -> Dictionary:
+	if raid_list.is_empty():
+		return {&"margin": raid_margin,
+			&"close_at_most": int(sections.get(&"close_at_most", CLOSE_AT_MOST))}
+	return {&"margin": MatchTally.total_banked(raid_list, winner) - MatchTally.total_banked(raid_list, loser),
+		&"close_at_most": int(sections.get(&"close_bundles_at_most", CLOSE_BUNDLES_AT_MOST))}
 
 ## The two captions of a finished feud: {win, loss, win_group, loss_group}, the
 ## win line naming `winner_name`, the loss line `loser_name`, each drawn from its
 ## group by `seed` (the same seed gives the same lines on every machine).
+## `close_at_most` below 0 takes the file's close_at_most (the raid-margin rule).
 static func pick_captions(sections: Dictionary, margin: int, seed_value: int,
-		winner_name: String, loser_name: String) -> Dictionary:
-	var close: int = int(sections.get(&"close_at_most", CLOSE_AT_MOST))
+		winner_name: String, loser_name: String, close_at_most: int = -1) -> Dictionary:
+	var close: int = close_at_most if close_at_most >= 0 \
+		else int(sections.get(&"close_at_most", CLOSE_AT_MOST))
 	var win_group: StringName = group_for(true, margin, close)
 	var loss_group: StringName = group_for(false, margin, close)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -266,6 +286,22 @@ static func built_in(group: StringName) -> PackedStringArray:
 ## Which shot is up `at` seconds in: 0 the losers' squalor, 1 the winners' luxury.
 static func shot_at(at: float) -> int:
 	return 0 if at < SPLIT else 1
+
+## The family a shot shows: shot 0 the losers (squalor), shot 1 the winners
+## (luxury), as GreyBoxMain builds the sets.
+static func family_for_shot(shot: int, winner: StringName, loser: StringName) -> StringName:
+	return loser if shot == 0 else winner
+
+## PT12-1: what is on screen `at` seconds in: {shot, family, caption (&"loss" over
+## the losers' shot, &"win" over the winners'), captions (every caption shown:
+## always exactly that one)}. `_viewer_won` (a winner's machine or a loser's) is
+## taken so the rule is stated for both, and changes nothing: every machine shows
+## the same scene with the same one caption in the same place.
+static func scene_at(at: float, winner: StringName, loser: StringName, _viewer_won: bool) -> Dictionary:
+	var shot: int = shot_at(at)
+	var caption: StringName = &"loss" if shot == 0 else &"win"
+	return {&"shot": shot, &"family": family_for_shot(shot, winner, loser), &"caption": caption,
+		&"captions": [caption]}
 
 # ---- running ----
 
@@ -319,20 +355,14 @@ func end(chase: Camera3D) -> void:
 		chase.current = true
 
 func _show_captions() -> void:
-	var shot: int = shot_at(elapsed)
-	if _won_view:
-		_small.visible = false
-		_title.visible = true
-		_title.text = _loss_line if shot == 0 else _win_line
-		_title.add_theme_color_override("font_color", _loss_colour if shot == 0 else _win_colour)
-	else:
-		_small.visible = true
-		_small.text = _win_line
-		_small.add_theme_color_override("font_color", _win_colour)
-		_title.visible = elapsed >= LOSER_CAPTION_AT
-		_title.text = _loss_line
-		_title.add_theme_color_override("font_color", _loss_colour)
-	_players.visible = shot == 1 and _players.text != ""
+	# The families' ids do not matter for the caption; the one label shows the
+	# scene's caption in its family's colour.
+	var scene: Dictionary = scene_at(elapsed, &"", &"", _won_view)
+	var win: bool = scene[&"caption"] == &"win"
+	_title.visible = true
+	_title.text = _win_line if win else _loss_line
+	_title.add_theme_color_override("font_color", _win_colour if win else _loss_colour)
+	_players.visible = int(scene[&"shot"]) == 1 and _players.text != ""
 
 ## Where the camera is `elapsed` seconds in.
 func _place_camera() -> void:
