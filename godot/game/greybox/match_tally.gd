@@ -109,7 +109,8 @@ func stats_of(entity_id: int) -> Dictionary:
 	return out
 
 ## The raids ended so far, in order: {raid: int, winner: StringName ("" drawn),
-## margin: int (the winner's banked bundles minus the best other family's)}.
+## margin: int (the winner's banked bundles minus the best other family's),
+## banked: {team id: int} (each family's banked bundles at the raid's end)}.
 func raids() -> Array[Dictionary]:
 	return _raids.duplicate(true)
 
@@ -267,18 +268,22 @@ func _captor_of(world: SimWorld, victim_id: int, ticks: int) -> int:
 				best = other_id
 	return best
 
-## The raid that just ended: its number, winner and the winner's lead in banked
-## bundles over the best other family (0 for a draw).
+## The raid that just ended: its number, winner, the winner's lead in banked
+## bundles over the best other family (0 for a draw) and (PT11-6) every family's
+## banked count at the raid's end.
 static func _raid_result(world: SimWorld) -> Dictionary:
 	var winner: StringName = world.round_winner
 	var margin: int = 0
+	var banked: Dictionary = {}
+	for team_id: StringName in world.scores:
+		banked[team_id] = world.score_for(team_id)
 	if winner != &"":
 		var other_best: int = 0
 		for team_id: StringName in world.scores:
 			if team_id != winner:
 				other_best = maxi(other_best, world.score_for(team_id))
 		margin = maxi(0, world.score_for(winner) - other_best)
-	return {&"raid": world.round_number, &"winner": winner, &"margin": margin}
+	return {&"raid": world.round_number, &"winner": winner, &"margin": margin, &"banked": banked}
 
 func _remember(world: SimWorld) -> void:
 	for actor_id: int in world.actor_ids():

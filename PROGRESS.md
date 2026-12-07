@@ -2,6 +2,30 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (usage wrap-up, 2026-12-06):** PT11-6 code, test (351 passing), words and docs are committed as a part, but its full `verify.mjs` did not finish. The next session runs verify once, then ticks PT11-6 in PLAN.md and commits.
+
+## 2026-12-06 — PT11-6 Receipt order
+- **The bill now reads top to bottom like a real one** (`ResultsPanel.bill_lines`, still a pure function):
+  - the shop header: **CASH GRAB** in the display font (30 px, centred, plain ink), a small soft line "06 Dec 2026 · 18:42 · 3 raids", and a dashed rule;
+  - per family: header, the 4 items, MVP (unchanged);
+  - a rule and the raid rows (unchanged);
+  - a rule and one bold `TOTAL · <family>` row per family in its colour, "N bundles" on the right;
+  - "WINNER: <family>" in the display font, in the winner's colour, as the last row ("DRAWN" if a match ever ends level), with the barcode under the column.
+- **Gone:** the rubber stamp and the winner-colour band (`_title`, `_band`). `title_for` and `UiTheme.stamp` stay, unused by the receipt.
+- **TOTAL:** `MatchTally._raid_result` now also records `banked: {team: score}` at each raid's end. TOTAL is that summed over every ended raid, drawn replays included. An older entry without `banked` counts 0.
+- **Date line:** `ResultsPanel.meta_text(datetime, raid count)`. `show_for` passes `Time.get_datetime_dict_from_system()` and `raids().size()`. It is the only text that can differ between machines, and it is never sent over the network. The rebuild key is now just the rows, so the line updates when the minute turns.
+- **Words:** `receipt_shop`, `receipt_meta`, `receipt_meta_one`, `bill_total`, `bill_total_value`, `bill_total_value_one`, `bill_winner`, `bill_drawn` in `words.cfg`, with fallbacks in code. HOW_TO_PLAY's results-bill section rewritten (the "no bundle total" note is gone).
+- **Test:** `match_status_test` 348 → 351 (baseline 348 → 351).
+  - Three `meta_text` cases: plural, "1 raid", zero-padded day/hour/minute.
+  - The four bill cases now expect shop → families → rule/raids → rule/TOTALs → WINNER. The totals: 5 / 7 from two raids with `banked`, 0 from an old entry without it, and "1 bundle".
+  - A drawn match ends "DRAWN".
+  - The plain bill: 15 rows, shop first, WINNER last naming the winner, no "WIN THE" title row, WINNER/TOTAL words only in their own rows.
+- **Fit at 1600x900, 4v4, 3 raids** (by arithmetic, no frames): the bill's rows don't grow with team size (one MVP per family). The estimate:
+  - shop block ~68 px, two families ~146 each, raids 78, totals 56, winner 34, 23 gaps × 4;
+  - so the column is ~620 px, plus barcode, margins and teeth ~690, plus the buttons ~748 of 900.
+  - A drawn replay adds ~26 px. The row separation stays at 4.
+- **Left:** not seen on screen (no frames for this task, per the plan).
+
 ## 2026-12-06 — PT11-5 Ending captions
 - **`godot/content/end_captions.cfg` rewritten:** 15 lines in each of the four groups. All 24 of the user's lines are kept word for word (12 easy win, 2 close win, 8 big loss, 2 close loss).
   - The rest: 10 kept from the old file where they already fit the worldwide rule (the deposit, the bins, the whisker, the for-sale sign, the photo towel, the accountant, the landslide, "Barely. Loudly.", the dog moving out, seven flavours of noodles). Plus 17 new ones at the same level (the boat four hours from the sea, the portrait of their money, tipping the postman with the neighbours' money, "came second. Out of two.", suing the bundle, the crayon letter, Grandma moving in with the neighbours, renting out half the box, ...).

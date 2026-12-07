@@ -2,18 +2,21 @@ class_name ResultsPanel
 extends CanvasLayer
 ## Shown at MATCH_END in place of the headline. Reads the confirmed world only.
 ##
-## PT6-10: a till receipt. PT7-3: a simpler one. PT8-3: a plain bill. A narrow
-## strip of cream paper with torn edges, charcoal ink: "<NAME> WIN THE FEUD"
-## (words.cfg; PT7-1: a family name is plural; PT7-6: stamped on in red-brown ink)
-## over a band in the winners' colour,
-## then one block per family (`bill_lines`): its name (PT10-8: capitalised), in its
-## colour; four line items with plain numbers (PT9-3: raids won, busts made, times
-## busted, rescues) and its MVP line (PT10-8). Then a dashed rule, one line per
-## raid (who won it and by how many bundles; PT10-8: the winner is only in the
-## stamp, the "WINNER:" line is gone), a barcode,
-## then the Another raid / Back to the street buttons below the paper. No awards,
-## no player lines, no closing joke: the PT7-3 closing-line functions and
-## `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
+## PT6-10: a till receipt. PT7-3: a simpler one. PT8-3: a plain bill. PT11-6: in a
+## real bill's order, the total at the bottom. A narrow strip of cream paper with
+## torn edges, charcoal ink, top to bottom (`bill_lines`):
+##   the shop header: CASH GRAB in the display font, a small line with this
+##   machine's date and time and the raid count, a dashed rule;
+##   one block per family: its name (PT10-8: capitalised), in its colour; four line
+##   items with plain numbers (PT9-3: raids won, busts made, times busted,
+##   rescues) and its MVP line (PT10-8);
+##   a dashed rule, one line per raid (who won it and by how many bundles);
+##   a dashed rule, a bold TOTAL line per family (bundles banked across the feud);
+##   "WINNER: <family>" in the winner's colour, the last line; then a barcode.
+## The Another raid / Back to the street buttons sit below the paper. No stamp
+## (PT11-6 replaces PT10-8's stamp: the winner shows once, at the bottom), no
+## awards, no player lines, no closing joke: `title_for`, the PT7-3 closing-line
+## functions and `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
 
 signal play_again
 signal main_menu
@@ -42,6 +45,12 @@ const ROW_ITEM: StringName = &"item"
 const ROW_MVP: StringName = &"mvp"
 const ROW_RULE: StringName = &"rule"
 const ROW_RAID: StringName = &"raid"
+## PT11-6: the shop header (label the shop name, note the date/time and raid
+## count), a family's TOTAL (value its bundles) and the WINNER line, the last row.
+const ROW_SHOP: StringName = &"shop"
+const ROW_TOTAL: StringName = &"total"
+const ROW_WINNER: StringName = &"winner"
+const SHOP_SIZE: int = 30
 
 ## The closing lines (PT7-3): `[lines]`, one per line, `{winner}` / `{loser}`
 ## the families' display names. A missing or empty file uses BUILT_IN_LINES.
@@ -70,8 +79,6 @@ static var _lines: PackedStringArray = PackedStringArray()
 static var _lines_loaded: bool = false
 
 var _root: Control = null
-var _title: Label = null
-var _band: ColorRect = null
 var _blocks: VBoxContainer = null
 var _again: Button = null
 var _wait: Label = null
@@ -112,12 +119,7 @@ func _ready() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	paper.add_child(column)
-	# PT7-6: the headline is a rubber stamp (red-brown ink, a box, tilted).
-	_title = _text("", 28, true, INK)
-	column.add_child(UiTheme.stamp(_title, CARD_WIDTH - 60.0 - 20.0))
-	_band = ColorRect.new()
-	_band.custom_minimum_size = Vector2(0.0, 6.0)
-	column.add_child(_band)
+	# PT11-6: no stamp and no band; the shop header is the first of the bill's rows.
 	_blocks = VBoxContainer.new()
 	_blocks.add_theme_constant_override("separation", 4)
 	column.add_child(_blocks)
@@ -260,11 +262,16 @@ static func closing_line(lines: PackedStringArray, seed_value: int, winner_name:
 ## ("Mom - Ana"; missing: "Member n"); no row when nobody scored. Then, if any raid
 ## ended (`raid_list`, MatchTally.raids()), a rule row and one row per raid
 ## (`raid_text`). Each row is {kind, label, value, note, team}; value is -1 where
-## the row has no number, note "" where it has no right-hand text. No winner row
-## (the stamp says it) and no total row.
+## the row has no number, note "" where it has no right-hand text.
+## PT11-6: first a shop-header row (the shop name, `meta` as its note: the date,
+## time and raid count, `meta_text`); last a rule, one TOTAL row per family in
+## `order` ("TOTAL · <family>", value and note its bundles: `banked[team]` summed
+## over every ended raid in `raid_list`, drawn ones included, an entry without
+## `banked` counting 0) and the WINNER row naming `winner` ("" a drawn match).
 static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dictionary,
 		raids: Dictionary, raid_list: Array = [], names: Dictionary = {},
-		weights: Dictionary[StringName, int] = {}) -> Array[Dictionary]:
+		weights: Dictionary[StringName, int] = {}, meta: String = "",
+		winner: StringName = &"") -> Array[Dictionary]:
 	var scoring: Dictionary[StringName, int] = weights if not weights.is_empty() else MatchTally.mvp_weights()
 	var caught: Dictionary = {}
 	var rescues: Dictionary = {}
@@ -272,6 +279,7 @@ static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dic
 		caught[team] = _sum_stat(members.get(team, []), stats, &"caught")
 		rescues[team] = _sum_stat(members.get(team, []), stats, &"rescues")
 	var rows: Array[Dictionary] = []
+	rows.append(_row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), -1, meta, &""))
 	for team: StringName in order:
 		rows.append(_row(ROW_HEADER, FamilyNames.name_of(team), -1, "", team))
 		var busts_made: int = 0
@@ -294,7 +302,31 @@ static func bill_lines(order: Array[StringName], members: Dictionary, stats: Dic
 			var text: PackedStringArray = raid_text(entry)
 			rows.append(_row(ROW_RAID, text[0], int(entry.get(&"margin", 0)), text[1],
 				entry.get(&"winner", &"")))
+	rows.append(_row(ROW_RULE, "", -1, "", &""))
+	for team: StringName in order:
+		var bundles: int = 0
+		for entry: Dictionary in raid_list:
+			bundles += int((entry.get(&"banked", {}) as Dictionary).get(team, 0))
+		var value: String = Words.say(&"bill_total_value_one", "1 bundle") if bundles == 1 \
+			else Words.fill(&"bill_total_value", "%d bundles", [bundles])
+		rows.append(_row(ROW_TOTAL, "%s · %s" % [Words.say(&"bill_total", "TOTAL"), FamilyNames.name_of(team)],
+			bundles, value, team))
+	var last: String = Words.say(&"bill_drawn", "DRAWN") if winner == &"" \
+		else Words.fill(&"bill_winner", "WINNER: %s", [FamilyNames.name_of(winner)])
+	rows.append(_row(ROW_WINNER, last, -1, "", winner))
 	return rows
+
+## The shop header's small line: "06 Dec 2026 · 18:42 · 3 raids" from a
+## Time datetime dict (this machine's clock, to the minute) and the raids played.
+static func meta_text(when: Dictionary, raid_count: int) -> String:
+	const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
+		"Oct", "Nov", "Dec"]
+	var month: int = clampi(int(when.get("month", 1)), 1, 12)
+	var stamp: String = "%02d %s %d · %02d:%02d" % [int(when.get("day", 1)), MONTHS[month - 1],
+		int(when.get("year", 2026)), int(when.get("hour", 0)), int(when.get("minute", 0))]
+	if raid_count == 1:
+		return Words.fill(&"receipt_meta_one", "%s · 1 raid", [stamp])
+	return Words.fill(&"receipt_meta", "%s · %d raids", [stamp, raid_count])
 
 static func _row(kind: StringName, label: String, value: int, note: String, team: StringName) -> Dictionary:
 	return {&"kind": kind, &"label": label, &"value": value, &"note": note, &"team": team}
@@ -365,13 +397,13 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 		var words: Array[String] = FamilyLineup.slot_words(team_id, (members[team_id] as Array).size())
 		for i: int in (members[team_id] as Array).size():
 			names[members[team_id][i]] = str(lines[i]) if i < lines.size() else words[i]
-	var rows: Array[Dictionary] = bill_lines(order, members, stats, raids, counted.raids(), names)
-	var key: String = str([won, rows])
+	var raid_list: Array[Dictionary] = counted.raids()
+	var meta: String = meta_text(Time.get_datetime_dict_from_system(), raid_list.size())
+	var rows: Array[Dictionary] = bill_lines(order, members, stats, raids, raid_list, names, {}, meta, won)
+	var key: String = str(rows)
 	if visible and key == _shown_key:
 		return
 	_shown_key = key
-	_title.text = title_for(won)
-	_band.color = colours.get(won, INK)
 	for child: Node in _blocks.get_children():
 		_blocks.remove_child(child)
 		child.queue_free()
@@ -384,11 +416,45 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 ## One bill row on the paper. A header: the family name, in its colour, in the
 ## display font. An item: label left, plain number right-aligned. An MVP or raid
 ## line: label left (cut short with "…" if it must be), its note right-aligned,
-## the MVP in soft ink. A rule: a dashed line.
+## the MVP in soft ink. A rule: a dashed line. PT11-6: the shop header (the name
+## centred in the display font, the date line small under it, a dashed rule); a
+## TOTAL in bold, in the family's colour; the WINNER line in the display font, in
+## the winner's colour.
 func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 	var kind: StringName = row[&"kind"]
 	var label: String = str(row[&"label"])
-	if kind == ROW_HEADER:
+	if kind == ROW_SHOP:
+		var shop: Label = _text(label, SHOP_SIZE, true, INK)
+		shop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_blocks.add_child(shop)
+		var meta: Label = _text(str(row[&"note"]), ROW_SIZE - 3, false, INK_SOFT)
+		meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_blocks.add_child(meta)
+		_blocks.add_child(_dashed())
+	elif kind == ROW_TOTAL:
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 14)
+		var ink: Color = _ink(colours.get(row[&"team"], INK))
+		var named: Label = _text(label, ROW_SIZE, false, ink)
+		named.add_theme_font_override("font", UiTheme.body_bold())
+		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		named.clip_text = true
+		named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.add_child(named)
+		var value: Label = _text(str(row[&"note"]), ROW_SIZE, false, ink)
+		value.add_theme_font_override("font", UiTheme.body_bold())
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(value)
+		_blocks.add_child(line)
+	elif kind == ROW_WINNER:
+		var top: Control = Control.new()
+		top.custom_minimum_size = Vector2(0.0, 4.0)
+		_blocks.add_child(top)
+		var last: Label = _text(label, HEAD_SIZE, true, _ink(colours.get(row[&"team"], INK)))
+		last.clip_text = true
+		last.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_blocks.add_child(last)
+	elif kind == ROW_HEADER:
 		var top: Control = Control.new()
 		top.custom_minimum_size = Vector2(0.0, 6.0)
 		_blocks.add_child(top)

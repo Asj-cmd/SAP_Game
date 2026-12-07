@@ -245,16 +245,17 @@ from the lobby boxes (see above), not from this file, and the rules page from
 
 ## The results bill
 
-When a feud ends, the results come as a plain bill on receipt paper. The stamp at the top says who
-won the feud. Under it, each family has its name and four lines with plain numbers:
+When a feud ends, the results come as a plain bill on receipt paper, in a real bill's order with
+the total at the bottom. At the top is the shop's header: **CASH GRAB**, then a small line with the
+date and time and how many raids were played ("06 Dec 2026 · 18:42 · 3 raids"). The date and time
+come from each player's own computer clock, so they are the only thing that can differ between
+machines. Under it, each family has its name and four lines with plain numbers:
 
 - **Raids won**: the raids (rounds) the family won.
 - **Busts made**: how often its players busted (seized) a player of the other family.
 - **Times busted**: how often its own players got busted.
 - **Rescues**: how many teammates its players freed. A freed teammate is credited to the nearest
   teammate standing in that jail when the door opened. A sentence that simply runs out credits nobody.
-
-There is no bundle total: the same bundles move back and forth all feud, so it said little.
 
 Under the four lines is the family's **MVP**: the player with the most points, where a bust (seizing
 someone) and a rescue are worth 2 and a bundle moved into your own cash room is worth 1. The line
@@ -263,10 +264,15 @@ first player in seat order (dad first); if nobody in the family did any of these
 line. A bust is credited to the nearest player of the other family who was in reach. The points are
 in the `[mvp]` section at the end of `godot/content/awards.cfg`.
 
-At the bottom, one line per raid: who won it and by how many bundles they were ahead when it ended
+Then one line per raid: who won it and by how many bundles they were ahead when it ended
 ("Raid 1 · Patel Family · by 3 bundles"). A drawn raid reads "Raid 2 · Drawn · replayed": a draw is
-played again under the same number. Every machine prints the same bill. Its words are in `words.cfg`
-under the `bill_` and `mvp_` keys.
+played again under the same number.
+
+At the bottom, in bold, one **TOTAL** line per family: the bundles it had banked at the end of each
+raid, added up over the feud (drawn raids included). The very last line is **WINNER: <family>**, in
+the winner's colour, with the barcode under it. There is no stamp. Apart from the date and time,
+every machine prints the same bill. Its words are in `words.cfg` under the `receipt_`, `bill_` and
+`mvp_` keys.
 
 The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) and the PT7-3
 closing lines (`godot/content/receipt_lines.cfg`) still exist. None of them is shown on the bill now;

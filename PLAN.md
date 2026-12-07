@@ -406,7 +406,7 @@ the end.
 
   Table test: 15 lines per group, every `{family}` filled, no line too long for the caption box at 1600x900.
   **Frames allowed: the end card with three captions (one set at the end, at most one redo).**
-- [ ] **PT11-6 Receipt order.** Like a real bill, the total goes at the bottom. Order, top to bottom: the shop
+- [ ] **PT11-6 Receipt order.** *(Code done 2026-12-06, waiting on its one full verify before the tick: shop header (CASH GRAB, this machine's date and time, the raid count) → families (4 items, MVP) → raids → bold TOTAL per family (banked at each raid's end, summed) → "WINNER: <family>" last, barcode under it; stamp and band removed. `match_status_test` 351. No frames. See PROGRESS.md.)* Like a real bill, the total goes at the bottom. Order, top to bottom: the shop
   header (**CASH GRAB**, date and time, the raid count) → each family as line items (raids won, busts made,
   times busted, rescues, MVP) → the raid-by-raid tally → a bold **TOTAL** line per family (bundles across the
   feud) → at the very bottom **"WINNER: <family>"** as the final total line, with the barcode under it.
