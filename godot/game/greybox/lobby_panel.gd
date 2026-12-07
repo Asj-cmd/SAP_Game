@@ -26,6 +26,14 @@ signal name_cleared(team_id: StringName)
 signal member_chosen(team_id: StringName, slot: int)
 ## The host flipped "Fill empty seats with bots".
 signal bots_toggled(on: bool)
+## PT11-7, host only: the player on one seat to an empty or bot seat...
+signal seat_moved(from_team: StringName, from_slot: int, to_team: StringName, to_slot: int)
+## ... two players exchange seats ...
+signal seats_swapped(team_a: StringName, slot_a: int, team_b: StringName, slot_b: int)
+## ... the player on that seat is removed from the lobby ...
+signal kick_pressed(team_id: StringName, slot: int)
+## ... and "Lock teams" flipped.
+signal lock_toggled(on: bool)
 
 ## The largest family (4v4).
 const MAX_MEMBERS: int = 4
@@ -54,6 +62,18 @@ var _member_note: Label = null
 var _members_shown: String = ""
 var _guest: bool = false
 var _own_team: StringName = &""
+## PT11-7 (host): the other player's card the host clicked, to move or swap
+## with the next card clicked; &"" / -1 = none.
+var _sel_team: StringName = &""
+var _sel_slot: int = -1
+## The lobby state, family and slot the cards were last drawn from.
+var _view: LobbyState = null
+var _my_slot: int = -1
+var _own_name: String = ""
+var _kick: Button = null
+var _lock: CheckBox = null
+var _locked_note: Label = null
+var _arrange_note: Label = null
 
 func _ready() -> void:
 	layer = 9
@@ -132,6 +152,40 @@ func _ready() -> void:
 	_member_note.visible = false
 	column.add_child(_member_note)
 
+	# PT11-7: the host arranges the teams; a guest is told when they are locked.
+	_arrange_note = Label.new()
+	_arrange_note.text = Words.say(&"lobby_arrange_note",
+		"Click a player, then an empty seat to move them or another player to swap.")
+	_arrange_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_arrange_note.theme_type_variation = UiTheme.NOTE
+	column.add_child(_arrange_note)
+	_locked_note = Label.new()
+	_locked_note.text = Words.say(&"lobby_locked", "Teams locked by the host")
+	_locked_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_locked_note.theme_type_variation = UiTheme.HEADING
+	_locked_note.visible = false
+	column.add_child(_locked_note)
+	var host_row: HBoxContainer = HBoxContainer.new()
+	host_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	host_row.add_theme_constant_override("separation", 40)
+	column.add_child(host_row)
+	_lock = CheckBox.new()
+	_lock.name = "LockTeams"
+	_lock.text = Words.say(&"lobby_lock", "Lock teams")
+	_lock.toggled.connect(func(on: bool) -> void:
+		_deselect()
+		lock_toggled.emit(on))
+	host_row.add_child(_lock)
+	_kick = Button.new()
+	_kick.name = "Kick"
+	_kick.theme_type_variation = UiTheme.SMALL_BUTTON
+	_kick.visible = false
+	_kick.pressed.connect(func() -> void:
+		if _sel_slot >= 0:
+			kick_pressed.emit(_sel_team, _sel_slot)
+		_deselect())
+	host_row.add_child(_kick)
+
 	var options: HBoxContainer = HBoxContainer.new()
 	options.alignment = BoxContainer.ALIGNMENT_CENTER
 	options.add_theme_constant_override("separation", 40)
@@ -194,7 +248,7 @@ func _family_column(team_id: StringName) -> VBoxContainer:
 	var cards: Array[Button] = []
 	for slot: int in MAX_MEMBERS:
 		var card: Button = seat_card("Seat_%s_%d" % [team_id, slot])
-		card.pressed.connect(func() -> void: member_chosen.emit(team_id, slot))
+		card.pressed.connect(func() -> void: _card_pressed(team_id, slot))
 		row.add_child(card)
 		cards.append(card)
 	_cards[team_id] = cards
@@ -236,6 +290,51 @@ func _set_guest(guest: bool) -> void:
 	_bots.visible = not guest
 	_start.visible = not guest
 	_waiting.visible = guest
+	_lock.visible = not guest
+	_arrange_note.visible = not guest
+	_locked_note.visible = false
+	_deselect()
+
+## A seat card clicked (PT11-7). A guest, or the host with nothing selected on
+## its own/empty/bot card: the player's own pick, as before. The host clicking
+## ANOTHER player's card selects it; with a card selected, an empty or bot card
+## moves that player there, a person's card (the host's own too) swaps the two,
+## and the same card deselects.
+func _card_pressed(team_id: StringName, slot: int) -> void:
+	if _guest or _view == null:
+		member_chosen.emit(team_id, slot)
+		return
+	var seat: LobbyState.Seat = _view.seat_at(team_id, slot)
+	if seat == null:
+		return
+	if _sel_slot >= 0:
+		var from_team: StringName = _sel_team
+		var from_slot: int = _sel_slot
+		_deselect()
+		if team_id == from_team and slot == from_slot:
+			return
+		if seat.occupant == LobbyState.Occupant.HUMAN:
+			seats_swapped.emit(from_team, from_slot, team_id, slot)
+		else:
+			seat_moved.emit(from_team, from_slot, team_id, slot)
+		return
+	if seat.occupant == LobbyState.Occupant.HUMAN and not _is_mine(team_id, slot):
+		_sel_team = team_id
+		_sel_slot = slot
+		_members_shown = ""
+		show_members(_view, _own_team, _my_slot, _member_note.text, _own_name)
+		return
+	member_chosen.emit(team_id, slot)
+
+func _is_mine(team_id: StringName, slot: int) -> bool:
+	return team_id == _own_team and slot == _my_slot
+
+func _deselect() -> void:
+	_sel_team = &""
+	_sel_slot = -1
+	_members_shown = ""
+	if _kick != null:
+		_kick.visible = false
 
 ## PT7-1: the host may type BOTH families' names (its copy is the truth anyway),
 ## so a family with no human seated on it (bots only) can still be named; before,
@@ -262,7 +361,18 @@ func _copy_code() -> void:
 ## slot in `own_team`; `notice` why the last request was refused ("" = none).
 func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: String,
 		own_name: String = "") -> void:
-	var key: String = "%s|%d|%s|%s|%s" % [own_team, my_slot, notice, own_name, _guest]
+	_view = view
+	_my_slot = my_slot
+	_own_name = own_name
+	var locked: bool = view != null and view.locked
+	# A selected player who left (or was moved by a refresh) is no longer selected.
+	if _sel_slot >= 0:
+		var held: LobbyState.Seat = view.seat_at(_sel_team, _sel_slot) if view != null else null
+		if locked or held == null or held.occupant != LobbyState.Occupant.HUMAN \
+				or (_sel_team == own_team and _sel_slot == my_slot):
+			_deselect()
+	var key: String = "%s|%d|%s|%s|%s|%s|%s:%d" % [own_team, my_slot, notice, own_name, _guest,
+		locked, _sel_team, _sel_slot]
 	if view != null:
 		for seat: LobbyState.Seat in view.seats:
 			key += "|%s:%d:%d:%d:%s" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name]
@@ -273,6 +383,15 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 		_set_rights(own_team)
 	_member_note.text = notice
 	_member_note.visible = notice != ""
+	_locked_note.visible = locked
+	_lock.set_pressed_no_signal(locked)
+	_random.disabled = locked
+	var selected: bool = _sel_slot >= 0
+	_kick.visible = selected and not _guest
+	if selected:
+		var chosen_seat: LobbyState.Seat = view.seat_at(_sel_team, _sel_slot)
+		_kick.text = Words.fill(&"lobby_kick", "Kick %s",
+			[chosen_seat.name if chosen_seat.name != "" else "player"])
 	var mine_picked: bool = false
 	for team_id: StringName in _cards:
 		var slots: Array[int] = []
@@ -295,9 +414,18 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 			var state: Dictionary = seat_state(seat, team_id == own_team, mine, own_name)
 			if mine and seat.chosen:
 				mine_picked = true
+			# PT11-7: the host may click another player's card (to select it) and,
+			# with one selected, any card; nobody clicks anything while locked.
+			var open: bool = state["open"]
+			var is_selected: bool = selected and team_id == _sel_team and seat.slot == _sel_slot
+			if not _guest and (selected or (seat.occupant == LobbyState.Occupant.HUMAN and not mine)):
+				open = true
+			if locked:
+				open = false
 			set_card(card, member.id if member != null else &"", colour,
 				words[i] if i < words.size() else "Member %d" % (i + 1), state["who"],
-				mine and seat.chosen, mine, state["open"], seat.occupant == LobbyState.Occupant.EMPTY)
+				(mine and seat.chosen) or is_selected, mine, open,
+				seat.occupant == LobbyState.Occupant.EMPTY)
 	_random.set_pressed_no_signal(not mine_picked)
 
 ## What one seat card says and whether the player may click it (PT8-4): `who` is

@@ -86,10 +86,24 @@ static func seat_of(body: PackedByteArray) -> int:
 	buffer.data_array = body
 	return buffer.get_32()
 
-## A player's identity, as UTF-8. Length-checked on the way back in like
-## everything else off the wire.
-static func frame_hello(token: String) -> PackedByteArray:
-	return frame(TAG_HELLO, token.to_utf8_buffer())
+## Host to guest (PT11-7): the host removed you from the lobby. Empty body. The
+## guest closes its own session; a kicked identity that says HELLO again is told
+## again.
+const TAG_KICK: int = 7
+
+## A player's identity and (PT11-7) the name they typed, so the host can show it
+## on their seat the moment they are seated. Layout: one length byte, the token
+## as UTF-8, then the name as UTF-8 (the rest of the body, may be empty).
+## Length-checked on the way back in like everything else off the wire.
+static func frame_hello(token: String, player: String = "") -> PackedByteArray:
+	var raw: PackedByteArray = token.to_utf8_buffer()
+	var body: PackedByteArray = PackedByteArray([raw.size()])
+	body.append_array(raw)
+	body.append_array(LobbyState.clean_player(player).to_utf8_buffer())
+	return frame(TAG_HELLO, body)
+
+static func frame_kick() -> PackedByteArray:
+	return frame(TAG_KICK, PackedByteArray())
 
 static func frame_lobby(state: LobbyState) -> PackedByteArray:
 	return frame(TAG_LOBBY, state.encode())
@@ -98,7 +112,19 @@ static func frame_lobby(state: LobbyState) -> PackedByteArray:
 static func lobby_state_of(body: PackedByteArray) -> LobbyState:
 	return LobbyState.decode(body)
 
+## The identity in a TAG_HELLO body, or "" when it is not a valid one.
 static func token_of(body: PackedByteArray) -> String:
-	if body.is_empty() or body.size() > PlayerIdentity.MAX_LENGTH:
+	if not _hello_fits(body):
 		return ""
-	return body.get_string_from_utf8()
+	return body.slice(1, 1 + body[0]).get_string_from_utf8()
+
+## The typed player name in a TAG_HELLO body, cleaned; "" when none or invalid.
+static func player_of(body: PackedByteArray) -> String:
+	if not _hello_fits(body):
+		return ""
+	return LobbyState.clean_player(body.slice(1 + body[0]).get_string_from_utf8())
+
+static func _hello_fits(body: PackedByteArray) -> bool:
+	if body.is_empty() or body[0] == 0 or body[0] > PlayerIdentity.MAX_LENGTH:
+		return false
+	return 1 + body[0] <= body.size() and body.size() <= 1 + body[0] + LobbyState.MAX_PLAYER_BYTES

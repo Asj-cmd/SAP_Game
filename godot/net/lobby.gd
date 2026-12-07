@@ -50,6 +50,16 @@ var grace_ticks: int = 0
 var ended_reason: String = ""
 ## Why the last fill placed fewer bots than it could, from BotCrew.
 var bots_declined: String = ""
+## The host locked the teams (PT11-7): no player picks, moves or swaps until it
+## unlocks. A new player may still join an open seat.
+var locked: bool = false
+## Identities the host removed (PT11-7). Not admitted again while this lobby
+## lives (the host leaving the lobby ends it).
+var kicked: PackedStringArray = PackedStringArray()
+
+## What a seat change is refused with while the teams are locked.
+const LOCKED_REFUSAL: String = "the host has locked the teams"
+const STARTED_REFUSAL: String = "the match has started"
 
 static func create(grace: int, allow_bots: bool = false) -> Lobby:
 	var lobby: Lobby = Lobby.new()
@@ -87,6 +97,8 @@ func admit(identity: String, peer: int, display_name: String, tick: int,
 		wanted: int = RANDOM) -> LobbyEvent:
 	if phase == Phase.ENDED:
 		return LobbyEvent.ended(ended_reason)
+	if kicked.has(identity):
+		return LobbyEvent.about(LobbyEvent.Kind.SEAT_FREED, null, "removed by the host")
 
 	var existing: LobbySeat = seat_of(identity)
 	if existing != null:
@@ -201,7 +213,9 @@ func _name_taken(shown: String, mine: LobbySeat) -> bool:
 ## never swap across families. &"" or the player's own family = as above.
 func choose(identity: String, slot: int, team: StringName = &"") -> String:
 	if phase != Phase.GATHERING:
-		return "the match has started"
+		return STARTED_REFUSAL
+	if locked:
+		return LOCKED_REFUSAL
 	var mine: LobbySeat = seat_of(identity)
 	if mine == null:
 		return "you are not seated"
@@ -227,6 +241,86 @@ func choose(identity: String, slot: int, team: StringName = &"") -> String:
 			target.copy_occupant_from(mine)
 			mine.clear_occupant()
 	target.chosen = true
+	return ""
+
+# ---- the host arranging the teams (PT11-7) ----
+
+## The host puts player `identity` on member `slot` of `team`: an empty seat or
+## one a filler bot holds, of EITHER family (the host is arranging the teams;
+## players still never cross onto a person, `choose`). Their old seat empties and
+## the move counts as their pick. A person's seat is refused, naming them (swap
+## instead). Returns "" or why not. Only while gathering and unlocked.
+func host_move(identity: String, team: StringName, slot: int) -> String:
+	var refused: String = _arranging()
+	if refused != "":
+		return refused
+	var mine: LobbySeat = seat_of(identity)
+	if mine == null:
+		return "that player is not seated"
+	var target: LobbySeat = seat_at(team, slot)
+	if target == null:
+		return "there is no such member at this team size"
+	if target != mine:
+		if target.is_persons():
+			return "taken by %s" % (target.display_name if target.display_name != "" else "another player")
+		target.copy_occupant_from(mine)
+		mine.clear_occupant()
+	target.chosen = true
+	return ""
+
+## The host exchanges the seats of two players (any families). Both count as
+## picked. Returns "" or why not. Only while gathering and unlocked.
+func host_swap(identity_a: String, identity_b: String) -> String:
+	var refused: String = _arranging()
+	if refused != "":
+		return refused
+	var a: LobbySeat = seat_of(identity_a)
+	var b: LobbySeat = seat_of(identity_b)
+	if a == null or b == null:
+		return "that player is not seated"
+	if a != b:
+		var mover: LobbySeat = LobbySeat.new()
+		mover.copy_occupant_from(a)
+		a.copy_occupant_from(b)
+		b.copy_occupant_from(mover)
+	a.chosen = true
+	b.chosen = true
+	return ""
+
+## The host removes player `identity` from the lobby: their seat empties (the
+## caller refills it) and they are not admitted again while this lobby lives.
+## Never the host itself; only while gathering (a lock does not stop it).
+func kick(identity: String) -> String:
+	if phase != Phase.GATHERING:
+		return STARTED_REFUSAL
+	var seat: LobbySeat = seat_of(identity)
+	if seat == null:
+		return "that player is not seated"
+	if seat.peer == authority:
+		return "the host cannot be removed"
+	seat.clear_occupant()
+	if not kicked.has(identity):
+		kicked.append(identity)
+	return ""
+
+## The host locks or unlocks the teams. Locking marks every seated person as
+## having picked their member, so Start's Random draw moves nobody: the seats
+## stop changing (REVIEW). Unlocking does not undo that. Only while gathering.
+func set_locked(on: bool) -> String:
+	if phase != Phase.GATHERING:
+		return STARTED_REFUSAL
+	locked = on
+	if on:
+		for seat: LobbySeat in seats:
+			if seat.is_persons():
+				seat.chosen = true
+	return ""
+
+func _arranging() -> String:
+	if phase != Phase.GATHERING:
+		return STARTED_REFUSAL
+	if locked:
+		return LOCKED_REFUSAL
 	return ""
 
 ## At Start: every Random player of each family draws one of the places left

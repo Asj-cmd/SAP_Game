@@ -31,19 +31,24 @@ extends RefCounted
 ## to cross), 1 = team_a, 2 = team_b. The lobby's seat cards may take an empty or
 ## bot-held member of the other family (`Lobby.choose`).
 ##
-## Layout, version 6: one version byte; for team_a and team_b in that order one
+## Version 7 (PT11-7): the host's "Lock teams" switch (`locked`) as one byte
+## (0 or 1) after the title seed. Only the host's copy means anything; a guest's
+## panel shows the teams locked and greys its cards. A guest's own frames carry 0.
+##
+## Layout, version 7: one version byte; for team_a and team_b in that order one
 ## length byte and that many bytes of UTF-8; `wanted` as one byte (255 = no
 ## request, 254 = Random, 253 = only the player's name, else the slot);
 ## `wanted_team` as one byte (0, or 1 + the index in TEAMS); `notice`
 ## as a length byte and UTF-8; `player` as a length byte and UTF-8; the crouch
-## rule as one byte (0 or 1); the title seed as four bytes; a seat count
+## rule as one byte (0 or 1); the title seed as four bytes; locked as one byte
+## (0 or 1); a seat count
 ## byte, then per seat: team index (0 = team_a, 1 = team_b), slot,
 ## occupant (`Occupant`), chosen (0 or 1), and the player's name as a length
 ## byte and UTF-8. Everything off the wire is untrusted: a body that is short,
 ## long, of another version, out of range or not UTF-8 decodes to null and is
 ## ignored, and every text that does decode is cleaned before anyone sees it.
 
-const VERSION: int = 6
+const VERSION: int = 7
 ## The largest crouch rule on the wire (GameModeDef.CrouchRule.LOW_CATCH).
 const MAX_CROUCH_RULE: int = 1
 const TEAMS: Array[StringName] = [&"team_a", &"team_b"]
@@ -108,6 +113,8 @@ var player: String = ""
 var crouch_rule: int = 0
 ## The host's lineup title seed (PT6-9), 0 to 2^32 - 1; 0 on a guest's frames.
 var title_seed: int = 0
+## The host locked the teams (PT11-7); false on a guest's frames.
+var locked: bool = false
 var seats: Array[Seat] = []
 
 static func of_names(typed: Dictionary[StringName, String], typed_player: String = "") -> LobbyState:
@@ -137,6 +144,7 @@ static func of_lobby(lobby: Lobby, typed: Dictionary[StringName, String],
 	state.title_seed = seed & 0xFFFFFFFF
 	if lobby == null:
 		return state
+	state.locked = lobby.locked
 	for seat: LobbySeat in lobby.seats:
 		var who: Occupant = Occupant.EMPTY
 		if seat.is_persons():
@@ -172,6 +180,7 @@ func encode() -> PackedByteArray:
 	body.append(clampi(crouch_rule, 0, MAX_CROUCH_RULE))
 	for shift: int in [0, 8, 16, 24]:
 		body.append((title_seed >> shift) & 0xFF)
+	body.append(1 if locked else 0)
 	var count: int = mini(seats.size(), MAX_SEATS)
 	body.append(count)
 	for i: int in count:
@@ -183,7 +192,7 @@ func encode() -> PackedByteArray:
 		_put_text(body, clean_text(seat.name, MAX_PLAYER))
 	return body
 
-## The state in `body`, cleaned, or null when it is not a valid version-2 one.
+## The state in `body`, cleaned, or null when it is not a valid one of this VERSION.
 static func decode(body: PackedByteArray) -> LobbyState:
 	if body.size() < 1 or body[0] != VERSION:
 		return null
@@ -229,6 +238,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	state.title_seed = body[at[0]] | (body[at[0] + 1] << 8) | (body[at[0] + 2] << 16) \
 		| (body[at[0] + 3] << 24)
 	at[0] += 4
+	if at[0] >= body.size() or body[at[0]] > 1:
+		return null
+	state.locked = body[at[0]] == 1
+	at[0] += 1
 	if at[0] >= body.size():
 		return null
 	var count: int = body[at[0]]

@@ -115,9 +115,35 @@ func show_setup() -> void:
 func show_multi() -> void:
 	_show(_multi)
 
+## PT11-7: an empty code box is filled from the clipboard when it holds a valid
+## code (never over typing).
 func show_join() -> void:
 	_join_error.visible = false
+	if _code.text.strip_edges() == "":
+		var pasted: String = DisplayServer.clipboard_get().strip_edges()
+		if LobbyCode.looks_valid(pasted):
+			_code.text = pasted.to_upper()
 	_show(_join)
+
+## The Join card after a join failed (PT11-7): `problem` in red, `code` kept.
+func show_join_problem(problem: String, code: String) -> void:
+	if code != "":
+		_code.text = code
+	show_join()
+	_join_error.text = problem
+	_join_error.visible = problem != ""
+
+## The words for why a join failed (MatchLink.failure), for the Join card.
+static func join_problem(failure: String) -> String:
+	match failure:
+		MatchLink.NOT_A_CODE:
+			return Words.say(&"join_bad_code", "That code doesn't look right. Check it with the host and try again.")
+		MatchLink.UNREACHABLE:
+			return Words.say(&"join_unreachable",
+				"Couldn't reach the host. Check the code, and that the host is still in the lobby.")
+		MatchLink.KICKED:
+			return Words.say(&"join_kicked", "The host removed you from the lobby.")
+	return failure
 
 func show_howto() -> void:
 	_show(_howto)
@@ -642,6 +668,12 @@ func _join_pressed() -> void:
 	var code: String = _code.text.strip_edges()
 	if code == "":
 		_join_error.text = Words.say(&"join_empty", "Type the code the host is showing, then press Join.")
+		_join_error.visible = true
+		return
+	# PT11-7: a mistyped code is refused here, before anything launches. A raw
+	# "address:port" or "steam:<id>" handle is still let through.
+	if not LobbyCode.looks_valid(code) and not code.contains(":"):
+		_join_error.text = join_problem(MatchLink.NOT_A_CODE)
 		_join_error.visible = true
 		return
 	join_chosen.emit(code)

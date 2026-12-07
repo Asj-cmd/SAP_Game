@@ -38,6 +38,13 @@ static func encode(handle: SessionHandle) -> String:
 		return ""
 	return _group(_to_base32(payload))
 
+## Could `text` be a session code (PT11-7)? Spaces at the ends, lower case and
+## the grouping dashes are forgiven, as `decode` forgives them. Used to fill the
+## Join box from the clipboard and to refuse a mistyped code before launching.
+static func looks_valid(text: String) -> bool:
+	var cleaned: String = text.strip_edges().to_upper()
+	return cleaned != "" and decode(cleaned).is_valid()
+
 static func decode(code: String) -> SessionHandle:
 	var cleaned: String = code.to_upper().replace("-", "").replace(" ", "")
 	var payload: PackedByteArray = _from_base32(cleaned)

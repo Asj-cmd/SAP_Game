@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 187
+const EXPECTED_CHECKS: int = 250
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_test_random_is_fair()
 	_test_player_names()
 	_test_seat_taking()
+	_test_host_arranging()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -272,10 +273,11 @@ func _test_lobby_state() -> void:
 		var raw: PackedByteArray = text.to_utf8_buffer()
 		dirty.append(raw.size())
 		dirty.append_array(raw)
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
-	# Version 6 bodies below carry the request's family byte (0) after the request.
+	# Version 7 bodies below carry the request's family byte (0) after the request
+	# and (PT11-7) the locked byte after the title seed.
 	var v: int = LobbyState.VERSION
 	var bad_utf8: PackedByteArray = PackedByteArray([v, 2, 0xC3, 0x28, 0, 255, 0, 0, 0, 0])
 	var too_long: PackedByteArray = PackedByteArray([v, LobbyState.MAX_NAME_BYTES + 1])
@@ -307,17 +309,31 @@ func _test_lobby_state() -> void:
 		# PT6-9: a version-4 body (no title seed) is refused, and so is a cut seed.
 		["version 4 (no title seed)", PackedByteArray([4, 0, 0, 255, 0, 0, 0, 0])],
 		["title seed cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 1, 2])],
-		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0])],
-		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
-		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
-		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
-		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
-		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
+		["no locked byte", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["locked out of range", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0])],
+		# PT11-7: a version-6 body (no locked byte) is refused.
+		["version 6 (no locked byte)", PackedByteArray([6, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
+		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
+		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
+		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
+		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
 	]
 	for case: Array in malformed:
 		_check("lobby state/ignored: %s" % case[0], LobbyState.decode(case[1]) == null, true)
+
+	# PT11-7 (version 7): the host's "Lock teams" travels on its copy; a guest's
+	# own frames say unlocked.
+	for on: bool in [false, true]:
+		lobby.locked = on
+		_check("lobby state/locked %s round trip" % on,
+			LobbyState.decode(LobbyState.of_lobby(lobby, names).encode()).locked, on)
+	lobby.locked = false
+	_check("lobby state/a guest frame is not locked",
+		LobbyState.decode(LobbyState.request(1, "Sam").encode()).locked, false)
 
 # ---- 8. choosing a family member (PT4-3) ----
 
@@ -542,6 +558,135 @@ func _test_seat_taking() -> void:
 		LobbyState.decode(LobbyState.of_lobby(started, no_names).encode()).wanted_team, &"")
 	_check("seats/v6 an unknown family is not sent",
 		LobbyState.decode(LobbyState.request(0, "", &"team_c").encode()).wanted_team, &"")
+
+## PT11-7: the host arranging the teams. p1 is the host (the authority's peer),
+## then p2 (team_b), p3 (team_a), p4 (team_b) arrive on Random; "fill" runs the
+## bot fill first; the steps run in order, each [op, ...]:
+##   ["move", who, family, slot]  ["swap", a, b]  ["kick", who]  ["lock", on]
+##   ["choose", who, slot, family]  ["admit", who]  ["begin"]  ["draw"]
+## The host's refill runs after (bots on when "fill"). The last answer ("" or a
+## refusal; "seated" / "refused" for admit; "" for begin and draw) and every
+## seat are checked.
+func _test_host_arranging() -> void:
+	var locked_refusal: String = Lobby.LOCKED_REFUSAL
+	var started: String = Lobby.STARTED_REFUSAL
+	var cases: Array[Dictionary] = [
+		{"name": "move to an empty seat", "players": 2, "fill": false,
+			"steps": [["move", "p2", &"team_b", 1]], "answer": "", "seats": "a0=p1 a1=- b0=- b1=p2!"},
+		{"name": "move to a bot seat, a bot refills the old one", "players": 2, "fill": true,
+			"steps": [["move", "p2", &"team_b", 1]], "answer": "", "seats": "a0=p1 a1=bot b0=bot b1=p2!"},
+		{"name": "move across families", "players": 2, "fill": false,
+			"steps": [["move", "p2", &"team_a", 1]], "answer": "", "seats": "a0=p1 a1=p2! b0=- b1=-"},
+		{"name": "move onto a person is refused", "players": 3, "fill": false,
+			"steps": [["move", "p2", &"team_a", 1]], "answer": "taken by P3",
+			"seats": "a0=p1 a1=p3 b0=p2 b1=-"},
+		{"name": "move to a member the size does not have", "players": 2, "fill": false,
+			"steps": [["move", "p2", &"team_b", 3]], "answer": "there is no such member at this team size",
+			"seats": "a0=p1 a1=- b0=p2 b1=-"},
+		{"name": "swap two players across families", "players": 3, "fill": false,
+			"steps": [["swap", "p2", "p3"]], "answer": "", "seats": "a0=p1 a1=p2! b0=p3! b1=-"},
+		{"name": "swap the host with a guest", "players": 2, "fill": false,
+			"steps": [["swap", "p1", "p2"]], "answer": "", "seats": "a0=p2! a1=- b0=p1! b1=-"},
+		{"name": "kick empties the seat", "players": 2, "fill": false,
+			"steps": [["kick", "p2"]], "answer": "", "seats": "a0=p1 a1=- b0=- b1=-"},
+		{"name": "a kicked player is not admitted again", "players": 2, "fill": false,
+			"steps": [["kick", "p2"], ["admit", "p2"]], "answer": "refused", "seats": "a0=p1 a1=- b0=- b1=-"},
+		{"name": "kick with bots on: a bot refills the seat", "players": 2, "fill": true,
+			"steps": [["kick", "p2"]], "answer": "", "seats": "a0=p1 a1=bot b0=bot b1=bot"},
+		{"name": "the host cannot kick itself", "players": 2, "fill": false,
+			"steps": [["kick", "p1"]], "answer": "the host cannot be removed", "seats": "a0=p1 a1=- b0=p2 b1=-"},
+		{"name": "lock marks every seated person picked", "players": 3, "fill": false,
+			"steps": [["lock", true]], "answer": "", "seats": "a0=p1! a1=p3! b0=p2! b1=-"},
+		{"name": "locked: a player's pick is refused", "players": 3, "fill": false,
+			"steps": [["lock", true], ["choose", "p3", 1, &"team_b"]], "answer": locked_refusal,
+			"seats": "a0=p1! a1=p3! b0=p2! b1=-"},
+		{"name": "locked: a move is refused", "players": 2, "fill": false,
+			"steps": [["lock", true], ["move", "p2", &"team_b", 1]], "answer": locked_refusal,
+			"seats": "a0=p1! a1=- b0=p2! b1=-"},
+		{"name": "locked: a swap is refused", "players": 2, "fill": false,
+			"steps": [["lock", true], ["swap", "p1", "p2"]], "answer": locked_refusal,
+			"seats": "a0=p1! a1=- b0=p2! b1=-"},
+		{"name": "unlock lets a move through", "players": 2, "fill": false,
+			"steps": [["lock", true], ["lock", false], ["move", "p2", &"team_b", 1]], "answer": "",
+			"seats": "a0=p1! a1=- b0=- b1=p2!"},
+		{"name": "locked: a new player may still join", "players": 1, "fill": false,
+			"steps": [["lock", true], ["admit", "p2"]], "answer": "seated", "seats": "a0=p1! a1=- b0=p2 b1=-"},
+		{"name": "locked: the Random draw at Start moves nobody", "players": 4, "fill": false,
+			"steps": [["lock", true], ["draw"]], "answer": "", "seats": "a0=p1! a1=p3! b0=p2! b1=p4!"},
+		{"name": "started: move refused", "players": 2, "fill": false,
+			"steps": [["begin"], ["move", "p2", &"team_b", 1]], "answer": started, "seats": "a0=p1 a1=- b0=p2 b1=-"},
+		{"name": "started: swap refused", "players": 2, "fill": false,
+			"steps": [["begin"], ["swap", "p1", "p2"]], "answer": started, "seats": "a0=p1 a1=- b0=p2 b1=-"},
+		{"name": "started: kick refused", "players": 2, "fill": false,
+			"steps": [["begin"], ["kick", "p2"]], "answer": started, "seats": "a0=p1 a1=- b0=p2 b1=-"},
+		{"name": "started: lock refused", "players": 2, "fill": false,
+			"steps": [["begin"], ["lock", true]], "answer": started, "seats": "a0=p1 a1=- b0=p2 b1=-"},
+	]
+	for case: Dictionary in cases:
+		var lobby: Lobby = _sized(2, true)
+		for i: int in case["players"]:
+			var who: String = "p%d" % (i + 1)
+			lobby.admit(who, SessionTransport.HOST_PEER if i == 0 else 10 + i, who.to_upper(), 0)
+		if case["fill"]:
+			_fill_bots(lobby)
+		lobby.bots_enabled = case["fill"]
+		var answer: String = ""
+		for step: Array in case["steps"]:
+			match String(step[0]):
+				"move":
+					answer = lobby.host_move(step[1], step[2], step[3])
+				"swap":
+					answer = lobby.host_swap(step[1], step[2])
+				"kick":
+					answer = lobby.kick(step[1])
+				"lock":
+					answer = lobby.set_locked(step[1])
+				"choose":
+					answer = lobby.choose(step[1], step[2], step[3])
+				"admit":
+					var who: String = step[1]
+					answer = "seated" if lobby.admit(who, 40, who.to_upper(), 0).seat != null else "refused"
+				"begin":
+					lobby.begin()
+					answer = ""
+				"draw":
+					var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+					rng.seed = 7
+					lobby.resolve_random(rng)
+					answer = ""
+		if lobby.bots_enabled:
+			_fill_bots(lobby)
+		_check("arrange/%s: answer" % case["name"], answer, case["answer"])
+		_check("arrange/%s: seats" % case["name"], _seats_line(lobby), case["seats"])
+
+	# The Join box's clipboard check (`LobbyCode.looks_valid`).
+	var real: String = LobbyCode.encode(SessionHandle.new(&"enet", "192.168.1.20:24545"))
+	var bad_char: String = real.left(real.length() - 1) + "U"
+	var sloppy: String = "  %s  " % real.to_lower().replace("-", " - ")
+	var codes: Array[Array] = [
+		["a real code", real, true],
+		["the same, lower case, spaced dashes, padded", sloppy, true],
+		["without its dashes", real.replace("-", ""), true],
+		["empty", "", false],
+		["a word", "hello", false],
+		["one character outside the alphabet", bad_char, false],
+		["a sentence pasted by mistake", "see you at 8!", false],
+	]
+	for case: Array in codes:
+		_check("clipboard/%s" % case[0], LobbyCode.looks_valid(case[1]), case[2])
+
+	# The HELLO frame carries the typed name (PT11-7), cleaned; the old layout
+	# (the bare token) and a name past the limit are refused.
+	var hello: PackedByteArray = MatchChannel.body_of(MatchChannel.frame_hello("tok-123", " Sam!2 "))
+	_check("hello/token", MatchChannel.token_of(hello), "tok-123")
+	_check("hello/name cleaned", MatchChannel.player_of(hello), "Sam2")
+	var nameless: PackedByteArray = MatchChannel.body_of(MatchChannel.frame_hello("tok-123"))
+	_check("hello/no name", [MatchChannel.token_of(nameless), MatchChannel.player_of(nameless)], ["tok-123", ""])
+	_check("hello/the bare old token is refused", MatchChannel.token_of("tok-123".to_utf8_buffer()), "")
+	var long_name: PackedByteArray = nameless.duplicate()
+	long_name.resize(nameless.size() + LobbyState.MAX_PLAYER_BYTES + 1)
+	_check("hello/a name past the limit is refused", MatchChannel.token_of(long_name), "")
+	_check("hello/kick is its own tag", MatchChannel.tag_of(MatchChannel.frame_kick()), MatchChannel.TAG_KICK)
 
 ## Fills every open seat with a filler bot, as the host's bot fill does.
 func _fill_bots(lobby: Lobby) -> void:

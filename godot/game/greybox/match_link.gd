@@ -43,6 +43,10 @@ const JOIN_DEADLINE_MS: int = 10000
 ## Unreachable rather than gone. Said separately because "the host left" about a
 ## host that was never there sends people looking for the wrong problem.
 const UNREACHABLE: String = "could not reach the host - check the code, and that the host has pressed Host"
+## A join code that does not decode (PT11-7: the menu shows its own words for it).
+const NOT_A_CODE: String = "that is not a session code"
+## The host removed this guest from the lobby (PT11-7, TAG_KICK).
+const KICKED: String = "the host removed you from the lobby"
 ## Added to the stored token by a window joining a host on this same computer
 ## (PT10-7, `joins_this_computer`).
 const SAME_PC_SUFFIX: String = "-same-pc"
@@ -160,7 +164,7 @@ static func guest(
 		handle = LobbyCode.decode(code)
 	if not handle.is_valid():
 		link.transport = _transport(backend)
-		link.failure = "that is not a session code"
+		link.failure = NOT_A_CODE
 		return link
 	# PT10-7: joining a host on THIS computer (a second window) with no
 	# --identity took the host's own seat, so both windows drove one body. Such a
@@ -338,7 +342,7 @@ func poll_network() -> void:
 				if role == Role.GUEST:
 					transport.send(
 						SessionTransport.HOST_PEER,
-						MatchChannel.frame_hello(identity)
+						MatchChannel.frame_hello(identity, player_name)
 					)
 			NetEvent.Kind.PEER_JOINED:
 				pass # nothing to do until they say who they are
@@ -360,7 +364,7 @@ func poll_network() -> void:
 ## than the grace window would come back to find themselves a stranger, a bot
 ## in their seat, and no way to say otherwise - and it would happen most often
 ## to whoever had the worst connection.
-func _admit(peer: int, token: String) -> void:
+func _admit(peer: int, token: String, typed: String = "") -> void:
 	if role != Role.HOST:
 		return
 	if not PlayerIdentity.is_acceptable(token):
@@ -379,13 +383,18 @@ func _admit(peer: int, token: String) -> void:
 	# seat. Every other player's reconnect is untouched.
 	if token == identity:
 		token = "%s:%d" % [token.left(PlayerIdentity.MAX_LENGTH - 8), peer]
-	# PT5-1: a new player is "Player" (numbered if taken) until their name
-	# arrives in their first lobby frame; a returning one keeps the name they had.
+	# PT11-7: removed by the host in this lobby; told again, never seated.
+	if lobby.kicked.has(token):
+		transport.send(peer, MatchChannel.frame_kick())
+		return
+	# PT11-7: the name the guest typed comes with its HELLO, so its seat shows it
+	# in the same frame it is seated ("Player", numbered if taken, when it typed
+	# none). A returning player with no name in its HELLO keeps the one it had.
 	var returning: bool = lobby.seat_of(token) != null
 	var seated: LobbyEvent = lobby.admit(token, peer, "" if returning else LobbyState.DEFAULT_PLAYER,
 		_authoritative.tick)
-	if seated.seat != null and not returning:
-		lobby.rename(token, LobbyState.DEFAULT_PLAYER)
+	if seated.seat != null and (not returning or typed != ""):
+		lobby.rename(token, typed)
 	if seated.seat == null:
 		# Genuinely full. Told rather than left guessing - a client that hears
 		# nothing cannot tell a full lobby from a broken connection.
@@ -462,9 +471,13 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 				_accept_input(peer, body)
 		MatchChannel.TAG_HELLO:
 			if role == Role.HOST:
-				_admit(peer, MatchChannel.token_of(body))
+				_admit(peer, MatchChannel.token_of(body), MatchChannel.player_of(body))
 		MatchChannel.TAG_LOBBY:
 			_receive_lobby(peer, body)
+		MatchChannel.TAG_KICK:
+			# The guest closes its own session; the game returns it to the menu.
+			if role == Role.GUEST and peer == SessionTransport.HOST_PEER:
+				failure = KICKED
 
 # ---- the lobby state (PT3-3) ----
 
@@ -560,6 +573,66 @@ func set_bots(on: bool) -> void:
 					crew.release(_authoritative, seat.actor_id)
 				seat.clear_occupant()
 	publish_lobby()
+
+# ---- the host arranging the teams (PT11-7) ----
+# Seats are named by family and slot, as the lobby panel's cards are. Host only,
+# while gathering; a refusal lands in `member_notice` (shown under the cards).
+
+## The player on `from_team`/`from_slot` to the empty or bot seat `to_team`/`to_slot`.
+func host_move(from_team: StringName, from_slot: int, to_team: StringName, to_slot: int) -> void:
+	var who: LobbySeat = _arranged_seat(from_team, from_slot)
+	if who == null:
+		return
+	_arranged(lobby.host_move(who.identity, to_team, to_slot))
+
+## The players on two seats exchange seats.
+func host_swap(team_a: StringName, slot_a: int, team_b: StringName, slot_b: int) -> void:
+	var a: LobbySeat = _arranged_seat(team_a, slot_a)
+	var b: LobbySeat = _arranged_seat(team_b, slot_b)
+	if a == null or b == null:
+		return
+	_arranged(lobby.host_swap(a.identity, b.identity))
+
+## Removes the player on that seat from the lobby: they are told (TAG_KICK) and
+## close their own session; their seat empties and the bot fill runs.
+func kick(team_id: StringName, slot: int) -> void:
+	var who: LobbySeat = _arranged_seat(team_id, slot)
+	if who == null:
+		return
+	var peer: int = who.peer
+	member_notice = lobby.kick(who.identity)
+	if member_notice != "":
+		return
+	if transport != null and peer != 0:
+		transport.send(peer, MatchChannel.frame_kick())
+	_sent_actor.erase(peer)
+	_after_seats_moved()
+
+## The "Lock teams" switch. Everyone hears it (LobbyState.locked).
+func set_locked(on: bool) -> void:
+	if role == Role.GUEST or lobby == null:
+		return
+	member_notice = lobby.set_locked(on)
+	publish_lobby()
+
+func is_locked() -> bool:
+	var view: LobbyState = lobby_view()
+	return view != null and view.locked
+
+## The person's seat at `team_id`/`slot` for the host to arrange, else null.
+func _arranged_seat(team_id: StringName, slot: int) -> LobbySeat:
+	member_notice = ""
+	if role == Role.GUEST or lobby == null:
+		return null
+	var seat: LobbySeat = lobby.seat_at(team_id, slot)
+	if seat == null or not seat.is_persons() or seat.identity == "":
+		return null
+	return seat
+
+func _arranged(refused: String) -> void:
+	member_notice = refused
+	if refused == "":
+		_after_seats_moved()
 
 ## Start: Random players draw their members (the host's own generator), seats
 ## settle, and choices are fixed. Called by the game just before the bot fill

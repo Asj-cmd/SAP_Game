@@ -310,6 +310,19 @@ func _ready() -> void:
 	_lobby.name_cleared.connect(_on_family_name_cleared)
 	_lobby.member_chosen.connect(_on_member_chosen)
 	_lobby.bots_toggled.connect(_on_lobby_bots)
+	# PT11-7: the host arranges the teams (MatchLink checks it is the host).
+	_lobby.seat_moved.connect(func(ft: StringName, fs: int, tt: StringName, ts: int) -> void:
+		if link != null and link.in_lobby():
+			link.host_move(ft, fs, tt, ts))
+	_lobby.seats_swapped.connect(func(ta: StringName, sa: int, tb: StringName, sb: int) -> void:
+		if link != null and link.in_lobby():
+			link.host_swap(ta, sa, tb, sb))
+	_lobby.kick_pressed.connect(func(team_id: StringName, slot: int) -> void:
+		if link != null and link.in_lobby():
+			link.kick(team_id, slot))
+	_lobby.lock_toggled.connect(func(on: bool) -> void:
+		if link != null and link.in_lobby():
+			link.set_locked(on))
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_pause.resumed.connect(func() -> void: _set_paused(false))
@@ -547,6 +560,13 @@ func _return_to_menu(problem: String) -> void:
 	_capture_mouse(false)
 	_show_menu_backdrop(true)
 	_menu.open(problem)
+
+## A join that failed (PT11-7): back to the menu ON THE JOIN CARD, the code the
+## player typed kept, and the reason in plain words.
+func _return_to_join(failure: String) -> void:
+	var code: String = _join_code
+	_return_to_menu("")
+	_menu.show_join_problem(MainMenu.join_problem(failure), code)
 
 ## A guest that built its world at a different team size from the host's
 ## cannot play: the rules (round length, jail time) come from the mode file for
@@ -1268,7 +1288,10 @@ func _start(variant: GreyBoxLevel.SafeVariant) -> void:
 			link = MatchLink.local(level, worlds[0], _bots_enabled)
 	if link.failure != "":
 		if _from_menu:
-			_return_to_menu("Could not start: %s" % link.failure)
+			if role == MatchLink.Role.GUEST:
+				_return_to_join(link.failure)
+			else:
+				_return_to_menu("Could not start: %s" % link.failure)
 			return
 		_banner.text = "NETWORK\n%s" % link.failure
 		return
@@ -1480,8 +1503,11 @@ func _process(delta: float) -> void:
 		# it goes straight back to the menu with the reason and the code still
 		# typed. A match that WAS running keeps its last frame, so the player
 		# can see where it ended.
-		if _from_menu and link.role == MatchLink.Role.GUEST and link.actor_id == SimEntity.NO_ENTITY:
-			_return_to_menu(link.failure)
+		# PT11-7: back on the Join card, with the code kept and clear words; a
+		# guest the host removed from the lobby goes there too.
+		if _from_menu and link.role == MatchLink.Role.GUEST and (link.actor_id == SimEntity.NO_ENTITY
+				or link.failure == MatchLink.KICKED):
+			_return_to_join(link.failure)
 			return
 		_banner.text = "NETWORK   %s\n[F10] back to the menu" % link.failure
 		return
