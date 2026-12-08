@@ -8,14 +8,15 @@ Characters are built from Quaternius packs (quaternius.com), all CC0 1.0: Univer
 Animation: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
 
 ## Furniture and props
-Furniture Kit by Kenney (kenney.nl), CC0 1.0.
+Furniture Kit by Kenney (kenney.nl), CC0 1.0 (also the ending's sofa, armchairs, boxes, TV, teddy bear, bathtub, plants and bin).
+Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Kenney (kenney.nl), CC0 1.0.
 Two sample props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Table 02 and Arm Chair 01.
 
 ## Surfaces
 Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, asphalt, bark, pavement, gravel and weathered planks.
 
 ## Sound effects
-Footsteps, impacts, cloth, paper, leather, clicks and bell: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
+Footsteps, impacts, cloth, paper, leather, clicks, bell and the results till bell: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
 Jail "boink": "Boings" by EZduzziteh (opengameart.org/node/183317), CC0.
 
 ## Music
