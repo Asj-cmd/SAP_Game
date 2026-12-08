@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://byugl0sjqgset"
 path.s3tc="res://.godot/imported/concrete_block_wall_diff_1k.jpg-15e849b99b027dcecb0bdbf1c218341a.s3tc.ctex"
+path.etc2="res://.godot/imported/concrete_block_wall_diff_1k.jpg-15e849b99b027dcecb0bdbf1c218341a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/textures/concrete_block_wall/concrete_block_wall_diff_1k.jpg"
-dest_files=["res://.godot/imported/concrete_block_wall_diff_1k.jpg-15e849b99b027dcecb0bdbf1c218341a.s3tc.ctex"]
+dest_files=["res://.godot/imported/concrete_block_wall_diff_1k.jpg-15e849b99b027dcecb0bdbf1c218341a.s3tc.ctex", "res://.godot/imported/concrete_block_wall_diff_1k.jpg-15e849b99b027dcecb0bdbf1c218341a.etc2.ctex"]
 
 [params]
 

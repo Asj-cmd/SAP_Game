@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgblmw8hqvbwu"
 path.s3tc="res://.godot/imported/interior_tiles_diff_1k.jpg-da0bffc22bc50f3f75b6256bb06d9e07.s3tc.ctex"
+path.etc2="res://.godot/imported/interior_tiles_diff_1k.jpg-da0bffc22bc50f3f75b6256bb06d9e07.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/textures/interior_tiles/interior_tiles_diff_1k.jpg"
-dest_files=["res://.godot/imported/interior_tiles_diff_1k.jpg-da0bffc22bc50f3f75b6256bb06d9e07.s3tc.ctex"]
+dest_files=["res://.godot/imported/interior_tiles_diff_1k.jpg-da0bffc22bc50f3f75b6256bb06d9e07.s3tc.ctex", "res://.godot/imported/interior_tiles_diff_1k.jpg-da0bffc22bc50f3f75b6256bb06d9e07.etc2.ctex"]
 
 [params]
 

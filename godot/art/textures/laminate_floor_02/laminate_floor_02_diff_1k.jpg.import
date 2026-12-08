@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://6p17ju3neiyi"
 path.s3tc="res://.godot/imported/laminate_floor_02_diff_1k.jpg-b9da6ff28a5c6a97a33bd9c70afb4657.s3tc.ctex"
+path.etc2="res://.godot/imported/laminate_floor_02_diff_1k.jpg-b9da6ff28a5c6a97a33bd9c70afb4657.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/textures/laminate_floor_02/laminate_floor_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/laminate_floor_02_diff_1k.jpg-b9da6ff28a5c6a97a33bd9c70afb4657.s3tc.ctex"]
+dest_files=["res://.godot/imported/laminate_floor_02_diff_1k.jpg-b9da6ff28a5c6a97a33bd9c70afb4657.s3tc.ctex", "res://.godot/imported/laminate_floor_02_diff_1k.jpg-b9da6ff28a5c6a97a33bd9c70afb4657.etc2.ctex"]
 
 [params]
 

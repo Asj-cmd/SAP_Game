@@ -1,7 +1,9 @@
-// Builds the Windows release: build/CashGrab.exe, then smoke-runs it.
+// Builds the Windows release: build/CashGrab.exe, then smoke-runs it; then the
+// macOS zip build/CashGrab-mac.zip, checked by autobuild/mac_zip_check.mjs.
 //   node autobuild/build.mjs
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync, existsSync, mkdirSync, copyFileSync } from "node:fs";
+import { readFileSync, statSync, existsSync, mkdirSync, copyFileSync, unlinkSync } from "node:fs";
+import { checkMacZip } from "./mac_zip_check.mjs";
 
 const GODOT = process.env.GODOT_BIN || "C:/Godot/Godot_v4.7.1-stable_win64_console.exe";
 const proj = readFileSync("godot/project.godot", "utf8");
@@ -24,3 +26,21 @@ const out = `${s.stdout ?? ""}${s.stderr ?? ""}`;
 const bad = out.split("\n").filter((l) => /SCRIPT ERROR|Parse Error|Failed to load/.test(l));
 if (bad.length) { console.error("BUILD: smoke run errors:\n" + bad.slice(0, 10).join("\n")); process.exit(1); }
 console.log(`BUILD: ok ${mb} MB`);
+
+// PT12-0: the macOS zip (universal, ad-hoc signed), checked by reading the zip
+// (no Mac here to run it). No template: skipped, not a failure.
+const macTemplate = `${process.env.APPDATA ?? ""}/Godot/export_templates/4.7.1.stable/macos.zip`;
+if (!existsSync(macTemplate)) {
+  console.log("BUILD: Mac skipped (no macOS export template). To add it: download Godot_v4.7.1-stable_export_templates.tpz " +
+    "from https://godotengine.org/download/archive/4.7.1-stable/, then in the Godot editor Editor > Manage Export Templates > " +
+    `Install from File (or unzip its templates/ folder into ${macTemplate.replace(/macos\.zip$/, "")}).`);
+  process.exit(0);
+}
+if (existsSync("build/CashGrab-mac.zip")) unlinkSync("build/CashGrab-mac.zip");
+const m = run(["--export-release", "macOS", "../build/CashGrab-mac.zip"], 900000);
+const macOut = `${m.stdout ?? ""}${m.stderr ?? ""}`.split("\n").filter((l) => /ERROR/.test(l));
+if (macOut.length) console.log(macOut.slice(0, 10).join("\n"));
+const mac = checkMacZip("build/CashGrab-mac.zip");
+console.log(mac.lines.join("\n"));
+if (!mac.ok) { console.error("BUILD: Mac zip check failed"); process.exit(1); }
+console.log(`BUILD: Mac ok ${mac.mb} MB build/CashGrab-mac.zip`);
