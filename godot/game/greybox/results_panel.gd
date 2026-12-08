@@ -111,6 +111,8 @@ var _root: Control = null
 var _receipt: VBoxContainer = null
 var _blocks: VBoxContainer = null
 var _cards: VBoxContainer = null
+## The buttons' row, hidden until the stamp has landed (PT12-0 REDO).
+var _buttons: HBoxContainer = null
 var _again: Button = null
 var _menu: Button = null
 var _wait: Label = null
@@ -124,6 +126,9 @@ var _total_nodes: Array[Control] = []
 var _total_values: Array[Label] = []
 var _total_rows: Array[Dictionary] = []
 var _stamp_holder: Control = null
+## Every receipt row as built and its node (null for the shop header), for `row_alphas`.
+var _rows: Array[Dictionary] = []
+var _row_nodes: Array[Control] = []
 var _card_nodes: Array[Control] = []
 ## The timeline: its steps, the time into it, and a frozen time (capture only, -1 none).
 var _steps: Array[Dictionary] = []
@@ -165,6 +170,7 @@ func _ready() -> void:
 	# Buttons below the paper, the main one first, equal widths.
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
+	_buttons = buttons
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 12.0)
 	_receipt.add_child(gap)
@@ -439,6 +445,51 @@ static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
 				state[&"done"] = p >= 0.0
 	return state
 
+## Each receipt row's alpha in `state` (PT12-0 REDO), `rows` as `receipt_rows`
+## gives them: the shop 1; a raid / TOTAL row its print fill × 4 (0 before it
+## prints); the stamp its landing × 3; a rule the alpha of the first printing row
+## after it, so a rule appears with the line under it (1 if none follows).
+static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
+	var own: Array[float] = []
+	var raid_i: int = 0
+	var total_i: int = 0
+	for row: Dictionary in rows:
+		match row[&"kind"]:
+			ROW_RAID:
+				own.append(_fill_alpha(state[&"raids"], raid_i, 4.0))
+				raid_i += 1
+			ROW_TOTAL:
+				own.append(_fill_alpha(state[&"totals"], total_i, 4.0))
+				total_i += 1
+			ROW_STAMP:
+				own.append(_fill_alpha([state[&"stamp"]], 0, 3.0))
+			ROW_RULE:
+				own.append(-1.0)
+			_:
+				own.append(1.0)
+	for i: int in range(own.size() - 1, -1, -1):
+		if own[i] < 0.0:
+			own[i] = own[i + 1] if i + 1 < own.size() else 1.0
+	return own
+
+static func _fill_alpha(fills: Array, index: int, speed: float) -> float:
+	var fill: float = float(fills[index]) if index < fills.size() else 1.0
+	return clampf(fill * speed, 0.0, 1.0) if fill >= 0.0 else 0.0
+
+## The Another raid / Back to the street buttons' alpha (PT12-0 REDO): hidden while
+## the bill prints, they fade in with the stats cards after the stamp has landed.
+static func button_alpha(state: Dictionary) -> float:
+	return float(state[&"cards"])
+
+## A raid / TOTAL label split around the family's display name (PT12-0 REDO: the
+## row prints in charcoal ink, only the name in the family colour): [before, name,
+## after]. A label without the name gives [label, "", ""].
+static func label_parts(label: String, family: String) -> PackedStringArray:
+	var at: int = label.rfind(family) if family != "" else -1
+	if at < 0:
+		return PackedStringArray([label, "", ""])
+	return PackedStringArray([label.substr(0, at), family, label.substr(at + family.length())])
+
 ## A number `fill` of the way through counting up to `value` (not printed: 0).
 static func shown(value: int, fill: float) -> int:
 	return roundi(value * clampf(fill, 0.0, 1.0))
@@ -552,6 +603,8 @@ func _build(rows: Array[Dictionary], cards: Array[Dictionary], colours: Dictiona
 	_total_values.clear()
 	_total_rows.clear()
 	_card_nodes.clear()
+	_rows.clear()
+	_row_nodes.clear()
 	_stamp_holder = null
 	for row: Dictionary in rows:
 		_add_row(row, colours)
@@ -559,12 +612,14 @@ func _build(rows: Array[Dictionary], cards: Array[Dictionary], colours: Dictiona
 		_add_card(card, colours)
 
 ## One receipt row on the paper. The shop header: the name centred in the display
-## font, the date line small under it, a dashed rule. A raid line: label left, in
-## the winner's colour (a drawn raid in ink), its number right. A TOTAL in bold, in
-## the family's colour. A rule: a dashed line. The stamp: UiTheme.stamp, tilted.
+## font, the date line small under it, a dashed rule. A raid line: label left in
+## charcoal ink with only the winner's name in its colour (PT12-0 REDO; a drawn raid
+## all ink), its number right. A TOTAL the same, in bold. A rule: a dashed line. The stamp: UiTheme.stamp, tilted.
 func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 	var kind: StringName = row[&"kind"]
 	var label: String = str(row[&"label"])
+	_rows.append(row)
+	_row_nodes.append(null)
 	if kind == ROW_SHOP:
 		var shop: Label = _text(label, SHOP_SIZE, true, INK)
 		shop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -574,20 +629,32 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		_blocks.add_child(meta)
 	elif kind == ROW_RAID or kind == ROW_TOTAL:
 		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 14)
-		var ink: Color = _ink(colours.get(row[&"team"], INK)) if row[&"team"] != &"" else INK
-		var named: Label = _text(label, ROW_SIZE, false, ink)
-		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		named.clip_text = true
-		named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		line.add_child(named)
-		var value: Label = _text(value_text(row, 1.0), ROW_SIZE, false, ink)
+		line.add_theme_constant_override("separation", 0)
+		# PT12-0 REDO: the row in charcoal ink, only the family name in its colour.
+		var team: StringName = row[&"team"]
+		var family: String = FamilyNames.name_of(team) if team != &"" else ""
+		var parts: PackedStringArray = label_parts(label, family)
+		var pieces: Array[Label] = []
+		for k: int in parts.size():
+			if parts[k] == "":
+				continue
+			var tint: Color = _ink(colours.get(team, INK)) if k == 1 else INK
+			var piece: Label = _text(parts[k], ROW_SIZE, false, tint)
+			if k == 1 or (parts[1] == "" and k == 0):
+				piece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				piece.clip_text = true
+				piece.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			line.add_child(piece)
+			pieces.append(piece)
+		var value: Label = _text(value_text(row, 1.0), ROW_SIZE, false, INK)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value.custom_minimum_size = Vector2(110.0, 0.0)
+		value.custom_minimum_size = Vector2(124.0, 0.0)
 		line.add_child(value)
+		pieces.append(value)
+		_row_nodes[_row_nodes.size() - 1] = line
 		if kind == ROW_TOTAL:
-			named.add_theme_font_override("font", UiTheme.body_bold())
-			value.add_theme_font_override("font", UiTheme.body_bold())
+			for piece: Label in pieces:
+				piece.add_theme_font_override("font", UiTheme.body_bold())
 			_total_nodes.append(line)
 			_total_values.append(value)
 			_total_rows.append(row)
@@ -600,8 +667,11 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		var words: Label = _text(label, STAMP_SIZE, true, UiTheme.STAMP_INK)
 		_stamp_holder = UiTheme.stamp(words, STAMP_WIDTH, STAMP_TILT_DEG)
 		_blocks.add_child(_stamp_holder)
+		_row_nodes[_row_nodes.size() - 1] = _stamp_holder
 	else:
-		_blocks.add_child(_dashed())
+		var rule: Control = _dashed()
+		_blocks.add_child(rule)
+		_row_nodes[_row_nodes.size() - 1] = rule
 
 ## One family's stats card: a cream card, its name in its colour in the display
 ## font, then label / number lines, the MVP's counts small under its name.
@@ -693,19 +763,20 @@ func _apply(state: Dictionary) -> void:
 	var drop: float = (1.0 - eased) * get_viewport().get_visible_rect().size.y if is_inside_tree() else 0.0
 	_receipt.offset_top = drop
 	_receipt.offset_bottom = drop
+	var alphas: Array[float] = row_alphas(_rows, state)
+	for r: int in _row_nodes.size():
+		if _row_nodes[r] != null:
+			_row_nodes[r].modulate.a = alphas[r]
 	var raids: Array = state[&"raids"]
 	for i: int in _raid_nodes.size():
 		var fill: float = float(raids[i]) if i < raids.size() else 1.0
-		_raid_nodes[i].modulate.a = clampf(fill * 4.0, 0.0, 1.0) if fill >= 0.0 else 0.0
 		_raid_values[i].text = value_text(_raid_rows[i], fill)
 	var totals: Array = state[&"totals"]
 	for j: int in _total_nodes.size():
 		var fill: float = float(totals[j]) if j < totals.size() else 1.0
-		_total_nodes[j].modulate.a = clampf(fill * 4.0, 0.0, 1.0) if fill >= 0.0 else 0.0
 		_total_values[j].text = value_text(_total_rows[j], fill)
 	if _stamp_holder != null:
 		var land: float = float(state[&"stamp"])
-		_stamp_holder.modulate.a = 0.0 if land < 0.0 else clampf(land * 3.0, 0.0, 1.0)
 		var inner: Control = _stamp_holder.get_child(0) as Control
 		if inner != null:
 			var s: float = lerpf(STAMP_FROM_SCALE, 1.0, maxf(land, 0.0) * maxf(land, 0.0))
@@ -713,9 +784,15 @@ func _apply(state: Dictionary) -> void:
 	var cards: float = float(state[&"cards"])
 	for node: Control in _card_nodes:
 		node.modulate.a = cards
+	_buttons.modulate.a = button_alpha(state)
 	var focus: Control.FocusMode = Control.FOCUS_ALL if bool(state[&"done"]) else Control.FOCUS_NONE
 	_again.focus_mode = focus
 	_menu.focus_mode = focus
+	# Not clickable while hidden.
+	var clicks: Control.MouseFilter = Control.MOUSE_FILTER_STOP if _buttons.modulate.a > 0.0 \
+		else Control.MOUSE_FILTER_IGNORE
+	_again.mouse_filter = clicks
+	_menu.mouse_filter = clicks
 
 ## A family colour darkened enough to read as text on the paper (PT12-3 REDO:
 ## 0.25 left the green family's lines a pale sage on the cream).

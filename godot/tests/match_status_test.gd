@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 761
+const EXPECTED_CHECKS: int = 774
 
 var _passed: int = 0
 var _failed: int = 0
@@ -844,6 +844,38 @@ func _test_results_print() -> void:
 		_count(str(ResultsPanel.state_at(skipped, steps)) == later and skipped == end,
 			"Space at %.2f s lands at %.2f: %s" % [elapsed, skipped, ResultsPanel.state_at(skipped, steps)])
 	_count(ResultsPanel.after_skip(end + 3.0, steps) == end + 3.0, "Space after the end moved the time")
+	# PT12-0 REDO: each rule shows with the row under it; the buttons hide until the
+	# stamp has landed and show at the end and after Space; only the name is coloured.
+	FamilyNames.clear_typed()
+	var three: Array[Dictionary] = []
+	for n: int in 3:
+		three.append({&"raid": n + 1, &"winner": &"team_a", &"banked": {&"team_a": 2, &"team_b": 1}})
+	var bill: Array[Dictionary] = ResultsPanel.receipt_rows(order, three, "meta", &"team_a")
+	var rule_cases: Array = [
+		# [time, expected alpha per row: shop, rule, raid x3, rule, total x2, stamp]
+		[second_at + ResultsPanel.RAID_COUNT_SECONDS * 0.5, [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
+		[0.0, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
+		[end, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]],
+	]
+	for case: Array in rule_cases:
+		var alphas: Array[float] = ResultsPanel.row_alphas(bill, ResultsPanel.state_at(case[0], steps))
+		_count(str(alphas) == str(case[1]), "row alphas at %.2f s: expected %s, got %s" % [case[0], case[1], alphas])
+	var button_cases: Array = [
+		[0.0, 0.0], [second_at + 0.1, 0.0], [stamp_at + ResultsPanel.STAMP_SECONDS * 0.5, 0.0], [end, 1.0],
+		[ResultsPanel.after_skip(second_at + 0.1, steps), 1.0], [ResultsPanel.after_skip(0.0, steps), 1.0],
+	]
+	for case: Array in button_cases:
+		var shown_a: float = ResultsPanel.button_alpha(ResultsPanel.state_at(case[0], steps))
+		_count(shown_a == case[1], "buttons at %.2f s: expected alpha %s, got %s" % [case[0], case[1], shown_a])
+	var part_cases: Array = [
+		["Raid 1 · Patel Family", "Patel Family", ["Raid 1 · ", "Patel Family", ""]],
+		["TOTAL · Green Family", "Green Family", ["TOTAL · ", "Green Family", ""]],
+		["Raid 2 · Drawn", "", ["Raid 2 · Drawn", "", ""]],
+		["Raid 3 · X", "Y Family", ["Raid 3 · X", "", ""]],
+	]
+	for case: Array in part_cases:
+		var parts: PackedStringArray = ResultsPanel.label_parts(case[0], case[1])
+		_count(str(parts) == str(PackedStringArray(case[2])), "label parts of %s: %s" % [case[0], parts])
 	# Numbers counting up: a drawn raid both sides, singular for 1, 0 before printing.
 	var tie: Dictionary = {&"kind": ResultsPanel.ROW_RAID, &"values": [4, 4]}
 	var one: Dictionary = {&"kind": ResultsPanel.ROW_TOTAL, &"values": [1]}
