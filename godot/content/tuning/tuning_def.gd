@@ -217,7 +217,12 @@ func crouch_speed() -> float:
 ## that is exactly why it exists: the failures it covers are the ones where
 ## something has already gone wrong quietly. Cheap at this scale - a few hundred
 ## bytes against a stream costing ~32 bytes a tick.
-@export var snapshot_interval_ticks: int = 150
+##
+## PT12-0: 60 (2 s), was 150. A Mac guest and a Windows host may round floats
+## differently, and the guest's confirmed world is a command replica: body-to-body
+## contacts amplify a 0.01 cm per tick difference to ~38 cm within 150 ticks
+## (prediction_test). A 4v4 keyframe is ~1.8 KB, so every 2 s costs ~0.9 KB/s a guest.
+@export var snapshot_interval_ticks: int = 60
 
 ## How far behind the newest confirmed state remote bodies are drawn, in ticks.
 ##

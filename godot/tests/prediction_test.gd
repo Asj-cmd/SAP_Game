@@ -14,7 +14,7 @@ extends SceneTree
 ##      lockstep harness established, and prediction that cannot reproduce it is
 ##      wrong however good it feels.
 
-const EXPECTED_CHECKS: int = 28
+const EXPECTED_CHECKS: int = 51
 
 var _passed: int = 0
 var _failed: int = 0
@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_test_zero_latency_matches_lockstep()
 	_test_outcomes_wait()
 	_test_delayed_input_is_not_lost()
+	_test_float_drift_is_corrected()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -49,7 +50,8 @@ func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 
 # ---- fixture ----
 
-func _world() -> SimWorld:
+## `team_size` bodies a side (spawns 60 apart), and `loot` carriables in the room.
+func _world(team_size: int = 1, loot: int = 0) -> SimWorld:
 	var room: ZoneDef = ZoneDef.new()
 	room.id = &"room"
 	room.role = ZoneDef.Role.CASH_ROOM
@@ -62,13 +64,16 @@ func _world() -> SimWorld:
 	var team_b: TeamDef = TeamDef.new()
 	team_b.id = &"team_b"
 	team_b.spawn_points = [Vector3(100, 0, 0)] as Array[Vector3]
+	for i: int in range(1, team_size):
+		team_a.spawn_points.append(Vector3(0, 0, 60 * i))
+		team_b.spawn_points.append(Vector3(100, 0, 60 * i))
 
 	var tuning: TuningDef = TuningDef.new()
 	tuning.gravity = 0.0
 	tuning.actor_radius = 10.0
 
 	var mode: GameModeDef = GameModeDef.new()
-	mode.team_size = 1
+	mode.team_size = team_size
 
 	var world: SimWorld = SimWorld.new(4242)
 	var zones: Array[ZoneDef] = [room]
@@ -80,6 +85,10 @@ func _world() -> SimWorld:
 	world.add_system(ScoringSystem.new())
 	world.match_phase = SimWorld.MatchPhase.PLAYING
 	world.populate_roster()
+	for i: int in loot:
+		var bundle: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.CARRIABLE)
+		bundle.position = Vector3(-200 + 50 * i, 0, -300)
+		world.add_entity(bundle)
 	return world
 
 # ---- 1. the policy ----
@@ -245,3 +254,78 @@ func _test_delayed_input_is_not_lost() -> void:
 	session.confirm([] as Array[SimCommand])
 	_check("delay/and released once its tick has passed",
 		session.pending().has(command), false)
+
+# ---- 6. different CPUs (PT12-0) ----
+
+## A Mac guest and a Windows host may round a float differently. The guest's
+## confirmed world is a command replica, so such a difference would grow there
+## unseen; the host's keyframe (WorldSnapshot every snapshot_interval_ticks,
+## adopted unconditionally by reconcile) is what puts it right. Stand-in for the
+## different float results: every body's position in the guest's CONFIRMED world
+## nudged by `amount` (+ for even ids, - for odd, so the error adds up), every
+## tick or once. 4v4 with 8 bundles, the shipped keyframe interval.
+##   right after every keyframe, the guest's confirmed and predicted bytes equal
+##     the host's, and so do the outcomes (score, carrying, jailed);
+##   between keyframes the worst position error stays under `bound`;
+##   the nudge did move the guest (not a vacuous pass);
+##   a one-off error, once corrected, stays corrected to the end.
+func _test_float_drift_is_corrected() -> void:
+	var interval: int = maxi(1, TuningDef.new().snapshot_interval_ticks)
+	var size: int = WorldSnapshot.capture(_world(4, 8)).size()
+	print("  4v4 keyframe: %d bytes every %d ticks" % [size, interval])
+	_check("drift/a 4v4 keyframe is at most 6 KB", size <= 6144, true)
+	var cases: Array = [
+		# [name, amount, every tick, bound]
+		["0.001 every tick", 0.001, true, 5.0],
+		["0.01 every tick", 0.01, true, 5.0],
+		["0.1 every tick", 0.1, true, 60.0],
+		["0.01 once", 0.01, false, 5.0],
+		["0.1 once", 0.1, false, 5.0],
+	]
+	var ticks: int = interval * 3 + (interval >> 1)
+	for case: Array in cases:
+		var host: SimWorld = _world(4, 8)
+		var session: PredictedSession = PredictedSession.create(_world(4, 8), _world(4, 8), 0, _world(4, 8))
+		var actors: Array[int] = host.actor_ids()
+		var local: int = actors[0]
+		var synced: bool = true
+		var outcomes: bool = true
+		var worst: float = 0.0
+		for t: int in ticks:
+			var batch: Array[SimCommand] = []
+			for i: int in actors.size():
+				var angle: float = i * 0.7 + floorf(t / 40.0)
+				var dir: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
+				if actors[i] == local:
+					batch.append(session.submit(MoveCommand.move(local, dir, 0)))
+				else:
+					batch.append(MoveCommand.move(actors[i], dir, host.tick))
+			session.predict()
+			session.confirm(batch)
+			host.step(batch)
+			if case[2] or t == 10:
+				for id: int in actors:
+					var sign: float = 1.0 if id % 2 == 0 else -1.0
+					session.confirmed.get_entity(id).position += Vector3(sign * case[1], 0.0, -sign * case[1])
+			for id: int in actors:
+				worst = maxf(worst, session.confirmed.get_entity(id).position.distance_to(host.get_entity(id).position))
+			if host.tick % interval == 0:
+				var keyframe: PackedByteArray = WorldSnapshot.capture(host)
+				session.reconcile(keyframe)
+				synced = synced and WorldSnapshot.capture(session.confirmed) == keyframe \
+					and WorldSnapshot.capture(session.predicted) == keyframe
+				for team: StringName in [&"team_a", &"team_b"]:
+					outcomes = outcomes and session.confirmed.score_for(team) == host.score_for(team)
+				for id: int in actors:
+					var mine: SimEntity = session.outcome_state(id)
+					var theirs: SimEntity = host.get_entity(id)
+					outcomes = outcomes and mine.is_carrying() == theirs.is_carrying() \
+						and mine.is_captured == theirs.is_captured
+		print("  drift %s: worst error between keyframes %.3f" % [case[0], worst])
+		_check("drift/%s: equal to the host after every keyframe" % case[0], synced, true)
+		_check("drift/%s: outcomes equal after every keyframe" % case[0], outcomes, true)
+		_check("drift/%s: worst error %.3f under %.1f" % [case[0], worst, case[3]], worst < case[3], true)
+		_check("drift/%s: the nudge moved the guest" % case[0], worst > 0.0, true)
+		if not case[2]:
+			_check("drift/%s: stays corrected to the end" % case[0],
+				WorldSnapshot.capture(session.confirmed) == WorldSnapshot.capture(host), true)
