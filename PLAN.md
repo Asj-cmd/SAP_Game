@@ -17,6 +17,36 @@ roughly 60% of your turn budget.
   look at the frame, conventions), `godot/DESIGN_DIRECTION.md` (settled design — do not reopen
   without new evidence).
 
+## Mac build (user, 2026-12-07): do this next, before any open Playtest task
+
+Friends on Mac are waiting. Planner and worker are Opus. **Never tick it while a Mac friend would still be
+unable to download, open and join a game.** No frames: checked by the build output, the zip's contents,
+tests and `net_smoke`. The full `verify.mjs` runs once at the end. The macOS export template is already
+installed on this PC (`%APPDATA%/Godot/export_templates/4.7.1.stable/macos.zip`, checked 2026-12-07).
+
+- [ ] **PT12-0 macOS export.**
+  1. Add a **macOS export preset** to `godot/export_presets.cfg`: a universal binary (Intel and Apple
+     Silicon), the Compatibility renderer, and Godot's **built-in ad-hoc code signing** (no certificate), so
+     it runs on Apple Silicon. No notarization (there is no Apple account). Keep the Windows preset as it is.
+  2. **`autobuild/build.mjs`** also produces **`build/CashGrab-mac.zip`** containing `CashGrab.app`. The
+     Windows build and its smoke run stay as they are. A Mac build can't be run on this PC, so check the zip
+     instead: `CashGrab.app/Contents/MacOS/CashGrab` exists with the executable bit set in the zip, it is a
+     universal (x86_64 + arm64) binary, it has an ad-hoc signature, `Info.plist` has the game name and
+     version, and the .pck is inside. Print the size. If the macOS export template is missing, put exact
+     download steps in `BLOCKED.md` and carry on with Windows (the Mac step is skipped, not a failure).
+  3. **`release.mjs`**, if it exists: upload both the Windows exe and the Mac zip. (On 2026-12-07 there is
+     no `release.mjs`; then skip this step and say so in `PROGRESS.md`.)
+  4. Check that the **version check** and the **network code** treat Windows and Mac players the same:
+     host-authoritative, and client prediction must not break if floats differ slightly between CPUs
+     (the host's state always wins; corrections are small and smooth; nothing on the guest is compared
+     bit-for-bit with the host). Add a test that feeds a guest slightly different float results and checks
+     it stays in sync. Run `net_smoke` as normal.
+  5. **`HOW_TO_PLAY.md`**: add a **"Mac players"** section in plain steps: download and unzip
+     `CashGrab-mac.zip`; move `CashGrab.app` to Applications; the first time, right-click (or Control-click)
+     `CashGrab.app` and choose **Open**, then **Open** again in the warning. If macOS still says it can't be
+     opened: **System Settings > Privacy & Security >** scroll down **> "Open Anyway"**. Tailscale for Mac
+     comes from the Mac App Store or tailscale.com/download.
+
 ## Playtest 6 (user, 2026-12-02): do these first, in this order
 
 Written from the user's fifth playtest and their answers to the follow-up questions. Order: PT6-1 to
