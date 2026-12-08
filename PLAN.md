@@ -24,7 +24,7 @@ unable to download, open and join a game.** No frames: checked by the build outp
 tests and `net_smoke`. The full `verify.mjs` runs once at the end. The macOS export template is already
 installed on this PC (`%APPDATA%/Godot/export_templates/4.7.1.stable/macos.zip`, checked 2026-12-07).
 
-- [ ] **PT12-0 macOS export.**
+- [x] **PT12-0 macOS export.** *(Done 2026-12-07: `[preset.1]` macOS, universal, built-in ad-hoc signing, ETC2/ASTC import on; `build.mjs` writes `build/CashGrab-mac.zip` (73.9 MB) and checks it with `autobuild/mac_zip_check.mjs` (plist, executable bit, x86_64 + arm64, ad-hoc signature in both slices, .pck); the app is "Cash Grab.app" (Godot names it after the project). No release.mjs, so nothing uploaded. Net audit: no platform checks; keyframe every 60 ticks (was 150), `prediction_test` 28 -> 51 (guest float drift corrected by every keyframe). HOW_TO_PLAY "Mac players". PT12-3 REDOs done (`match_status_test` 761 -> 774). Not run on a Mac. See PROGRESS.md.)*
   1. Add a **macOS export preset** to `godot/export_presets.cfg`: a universal binary (Intel and Apple
      Silicon), the Compatibility renderer, and Godot's **built-in ad-hoc code signing** (no certificate), so
      it runs on Apple Silicon. No notarization (there is no Apple account). Keep the Windows preset as it is.

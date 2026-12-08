@@ -103,6 +103,28 @@ the feud ends: the friend's screen stops on its last frame with "the host left" 
 back to the title. If a friend drops out, a bot plays their
 member until they join again with the same code.
 
+### Mac players
+
+The Mac version is `CashGrab-mac.zip`. It runs on Intel and Apple Silicon Macs (macOS 11 or newer on
+Intel, macOS 13 or newer on Apple Silicon). Mac and Windows players play together in the same feud:
+the host's game decides everything, whichever computer it is on.
+
+1. Download `CashGrab-mac.zip` and double-click it to unzip it. You get **Cash Grab** (the app).
+2. Drag **Cash Grab** into your **Applications** folder.
+3. The first time only: **right-click** (or Control-click) **Cash Grab** and choose **Open**, then
+   press **Open** again in the warning. (The game is not from the App Store and has no Apple
+   developer signature, so a plain double-click the first time only shows a warning with no Open
+   button.)
+4. If macOS still says it can't be opened: open **System Settings > Privacy & Security**, scroll down
+   to the line about "Cash Grab", and press **Open Anyway**. Then open the game again.
+5. From then on it opens with a normal double-click.
+
+When a Mac player hosts, macOS may ask whether Cash Grab may accept incoming network connections:
+press **Allow**, or friends can't join.
+
+To play with someone in another house you both need **Tailscale** (see "Which network" above).
+Tailscale for Mac comes from the **Mac App Store** or from **tailscale.com/download**.
+
 ## Your name
 
 Type it once in the **Your name** box on the Single player or Multiplayer card. It is saved (in the
@@ -292,9 +314,13 @@ family fades in after the stamp:
   A bust is credited to the nearest player of the other family who was in reach. The points are in
   the `[mvp]` section at the end of `godot/content/awards.cfg`.
 
-Press **Space** to skip straight to the finished screen. The buttons only take Space once it has
-finished printing, so a skip can never press **Another raid** by accident; Enter and the mouse work
-as before. Apart from the date and time, every machine prints the same. The words are in
+The receipt is printed in charcoal ink; only a family's name is in its colour. The **Another raid** /
+**Back to the street** buttons appear under the paper with the family cards, once the stamp has
+landed.
+
+Press **Space** to skip straight to the finished screen (buttons shown). The buttons only take Space
+once it has finished printing, so a skip can never press **Another raid** by accident; Enter works as
+before. Apart from the date and time, every machine prints the same. The words are in
 `words.cfg` under the `receipt_`, `bill_`, `card_`, `stamp_` and `mvp_` keys.
 
 The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) and the PT7-3

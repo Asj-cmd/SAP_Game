@@ -2,7 +2,36 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**2026-12-07, after PT12-3:** no open task is left in PLAN.md (Playtest 12 is done; the Backlog sections are not to be started). The next work needs a new playtest or planner pass.
+**2026-12-07, after PT12-0:** no open task is left in PLAN.md (the Mac build and Playtest 12 are done; the Backlog sections are not to be started). The next work needs a new playtest or planner pass.
+
+## 2026-12-07 — PT12-0 macOS export
+- **PT12-3 REDOs first** (part commit 210e67b, no frames, as the brief says). All in `ResultsPanel`, presentation only:
+  - a dashed rule now takes the alpha of the first printing row under it (`row_alphas`), so the rule above the TOTALs no longer shows under blank paper;
+  - the Another raid / Back to the street buttons are invisible and unclickable (mouse ignored, still no focus) until the stamp has landed, then fade in with the stats cards (`button_alpha`); Space shows them at once;
+  - raid and TOTAL lines print in charcoal ink with only the family name in its colour (separate Labels, `label_parts`). Card titles keep the family colour.
+  - `match_status_test` 761 -> 774: row alphas at 0 s / mid second raid line / the end, button alpha at six moments including after Space, label splits.
+- **Preset** (`[preset.1]` "macOS" in `godot/export_presets.cfg`; `[preset.0]` untouched): universal, built-in ad-hoc codesign, no notarization, bundle id `io.cashgrab.game`, 0.1.0, same filters as Windows. Godot refused the export until the project setting **Import ETC2 ASTC** was on (needed for arm64). That re-imported 16 textures (their `.import` files are committed). The Windows exe is unchanged in size, 123.9 MB.
+- **Name:** the app inside the zip is **"Cash Grab.app"**, executable "Cash Grab". Godot names both after the project name, not the zip, so the brief's "CashGrab.app" was wrong; kept (DECISIONS).
+- **`autobuild/mac_zip_check.mjs`** (pure node, no unzip tool): reads the zip and checks the plist name and version, the executable bit, the x86_64 + arm64 slices, and the ad-hoc signature (CodeResources, plus a CodeDirectory with the CS_ADHOC flag in each slice). It also checks the .pck. `build.mjs` runs it after the Windows build and its smoke run (unchanged); a failure exits 1. If the macOS template is missing, the Mac step is skipped and the download steps are printed.
+- **`node autobuild/build.mjs`** (once): `BUILD: ok 123.9 MB` for Windows (smoke run clean). Then 6 of 6 Mac checks ok: universal binary 162.9 MB, pck 19.9 MB, `BUILD: Mac ok 73.9 MB build/CashGrab-mac.zip`. **Not run on a Mac**: only the zip was checked.
+- **release.mjs:** there is none, so plan step 3 was skipped and nothing was uploaded.
+- **Network audit** (read only):
+  - no code in `godot/net/`, `match_link.gd` or `sim/` reads `OS.get_name()`, `has_feature` or anything about the platform;
+  - the only version checks are `LobbyState.VERSION` (7) and `WorldSnapshot.FORMAT` (5), both plain ints, unchanged;
+  - snapshots are written little-endian explicitly;
+  - nothing on the guest compares hashes at runtime (`net_smoke`'s per-tick hash compare is a same-machine test harness);
+  - the one `String.hash()` (`WalkableSurfaceDef.fingerprint_of`) is a local bake-staleness check that never crosses the wire, and Godot's string hash is the same on every CPU.
+  - The guest's confirmed world is a command replica, and the host keyframe, adopted unconditionally by `reconcile`, is its only correction. So "the host's state always wins" held already.
+- **Float drift test** (`prediction_test` 28 -> 51, 4v4 with 8 bundles, the shipped interval): every body in the guest's confirmed world is nudged by ±0.001 / 0.01 / 0.1 every tick, or 0.01 / 0.1 once, standing in for different float results. After every keyframe the guest's confirmed and predicted bytes equal the host's, and so do score, carrying and jailed. A one-off error stays gone to the end.
+  - At the old 150-tick interval the test failed: body-to-body contacts amplified 0.001 / tick to 11.9 cm and 0.01 / tick to 38 cm before the next keyframe.
+  - **Keyframe interval 150 -> 60 ticks (2 s)**, REVIEW. A 4v4 keyframe is **1,842 bytes**, about 0.9 KB/s per guest.
+  - Worst error between keyframes at 60: 0.099 / 0.99 / 9.9 for the every-tick rows, 0.014 / 0.14 once. In this scripted motion the contacts start later than 60 ticks, so the amplification is not gone, only cut short sooner.
+- **HOW_TO_PLAY.md:** "Mac players", right after "Playing online with a friend": unzip, drag to Applications, right-click > Open > Open the first time, System Settings > Privacy & Security > Open Anyway, allow incoming connections when hosting, Tailscale from the Mac App Store or tailscale.com/download, minimum macOS 11 Intel / 13 Apple Silicon. The results bill section describes the REDOs.
+- **Verify** (full, once), 1 problem, read as machine load:
+  - passed: every suite (prediction 51, match_status 774), symmetry 190/190, bot match deterministic and identical to PT12-3 (3v3 team_a, 34 captures; 1v1 team_b), net_smoke 1310 ticks agree, render counters ok;
+  - **failed: 3v3 tick budget, 24 of 600 over.** p99 was 50 ms at both 3v3 and 4v4, and even 1v1 had a 54 ms worst tick. The verify started right after `build.mjs` (two exports plus an import).
+  - The only change perf_probe loads is `snapshot_interval_ticks`, which the host-side sim never reads. The 3v3 probe rerun alone: **5 of 600** (limit 5), p99 32.2, bot thinking 7.5 ms/tick. Committed on that basis.
+- **Left:** nobody has opened the build on a real Mac yet. Expect the first-open Gatekeeper warning described above. The Mac app has Godot's default icon (Windows has none either). The REDOs were not looked at in a frame (this task allows none).
 
 ## 2026-12-07 — PT12-3 Results screen as a printing bill
 - **Layout** (`ResultsPanel`, presentation only; no new network field, sim and `MatchTally` untouched):
