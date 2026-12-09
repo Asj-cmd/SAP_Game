@@ -72,10 +72,11 @@ const SOLD_POST: float = 372.0
 const SOLD_BOARD: Vector2 = Vector2(170.0, 92.0)
 const SOLD_BOARD_BOTTOM: float = 250.0
 ## LUXURY (PT13-5): the dad's run start, the mom's lap start (the right side's
-## near end), the daughter's spot, the son's spot on the coping's middle at the
-## pool's left end.
-const LUXURY_SPOTS: Array[Vector2] = [Vector2(-230, -40), Vector2(347, 412), Vector2(390, -40), Vector2(-286, 300)]
-const LUXURY_FACES: Array[Vector2] = [Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0)]
+## near end), the daughter's spot, the son's spot on the far coping's middle
+## near its left end, skimming along the pool (the redo: on the pool's left end
+## the push-in cut him off).
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(-230, -40), Vector2(347, 412), Vector2(390, -40), Vector2(-220, 178)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0.35)]
 
 ## PT13-5: the losers' street. The road's top in the set frame (the set's origin
 ## is the pavement's top), the car that pulls up by the mom (the street's
@@ -86,8 +87,9 @@ const CAR_MODEL: String = "res://art/props/kenney/car_sedan.glb"
 const CAR_SIZE: Vector3 = Vector3(180.0, 145.0, 450.0)
 const CAR_LANE: float = 170.0
 const CAR_FROM: float = -430.0
-const CAR_DRIVE: float = 160.0
-const CAR_STOP_AT: float = 2.4
+## (Redo: it stops with its driver's door by the mom, not just its nose in shot.)
+const CAR_DRIVE: float = 330.0
+const CAR_STOP_AT: float = 3.0
 ## The son's ride: the board's lane (z), where it starts (x), its speed down the
 ## road (-x), when it loops back (off shot, after the shot ends), its thickness.
 const SLEDGE_LANE: float = 150.0
@@ -98,11 +100,14 @@ const SLEDGE_THICK: float = 3.0
 ## The winners' mom: her lap round the pool, LAP_MARGIN outside the coping,
 ## corners LAP_RADIUS round, LAP_SPEED along it (from LUXURY_SPOTS[1], up the
 ## right side, across the far side, down the left side: she never crosses in
-## front of the camera in the shot's 6 s). The jog clip's no-slide speed at the
-## model's size (figure_anims.json `feed` / `jog` stride_speed).
+## front of the camera in the shot's 6 s), LAP_START cm along it at the scene's
+## start (the redo: at 222 from 0 she was off shot on the left side by 9 s; now
+## she is on the far side). The jog clip's no-slide speed at the model's size
+## (figure_anims.json `feed` / `jog` stride_speed).
 const LAP_MARGIN: float = 45.0
 const LAP_RADIUS: float = 70.0
-const LAP_SPEED: float = 222.0
+const LAP_SPEED: float = 190.0
+const LAP_START: float = -100.0
 const JOG_STRIDE: float = 524.8
 ## Her bundles leave the right hand at these times of the feed clip (its two
 ## flings per stride, FEED_EVERY long), from about here (shares of her height:
@@ -432,7 +437,7 @@ static func clip_at(role: StringName, t: float, height: float) -> Dictionary:
 static func pose_at(role: StringName, t: float, height: float) -> Transform3D:
 	match role:
 		&"victory_laps":
-			var lap: Array[Vector2] = lap_point(t * LAP_SPEED)
+			var lap: Array[Vector2] = lap_point(LAP_START + t * LAP_SPEED)
 			return _stand(lap[0], lap[1], 0.0)
 		&"money_angel":
 			return _angel_pose(t, height)

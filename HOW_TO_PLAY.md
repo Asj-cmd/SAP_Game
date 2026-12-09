@@ -221,10 +221,13 @@ host's copy wins).
 ## Changing the match end captions
 
 When a feud is won, the game shows about ten seconds before the results (press **Space** to skip it,
-once it has run 3 seconds; other keys do nothing): first the losing family sitting on the kerb outside
-their own house with their belongings (boxes, their armchair, a sofa, a TV, a shopping cart, a bin
-fire, noodles) and a SOLD board in their front lawn, then the winning family in luxury by the pool in
-their back yard (armchairs, a gold bathtub, cash raining down onto the lawn). The board's word is
+once it has run 3 seconds; other keys do nothing): first the losing family on the kerb outside their
+own house with their belongings (boxes, a sofa, a TV, a bin fire, noodle cups) under a SOLD board: the
+dad sobs into a noodle cup between slurps, the mom tries to sell the sofa to a car that pulls up, the
+daughter toasts one noodle on the bin fire and (4v4) the son rides the SOLD board down the road. Then
+the winning family by the pool in their back yard, cash raining onto the lawn: the dad dives onto a
+pile of cash and swims in it, the mom jogs laps round the pool flinging bundles, the daughter sprays
+cash from a cannon and (4v4) the son skims bundles across the water. The board's word is
 `end_sold` in `godot/content/words.cfg`. The captions come from one text file,
 `godot/content/end_captions.cfg`:
 
