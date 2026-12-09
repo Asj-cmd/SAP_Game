@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 8 ended (exit 0, new commits)
 - Task: PT13-5
 - Model: opus
 - Session: 8
-- Usage: weekly 87%
-- Last commit: PT13-5 (part): new ending clips (sob/slurp, pitch, toast, sledge, swim, feed, cannon, skim) and EndSet roles, paths and bundle plans (not wired yet)
-- Updated: 2026-12-09T22:43:00.551Z (Wed, Dec 9, 5:43 PM, New York)
+- Usage: 5-hour 37%, weekly 92%
+- Last commit: PT13-5: ending, wilder and funnier: the eight roles move (pose_at), flying bundles, role props, path clearance tests; verify healthy
+- Updated: 2026-12-09T23:02:27.543Z (Wed, Dec 9, 6:02 PM, New York)
