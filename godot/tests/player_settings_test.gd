@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 114
+const EXPECTED_CHECKS: int = 134
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_hints()
 	_test_light_moods()
 	_test_retired_free_key()
+	_test_bindings()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -85,6 +86,47 @@ func _test_retired_free_key() -> void:
 	var after: ConfigFile = ConfigFile.new()
 	after.load(TEST_PATH)
 	_check("old free key: dropped on save", after.has_section_key("keys", "free"), false)
+
+# PT13-6: the bindings are physical key positions. Every action has a default and a
+# label, no two share a key, Q throws, a file saved before throw existed loads to the
+# same codes with throw on Q, and a rebind stores where the key IS (an AZERTY press
+# of the US-W position, labelled Z, stores KEY_W).
+func _test_bindings() -> void:
+	var used: Dictionary[int, StringName] = {}
+	var shared: Array[String] = []
+	for action: StringName in PlayerSettings.ACTIONS:
+		var has_both: bool = PlayerSettings.DEFAULT_KEYS.has(action) and PlayerSettings.ACTION_LABELS.has(action)
+		_check("bindings: %s has a default key and a label" % action, has_both, true)
+		var code: int = int(PlayerSettings.DEFAULT_KEYS.get(action, KEY_NONE))
+		if used.has(code):
+			shared.append("%s+%s" % [used[code], action])
+		used[code] = action
+	_check("bindings: no two actions share a key", shared, [] as Array[String])
+	_check("bindings: throw is Q", PlayerSettings.DEFAULT_KEYS.get(&"throw"), KEY_Q)
+	_remove()
+	var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	file.store_string("[keys]\nforward=%d\nback=%d\nleft=%d\nright=%d\njump=%d\ncrouch=%d\nseize=%d\nmap=%d\n"
+		% [KEY_W, KEY_S, KEY_A, KEY_D, KEY_SPACE, KEY_SHIFT, KEY_E, KEY_TAB])
+	file.close()
+	var old: PlayerSettings = PlayerSettings.new()
+	_check("bindings: old file read", old.load_from(TEST_PATH), true)
+	_check("bindings: old file forward stays W", old.key_for(&"forward"), KEY_W)
+	_check("bindings: old file crouch stays Shift", old.key_for(&"crouch"), KEY_SHIFT)
+	_check("bindings: old file map stays Tab", old.key_for(&"map"), KEY_TAB)
+	_check("bindings: old file gets throw on Q", old.key_for(&"throw"), KEY_Q)
+	var azerty: InputEventKey = InputEventKey.new()
+	azerty.keycode = KEY_Z
+	azerty.physical_keycode = KEY_W
+	_check("bindings: rebind stores the position", PlayerSettings.physical_of(azerty), KEY_W)
+	var bare: InputEventKey = InputEventKey.new()
+	bare.keycode = KEY_K
+	_check("bindings: no physical code falls back to the letter", PlayerSettings.physical_of(bare), KEY_K)
+	old.keys[&"throw"] = KEY_F
+	old.save_to(TEST_PATH)
+	var back: PlayerSettings = PlayerSettings.new()
+	back.load_from(TEST_PATH)
+	_check("bindings: rebound throw saved and read back", back.key_for(&"throw"), KEY_F)
+	_check("bindings: headless label is the US name", PlayerSettings.key_label(KEY_W), "W")
 
 # Saved values come back, and another section in the file (TeamTell's) survives.
 func _test_round_trip() -> void:

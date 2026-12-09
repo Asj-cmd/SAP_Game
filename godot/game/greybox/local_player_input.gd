@@ -81,6 +81,7 @@ func poll(delta: float) -> void:
 		_read_button(_key(&"seize"), JOY_BUTTON_B)
 		_read_mouse(MOUSE_BUTTON_LEFT, JOY_BUTTON_X)
 		_read_mouse(MOUSE_BUTTON_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
+		_read_throw_key()
 		return
 
 	if device == Device.KEYBOARD_MOUSE:
@@ -117,23 +118,27 @@ func poll(delta: float) -> void:
 
 	# Throw on the right mouse button, beside grab, because it is the other
 	# thing you do with what is in your hands. Refused by the rules when you
-	# are carrying nothing, so it needs no state here.
-	if _read_mouse(MOUSE_BUTTON_RIGHT, JOY_BUTTON_RIGHT_SHOULDER):
+	# are carrying nothing, so it needs no state here. PT13-6: also on a key (Q by
+	# default), for a Mac trackpad or a player without a right button. Both are read
+	# every frame so each keeps its own edge latch.
+	var throw_click: bool = _read_mouse(MOUSE_BUTTON_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
+	var throw_key: bool = _read_throw_key()
+	if throw_click or throw_key:
 		_throw_pressed = true
 
 	# Crouch is HELD, not pressed. Read level-triggered on purpose - the whole
 	# feel of the verb is "stay down while I hold this", and a toggle would
 	# leave a player crawling because they tapped it once ten seconds ago.
 	# Sent only when it CHANGES, in drain(), like travel intent.
-	_crouch = Input.is_key_pressed(_key(&"crouch") as Key) if device == Device.KEYBOARD_MOUSE 		else Input.is_joy_button_pressed(pad_id, JOY_BUTTON_LEFT_STICK)
+	_crouch = Input.is_physical_key_pressed(_key(&"crouch")) if device == Device.KEYBOARD_MOUSE 		else Input.is_joy_button_pressed(pad_id, JOY_BUTTON_LEFT_STICK)
 
 ## Screen-relative travel: +x right, -y forward. Turned into world space by
 ## the camera.
 func _read_travel() -> Vector2:
 	if device == Device.KEYBOARD_MOUSE:
 		var keyed: Vector2 = Vector2(
-			float(Input.is_key_pressed(_key(&"right") as Key)) - float(Input.is_key_pressed(_key(&"left") as Key)),
-			float(Input.is_key_pressed(_key(&"back") as Key)) - float(Input.is_key_pressed(_key(&"forward") as Key))
+			float(Input.is_physical_key_pressed(_key(&"right"))) - float(Input.is_physical_key_pressed(_key(&"left"))),
+			float(Input.is_physical_key_pressed(_key(&"back"))) - float(Input.is_physical_key_pressed(_key(&"forward")))
 		)
 		# Normalised so a diagonal is not faster than a cardinal.
 		return keyed.normalized() if keyed.length_squared() > 1.0 else keyed
@@ -157,10 +162,16 @@ func _read_travel() -> Vector2:
 ## tick for as long as the key was down, which is a spray of commands where the
 ## player asked for one thing once.
 func _read_button(key: Key, button: JoyButton) -> bool:
-	var down: bool = Input.is_key_pressed(key) if device == Device.KEYBOARD_MOUSE 		else Input.is_joy_button_pressed(pad_id, button)
+	var down: bool = Input.is_physical_key_pressed(key) if device == Device.KEYBOARD_MOUSE 		else Input.is_joy_button_pressed(pad_id, button)
 	var was: bool = _held.get(key, false)
 	_held[key] = down
 	return down and not was
+
+## The throw key's edge (keyboard seats only; a pad throws on its shoulder button).
+func _read_throw_key() -> bool:
+	if device != Device.KEYBOARD_MOUSE:
+		return false
+	return _read_button(_key(&"throw"), JOY_BUTTON_INVALID)
 
 ## The same edge-latch for a mouse button.
 ##

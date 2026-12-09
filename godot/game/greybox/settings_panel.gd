@@ -203,7 +203,7 @@ func _refresh_keys() -> void:
 	var settings: PlayerSettings = PlayerSettings.current()
 	for action: StringName in _key_buttons:
 		_key_buttons[action].text = "press a key..." if action == _rebinding \
-			else OS.get_keycode_string(settings.key_for(action) as Key)
+			else PlayerSettings.key_label(settings.key_for(action))
 
 ## Runs before the game's own key handling, so a key pressed to rebind is not
 ## also read as a game key.
@@ -215,7 +215,8 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if key.keycode != KEY_ESCAPE:
-		PlayerSettings.current().set_key(_rebinding, key.keycode)
+		# PT13-6: the key's POSITION is stored, so a layout change moves nothing.
+		PlayerSettings.current().set_key(_rebinding, PlayerSettings.physical_of(key))
 	_rebinding = &""
 	_refresh_keys()
 

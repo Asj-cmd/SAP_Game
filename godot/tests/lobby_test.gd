@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 250
+const EXPECTED_CHECKS: int = 255
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_test_player_names()
 	_test_seat_taking()
 	_test_host_arranging()
+	_test_build_versions()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -567,6 +568,32 @@ func _test_seat_taking() -> void:
 ## The host's refill runs after (bots on when "fill"). The last answer ("" or a
 ## refusal; "seated" / "refused" for admit; "" for begin and draw) and every
 ## seat are checked.
+# PT13-6: a Windows and a Mac friend run builds from the two export presets. Both
+# must carry the one version string (`application/config/version`; Windows wants
+# four parts, so "<version>.0"). The lobby's compatibility check is the int
+# LobbyState.VERSION in the bytes, which no platform touches.
+func _test_build_versions() -> void:
+	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	_check("versions: project version set", version != "", true)
+	var presets: ConfigFile = ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	var seen: Dictionary[String, String] = {}
+	for section: String in presets.get_sections():
+		if section.ends_with(".options") or not presets.has_section_key(section, "platform"):
+			continue
+		var options: String = section + ".options"
+		match str(presets.get_value(section, "platform")):
+			"Windows Desktop":
+				seen["win file"] = str(presets.get_value(options, "application/file_version", ""))
+				seen["win product"] = str(presets.get_value(options, "application/product_version", ""))
+			"macOS":
+				seen["mac short"] = str(presets.get_value(options, "application/short_version", ""))
+				seen["mac version"] = str(presets.get_value(options, "application/version", ""))
+	_check("versions: Windows file version", seen.get("win file", "missing"), version + ".0")
+	_check("versions: Windows product version", seen.get("win product", "missing"), version + ".0")
+	_check("versions: Mac short version", seen.get("mac short", "missing"), version)
+	_check("versions: Mac version", seen.get("mac version", "missing"), version)
+
 func _test_host_arranging() -> void:
 	var locked_refusal: String = Lobby.LOCKED_REFUSAL
 	var started: String = Lobby.STARTED_REFUSAL

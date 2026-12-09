@@ -90,12 +90,12 @@ func _finish() -> void:
 	settings.save()
 
 func _key_name(action: StringName) -> String:
-	return OS.get_keycode_string(PlayerSettings.current().key_for(action))
+	return PlayerSettings.key_label(PlayerSettings.current().key_for(action))
 
 func strip_text() -> String:
-	return "%s%s%s%s move · Mouse look · %s jump · %s crouch · LMB grab/drop · RMB throw · %s seize/free · Esc menu" % [
+	return "%s%s%s%s move · Mouse look · %s jump · %s crouch · LMB grab/drop · RMB or %s throw · %s seize/free · Esc menu" % [
 		_key_name(&"forward"), _key_name(&"left"), _key_name(&"back"), _key_name(&"right"),
-		_key_name(&"jump"), _key_name(&"crouch"), _key_name(&"seize")]
+		_key_name(&"jump"), _key_name(&"crouch"), _key_name(&"throw"), _key_name(&"seize")]
 
 func refresh(world: SimWorld, mine: SimEntity, delta: float) -> void:
 	var transient: bool = PlayerSettings.transient()

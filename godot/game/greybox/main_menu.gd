@@ -271,6 +271,14 @@ func _build_title_buttons() -> VBoxContainer:
 	credits.pressed.connect(show_credits)
 	var quit: Button = _link(Words.say(&"menu_quit", "Quit"), links)
 	quit.pressed.connect(func() -> void: get_tree().quit())
+	# PT13-6: the build's version, the same string in the Windows and Mac builds
+	# (project.godot application/config/version), so friends can compare builds.
+	var version: Label = Label.new()
+	version.name = "Version"
+	version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", "?"))
+	version.theme_type_variation = UiTheme.HUD
+	version.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	box.add_child(version)
 	return box
 
 func _title_button(id: String, text: String, tip: String, primary: bool) -> Button:
@@ -628,12 +636,12 @@ func _build_howto() -> VBoxContainer:
 	panel.visibility_changed.connect(func() -> void:
 		if panel.is_visible_in_tree():
 			var s: PlayerSettings = PlayerSettings.current()
-			var k: Callable = func(a: StringName) -> String: return OS.get_keycode_string(s.key_for(a))
+			var k: Callable = func(a: StringName) -> String: return PlayerSettings.key_label(s.key_for(a))
 			# PT6-5: what crouching does depends on Settings "Crouch rule" (PT7-2: one source, words.cfg).
 			var crouching: String = Words.crouch_rule_line(s.crouch_rule)
-			controls.text = "%s%s%s%s move · Mouse look · %s jump · %s crouch (hold)\nLeft mouse grab or drop · Right mouse throw · %s seize or free · Esc menu\nCrouch rule (Settings) - %s" % [
+			controls.text = "%s%s%s%s move · Mouse look · %s jump · %s crouch (hold)\nLeft mouse grab or drop · Right mouse or %s throw · %s seize or free · Esc menu\nKeys follow their position, so other keyboard layouts work the same.\nCrouch rule (Settings) - %s" % [
 				k.call(&"forward"), k.call(&"left"), k.call(&"back"), k.call(&"right"),
-				k.call(&"jump"), k.call(&"crouch"), k.call(&"seize"), crouching])
+				k.call(&"jump"), k.call(&"crouch"), k.call(&"throw"), k.call(&"seize"), crouching])
 	return panel
 
 ## The credits text is a build-time copy of the root CREDITS.md. `#` heading

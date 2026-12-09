@@ -295,7 +295,7 @@ func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: Local
 			var ally: int = input.rescue_target(world)
 			if ally != SimEntity.NO_ENTITY:
 				_set_chip(UiTheme.icon("unlocked"), "[%s]  FREE A TEAMMATE" %
-					OS.get_keycode_string(PlayerSettings.current().key_for(&"seize")), true)
+					PlayerSettings.key_label(PlayerSettings.current().key_for(&"seize")), true)
 	_centre(_chip, size.y - 132.0)
 	_centre(_jail, size.y * 0.3)
 	var rule: int = GameModeDef.rule_of(world.mode)

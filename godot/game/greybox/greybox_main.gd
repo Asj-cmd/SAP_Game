@@ -746,6 +746,7 @@ func _arm_capture() -> void:
 		# polls, so the frame shows a real crouch rather than a posed mesh.
 		var duck: InputEventKey = InputEventKey.new()
 		duck.keycode = KEY_SHIFT
+		duck.physical_keycode = KEY_SHIFT  # PT13-6: input reads physical keys
 		duck.pressed = true
 		Input.parse_input_event(duck)
 		# Long enough for the eased capsule to finish shrinking.
@@ -2778,7 +2779,7 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 	_tell_overlay.loose_cash = loose
 	for each: TeamDef in level.teams:
 		_tell_overlay.names[each.id] = FamilyNames.name_of(each.id)
-	_tell_overlay.big = (Input.is_key_pressed(PlayerSettings.current().key_for(&"map")) or _capture_map) \
+	_tell_overlay.big = (Input.is_physical_key_pressed(PlayerSettings.current().key_for(&"map") as Key) or _capture_map) \
 		and (_pause == null or not _pause.is_open())
 	_tell_overlay.camera = _active_camera()
 	# PT6-2: the lineup and the end sequence show their own camera, but the marks

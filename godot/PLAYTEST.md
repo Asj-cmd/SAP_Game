@@ -113,8 +113,9 @@ restarts by itself 12 s after each result.
 | Jump | `SPACE` |
 | Crouch (hold) | `SHIFT` |
 | Grab / drop cash | left mouse button |
-| Throw cash | right mouse button - a toss; it lands and anyone can pick it up |
+| Throw cash | right mouse button or `Q` - a toss; it lands and anyone can pick it up (a Mac trackpad's two-finger click is a right click) |
 | Seize an intruder, or free a team-mate | `E` (rebindable in Settings) |
+| Other keyboard layouts | keys follow their **position**: on AZERTY you move with `Z Q S D` and throw with `A`, and Settings shows the letters on your keyboard |
 | Another raid when the match (feud) is over | `Enter` (solo or host; a guest waits for the host) |
 | Leave to the menu | `F10` |
 | Pause menu (the match keeps running) | `Esc` |

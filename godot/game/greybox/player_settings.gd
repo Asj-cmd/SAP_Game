@@ -17,16 +17,26 @@ const SENSITIVITY_MAX: float = 3.0
 ## Keyboard actions, in the order the settings screen lists them, and their labels.
 ## PT10-3: there is no separate "free" key any more; `seize` (E) seizes or frees by
 ## context. A saved file's old `[keys] free` entry is ignored on load and dropped on save.
-const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch", &"seize", &"map"]
+##
+## PT13-6: every key here is a PHYSICAL keycode, the key's position on a US layout
+## (Godot names physical keys by the US letter in that place), read with
+## `Input.is_physical_key_pressed`. On AZERTY the forward key is the one labelled Z,
+## on QWERTZ the same keys as QWERTY: the hands stay where they are. Logical and
+## physical codes share one Key enum, so a file saved by an older build loads to
+## the same positions. Shown to the player through `key_label` (the letter printed
+## on THEIR keyboard).
+const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch", &"seize", &"throw", &"map"]
 const ACTION_LABELS: Dictionary[StringName, String] = {
 	&"forward": "Forward", &"back": "Back", &"left": "Left", &"right": "Right",
 	&"jump": "Jump", &"crouch": "Crouch (hold)", &"seize": "Seize / free",
-	&"map": "Big map (hold)",
+	&"throw": "Throw (or right click)", &"map": "Big map (hold)",
 }
+## Throw (PT13-6) is on Q as well as the right mouse button: a Mac trackpad's
+## two-finger click is a right click, and Q is the free key nearest WASD.
 const DEFAULT_KEYS: Dictionary[StringName, int] = {
 	&"forward": KEY_W, &"back": KEY_S, &"left": KEY_A, &"right": KEY_D,
 	&"jump": KEY_SPACE, &"crouch": KEY_SHIFT, &"seize": KEY_E,
-	&"map": KEY_TAB,
+	&"throw": KEY_Q, &"map": KEY_TAB,
 }
 ## Keys a saved file may still hold from older builds; dropped when it is saved.
 const RETIRED_ACTIONS: Array[String] = ["free"]
@@ -108,6 +118,21 @@ func set_key(action: StringName, keycode: int) -> void:
 	if ACTIONS.has(action):
 		keys[action] = keycode
 		save()
+
+## The physical key an event came from (its position); an event with no physical
+## code (some injected ones) falls back to its logical code.
+static func physical_of(event: InputEventKey) -> int:
+	return int(event.physical_keycode) if event.physical_keycode != KEY_NONE else int(event.keycode)
+
+## What to call a physical key on screen: the label on THIS player's keyboard at
+## that position (Z for the forward key on AZERTY), else its US name.
+static func key_label(physical: int) -> String:
+	var shown: Key = physical as Key
+	if DisplayServer.get_name() != "headless":
+		var label: Key = DisplayServer.keyboard_get_label_from_physical(physical as Key)
+		if label != KEY_NONE:
+			shown = label
+	return OS.get_keycode_string(shown)
 
 func reset_keys() -> void:
 	keys = DEFAULT_KEYS.duplicate()
