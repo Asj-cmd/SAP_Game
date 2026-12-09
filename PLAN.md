@@ -496,7 +496,7 @@ broken.** Frames: only PT13-4 and PT13-5 may capture them, one set at the end an
 end. **Leave the receipt / results screen as it is (PT12-3) until after the multiplayer playtest**: no task
 here changes it.
 
-- [ ] **PT13-1 Errors in the log.** (a) "ERROR: Invalid polygon data, triangulation failed" from
+- [x] **PT13-1 Errors in the log.** *(Done 2026-12-09: `marks_hidden` was set one frame late (in `_render`, before the lineup and ending update), so each cut-away's first frame drew marks through the just-snapped chase camera; now set again after them, and `TeamTellOverlay.mark_points` skips any mark behind / within 1 m / 64 px off screen / under 1 px² / not finite. The 21 leaked objects were the sound warm-up's threaded-load tokens, never collected; `GameAudio._collect_warm` closes every request. `match_status_test` 774 -> 789. Lineup and lineup-to-ending (`--end-after=5`) runs: no polygon error, no leak. See PROGRESS.md.)* (a) "ERROR: Invalid polygon data, triangulation failed" from
   `team_tell_overlay.gd` `_draw_marks` (lines 266-267) during the lineup and the end sequence: the teammate
   triangle's corners blow up when the point is very close to the camera or off-screen. Skip a mark when the
   projected point is not finite, is off-screen by a margin, or the camera is within a minimum distance;

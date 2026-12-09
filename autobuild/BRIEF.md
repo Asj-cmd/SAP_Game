@@ -2,61 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT13-1 — Errors in the log
-
-**Approach**
-1. Read `_draw_marks` (`godot/game/greybox/team_tell_overlay.gd` ~245-267) and where `marks_hidden` is set
-   (`greybox_main.gd` ~2701: `_lineup.active or _end.running`). The flag exists, yet the error shows up
-   during the lineup and the end sequence. Find why: the flag may be set after the overlay has already
-   drawn that frame, may not cover the first or last frame of a cut-away, or the error may come from
-   another `draw_colored_polygon` (the edge arrows ~221). Write the cause in `PROGRESS.md`.
-2. Move the triangle maths into one pure static helper, for example
-   `TeamTellOverlay.mark_points(at: Vector2, distance: float, viewport: Vector2, size: float) -> PackedVector2Array`.
-   It returns an empty array when the mark must be skipped. `_draw_marks` draws nothing for an empty
-   result, and the rim uses the same guard. Put the same kind of guard in front of the arrow polygon
-   (~221) if it can also degenerate.
-3. `_draw_marks` also returns at once when `marks_hidden` is true. Set the flag before the overlay's
-   `queue_redraw` in the same frame, so no cut-away frame ever draws a mark.
-4. Leak: run one solo game with `--verbose` (through `node autobuild/run_game.mjs`), quit from the
-   menu, and read the "leaked" lines to see which classes they are. Free them where they are made.
-   Typical causes: nodes made with `.new()` and never added to the tree (the end-sequence camera, pool
-   players, stand-ins), or static vars holding Objects. Clear static caches on quit if that is the cause.
-   List what the 20 were in `PROGRESS.md`.
-5. Extend `godot/tests/match_status_test.gd` (it already tests `TeamTellOverlay`) with a table of
-   `mark_points` cases. Ratchet `autobuild/test_baseline.json` (`match_status_test` 774 -> new count).
-6. Log check, two runs, reading only the console output (no frames saved, no screenshots): a solo run
-   through a lineup, and a run that reaches the end sequence (`--start-raid=3`, or the existing forced end
-   path). grep the output for "triangulation failed" and "leaked". Each run once after the fix; if one
-   fails, that is fix attempt 1 of 2.
-
-**Already decided**
-- Skip a mark when: any coordinate is NaN or infinite; the camera is closer than `MARK_MIN_DISTANCE`
-  = 100 (1 m, sim units cm) to the mark's top point; the projected point lies outside the viewport grown
-  by `MARK_OFFSCREEN_MARGIN` = 64 px; or the triangle's area is under 1 px². Constants live in
-  team_tell_overlay.gd beside `MARK_SIZE`. Log in DECISIONS.md (plain, not REVIEW).
-- Marks stay hidden during the lineup and the whole end sequence (already the rule, PT6-2). Nothing about
-  when marks show during play changes.
-- No new test file. Overlay maths is tested only through the pure helper.
-
-**Files likely touched**
-`godot/game/greybox/team_tell_overlay.gd`, `godot/game/greybox/greybox_main.gd`, possibly
-`godot/game/greybox/end_sequence.gd` / `end_set.gd` / `family_lineup.gd` / `godot/game/audio/game_audio.gd`
-(wherever the leaked objects come from), `godot/tests/match_status_test.gd`,
-`autobuild/test_baseline.json`, `PROGRESS.md`, `DECISIONS.md`.
-
-**Done means**
-- `match_status_test` passes with the new table: a point behind the camera, at the camera, 50 cm away,
-  far off-screen left/right/up/down, NaN, INF and an ordinary point (only the ordinary one gives 3 points
-  with an area over 1 px²).
-- The two log runs print no "Invalid polygon data" / "triangulation failed" and no "ObjectDB instances
-  were leaked". Quote the last lines of each in `PROGRESS.md`.
-- Full `node autobuild/verify.mjs` once at the end, green, then commit `PT13-1: ...`.
-
-**Do NOT**
-- Capture frames or screenshots. Change the marker look, size or colour. Touch the map or arrows beyond
-  the guard. Write a new test file. Fix leaks by just suppressing the warning. Touch the sim, the results
-  screen (PT12-3, frozen until the multiplayer playtest) or bots.
-
 ## PT13-2 — Audio
 
 **Approach**

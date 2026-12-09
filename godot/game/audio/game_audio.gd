@@ -118,6 +118,7 @@ func _on_node_added(node: Node) -> void:
 		(node as BaseButton).pressed.connect(func() -> void: play_ui())
 
 func _process(_delta: float) -> void:
+	_collect_warm(false)
 	if MUSIC_LOOP_END > 0.0 and _music != null and _music.playing \
 			and _music.get_playback_position() >= MUSIC_LOOP_END:
 		_music.seek(0.0)
@@ -281,22 +282,57 @@ func _pick(event: StringName) -> AudioStream:
 	if not ResourceLoader.exists(path):
 		return null
 	var stamp: int = FrameLog.now()
-	var stream: AudioStream = load(path) as AudioStream
+	var stream: AudioStream = null
+	if _warming.has(path):
+		# Still on its way from `warm`: wait for that load and close its request.
+		_warming.remove_at(_warming.find(path))
+		stream = ResourceLoader.load_threaded_get(path) as AudioStream
+	else:
+		stream = load(path) as AudioStream
 	FrameLog.add("load " + path.get_file(), stamp)
 	if stream != null:
 		_streams[path] = stream
 	return stream
 
+## Paths `warm` asked the loader for and nobody has collected yet (PT13-1). Every
+## `load_threaded_request` has to end in a `load_threaded_get`: the loader keeps a
+## load token per request until then, and the ~20 tokens of the sound warm-up were
+## the "ObjectDB instances were leaked at exit" warning.
+var _warming: PackedStringArray = PackedStringArray()
+
 ## Starts loading every event's files in the background (PT6-3: during the lineup),
-## so the first footstep of a match is not a load. `_pick` picks them up; a load()
-## of a file still on its way waits for that load.
+## so the first footstep of a match is not a load. Finished loads are collected
+## each frame (`_collect_warm`); `_pick` waits for one still on its way.
 func warm() -> void:
 	for event: StringName in EVENTS:
 		var row: Dictionary = EVENTS[event]
 		for file: String in row["files"]:
 			var path: String = String(row.get("path", SFX_DIR + file + ".ogg"))
-			if not _streams.has(path) and ResourceLoader.exists(path):
-				ResourceLoader.load_threaded_request(path)
+			if _streams.has(path) or _warming.has(path) or not ResourceLoader.exists(path):
+				continue
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_warming.append(path)
+
+## Takes every finished warm-up load into `_streams` and closes its request; with
+## `wait`, also waits for the ones still loading (on the way out).
+func _collect_warm(wait: bool) -> void:
+	if _warming.is_empty():
+		return
+	var left: PackedStringArray = PackedStringArray()
+	for path: String in _warming:
+		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and not wait:
+			left.append(path)
+			continue
+		if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			continue  # no request of ours is open for it
+		var stream: AudioStream = ResourceLoader.load_threaded_get(path) as AudioStream
+		if stream != null:
+			_streams[path] = stream
+	_warming = left
+
+func _exit_tree() -> void:
+	_collect_warm(true)
 
 func _bus_of(event: StringName) -> StringName:
 	var row: Dictionary = EVENTS.get(event, {})

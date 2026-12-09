@@ -1568,6 +1568,7 @@ func _process(delta: float) -> void:
 		elif was_lineup:
 			_frame_log.play_started()
 	stamp = FrameLog.now()
+	_end_after_tick(delta)
 	_update_end_sequence(delta)
 	_track_cameras(delta)
 	# PT13-1: again here, after the lineup and the end sequence have started or
@@ -1916,6 +1917,32 @@ const END_EYE_SHARE: float = 0.055
 const END_EYE_BAND: float = 0.012
 const END_MIDLINE_SHARE: float = 0.025
 const END_HEAD_SHARE: float = 0.085
+
+## `--end-after=S` (PT13-1, debug): S seconds into play the end sequence starts as
+## if this seat's family had won the feud (as the "end" capture does), and the
+## game quits once it has finished. A whole lineup-to-ending run whose console
+## log can be read, with no frame saved. Never in a normal run.
+var _end_after: float = -2.0
+var _end_after_clock: float = 0.0
+
+func _end_after_tick(delta: float) -> void:
+	if _end_after == -2.0:
+		_end_after = float(_argument("--end-after=", "-1"))
+	if _end_after < 0.0 or level == null:
+		return
+	if _end_forced != &"":
+		if _end_done:
+			print("END_AFTER: the ending finished, quitting")
+			_end_after = -1.0
+			get_tree().quit()
+		return
+	if not link.is_ready() or link.outcome_world().match_phase != SimWorld.MatchPhase.PLAYING:
+		return
+	_end_after_clock += delta
+	var own: SimEntity = link.outcome_world().get_entity(_local_actor())
+	if _end_after_clock >= _end_after and own != null:
+		_end_forced = own.team
+		print("END_AFTER: %.1f s into play, the ending starts (%s win)" % [_end_after_clock, own.team])
 
 func _update_end_sequence(delta: float) -> void:
 	var truth: SimWorld = link.outcome_world()
