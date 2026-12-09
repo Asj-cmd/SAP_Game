@@ -44,9 +44,10 @@ const BODIES = {
     // PT9-4: 4 cm, half-width 0.30.
     args: ["--hair=mohawk", "--hair-height=4", "--hair-width=0.30", "--accessory=headband"] },
 };
-// PT13-4: every body gets the rounded neckline (the tool default) and, with
-// --hands=fingers, grouped fingers instead of the mitten.
-const HANDS = process.argv.find((a) => a.startsWith("--hands="))?.slice(8) ?? "fingers";
+// PT13-4: every body gets the rounded neckline (the tool default) and the mitten
+// tapered to a rounded tip (--hands=round, REVIEW). --hands=fingers builds the
+// grouped-finger boxes it was compared with (cruder; not used), --hands=mitten the old one.
+const HANDS = process.argv.find((a) => a.startsWith("--hands="))?.slice(8) ?? "round";
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 let failed = 0;
 for (const [name, b] of Object.entries(BODIES)) {

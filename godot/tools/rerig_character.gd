@@ -304,6 +304,13 @@ func _run() -> int:
 	# grouped fingers (index + middle on the thumb's side, ring + little), built
 	# from the block's own extents. The thumb stays as modelled. Placed in step 5e.
 	_finger_parts.clear()
+	# --hands=round (the pick, PT13-4 REVIEW): the mitten stays, its finger block
+	# tapered toward the tip, so the hand ends rounded instead of a flat slab.
+	if _opts.get("hands", "mitten") == "round":
+		var moved: int = 0
+		for side: int in [1, 2]:
+			moved += _round_mitten(points, finger_side, side, joint, cm, "L" if side == 1 else "R")
+		print("hands: round mitten, %d corners tapered" % moved)
 	if _opts.get("hands", "mitten") == "fingers":
 		# The mitten's vertex rows (dad, cm along the fingers from the knuckle
 		# joint): palm -17..-8, a row at -6, the knuckle row at -1..1, the tip
@@ -1103,6 +1110,52 @@ func _finger_axis(joint: Dictionary[String, Vector3], cap: String) -> Vector3:
 	var end: Vector3 = joint[tip] if joint.has(tip) else knuckle * 2.0 - joint["Palm.%s" % cap]
 	return (end - knuckle).normalized()
 
+## PT13-4: tapers one hand's mitten past the knuckle joint (corners on `side`):
+## in the hand's frame (along the fingers, across toward the thumb, through the
+## hand) each corner is pulled toward the block's centre line, more the nearer
+## the tip: at the tip 70 % across and 65 % through, and the tip row's outer
+## corners drawn back 1 cm, so the end reads rounded. Returns the corners moved.
+func _round_mitten(points: PackedVector3Array, finger_side: PackedByteArray, side: int,
+		joint: Dictionary[String, Vector3], cm: float, cap: String) -> int:
+	var knuckle: Vector3 = joint["Fingers.%s" % cap]
+	var d: Vector3 = _finger_axis(joint, cap)
+	var a: Vector3 = joint["Thumb1.%s" % cap] - joint["Palm.%s" % cap]
+	a = (a - a.dot(d) * d).normalized()
+	var n: Vector3 = d.cross(a).normalized()
+	var idx: PackedInt32Array = []
+	var lo: Vector3 = Vector3(INF, INF, INF)
+	var hi: Vector3 = -lo
+	for i: int in points.size():
+		if finger_side[i] != side:
+			continue
+		var q: Vector3 = Vector3((points[i] - knuckle).dot(d), (points[i] - knuckle).dot(a), (points[i] - knuckle).dot(n))
+		if q.x < -1.5 * cm:
+			continue  # the palm and the row before the knuckles stay
+		idx.append(i)
+		lo = lo.min(q)
+		hi = hi.max(q)
+	if idx.is_empty():
+		return 0
+	var start: float = maxf(lo.x, -1.5 * cm)
+	var length: float = maxf(hi.x - start, 0.1 * cm)
+	var mid_a: float = (lo.y + hi.y) * 0.5
+	var mid_n: float = (lo.z + hi.z) * 0.5
+	var half_a: float = maxf((hi.y - lo.y) * 0.5, 0.01 * cm)
+	for i: int in idx:
+		var p: Vector3 = points[i] - knuckle
+		var x: float = p.dot(d)
+		var u: float = p.dot(a) - mid_a
+		var v: float = p.dot(n) - mid_n
+		var s: float = clampf((x - start) / length, 0.0, 1.0)
+		var s2: float = s * s
+		var u2: float = u * (1.0 - 0.30 * s2)
+		var v2: float = v * (1.0 - 0.35 * s2)
+		# The tip's outer corners come back along the fingers, rounding the end.
+		var x2: float = x - cm * s2 * s2 * pow(clampf(absf(u) / half_a, 0.0, 1.0), 2.0)
+		points[i] = knuckle + d * x2 + a * (u2 + mid_a) + n * (v2 + mid_n)
+	print("hands: %s mitten past the knuckle %.1f long, %.1f wide (cm), %d corners" % [cap, length / cm, 2.0 * half_a / cm, idx.size()])
+	return idx.size()
+
 ## Plans one hand's finger boxes from the mitten's finger block (the corners on
 ## `side`), in the hand's own frame: along the fingers (knuckle joint to the
 ## block's tip), across toward the thumb, and through the hand. Returns false if
@@ -1175,14 +1228,39 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 			hi = hi.max(Vector2(p.x, p.z))
 	var centre: Vector2 = (lo + hi) * 0.5
 	var f: PackedFloat32Array = []
-	var near_ok: PackedByteArray = []
 	for p: Vector3 in points:
 		var off: Vector2 = Vector2(p.x, p.z) - centre
+		f.append(p.y - _neck_ring_y(neck.y, atan2(off.x, off.y * fwd), cm))
+	# The zone a triangle is repainted in, judged by its centre (a test on all
+	# three corners left the packs' V-necks bare under a band of cloth, read as a
+	# ragged collar): within `reach` of the neck, under the head joint, and down
+	# to 4 cm under the ring at the sides and back, 16 cm in front (the V's depth).
+	var zone: Callable = func(q: Vector3) -> bool:
+		var off: Vector2 = Vector2(q.x, q.z) - centre
 		var th: float = atan2(off.x, off.y * fwd)
-		var ring: float = _neck_ring_y(neck.y, th, cm)
-		f.append(p.y - ring)
-		near_ok.append(1 if off.length() < reach and p.y > ring - 4.0 * cm and p.y < head_y else 0)
+		var depth: float = cm * (4.0 + 12.0 * pow(maxf(0.0, cos(th)), 2.0))
+		return off.length() < reach and q.y > _neck_ring_y(neck.y, th, cm) - depth and q.y < head_y
 	var bare: Color = PAINT["bare"]
+	# Skin under the ring takes the clothing paint most corners in the zone under
+	# the ring have (one colour, not each triangle's nearest, which made patches).
+	var counts: Dictionary = {}
+	for i: int in points.size():
+		var c: Color = colours[i]
+		if f[i] < 0.0 and c != bare and c != PAINT["shoes"] and c != PAINT["hair"] and zone.call(points[i]):
+			counts[c] = int(counts.get(c, 0)) + 1
+	var main_cloth: Color = PAINT["shirt"]
+	var most: int = 0
+	for c: Color in counts:
+		if counts[c] > most:
+			most = counts[c]
+			main_cloth = c
+	var near_ok: PackedByteArray = []
+	near_ok.resize(points.size())
+	for t: int in points.size() / 3:
+		var mid: Vector3 = (points[t * 3] + points[t * 3 + 1] + points[t * 3 + 2]) / 3.0
+		var ok: int = 1 if zone.call(mid) else 0
+		for k: int in 3:
+			near_ok[t * 3 + k] = ok
 	var p_out: PackedVector3Array = []
 	var c_out: PackedColorArray = []
 	var w_out: Array[Dictionary] = []
@@ -1202,7 +1280,7 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 			for c: Array in corners:
 				p_out.append(c[0]); c_out.append(c[1]); w_out.append(c[2]); n_out.append(c[3]); e_out.append(c[4])
 			continue
-		var cloth: Color = paint if paint != bare else _nearest_cloth(points, colours, points[a])
+		var cloth: Color = paint if paint != bare else main_cloth
 		var up: Array[bool] = [f[a] >= 0.0, f[a + 1] >= 0.0, f[a + 2] >= 0.0]
 		var pieces: Array = []  # [corners, above]
 		if up[0] == up[1] and up[1] == up[2]:
@@ -1256,20 +1334,6 @@ func _neck_cut(x: Array, y: Array) -> Array:
 	var n: Vector3 = nx.lerp(ny, t)
 	return [(x[0] as Vector3).lerp(y[0], t), x[1], mixed, n.normalized() if n.length() > 1e-6 else Vector3.ZERO,
 		lerpf(float(x[4]), float(y[4]), t), 0.0]
-
-## The clothing paint nearest to `at` (the shirt or its trim), for skin under the ring.
-func _nearest_cloth(points: PackedVector3Array, colours: PackedColorArray, at: Vector3) -> Color:
-	var best: Color = PAINT["shirt"]
-	var near: float = INF
-	for i: int in points.size():
-		var c: Color = colours[i]
-		if c == PAINT["bare"] or c == PAINT["shoes"] or c == PAINT["hair"]:
-			continue
-		var d: float = points[i].distance_squared_to(at)
-		if d < near:
-			near = d
-			best = c
-	return best
 
 ## PT6-12: mom's "speak to the manager" bob. A dome over the crown ending in a
 ## blunt fringe across the brow, sides and back hanging straight to the chin,
