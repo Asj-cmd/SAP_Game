@@ -368,7 +368,9 @@ follows the Effects slider.
 
 Music plays only around a match: in the main menu, the lobby and the results panel. It fades
 out over about a second when a match starts and fades back in when the results appear; nothing
-plays under the match itself. The win and lose jingles at the end of a match are separate files.
+plays under the match itself. The jingles at the end of a match are separate files: everyone hears
+`jingle_lose.ogg` as the losers' scene starts and `jingle_winners.ogg` as the winners' scene starts
+(`godot/art/audio/music/`).
 The music is **one file**: `godot/content/music/menu.ogg`. To use another track:
 
 1. Save it as **OGG Vorbis** (`.ogg`), 44.1 kHz or 48 kHz. It plays from start to end and then

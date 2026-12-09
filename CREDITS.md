@@ -21,7 +21,7 @@ Jail "boink": "Boings" by EZduzziteh (opengameart.org/node/183317), CC0.
 
 ## Music
 Menu music: "Trouble in the Garden" by HaelDB, opengameart.org/content/trouble-in-the-garden, CC0.
-Win and lose jingles: Music Jingles by Kenney (kenney.nl), CC0 1.0.
+Win, lose and winners' scene jingles: Music Jingles by Kenney (kenney.nl), CC0 1.0.
 
 ## Fonts and icons
 Lilita One by Juan Montoreano (github.com/google/fonts, ofl/lilitaone), SIL Open Font License 1.1.

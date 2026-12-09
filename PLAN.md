@@ -505,7 +505,7 @@ here changes it.
   say in `PROGRESS.md` what they were. Add a test so the overlay never draws a degenerate polygon (points
   behind, at and very near the camera, off-screen, NaN), and check that a solo run and a lineup-to-ending run
   exit with no polygon error and no leak warning. No frames.
-- [ ] **PT13-2 Audio.** (a) The background music stops for good after a few minutes: make every music stream
+- [x] **PT13-2 Audio.** *(Done 2026-12-09: the music is stepped every frame by a pure `GameAudio.music_step` (no Tween): a music screen always ends playing, unpaused, at full volume within one 1 s fade, whatever stopped or muted the player, and a paused one resumes where it was; `menu.ogg.import` loop=true too. Jingles follow the scene for every viewer (`EndSequence.jingle_between`): `lose` at the losers' scene, new `win_scene` (Kenney SAX07, 1.74 s, unheard, REVIEW) at the winners'. `music_rule_test` 7 -> 59, `match_status_test` 789 -> 801. See PROGRESS.md.)* (a) The background music stops for good after a few minutes: make every music stream
   loop, and make sure fades between menu, lobby, match and results can't leave the music stopped or at zero
   volume (a test that drives the fades through every switch, including quick back-to-back ones, and checks
   the music is playing at its set volume at the end). (b) The losers' scene plays its jingle, but the winners'
