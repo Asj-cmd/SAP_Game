@@ -2,65 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT13-4 — Character finish
-
-**Approach**
-1. Read `PROGRESS.md` PT11-2 (apron as one sheet over the dress), PT10-10 (rerig per member) and the
-   memory note "rebake needs --import before frames". The six bodies are built by
-   `node autobuild/rerig_family.mjs` → `godot/tools/rerig_character.gd` from the Quaternius modular FBX
-   (male, shirt, casual / female, dress, alt, tank → `godot/art/characters/figure_lp_*.gltf`).
-2. **(a) Collars.** Find where the shirt neckline comes from (the source FBX's collar trim, or the
-   egg-head / neck weld in `rerig_character.gd`). Make the neckline a rounded ring: drop or flatten the
-   collar points (pull every neckline vertex onto an ellipse round the neck at its own height, or
-   delete the collar flaps and close the hole). Apply in the shared path so all six bodies get it.
-3. **(b) Mom's dress + apron.** Measure first with `godot/tools/apron_probe.gd` (dress corners in front of
-   the apron face, in the jog and walk clips, not only at rest). If any corner still pokes through,
-   **drop the apron** (`--accessory=apron` off in `rerig_family.mjs` `dress`) and give the dress one
-   clean paint; do not try a third apron build.
-4. **(c) Hands.** Build a fingered hand on ONE body first (dad): thumb + two grouped finger blocks
-   (index+middle, ring+little), each a low box skinned to the existing finger bones. Bake it, then
-   shoot the comparison (step 6). Keep it only if it reads better; otherwise round the mitten (taper
-   the tip, bevel the edges) instead. Then apply the winner to all six.
-5. Rebake all six, `--import` headless (node spawnSync), check triangle counts (≤ 5,000 each; mom is
-   4,823 now, so on her the hand budget comes from dropping the apron or trimming the bob), and run
-   `godot/tools/arm_probe.gd` for the carry (fingertips ≤ 2 cm above the bundle bottom, as PT10-10).
-6. The one capture set, then at most one redo, then the full verify, then commit.
-
-**Already decided**
-- Hands: the comparison decides. If neither is clearly better, keep the improved mitten (cheaper,
-  fits D2's plain bodies). Log the pick in `DECISIONS.md` as **REVIEW**.
-- Apron: the probe decides (any dress corner in front of the apron in any clip = drop it). Dropping it
-  is fine: D2's accessory list then reads "mom: bob" only; log as **REVIEW** and update the D2 note.
-- Collar fix is geometry in the rerig tool, not a texture or paint trick. No new materials.
-- Skin weights of new hand parts: rigid to the nearest finger bone (`@skin` as the straps did).
-
-**Files likely touched**
-- `godot/tools/rerig_character.gd`, `autobuild/rerig_family.mjs`
-- `godot/art/characters/figure_lp_{male,shirt,casual,dress,alt,tank}.gltf` + `*0.bin` (rebaked)
-- `godot/tools/apron_probe.gd`, `godot/tools/arm_probe.gd` (run; edit only if a clip needs adding)
-- `DECISIONS.md`, `PROGRESS.md`, `STYLE.md` (only if the figure description names the apron/mitten)
-
-**Done means**
-- Six bodies rebaked and imported, each ≤ 5,000 triangles (print the counts in `PROGRESS.md`).
-- Apron probe: 0 dress corners through the apron in rest, walk and jog (or the apron is gone).
-- Arm probe: carry fingertips within the PT10-10 limit on all six.
-- **One capture set at the end** (`family_lineup.mjs --import` close shots, or `--capture-figure` per
-  member, plus `tools/crop_frame.gd` crops):
-  - collars: dad and one boy, front and 3/4, close: a rounded neckline, no peaks;
-  - mom: front, side and back in `jog@0.2`: one clean dress (and apron, if kept), nothing poking through;
-  - hands: one frame with the old mitten and the fingered hand side by side (same member, same light,
-    close), then the kept one in the carry (`--pilot=carry` chase close-up).
-  - Describe what each frame actually shows in `PROGRESS.md`. **At most one redo** of what looks wrong.
-- Full `node autobuild/verify.mjs` once, at the end, healthy (presentation only: bot match and
-  symmetry must be unchanged).
-
-**Do NOT**
-- Touch animation clips, the carry IK, collision, the sim, theme colours or proportions beyond what
-  the three fixes need.
-- Add new test files, sweeps, turnaround sheets or the 20 m / 40 m shots.
-- Switch to another character set (the user picked "keep current", BLOCKED.md 2026-12-06).
-- Model full five-finger hands or faces (D2: blank, plain).
-
 ## PT13-5 — Ending, wilder and funnier for adults
 
 **Approach**

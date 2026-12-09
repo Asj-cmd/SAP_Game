@@ -117,8 +117,7 @@ shorts) and the size. Frames: `autobuild/frames/p2_1b/teams_{9m,20m,40m}.png`
   above the crown (mom is about 197 with her hairdo). The simulation body is untouched, so hair
   passing through a low gap while crouched, or through a lintel, is accepted.
 - Hair is at most 400 triangles a figure (built: 64 to 340), inside the 5,000 figure budget
-  (bodies with hair: 3,331 to 4,051). Exception: mom's bob (PT6-12) is 1,036; with her apron
-  straps she is 4,587, still inside 5,000.
+  (bodies with hair: 3,331 to 4,051). Exception: mom's bob (PT6-12) is 1,036; she is 4,647 (PT13-4, no apron), still inside 5,000.
 
 **Accessories (PT6-12, REVIEW).** One plain painted accessory per member, the same in both
 families and for the elder and younger variant of a role, built by `tools/rerig_character.gd
@@ -128,7 +127,7 @@ blank: the glasses are frames on a blank face, nothing behind them.
 | Member | Accessory | Colour (region) |
 |---|---|---|
 | Dad | Thick rectangular glasses frames with arms to the ears, and a broad drooping push-broom mustache (Head bone) | near-black `glasses`, dark brown `mustache` (`accessory_colours`, both families) |
-| Mom | An apron: the front of the dress repainted (a bib on the chest, a skirt narrower than the dress to above the knee), straps round the back of the neck | `apron` = the family's `light` palette role (pale mint / pale peach) |
+| Mom | None since PT13-4 (REVIEW): the apron broke through the dress in jog, carry_jog and crouch_walk after two builds, so it was dropped; her bob is her mark | (the `apron` region is unused) |
 | Boys | A sweatband round the brow under the mohawk (a backwards cap was the brief's first pick; it fights the mohawk on both boys) | `cap` = the family's `main` |
 | Girls | A small backpack (22 × 27 × 10, a rounded top, a front pocket, spine_03) with straps over the shoulders and under the arms | `backpack` = the family's `second` |
 

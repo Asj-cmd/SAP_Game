@@ -517,7 +517,7 @@ here changes it.
   their causes, and fix them: preload, warm shaders and animation trees during the lineup, spread bot route
   planning, avoid allocations on the first ticks. Report the **before / after numbers** in `PROGRESS.md`,
   and how much of what the user saw is only the debug build. No frames.
-- [ ] **PT13-4 Character finish.** (a) The shirt collars show sharp peaks instead of a rounded neckline. (b)
+- [x] **PT13-4 Character finish.** *(Done 2026-12-09: necklines cut along one smooth ring (skin above, the zone's clothing paint below, V-necks filled); mom's apron dropped (REVIEW), one clean dress; grouped fingers built and compared in one frame, cruder than the mitten, so the mitten is kept with a rounded tapered tip (REVIEW). Six bodies 4,005-4,775 triangles; carry solve unchanged. Frames in `autobuild/frames/pt13_4/`, one redo. See PROGRESS.md.)* (a) The shirt collars show sharp peaks instead of a rounded neckline. (b)
   The mom's apron still breaks through the dress (after PT11-2): make the dress and apron clean (one clean
   shape, or drop the apron). (c) The palms are blocky with only a thumb: try simple fingers (two or three
   grouped fingers plus a thumb, still low-poly) and compare in one frame; keep them only if they look
