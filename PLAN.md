@@ -534,7 +534,7 @@ here changes it.
   bounds test, extended to the moving paths). Keep one caption per scene (PT12-1), the shots with a slow
   push-in, the jingles (PT13-2) and the Space-only skip after 3 s. Presentation only. **Frames allowed: one
   set at the end (both scenes, a few moments each), at most one redo.**
-- [ ] **PT13-6 Every player, every device.** Check Windows and Mac players together and write the results
+- [x] **PT13-6 Every player, every device.** *(Done 2026-12-09: gameplay keys are physical positions (labels from the player's keyboard), Q throws beside RMB, one version string 0.1.0 on the title screen and in both presets (`lobby_test`), Low preset's render scale now reaches the match view (exe Low: play worst 23.3 ms in 20 s, 0 over 33), windows under 1600x900 fit the 2D layer and Retina draws at the screen scale (`layout_check.mjs`: 0 off-screen at 1366x768 to 2560x1440 and two Retina sizes; Settings ran off screen at 1366x768 before), builds no longer carry the editor plugin's autoloads. `PLAYTEST.md` has the results and a Mac checklist. `player_settings_test` 114 -> 145, `lobby_test` 250 -> 255. See PROGRESS.md.)* Check Windows and Mac players together and write the results
   in **`PLAYTEST.md`** (new file): what was checked on this PC, how, and the result; and, for what can only
   be checked on a real Mac, a short checklist for the user and their Mac friends. (a) Controls follow key
   **position**, not letters, so AZERTY and other layouts move with the same physical keys (Godot physical
