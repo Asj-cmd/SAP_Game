@@ -1,7 +1,17 @@
 {
+  "angel": {
+    "length": 1.333,
+    "loop": true,
+    "stride_speed": 213.1
+  },
   "arms_carry": {
     "length": 0.033,
     "loop": false,
+    "stride_speed": 0.0
+  },
+  "cannon": {
+    "length": 2.5,
+    "loop": true,
     "stride_speed": 0.0
   },
   "carry_crouch_idle": {
@@ -13,11 +23,6 @@
     "length": 2.0,
     "loop": true,
     "stride_speed": 73.5
-  },
-  "carry_dance": {
-    "length": 1.505,
-    "loop": true,
-    "stride_speed": 0.0
   },
   "carry_idle": {
     "length": 0.033,
@@ -59,15 +64,10 @@
     "loop": true,
     "stride_speed": 73.5
   },
-  "cry": {
-    "length": 1.667,
+  "feed": {
+    "length": 0.933,
     "loop": true,
-    "stride_speed": 0.0
-  },
-  "dance": {
-    "length": 1.0,
-    "loop": true,
-    "stride_speed": 0.0
+    "stride_speed": 524.8
   },
   "grab": {
     "length": 0.833,
@@ -104,8 +104,13 @@
     "loop": false,
     "stride_speed": 0.0
   },
-  "noodles": {
-    "length": 2.5,
+  "noodle_sob": {
+    "length": 3.0,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "pitch": {
+    "length": 2.933,
     "loop": true,
     "stride_speed": 0.0
   },
@@ -114,13 +119,13 @@
     "loop": true,
     "stride_speed": 0.0
   },
-  "sit_talk": {
-    "length": 2.933,
+  "skim": {
+    "length": 1.2,
     "loop": true,
     "stride_speed": 0.0
   },
-  "slump": {
-    "length": 1.667,
+  "sledge": {
+    "length": 2.933,
     "loop": true,
     "stride_speed": 0.0
   },
@@ -129,14 +134,14 @@
     "loop": true,
     "stride_speed": 808.1
   },
-  "talk": {
-    "length": 2.933,
-    "loop": true,
-    "stride_speed": 0.0
-  },
   "throw": {
     "length": 0.9,
     "loop": false,
+    "stride_speed": 0.0
+  },
+  "toast": {
+    "length": 2.5,
+    "loop": true,
     "stride_speed": 0.0
   },
   "walk": {

@@ -34,19 +34,28 @@ extends Node3D
 
 enum Kind { SQUALOR, LUXURY }
 
-## What each family member does, by slot (slot % 4), per set. PT11-4: the
-## crier is slot 0 (the dad, on a box), so every team size from 2v2 has one;
-## the others slump (a box, the old armchair) or stand over noodles. PT12-2:
-## every winner plays its own library clip as authored (`clip_for`): the dance,
-## a jog on the spot with cash overhead, chatting with a drink in the armchair,
-## chatting in the tub.
-const SQUALOR_ROLES: Array[StringName] = [&"cry", &"armchair", &"noodles", &"box"]
-const LUXURY_ROLES: Array[StringName] = [&"dance", &"cash_overhead", &"lounge", &"tub"]
-## Where each slot stands in the set's frame (x, z) and which way it faces.
+## What each family member does, by slot (slot % 4: 0 dad, 1 mom, 2 daughter,
+## 3 son; slot 3 only at 4v4), per set. PT13-5 (REVIEW): the figures move about.
+## Losers: the dad sobs into his hands and slurps from a noodle cup on his box;
+## the mom pitches the sofa to a car that pulls up at the kerb; the daughter
+## toasts one noodle on a stick over the bin fire; the son rides the SOLD board
+## down the road like a sledge. Winners: the dad runs, dives onto the cash pile
+## and swims in it (the money angel); the mom jogs a lap round the pool flinging
+## bundles out like bird seed; the daughter sweeps a cash cannon over everyone;
+## the son skims bundles across the pool. Where they are is `pose_at` (a pure
+## function of the scene's time), what they play `clip_at`.
+const SQUALOR_ROLES: Array[StringName] = [&"noodle_sob", &"sell_sofa", &"toast_noodle", &"sign_sledge"]
+const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"victory_laps", &"cash_cannon", &"skim"]
+## The drawn heights the pure paths and bundle plans assume per slot (STYLE.md
+## §2.2: dad, mom, elder child, younger child).
+const SLOT_HEIGHTS: Array[float] = [180.0, 176.0, 160.0, 145.0]
+## Where each slot starts in the set's frame (x, z) and which way it faces
+## (moving roles: `pose_at`).
 ## SQUALOR (PT10-11): the row along the pavement, the kerb's inner edge at
-## SQUALOR_KERB; the street hydrant stands at SQUALOR_HYDRANT, between slots 2 and 3.
-const SQUALOR_SPOTS: Array[Vector2] = [Vector2(60, 0), Vector2(270, -15), Vector2(-50, 10), Vector2(-262, 5)]
-const SQUALOR_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.3, 1), Vector2(0.2, 1), Vector2(0.25, 1)]
+## SQUALOR_KERB; the street hydrant stands at SQUALOR_HYDRANT. PT13-5: the son
+## starts on the road (his board, SLEDGE_*).
+const SQUALOR_SPOTS: Array[Vector2] = [Vector2(60, 0), Vector2(-225, 30), Vector2(250, 0), Vector2(430, 150)]
+const SQUALOR_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.8, 0.6), Vector2(-1, 0.25), Vector2(-1, 0)]
 ## Where the street is in the SQUALOR frame (GreyBoxMain places the frame from
 ## ExteriorBuilder's street): the railings' line, the kerb's inner edge, the
 ## hydrant and the mailbox (x, z). Props keep clear of them.
@@ -62,8 +71,87 @@ const SOLD_LAWN_DROP: float = 12.0
 const SOLD_POST: float = 372.0
 const SOLD_BOARD: Vector2 = Vector2(170.0, 92.0)
 const SOLD_BOARD_BOTTOM: float = 250.0
-const LUXURY_SPOTS: Array[Vector2] = [Vector2(-80, 0), Vector2(120, -10), Vector2(-330, 30), Vector2(350, 20)]
-const LUXURY_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.1, 1), Vector2(0.35, 1), Vector2(-0.35, 1)]
+## LUXURY (PT13-5): the dad's run start, the mom's lap start (the right side's
+## near end), the daughter's spot, the son's spot on the coping's middle at the
+## pool's left end.
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(-230, -40), Vector2(347, 412), Vector2(390, -40), Vector2(-286, 300)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0)]
+
+## PT13-5: the losers' street. The road's top in the set frame (the set's origin
+## is the pavement's top), the car that pulls up by the mom (the street's
+## sedan): its lane (middle, z), its front's x at the start, how far it drives
+## before it stops, and when; its size when the model is missing.
+const ROAD_Y: float = ExteriorBuilder.ROAD_LIFT - ExteriorBuilder.PAVEMENT_RISE
+const CAR_MODEL: String = "res://art/props/kenney/car_sedan.glb"
+const CAR_SIZE: Vector3 = Vector3(180.0, 145.0, 450.0)
+const CAR_LANE: float = 170.0
+const CAR_FROM: float = -430.0
+const CAR_DRIVE: float = 160.0
+const CAR_STOP_AT: float = 2.4
+## The son's ride: the board's lane (z), where it starts (x), its speed down the
+## road (-x), when it loops back (off shot, after the shot ends), its thickness.
+const SLEDGE_LANE: float = 150.0
+const SLEDGE_FROM: float = 430.0
+const SLEDGE_SPEED: float = 100.0
+const SLEDGE_LOOP: float = 8.0
+const SLEDGE_THICK: float = 3.0
+## The winners' mom: her lap round the pool, LAP_MARGIN outside the coping,
+## corners LAP_RADIUS round, LAP_SPEED along it (from LUXURY_SPOTS[1], up the
+## right side, across the far side, down the left side: she never crosses in
+## front of the camera in the shot's 6 s). The jog clip's no-slide speed at the
+## model's size (figure_anims.json `feed` / `jog` stride_speed).
+const LAP_MARGIN: float = 45.0
+const LAP_RADIUS: float = 70.0
+const LAP_SPEED: float = 222.0
+const JOG_STRIDE: float = 524.8
+## Her bundles leave the right hand at these times of the feed clip (its two
+## flings per stride, FEED_EVERY long), from about here (shares of her height:
+## right, up, forward), flung out to her right (outside the lap) and back,
+## fluttering down for FEED_FLIGHT.
+const FEED_EVERY: float = 0.933
+const FEED_RELEASES: Array[float] = [0.2, 0.667]
+const FEED_HAND: Vector3 = Vector3(0.36, 0.72, 0.12)
+const FEED_THROW: Vector2 = Vector2(100.0, -30.0)
+const FEED_FLIGHT: float = 0.8
+## The winners' dad: stands ANGEL_WAIT, runs to ANGEL_TAKEOFF_X (x; his lane is
+## LUXURY_SPOTS[0].y) in ANGEL_RUN, dives ANGEL_JUMP (an arc ANGEL_ARC high,
+## tipping forward 90 degrees) onto the "bed" pile, then lies on it face down
+## swimming (`angel`), his origin ANGEL_LIFT (share of height) over its top.
+## His pelvis is ANGEL_HIP (share) over his feet standing.
+const ANGEL_WAIT: float = 0.25
+const ANGEL_RUN: float = 0.55
+const ANGEL_TAKEOFF_X: float = -30.0
+const ANGEL_JUMP: float = 0.5
+const ANGEL_ARC: float = 55.0
+const ANGEL_LIFT: float = 0.055
+const ANGEL_HIP: float = 0.52
+## The winners' daughter: her heading sweeps CANNON_SWEEP degrees either side
+## of her face every CANNON_SWEEP_TIME; a bundle leaves the muzzle (shares of
+## her height: right, up, forward) every CANNON_EVERY from CANNON_FIRST, at
+## CANNON_RANGES (cycled; a shot that would land on a prop tries the others)
+## in CANNON_FLIGHT, an arc CANNON_ARC high. Into the water: it sinks.
+const CANNON_SWEEP: float = 40.0
+const CANNON_SWEEP_TIME: float = 2.4
+const CANNON_EVERY: float = 0.45
+const CANNON_FIRST: float = 0.3
+const CANNON_MUZZLE: Vector3 = Vector3(0.05, 0.5, 0.62)
+const CANNON_RANGES: Array[float] = [330.0, 260.0, 390.0, 300.0, 220.0]
+const CANNON_FLIGHT: float = 0.8
+const CANNON_ARC: float = 70.0
+## The winners' son: one skim every SKIM_EVERY (the clip's length), the bundle
+## leaving his hand (shares: right, up, forward) at SKIM_RELEASE, then hopping
+## SKIM_HOPS across the water (length cm, seconds, apex cm; the first from the
+## hand down to the water), then sinking for SKIM_SINK.
+const SKIM_EVERY: float = 1.2
+const SKIM_RELEASE: float = 0.48
+const SKIM_HAND: Vector3 = Vector3(0.14, 0.5, 0.3)
+const SKIM_HOPS: Array[Vector3] = [Vector3(150.0, 0.36, 10.0), Vector3(125.0, 0.28, 22.0),
+	Vector3(95.0, 0.22, 13.0), Vector3(60.0, 0.16, 6.0)]
+const SKIM_SINK: float = 0.4
+## A sinking bundle goes this far under the water and is gone.
+const SINK_DEPTH: float = 30.0
+## The baked cash bundle's size (cm), the default for footprints and plans.
+const BUNDLE_SIZE: Vector3 = Vector3(44.0, 17.1, 26.4)
 
 ## Colours (albedo, roughness, metallic).
 const COLOURS: Dictionary[StringName, Array] = {
@@ -134,16 +222,18 @@ const LUXURY_PROPS: Array[Dictionary] = [
 ## The cash piles on the winners' lawn (x, z, turn degrees, bottom layer count,
 ## layers) and the one on the spare armchair's seat. PT12-2: two piles (the third
 ## and the two stacks on the pool's rim are gone).
+## PT13-5: the first is the dad's "bed" (he dives onto it, its long side along
+## his run, x), the second moved off the mom's lap.
 const LUXURY_PILES: Array[Dictionary] = [
-	{"at": Vector2(215, -95), "turn": 12.0, "base": 3, "layers": 3},
-	{"at": Vector2(-200, 105), "turn": -20.0, "base": 3, "layers": 2},
+	{"name": "bed", "at": Vector2(110, -40), "turn": 0.0, "base": 4, "layers": 2},
+	{"at": Vector2(-120, -160), "turn": -20.0, "base": 3, "layers": 2},
 	{"on": "spare_chair", "base": 2, "layers": 2},
 ]
 ## How near a figure's middle may come to a prop it does not use (its drawn
 ## body's half width, about), for the clipping test and the layout.
 const FIGURE_RADIUS: float = 24.0
 ## The noodle cups on the pavement (x, z), and one tipped over in the gutter.
-const CUPS: Array[Vector2] = [Vector2(-110, 42), Vector2(225, 55), Vector2(-215, 52)]
+const CUPS: Array[Vector2] = [Vector2(-110, 42), Vector2(225, 55), Vector2(-40, 50)]
 
 ## PT7-5: the Kenney pieces, and which colour above each of their surface names
 ## (the names import_asset.gd gave them, see each .source.json) takes.
@@ -231,18 +321,28 @@ var _rain_seeds: Array[Vector4] = []
 var _rain_axes: Array[Vector3] = []
 var _bundle_mesh: Mesh = null
 var _bundle_material: Material = null
-var _bundle_size: Vector3 = Vector3(20.0, 8.0, 10.0)
+var _bundle_size: Vector3 = BUNDLE_SIZE
 var _font: Font = null
 var _sign_text: String = "SOLD"
+## PT13-5: how many slots the family has (the son's things only at 4), the
+## car, the son's board, and the bundles in flight (`flyers`) drawn by `_flyers`.
+var _slots: int = 4
+var _car: MeshInstance3D = null
+var _car_length: float = CAR_SIZE.z
+var _sledge: Node3D = null
+var _flyer_plan: Array[Dictionary] = []
+var _flyers: MultiMeshInstance3D = null
 
 ## A set of `kind` for a family whose row middle (feet) is `centre` and whose
 ## camera side is `out` (see the frame above). `bundle_mesh` / `bundle_material`
 ## draw the cash (may be null: then a plain green box). `font` and `sign_text`
-## dress the losers' sign.
+## dress the losers' sign. `slots` is the family's size (PT13-5: the son's
+## board, skims and so on only when slot 3 is there).
 static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Mesh,
-		bundle_material: Material, font: Font = null, sign_text: String = "SOLD") -> EndSet:
+		bundle_material: Material, font: Font = null, sign_text: String = "SOLD", slots: int = 4) -> EndSet:
 	var made: EndSet = EndSet.new()
 	made.kind = set_kind
+	made._slots = slots
 	made.name = "EndSet%s" % ("Squalor" if set_kind == Kind.SQUALOR else "Luxury")
 	var z: Vector3 = Vector3(out.x, 0.0, out.z).normalized()
 	var x: Vector3 = Vector3.UP.cross(z)
@@ -267,30 +367,189 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 	made._finish()
 	return made
 
-## The clip a role plays (PT11-4: every one loops and moves; PT12-2: each a
-## library clip as authored, at most with one held arm pose, never cycled).
+## The clip a role mostly plays (PT13-5; the dad's run and dive first play
+## others, `clip_at`). Every one loops and moves.
 static func clip_for(role: StringName) -> StringName:
 	match role:
-		&"cry":
-			return &"cry"
-		&"box", &"armchair":
-			return &"slump"
-		&"noodles":
-			return &"noodles"
-		&"dance":
-			return &"dance"
-		&"cash_overhead":
-			return &"carry_dance"
-		&"lounge":
-			return &"sit_talk"
-		&"tub":
-			return &"talk"
+		&"noodle_sob":
+			return &"noodle_sob"
+		&"sell_sofa":
+			return &"pitch"
+		&"toast_noodle":
+			return &"toast"
+		&"sign_sledge":
+			return &"sledge"
+		&"money_angel":
+			return &"angel"
+		&"victory_laps":
+			return &"feed"
+		&"cash_cannon":
+			return &"cannon"
+		&"skim":
+			return &"skim"
 	return &"idle"
 
-## True for a role that sits on a seat fitted to the body's `sit` clip (a box,
-## an armchair); its own clip is a sitting one.
+## True for a role that sits on a seat fitted to the body's `sit` clip (the
+## losers' dad on his box); its own clip is a sitting one.
 static func sits(role: StringName) -> bool:
-	return role in [&"box", &"cry", &"armchair", &"lounge"]
+	return role == &"noodle_sob"
+
+## True for a role whose figure the sequence moves every frame (`pose_at`); a
+## sitting role stays where `dress_role` put it.
+static func moves(role: StringName) -> bool:
+	return not sits(role)
+
+## PT13-5: what a role's figure plays `t` seconds into its scene, for a figure
+## `height` tall: {clip, at (seconds into the clip, not wrapped)}. The dad's
+## run plays the jog at the speed that keeps his feet from sliding, his dive
+## the held jump pose, then the swim on the pile; the mom's jog follows her
+## lap's speed the same way.
+static func clip_at(role: StringName, t: float, height: float) -> Dictionary:
+	var scale: float = height / 180.0
+	match role:
+		&"money_angel":
+			if t < ANGEL_WAIT:
+				return {"clip": &"idle", "at": 0.0}
+			if t < ANGEL_WAIT + ANGEL_RUN:
+				var speed: float = (ANGEL_TAKEOFF_X - LUXURY_SPOTS[0].x) / ANGEL_RUN
+				return {"clip": &"jog", "at": (t - ANGEL_WAIT) * speed / (JOG_STRIDE * scale)}
+			if t < ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP:
+				return {"clip": &"jump_air", "at": 0.0}
+			return {"clip": &"angel", "at": t - (ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP)}
+		&"victory_laps":
+			return {"clip": &"feed", "at": t * LAP_SPEED / (JOG_STRIDE * scale)}
+	return {"clip": clip_for(role), "at": t}
+
+## PT13-5: where a role's figure is `t` seconds into its scene (set frame: the
+## feet, facing +Z of the basis), for a figure `height` tall. Pure: every
+## machine draws the same thing, and a skip just stops the clock. A sitting
+## role: its standing spot (`dress_role` raises it onto the seat).
+static func pose_at(role: StringName, t: float, height: float) -> Transform3D:
+	match role:
+		&"victory_laps":
+			var lap: Array[Vector2] = lap_point(t * LAP_SPEED)
+			return _stand(lap[0], lap[1], 0.0)
+		&"money_angel":
+			return _angel_pose(t, height)
+		&"cash_cannon":
+			var turn: float = _heading(LUXURY_FACES[2]) + deg_to_rad(CANNON_SWEEP) * sin(TAU * t / CANNON_SWEEP_TIME)
+			return Transform3D(Basis(Vector3.UP, turn), Vector3(LUXURY_SPOTS[2].x, 0.0, LUXURY_SPOTS[2].y))
+		&"skim":
+			return _stand(LUXURY_SPOTS[3], LUXURY_FACES[3], POOL_RIM)
+		&"sell_sofa":
+			# She turns to the car's driver as it comes, a little toward the
+			# camera so she is not in profile.
+			var driver: Vector2 = Vector2(car_front(t) - CAR_SIZE.z * 0.4, CAR_LANE)
+			var to_car: Vector2 = (driver - SQUALOR_SPOTS[1]).normalized()
+			return _stand(SQUALOR_SPOTS[1], (to_car + Vector2(0.0, 0.6)).normalized(), 0.0)
+		&"sign_sledge":
+			return _stand(Vector2(SLEDGE_FROM - SLEDGE_SPEED * fmod(maxf(t, 0.0), SLEDGE_LOOP), SLEDGE_LANE),
+				SQUALOR_FACES[3], ROAD_Y + SLEDGE_THICK)
+	for set_kind: Kind in [Kind.SQUALOR, Kind.LUXURY]:
+		var roles: Array[StringName] = SQUALOR_ROLES if set_kind == Kind.SQUALOR else LUXURY_ROLES
+		var slot: int = roles.find(role)
+		if slot >= 0:
+			var places: Array[Vector2] = SQUALOR_SPOTS if set_kind == Kind.SQUALOR else LUXURY_SPOTS
+			var faces: Array[Vector2] = SQUALOR_FACES if set_kind == Kind.SQUALOR else LUXURY_FACES
+			return _stand(places[slot], faces[slot], 0.0)
+	return Transform3D.IDENTITY
+
+static func _heading(face: Vector2) -> float:
+	return atan2(face.x, face.y)
+
+static func _stand(at: Vector2, face: Vector2, y: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, _heading(face)), Vector3(at.x, y, at.y))
+
+## The winners' dad `t` into the scene: stands, runs along his lane, dives (his
+## pelvis on an arc, the body tipping forward about it), then lies on the bed
+## pile upright in the frame: the `angel` clip itself lays the body face down.
+static func _angel_pose(t: float, height: float) -> Transform3D:
+	var start: Vector2 = LUXURY_SPOTS[0]
+	var upright: Basis = Basis(Vector3.UP, _heading(LUXURY_FACES[0]))
+	var takeoff: Vector3 = Vector3(ANGEL_TAKEOFF_X, 0.0, start.y)
+	var on_bed: Vector3 = bed_top() + Vector3.UP * height * ANGEL_LIFT
+	if t < ANGEL_WAIT:
+		return Transform3D(upright, Vector3(start.x, 0.0, start.y))
+	if t < ANGEL_WAIT + ANGEL_RUN:
+		var run: float = (t - ANGEL_WAIT) / ANGEL_RUN
+		return Transform3D(upright, Vector3(start.x, 0.0, start.y).lerp(takeoff, run))
+	if t < ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP:
+		var u: float = (t - ANGEL_WAIT - ANGEL_RUN) / ANGEL_JUMP
+		var hip: float = height * ANGEL_HIP
+		var pelvis: Vector3 = (takeoff + Vector3.UP * hip).lerp(on_bed, u) + Vector3.UP * ANGEL_ARC * 4.0 * u * (1.0 - u)
+		var ahead: Vector3 = upright.z
+		var tip: Basis = Basis(Vector3.UP.cross(ahead).normalized(), PI * 0.5 * u * u * (3.0 - 2.0 * u)) * upright
+		return Transform3D(tip, pelvis - tip.y * hip)
+	return Transform3D(upright, on_bed)
+
+## The top middle of the dad's bed pile (set frame).
+static func bed_top() -> Vector3:
+	var row: Dictionary = LUXURY_PILES[0]
+	var flat: Vector2 = row["at"]
+	return Vector3(flat.x, BUNDLE_SIZE.y * int(row["layers"]), flat.y)
+
+## The mom's lap: the point `s` cm along it (wrapping) and the way she runs
+## there, [at (x, z), direction]. A rounded rectangle LAP_MARGIN outside the
+## pool's coping, from the right side's near end, up the right side (-z),
+## across the far side (-x), down the left side, across the near side.
+static func lap_point(s: float) -> Array[Vector2]:
+	var half: Vector2 = POOL_SIZE * 0.5 + Vector2.ONE * (POOL_EDGE + LAP_MARGIN)
+	var r: float = LAP_RADIUS
+	var centre: Vector2 = Vector2(POOL_AT.x, POOL_AT.z)
+	var side_x: float = (half.y - r) * 2.0
+	var side_z: float = (half.x - r) * 2.0
+	var arc: float = PI * 0.5 * r
+	var total: float = (side_x + side_z + arc * 2.0) * 2.0
+	var left: float = fposmod(s, total)
+	# Each leg: a straight from `from` along `dir`, then a quarter turn to the
+	# left (seen from above, +y up: x right, z toward the camera).
+	var legs: Array[Array] = [
+		[Vector2(half.x, half.y - r), Vector2(0, -1), side_x],
+		[Vector2(half.x - r, -half.y), Vector2(-1, 0), side_z],
+		[Vector2(-half.x, -half.y + r), Vector2(0, 1), side_x],
+		[Vector2(-half.x + r, half.y), Vector2(1, 0), side_z],
+	]
+	for leg: Array in legs:
+		var from: Vector2 = leg[0]
+		var dir: Vector2 = leg[1]
+		var length: float = leg[2]
+		if left <= length:
+			return [centre + from + dir * left, dir]
+		left -= length
+		if left <= arc + 0.001:
+			# A quarter turn about a pivot inside the corner: in (x, z) every
+			# turn of this loop is a negative `rotated` (+x toward -z).
+			var a: float = left / r
+			var next: Vector2 = dir.rotated(-PI * 0.5)
+			var pivot: Vector2 = from + dir * length + next * r
+			return [centre + pivot + (-next * r).rotated(-a), dir.rotated(-a).normalized()]
+		left -= arc
+	return [centre + Vector2(half.x, half.y - r), Vector2(0, -1)]
+
+## The losers' car: its front's x `t` into the scene (it slows to a stop by
+## the mom at CAR_STOP_AT and stays).
+static func car_front(t: float) -> float:
+	var u: float = clampf(t / CAR_STOP_AT, 0.0, 1.0)
+	return CAR_FROM + CAR_DRIVE * (1.0 - (1.0 - u) * (1.0 - u))
+
+## Its ground footprint (`footprints` form) `t` into the scene; it drives +x.
+static func car_footprint(t: float, size: Vector3 = CAR_SIZE) -> Dictionary:
+	var middle: Vector3 = Vector3(car_front(t) - size.z * 0.5, ROAD_Y + size.y * 0.5, CAR_LANE)
+	return _footprint("car", Basis(Vector3.UP, PI * 0.5), middle, size, ROAD_Y)
+
+## The son's board's footprint `t` into the scene (it slides under him).
+static func sledge_footprint(t: float) -> Dictionary:
+	var at: Vector3 = pose_at(&"sign_sledge", t, SLOT_HEIGHTS[3]).origin
+	return _footprint("sledge", Basis(Vector3.UP, PI * 0.5), Vector3(at.x, ROAD_Y + SLEDGE_THICK * 0.5, at.z),
+		Vector3(SOLD_BOARD.y, SLEDGE_THICK, SOLD_BOARD.x), ROAD_Y)
+
+## Where the bin fire's flames are (set frame): the noodle's target.
+static func fire_point() -> Vector3:
+	for prop: Dictionary in props(Kind.SQUALOR):
+		if prop["name"] == "bin":
+			var at: Vector3 = (prop["at"] as Transform3D).origin
+			return at + Vector3.UP * ((prop["size"] as Vector3).y + 16.0)
+	return Vector3(168.0, 88.0, 40.0)
 
 ## Builds what a member's role needs around it and returns where its figure
 ## goes (world): a closed cardboard box to sit on (the losers' dad), an armchair
@@ -308,14 +567,8 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 	var at: Transform3D = Transform3D(local.basis, local.origin + local.basis.z * float(prop["ahead"]))
 	var size: Vector3 = prop["size"]
 	match role:
-		&"box", &"cry":
+		&"noodle_sob":
 			_box_prop(at, size, 0.0)
-		&"lounge", &"armchair":
-			if not _kenney("lounge_chair", size, at, SHABBY_ARMCHAIR if role == &"armchair" else NO_COLOURS):
-				_box(&"cushion", size, at * Transform3D(Basis(), Vector3.UP * size.y * 0.5))
-		&"tub":
-			if not _kenney("bathtub", size, at):
-				_tub(at, LUXURY_TUB_RIM)
 	placed = Transform3D(stand.basis, stand.origin + Vector3.UP * float(prop["lift"]))
 	_finish()
 	return placed
@@ -327,28 +580,12 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 ## the clipping test.
 static func role_prop(role: StringName, height: float, sit: Dictionary = {}) -> Dictionary:
 	match role:
-		&"box", &"cry", &"lounge", &"armchair":
+		&"noodle_sob":
 			var seat: Vector3 = seat_for(sit, height)
 			var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
-			if role == &"box" or role == &"cry":
-				var depth: float = seat.z - seat.y
-				return {"file": "cardboard_box", "ahead": seat.y + depth * 0.5,
-					"size": Vector3(SEAT_BOX_WIDTH, seat.x, depth), "lift": lift}
-			var natural: Vector3 = kenney_size("lounge_chair")
-			if natural.y <= 0.0:
-				return {"file": "", "ahead": (seat.y + seat.z) * 0.5,
-					"size": Vector3(SEAT_BOX_WIDTH, seat.x, seat.z - seat.y), "lift": lift}
-			var grow: float = seat.x / (natural.y * CHAIR_SEAT_SHARE)
-			var deep: float = (seat.z - seat.y) / CHAIR_CUSHION_SHARE
-			return {"file": "lounge_chair", "ahead": seat.y + deep * CHAIR_BACK_SHARE,
-				"size": Vector3(natural.x * grow, natural.y * grow, deep), "lift": lift}
-		&"tub":
-			var natural: Vector3 = kenney_size("bathtub")
-			if natural.y <= 0.0:
-				return {"file": "", "ahead": 6.0, "size": Vector3(90.0, LUXURY_TUB_RIM, 160.0), "lift": 0.0}
-			var grow: float = LUXURY_TUB_RIM / (natural.y * TUB_RIM_SHARE)
-			return {"file": "bathtub", "ahead": 6.0, "size": natural * grow,
-				"lift": natural.y * grow * TUB_FLOOR_SHARE}
+			var depth: float = seat.z - seat.y
+			return {"file": "cardboard_box", "ahead": seat.y + depth * 0.5,
+				"size": Vector3(SEAT_BOX_WIDTH, seat.x, depth), "lift": lift}
 	return {}
 
 ## PT12-2: the set's props resolved from its table: per row {name, file, at
@@ -406,7 +643,8 @@ static func piles(set_kind: Kind) -> Array[Dictionary]:
 		else:
 			var flat: Vector2 = row["at"]
 			at = Transform3D(Basis(Vector3.UP, deg_to_rad(float(row.get("turn", 0.0)))), Vector3(flat.x, 0.0, flat.y))
-		out.append({"at": at, "base": int(row["base"]), "layers": int(row["layers"])})
+		out.append({"name": String(row.get("name", "pile")), "at": at, "base": int(row["base"]),
+			"layers": int(row["layers"])})
 	return out
 
 ## PT12-2: the ground footprints of everything standing in a set (set frame):
@@ -414,7 +652,7 @@ static func piles(set_kind: Kind) -> Array[Dictionary]:
 ## about UP), bottom, top}. The props, the piles (`bundle` is one bundle's
 ## size), the pool with its coping (LUXURY) and the SOLD post (SQUALOR). The
 ## roles' own seats / tub are not in it (`role_prop`).
-static func footprints(set_kind: Kind, bundle: Vector3 = Vector3(20.0, 8.0, 10.0)) -> Array[Dictionary]:
+static func footprints(set_kind: Kind, bundle: Vector3 = BUNDLE_SIZE) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for prop: Dictionary in props(set_kind):
 		var mesh: Mesh = _kenney_mesh(prop["file"])
@@ -428,7 +666,7 @@ static func footprints(set_kind: Kind, bundle: Vector3 = Vector3(20.0, 8.0, 10.0
 		var at: Transform3D = pile["at"]
 		var across: Vector3 = Vector3(bundle.x * 1.02 * int(pile["base"]), bundle.y * int(pile["layers"]),
 			bundle.z * 1.04 * int(pile["base"]))
-		out.append(_footprint("pile", at.basis, at.origin + Vector3.UP * across.y * 0.5, across, at.origin.y))
+		out.append(_footprint(pile["name"], at.basis, at.origin + Vector3.UP * across.y * 0.5, across, at.origin.y))
 	if set_kind == Kind.LUXURY:
 		var outer: Vector2 = POOL_SIZE + Vector2(POOL_EDGE, POOL_EDGE) * 2.0
 		out.append(_footprint("pool", Basis(), POOL_AT + Vector3.UP * POOL_RIM * 0.5,
@@ -463,8 +701,23 @@ static func seat_for(sit: Dictionary, height: float) -> Vector3:
 	var front: float = maxf(knee.z, back + height * 0.15)
 	return Vector3(hip.y + lift - height * SIT_BUTT_SHARE, back, front)
 
-## Moves the fire, smoke and cash rain to `t` seconds into the sequence.
+## Moves the fire, smoke, cash rain, the car, the son's board and the flying
+## bundles to `t` seconds into the sequence.
 func advance(t: float) -> void:
+	var local: float = t if kind == Kind.SQUALOR else t - EndSequence.SPLIT
+	if _car != null:
+		_car.position = Vector3(car_front(local) - _car_length * 0.5, ROAD_Y, CAR_LANE)
+	if _sledge != null:
+		_sledge.position = pose_at(&"sign_sledge", local, SLOT_HEIGHTS[3]).origin - Vector3.UP * SLEDGE_THICK
+	if _flyers != null:
+		var lift: Vector3 = Vector3.UP * -_bundle_aabb_bottom()
+		for i: int in _flyer_plan.size():
+			var now: Dictionary = flyer_at(_flyer_plan[i], local)
+			var at: Transform3D = Transform3D(Basis(), Vector3(0.0, -10000.0, 0.0))
+			if now["shown"]:
+				at = now["at"]
+				at.origin += lift
+			_flyers.multimesh.set_instance_transform(i, at)
 	for i: int in _flames.size():
 		var flame: MeshInstance3D = _flames[i]
 		var base: Vector3 = flame.get_meta(&"base")
@@ -490,6 +743,137 @@ func advance(t: float) -> void:
 			var settle: float = clampf(1.0 - (y - rest) / RAIN_SETTLE, 0.0, 1.0)
 			_rain.multimesh.set_instance_transform(i, Transform3D(Basis(spin.slerp(flat, settle)),
 				Vector3(drop.x, y, drop.y)))
+
+## PT13-5: every bundle that flies in a set's scene (LUXURY: the mom's flings,
+## the daughter's cannon, the son's skims; only for the slots the family has),
+## each {legs: [[t0, t1, from, to, apex], ...] (scene seconds; set-frame points
+## where the bundle's bottom is; a parabola `apex` over the straight line),
+## sink (it ends in the water and goes under), skim (it skips flat, spinning),
+## axis / turn (its tumble axis, its turn lying flat), who}. A bundle that
+## would land on a prop, a pile or a figure's place is not thrown (`landing`).
+static func flyers(set_kind: Kind, slots: int = 4) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if set_kind != Kind.LUXURY:
+		return out
+	var keep: Array[Dictionary] = footprints(Kind.LUXURY)
+	var shot: float = EndSequence.LENGTH - EndSequence.SPLIT
+	var water: float = POOL_RIM - POOL_WATER_DROP
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1305
+	var aim: Callable = func(pose: Transform3D, share: Vector3, height: float) -> Vector3:
+		# Right is -X of a figure's basis (it faces +Z).
+		return pose.origin - pose.basis.x * share.x * height + Vector3.UP * share.y * height \
+			+ pose.basis.z * share.z * height
+	if slots > 1:
+		var height: float = SLOT_HEIGHTS[1]
+		var rate: float = LAP_SPEED / (JOG_STRIDE * height / 180.0)
+		var cycle: int = 0
+		while (cycle * FEED_EVERY) / rate < shot:
+			for release: float in FEED_RELEASES:
+				var t0: float = (cycle * FEED_EVERY + release) / rate
+				if t0 > shot - 0.3:
+					continue
+				var pose: Transform3D = pose_at(&"victory_laps", t0, height)
+				var from: Vector3 = aim.call(pose, FEED_HAND, height)
+				var right: Vector3 = -pose.basis.x
+				var to: Vector3 = from + right * (FEED_THROW.x + rng.randf_range(-15.0, 15.0)) \
+					+ pose.basis.z * FEED_THROW.y
+				var where: int = landing(Vector2(to.x, to.z), keep)
+				if where == 0:
+					continue
+				to.y = water if where == 2 else 0.0
+				out.append(_flyer("mom", [[t0, t0 + FEED_FLIGHT, from, to, 25.0]], where == 2, false, rng))
+			cycle += 1
+	if slots > 2:
+		var height: float = SLOT_HEIGHTS[2]
+		var k: int = 0
+		while CANNON_FIRST + k * CANNON_EVERY <= shot - 0.3:
+			var t0: float = CANNON_FIRST + k * CANNON_EVERY
+			var pose: Transform3D = pose_at(&"cash_cannon", t0, height)
+			var muzzle: Vector3 = aim.call(pose, CANNON_MUZZLE, height)
+			var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
+			for i: int in CANNON_RANGES.size():
+				var to: Vector3 = muzzle + ahead * CANNON_RANGES[(k + i) % CANNON_RANGES.size()]
+				var where: int = landing(Vector2(to.x, to.z), keep)
+				if where != 0:
+					to.y = water if where == 2 else 0.0
+					out.append(_flyer("daughter", [[t0, t0 + CANNON_FLIGHT, muzzle, to, CANNON_ARC]], where == 2,
+						false, rng))
+					break
+			k += 1
+	if slots > 3:
+		var height: float = SLOT_HEIGHTS[3]
+		var k: int = 0
+		while k * SKIM_EVERY + SKIM_RELEASE <= shot - 0.3:
+			var t0: float = k * SKIM_EVERY + SKIM_RELEASE
+			var pose: Transform3D = pose_at(&"skim", t0, height)
+			var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
+			var point: Vector3 = aim.call(pose, SKIM_HAND, height)
+			var at: float = t0
+			var legs: Array = []
+			for hop: Vector3 in SKIM_HOPS:
+				var next: Vector3 = Vector3(point.x, water, point.z) + ahead * hop.x
+				legs.append([at, at + hop.y, point, next, hop.z])
+				point = next
+				at += hop.y
+			out.append(_flyer("son", legs, true, true, rng))
+			k += 1
+	return out
+
+static func _flyer(who: String, legs: Array, sink: bool, skim: bool, rng: RandomNumberGenerator) -> Dictionary:
+	var axis: Vector3 = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+	return {"who": who, "legs": legs, "sink": sink, "skim": skim,
+		"axis": axis.normalized() if axis.length() > 0.01 else Vector3.RIGHT, "turn": rng.randf() * TAU}
+
+## Where flyer `plan` is `t` into the scene: {shown, at (Transform3D: the
+## bundle's bottom middle, set frame)}. Not shown before it is thrown or once it
+## has sunk.
+static func flyer_at(plan: Dictionary, t: float) -> Dictionary:
+	var legs: Array = plan["legs"]
+	var first: Array = legs[0]
+	var start: float = float(first[0])
+	if t < start:
+		return {"shown": false}
+	var flat: Basis = Basis(Vector3.UP, float(plan["turn"]))
+	var skim: bool = plan["skim"]
+	for n: int in legs.size():
+		var leg: Array = legs[n]
+		if t > float(leg[1]):
+			continue
+		var u: float = clampf((t - float(leg[0])) / maxf(float(leg[1]) - float(leg[0]), 0.001), 0.0, 1.0)
+		var at: Vector3 = (leg[2] as Vector3).lerp(leg[3], u) + Vector3.UP * float(leg[4]) * 4.0 * u * (1.0 - u)
+		if skim:
+			return {"shown": true, "at": Transform3D(Basis(Vector3.UP, float(plan["turn"]) + (t - start) * 9.0), at)}
+		var tumble: Quaternion = Quaternion(plan["axis"], (t - start) * 7.0)
+		if n == legs.size() - 1:
+			# Eased flat over the last 30 % of the fall.
+			tumble = tumble.slerp(flat.get_rotation_quaternion(), clampf((u - 0.7) / 0.3, 0.0, 1.0))
+		return {"shown": true, "at": Transform3D(Basis(tumble), at)}
+	var last: Array = legs[legs.size() - 1]
+	var since: float = t - float(last[1])
+	var rest: Vector3 = last[3]
+	if plan["sink"]:
+		if since > SKIM_SINK:
+			return {"shown": false}
+		return {"shown": true, "at": Transform3D(flat, rest + Vector3.DOWN * SINK_DEPTH * since / SKIM_SINK)}
+	return {"shown": true, "at": Transform3D(flat, rest)}
+
+## Where a bundle landing at `at` (LUXURY frame, x/z) ends: 2 in the water (a
+## bundle's half length inside it), 1 on open lawn (`rain_lands_clear` with
+## `keep_clear`), 0 on something (not thrown).
+static func landing(at: Vector2, keep_clear: Array[Dictionary]) -> int:
+	var half: Vector2 = POOL_SIZE * 0.5 - Vector2.ONE * BUNDLE_SIZE.x * 0.5
+	if absf(at.x - POOL_AT.x) < half.x and absf(at.y - POOL_AT.z) < half.y:
+		return 2
+	return 1 if rain_lands_clear(at, keep_clear) else 0
+
+## The places a landing bundle keeps away from (LUXURY frame): the dad's run
+## (start, middle, takeoff), the daughter's and the son's spots. Not the mom's
+## lap: she jogs over a bundle on the lawn as anyone would.
+static func keep_clear_points() -> Array[Vector2]:
+	var start: Vector2 = LUXURY_SPOTS[0]
+	return [start, Vector2((start.x + ANGEL_TAKEOFF_X) * 0.5, start.y), Vector2(ANGEL_TAKEOFF_X, start.y),
+		LUXURY_SPOTS[2], LUXURY_SPOTS[3]]
 
 ## Sunglasses for a head (PT6-11, every winner): two dark lenses, a bridge and
 ## two arms, sized from `head` (the head's width). Origin between the lenses,
@@ -574,8 +958,65 @@ func _squalor() -> void:
 		_cup(Transform3D(Basis(), Vector3(at.x, 0.0, at.y)))
 	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(95.0, -5.0, SQUALOR_KERB + 30.0)))
 	# SOLD on a tall post in their front lawn, behind the railings, its board
-	# above the railings and the family's heads, facing the street.
-	_sign(Vector3(SOLD_FOOT.x, -SOLD_LAWN_DROP, SOLD_FOOT.y))
+	# above the railings and the family's heads, facing the street. PT13-5:
+	# with a son (4v4) the board is off the post: he rides it down the road.
+	var riding: bool = _slots >= 4
+	_sign(Vector3(SOLD_FOOT.x, -SOLD_LAWN_DROP, SOLD_FOOT.y), not riding)
+	if riding:
+		_sledge = _sledge_board()
+		add_child(_sledge)
+	# PT13-5: the car the mom pitches the sofa to (the street's sedan).
+	var car_mesh: Mesh = ExteriorBuilder.street_model(CAR_MODEL)
+	if car_mesh != null:
+		var theme: ArtTheme = ArtTheme.current()
+		var colours: Array[Color] = theme.car_colours
+		var paint: SurfaceTool = SurfaceTool.new()
+		paint.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var glass: SurfaceTool = SurfaceTool.new()
+		glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# Facing +x, the way it drives.
+		ExteriorBuilder.append_street_model(car_mesh, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO),
+			colours[1 % colours.size()] if not colours.is_empty() else Color(0.6, 0.6, 0.6), theme, paint, glass)
+		var built: ArrayMesh = ArrayMesh.new()
+		paint.set_material(ExteriorBuilder.street_material(&"street_paint", theme))
+		paint.commit(built)
+		glass.set_material(ExteriorBuilder.street_material(&"street_glass", theme))
+		glass.commit(built)
+		_car = MeshInstance3D.new()
+		_car.name = "Car"
+		_car.mesh = built
+		_car.layers = WorldBackdrop.OUTDOOR_LAYER
+		_car_length = car_mesh.get_aabb().size.z
+		add_child(_car)
+
+## PT13-5: the SOLD board as the son's sledge: lying flat (its long side along
+## x), the word on top, readable from the camera side. Base at the origin.
+func _sledge_board() -> Node3D:
+	var board: Node3D = Node3D.new()
+	board.name = "Sledge"
+	var parts: Array[Array] = [[&"red", Vector3(SOLD_BOARD.x, SLEDGE_THICK, SOLD_BOARD.y), SLEDGE_THICK * 0.5],
+		[&"white", Vector3(SOLD_BOARD.x - 12.0, 0.6, SOLD_BOARD.y - 12.0), SLEDGE_THICK + 0.3]]
+	for part: Array in parts:
+		var box: BoxMesh = BoxMesh.new()
+		box.size = part[1]
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.mesh = box
+		view.material_override = _material(part[0])
+		view.position = Vector3.UP * float(part[2])
+		board.add_child(view)
+	var words: Label3D = Label3D.new()
+	words.text = _sign_text
+	words.font_size = 160
+	words.pixel_size = 0.26
+	words.outline_size = 0
+	words.modulate = COLOURS[&"red"][0]
+	if _font != null:
+		words.font = _font
+	words.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	words.position = Vector3.UP * (SLEDGE_THICK + 0.8)
+	words.double_sided = false
+	board.add_child(words)
+	return board
 
 func _luxury() -> void:
 	_pool()
@@ -641,12 +1082,12 @@ static func role_footprints(set_kind: Kind, height: float) -> Array[Dictionary]:
 ## True when a rain bundle dropped at `at` (LUXURY frame, x/z) lands on open
 ## lawn: RAIN_CLEAR outside every footprint in `keep_clear` (`footprints`: the
 ## pool and its coping, the props, the piles, the roles' seats and tub) and
-## RAIN_CLEAR + FIGURE_RADIUS from every family spot.
+## RAIN_CLEAR + FIGURE_RADIUS from every family place (`keep_clear_points`).
 static func rain_lands_clear(at: Vector2, keep_clear: Array[Dictionary]) -> bool:
 	for box: Dictionary in keep_clear:
 		if outside_by(box, at) < RAIN_CLEAR:
 			return false
-	for spot: Vector2 in LUXURY_SPOTS:
+	for spot: Vector2 in keep_clear_points():
 		if at.distance_to(spot) < RAIN_CLEAR + FIGURE_RADIUS:
 			return false
 	return true
@@ -724,12 +1165,14 @@ func _cup(at: Transform3D) -> void:
 ## The SOLD board (PT10-11) on a tall estate-agent post, its foot at `foot`: an
 ## arm from the post's top, the board hanging from it on two short rods, its
 ## bottom SOLD_BOARD_BOTTOM over the foot (clear of the railings), facing +Z.
-func _sign(foot: Vector3) -> void:
+func _sign(foot: Vector3, with_board: bool = true) -> void:
 	var board_size: Vector2 = SOLD_BOARD
 	_box(&"wood", Vector3(9.0, SOLD_POST, 9.0), Transform3D(Basis(), foot + Vector3(0.0, SOLD_POST * 0.5, 0.0)))
 	var reach: float = board_size.x + 16.0
 	var arm_y: float = SOLD_POST - 10.0
 	_box(&"wood", Vector3(reach, 8.0, 8.0), Transform3D(Basis(), foot + Vector3(reach * 0.5, arm_y, 0.0)))
+	if not with_board:
+		return
 	var middle_x: float = 12.0 + board_size.x * 0.5
 	var board: Vector3 = foot + Vector3(middle_x, SOLD_BOARD_BOTTOM + board_size.y * 0.5, 0.0)
 	_box(&"red", Vector3(board_size.x, board_size.y, 2.5), Transform3D(Basis(), board))

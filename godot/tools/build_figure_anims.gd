@@ -90,33 +90,43 @@ const CLIPS: Array[Dictionary] = [
 	{"name": "throw", "src": "Idle_Loop", "still_body": true, "to": 0.9,
 		"arms": [[0.0, "carry"], [0.12, "throw_back"], [0.3, "throw_push"], [0.5, "throw_push"], [0.9, "rest"]]},
 	{"name": "arms_carry", "src": "Idle_Loop", "still": true, "arms": "carry", "arms_only": true},
-	# PT6-11: the end sequence only (the winners dance). Never played in a
-	# match.
-	{"name": "dance", "src": "Dance_Loop", "loop": true},
-	# PT7-5: the end sequence only (the losers' dad on a box, a winner in a
-	# recliner). Sitting_Idle_Loop has NO pelvis rotation track (the library's
+	# PT7-5: the end sequence's seat fitting (EndSet.dress_role measures a body
+	# in it). Sitting_Idle_Loop has NO pelvis rotation track (the library's
 	# rest holds it), so the old IDENTITY fallback tipped the body over, legs in
 	# the air (PT6-11). `rest_fill`: a missing track takes the library's rest.
 	{"name": "sit", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true},
-	# PT11-4 / PT12-2: the end sequence only. Every row is a library clip played
-	# as authored; the only additions are ONE held arm pose (never cycled) and a
-	# held forward bend (LEANS, no breath sine). The library has one dance and no
-	# crying, so the other winners chat (standing, sitting) and the crier sits
-	# with its hands held on its face.
-	# The cash winner: a jog on the spot, slowed, the bundle held overhead.
-	{"name": "carry_dance", "src": "Jog_Fwd_Loop", "loop": true, "speed": 0.62, "arms": "carry"},
-	# The armchair winner: the library's seated chat, a drink in its hand.
-	{"name": "sit_talk", "src": "Sitting_Talking_Loop", "loop": true, "rest_fill": true},
-	# The winner in the gold tub: the library's standing chat.
-	{"name": "talk", "src": "Idle_Talking_Loop", "loop": true},
-	# The crier on a box: bent over, the face held in both hands.
-	{"name": "cry", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "cry", "arms": "cry"},
-	# Slumped on a box or in the old armchair: bent over, arms hanging between
-	# the knees.
-	{"name": "slump", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "slump",
-		"arms": "slump"},
-	# Standing over a noodle cup held in the left hand, the right hand at it.
-	{"name": "noodles", "src": "Idle_Loop", "loop": true, "lean": "noodles", "arms": "noodles"},
+	# PT13-5: the end sequence only (EndSet.clip_for), never in a match. Library
+	# clips as authored wherever one fits (jog, crouch, swim, chat); arms that
+	# hold something are IK poses solved in _end_poses, held, or keyed between
+	# held poses (smoothstep), never a sine.
+	# Losers' dad on his box: sobs into his hands (shoulders jerking) for 1.5 s,
+	# then slurps from the noodle cup in both hands for 1.5 s. 3.0 s a loop.
+	{"name": "noodle_sob", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "sob",
+		"speed": 0.5556, "arms": [[0.0, "sob"], [0.2, "sob_up"], [0.4, "sob"], [0.6, "sob_up"], [0.8, "sob"],
+			[1.0, "sob_up"], [1.2, "sob"], [1.6, "slurp"], [1.9, "slurp_tip"], [2.2, "slurp"], [2.5, "slurp_tip"],
+			[3.0, "sob"]]},
+	# Losers' mom selling the sofa to a car: the library's standing chat, the
+	# right arm held out to the car, palm up (the left arm keeps the clip's).
+	{"name": "pitch", "src": "Idle_Talking_Loop", "loop": true, "arms": "pitch"},
+	# Losers' daughter toasting one noodle on a stick over the bin fire.
+	{"name": "toast", "src": "Idle_Loop", "loop": true, "lean": "toast", "arms": "toast"},
+	# Losers' son riding the SOLD board down the road: the game's crouch, arms
+	# hanging (the board and he move by EndSet.pose_at).
+	{"name": "sledge", "src": "Crouch_Idle_Loop", "loop": true, "arms": "rest"},
+	# Winners' dad on the cash pile: the library's front crawl, which lays the
+	# body face down at ground height (EndSet raises it onto the pile).
+	{"name": "angel", "src": "Swim_Fwd_Loop", "loop": true},
+	# Winners' mom jogging laps round the pool: a stack on the left palm, the
+	# right hand flinging a bundle out to the side twice a stride (feeding birds).
+	{"name": "feed", "src": "Jog_Fwd_Loop", "loop": true, "arms": [[0.0, "feed_hold"], [0.2, "feed_fling"],
+		[0.467, "feed_hold"], [0.667, "feed_fling"], [0.933, "feed_hold"]]},
+	# Winners' daughter: a cash cannon held at the hip in both hands.
+	{"name": "cannon", "src": "Idle_Loop", "loop": true, "arms": "cannon"},
+	# Winners' son skimming bundles across the pool: a sidearm throw every 1.2 s
+	# (EndSet.SKIM_EVERY; the bundle leaves the hand at EndSet.SKIM_RELEASE).
+	{"name": "skim", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2, "lean": "skim",
+		"arms": [[0.0, "skim_hold"], [0.3, "skim_back"], [0.48, "skim_release"], [0.75, "skim_release"],
+			[1.2, "skim_hold"]]},
 ]
 
 ## PT11-4: a bend forward at the waist and neck for the end-sequence clips:
@@ -124,9 +134,9 @@ const CLIPS: Array[Dictionary] = [
 ## degrees (a sine on top), breaths per clip, extra head degrees]. The arm poses
 ## for these bodies are solved on the body bent this way.
 const LEANS: Dictionary[String, Array] = {
-	"cry": [16.0, 0.0, 1.0, 14.0],
-	"slump": [26.0, 0.0, 1.0, 8.0],
-	"noodles": [8.0, 0.0, 1.0, 22.0],
+	"sob": [16.0, 0.0, 1.0, 14.0],
+	"toast": [6.0, 0.0, 1.0, 12.0],
+	"skim": [12.0, 0.0, 1.0, 0.0],
 }
 const LEAN_SHARES: Dictionary[String, float] = {
 	"spine_01": 0.25, "spine_02": 0.25, "spine_03": 0.2, "neck_01": 0.15, "Head": 0.15,
@@ -316,6 +326,9 @@ func _pose_rotation(pose: String, bone: String, poses: Dictionary[String, Dictio
 	if pose == "clip":
 		return _rotation_at(source, bone, at)
 	var table: Dictionary = poses.get(pose, {})
+	if not table.has(bone) and table.get("partial", false):
+		# PT13-5: a one-arm pose; the other arm keeps the clip's own.
+		return _rotation_at(source, bone, at)
 	if not table.has(bone):
 		push_error("no arm pose %s for %s" % [pose, bone])
 		return Quaternion.IDENTITY
@@ -397,44 +410,116 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	for side: String in ["l", "r"]:
 		sides[side] = Vector3(signf(_at(bones, "upperarm_" + side).x - _at(bones, "pelvis").x), 0.0, 0.0)
 
-	# Crying: the face in both hands, fingers up, palms on the face, elbows down
-	# and in (PT12-2: held, the shoulder shrug cycle is gone).
-	_bend_into(bones, sit, 0.0, true, LEANS["cry"])
-	var bend: float = deg_to_rad(float(LEANS["cry"][0]) + float(LEANS["cry"][3]))
+	# PT13-5, the losers' dad (seated, bent by LEANS "sob"). SOB: the right hand
+	# on the face (palm on it, fingers up, as PT11-4's crier), the left hand
+	# holding the noodle cup on its palm over the lap. SOB_UP: the same with both
+	# shoulders jerked up (the hands kept where they were). SLURP: the cup at the
+	# mouth in both hands; SLURP_TIP: tipped a little higher.
+	_bend_into(bones, sit, 0.0, true, LEANS["sob"])
+	var bend: float = deg_to_rad(float(LEANS["sob"][0]) + float(LEANS["sob"][3]))
 	var face_up: Vector3 = up.rotated(_bend_axis, bend)
 	var face_fwd: Vector3 = fwd.rotated(_bend_axis, bend)
 	var head: Vector3 = _at(bones, "Head")
-	var cry: Dictionary = {}
-	for side: String in ["l", "r"]:
-		var out: Vector3 = sides[side]
-		var wrist: Vector3 = head + face_up * 0.015 + face_fwd * 0.125 + out * 0.045
-		_solve_arm(bones, side, wrist, out * 0.5 - face_up + face_fwd * 0.2, cry,
-			(face_up - out * 0.2).normalized(), out, -face_fwd)
-		cry["clavicle_" + side] = bones.get_bone_pose_rotation(bones.find_bone("clavicle_" + side))
-	poses["cry"] = cry
+	var seat_pelvis: Vector3 = _at(bones, "pelvis")
+	var face_hand: Vector3 = head + face_up * 0.015 + face_fwd * 0.125 + sides["r"] * 0.045
+	var lap_hand: Vector3 = seat_pelvis + up * 0.2 + fwd * 0.3 + sides["l"] * 0.05
+	for shrug: float in [0.0, 9.0]:
+		_bend_into(bones, sit, 0.0, true, LEANS["sob"])
+		if shrug > 0.0:
+			_raise_clavicles(bones, sides, shrug)
+		var sob: Dictionary = {}
+		_solve_arm(bones, "r", face_hand, sides["r"] * 0.5 - face_up + face_fwd * 0.2, sob,
+			(face_up - sides["r"] * 0.2).normalized(), sides["r"], -face_fwd)
+		_solve_arm(bones, "l", lap_hand, sides["l"] - up * 0.5, sob, _carry_hand_aim(fwd, sides["l"]), sides["l"])
+		poses["sob_up" if shrug > 0.0 else "sob"] = sob
+	_bend_into(bones, sit, 0.0, true, LEANS["sob"])
+	for tip: float in [0.0, 0.03]:
+		var slurp: Dictionary = {}
+		var mouth: Vector3 = head + face_fwd * (0.15 - tip * 0.3) - face_up * (0.12 - tip)
+		_solve_arm(bones, "l", mouth + sides["l"] * 0.02, sides["l"] - up * 0.6, slurp,
+			_carry_hand_aim(face_fwd, sides["l"]), sides["l"])
+		_solve_arm(bones, "r", mouth + sides["r"] * 0.07 - face_up * 0.02, sides["r"] - up * 0.6, slurp,
+			(face_fwd - sides["r"] * 0.6).normalized())
+		poses["slurp_tip" if tip > 0.0 else "slurp"] = slurp
 
-	# Slumped: arms hanging between the knees, hands down.
-	_bend_into(bones, sit, 0.0, true, LEANS["slump"])
-	var knees: Vector3 = (_at(bones, "calf_l") + _at(bones, "calf_r")) * 0.5
-	var slump: Dictionary = {}
-	for side: String in ["l", "r"]:
-		var out: Vector3 = sides[side]
-		_solve_arm(bones, side, knees + out * 0.06 - up * 0.13 - fwd * 0.04, out - fwd * 0.3, slump)
-	poses["slump"] = slump
+	# The losers' mom: the right arm out to the car, palm up, presenting the
+	# sofa (a partial pose: the left arm keeps Idle_Talking's gestures).
+	_bend_into(bones, stand, 0.0)
+	var reach: float = _at(bones, "upperarm_r").distance_to(_at(bones, "lowerarm_r")) \
+		+ _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
+	var pitch: Dictionary = {"partial": true}
+	var shoulder_r: Vector3 = _at(bones, "upperarm_r")
+	_solve_arm(bones, "r", shoulder_r + (sides["r"] * 0.35 - up * 0.05 + fwd * 0.82) * reach,
+		sides["r"] - up * 0.8, pitch, _carry_hand_aim(fwd, sides["r"]), sides["r"])
+	poses["pitch"] = pitch
 
-	# Noodles (standing, bent over the cup): the cup on the left palm in front of
-	# the belly, the right hand held just over it (PT12-2: held, no jabbing).
-	_bend_into(bones, stand, 0.0, false, LEANS["noodles"])
+	# The losers' daughter: the right hand out in front at chest height holding
+	# the stick toward the fire, the left arm hanging.
+	_bend_into(bones, stand, 0.0, false, LEANS["toast"])
+	var toast: Dictionary = {}
+	for bone: String in ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"]:
+		toast[bone] = poses["rest"][bone]
+	_solve_arm(bones, "r", _at(bones, "upperarm_r") + fwd * 0.38 - up * 0.14 + sides["r"] * 0.06,
+		sides["r"] - up * 0.7, toast, (fwd - up * 0.35).normalized())
+	poses["toast"] = toast
+
+	# The winners' daughter: the cannon at the hip, the right hand at its back
+	# end, the left under its barrel further forward.
+	_bend_into(bones, stand, 0.0)
 	var pelvis: Vector3 = _at(bones, "pelvis")
-	var hold_out: Vector3 = sides["l"]
-	var hold_wrist: Vector3 = pelvis + up * 0.3 + fwd * 0.26 + hold_out * 0.05
-	var hold_aim: Vector3 = _carry_hand_aim(fwd, hold_out)
-	var cup_top: Vector3 = hold_wrist + hold_aim * 0.05 + up * 0.13
-	var noodles: Dictionary = {}
-	_solve_arm(bones, "l", hold_wrist, hold_out - up * 0.5, noodles, hold_aim, hold_out)
-	_solve_arm(bones, "r", cup_top + up * 0.08 + sides["r"] * 0.01, sides["r"] - up * 0.4, noodles,
-		(-up + fwd * 0.15).normalized())
-	poses["noodles"] = noodles
+	var cannon: Dictionary = {}
+	_solve_arm(bones, "r", pelvis + up * 0.12 + fwd * 0.22 + sides["r"] * 0.14, sides["r"] - up * 0.5, cannon,
+		fwd)
+	_solve_arm(bones, "l", pelvis + up * 0.2 + fwd * 0.46 + sides["l"] * 0.02, sides["l"] - up * 0.8, cannon,
+		(fwd - sides["l"] * 0.3).normalized(), sides["l"])
+	poses["cannon"] = cannon
+
+	# The winners' son (bent by LEANS "skim"): a sidearm skim, the right hand
+	# from the hip, drawn back and out, then flung forward low; the left arm
+	# out for balance.
+	_bend_into(bones, stand, 0.0, false, LEANS["skim"])
+	pelvis = _at(bones, "pelvis")
+	var shoulder_l: Vector3 = _at(bones, "upperarm_l")
+	var skims: Dictionary[String, Array] = {
+		"skim_hold": [pelvis + up * 0.12 + fwd * 0.25 + sides["r"] * 0.12, Vector3(0.4, -0.75, 0.15)],
+		"skim_back": [pelvis + up * 0.15 - fwd * 0.25 + sides["r"] * 0.38, Vector3(0.45, -0.5, 0.35)],
+		"skim_release": [pelvis + up * 0.12 + fwd * 0.45 + sides["r"] * 0.12, Vector3(0.55, -0.55, -0.1)],
+	}
+	for pose: String in skims:
+		var table: Dictionary = {}
+		_solve_arm(bones, "r", skims[pose][0], sides["r"] - up * 0.6, table, fwd)
+		var aim: Vector3 = skims[pose][1]
+		_solve_arm(bones, "l", shoulder_l + (sides["l"] * aim.x + up * aim.y + fwd * aim.z) * reach,
+			sides["l"] - up * 0.6, table)
+		poses[pose] = table
+
+	# The winners' mom (on the jog's first frame): a stack on the left palm in
+	# front of the chest; the right hand takes a bundle from it (HOLD) and flings
+	# it out to the side (FLING).
+	_bend_into(bones, library.get_animation(&"Jog_Fwd_Loop"), 0.0)
+	shoulder_l = _at(bones, "upperarm_l")
+	shoulder_r = _at(bones, "upperarm_r")
+	var stack: Vector3 = shoulder_l + (-sides["l"] * 0.25 - up * 0.35 + fwd * 0.7) * reach
+	for fling: bool in [false, true]:
+		var feed: Dictionary = {}
+		_solve_arm(bones, "l", stack, sides["l"] - up * 0.8, feed, _carry_hand_aim(fwd, sides["l"]), sides["l"])
+		var hand: Vector3 = shoulder_r + (sides["r"] * 0.85 + up * 0.1 + fwd * 0.35) * reach if fling \
+			else stack + sides["r"] * 0.1 + up * 0.06
+		_solve_arm(bones, "r", hand, sides["r"] - up * 0.7, feed,
+			(sides["r"] + fwd).normalized() if fling else (fwd - sides["r"] * 0.5).normalized())
+		poses["feed_fling" if fling else "feed_hold"] = feed
+
+## PT13-5: both clavicles turned so the shoulders rise by `degrees` (a sob's
+## jerk), in the skeleton's current pose.
+func _raise_clavicles(bones: Skeleton3D, sides: Dictionary[String, Vector3], degrees: float) -> void:
+	for side: String in ["l", "r"]:
+		var clav: int = bones.find_bone("clavicle_" + side)
+		var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(clav)).basis.orthonormalized()
+		var now: Basis = bones.get_bone_global_pose(clav).basis.orthonormalized()
+		var axis: Vector3 = sides[side].cross(Vector3.UP).normalized()
+		var raised: Basis = Basis(axis, deg_to_rad(degrees)) * now
+		bones.set_bone_pose_rotation(clav, (parent.inverse() * raised).get_rotation_quaternion())
+	bones.force_update_all_bone_transforms()
 
 ## PT11-4: the bend axis per leaning bone, from the rest skeleton.
 func _lean_setup(bones: Skeleton3D) -> void:
