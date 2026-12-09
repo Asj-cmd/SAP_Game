@@ -2006,13 +2006,13 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
 		var frame: Dictionary = _end_frame(team, kind)
 		var made: EndSet = EndSet.build(kind, frame["centre"], frame["out"], bundle, null,
-			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"))
+			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"), mini(size, 4))
 		add_child(made)
 		_end_sets.append(made)
 		shots.append({"centre": frame["centre"], "out": frame["out"],
 			"side": (frame["out"] as Vector3).cross(Vector3.UP)})
 		for slot: int in size:
-			_cast_end_figure(team.id, slot, made.spots[slot % made.spots.size()], made, shot)
+			_cast_end_figure(team.id, slot, made.spots[slot % made.spots.size()], made, shot, bundle)
 	for view: MeshInstance3D in _actor_views.values():
 		view.visible = false
 
@@ -2106,9 +2106,11 @@ func _end_bundle_mesh() -> Mesh:
 
 ## One drawn-only figure for the end sequence at `spot` of `made` (EndSet: where,
 ## which way, what role), playing its role's clip; a seat fitted under it if it
-## sits, sunglasses on every winner (shot 1), a cup for the sipper, a bundle
-## overhead for the cash holder.
-func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSet, shot: int) -> void:
+## sits, sunglasses on every winner (shot 1), and what its role holds (PT13-5:
+## the dad's noodle cup, the mom's stack, the cannon, the toasting stick, the
+## son's next skim). A moving role is placed at its pose for the scene's start.
+func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSet, shot: int,
+		bundle: Mesh = null) -> void:
 	var holder: Node3D = _figure_instance(team, null, slot)
 	if holder == null:
 		return
@@ -2122,7 +2124,11 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	_shadow_extras.append(holder)
 	var art: Node3D = holder.get_child(0) as Node3D
 	var role: StringName = spot["role"]
-	var clip: StringName = EndSet.clip_for(role)
+	var start: Dictionary = EndSet.clip_at(role, 0.0, height)
+	var clip: StringName = start["clip"]
+	if EndSet.moves(role):
+		holder.global_transform = made.global_transform * EndSet.pose_at(role, 0.0, height)
+		heading = holder.rotation.y
 	var player: AnimationPlayer = FigureAnimation.attach(art)
 	if player != null:
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -2131,9 +2137,12 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	var found: Array[Node] = art.find_children("*", "Skeleton3D", true, false)
 	var skeleton: Skeleton3D = found[0] as Skeleton3D if not found.is_empty() else null
 	var cast: Dictionary = {"holder": holder, "art": art, "player": player, "role": role,
-		"shot": shot, "heading": heading, "phase": slot * 0.37, "skeleton": skeleton,
+		"shot": shot, "heading": heading, "skeleton": skeleton, "set": made, "height": height,
 		"bundle": null, "extras": [] as Array[Dictionary]}
 	_end_cast.append(cast)
+	if role == &"money_angel":
+		# He ends lying on the pile: a shadow on the lawn would float off him.
+		_shadow_extras.erase(holder)
 	# The role's prop around it (seat box, armchair, tub), fitted to where this
 	# body's hips and knees are when it sits; no contact shadow once it is raised.
 	# PT11-4: a sitting role is measured in the `sit` clip, then plays its own.
@@ -2150,31 +2159,55 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		return
 	if shot == 1:
 		_end_attach_glasses(cast)
-	if role == &"noodles":
-		# The cup on the left palm (between the wrist and the knuckles), upright.
-		var hand: int = skeleton.find_bone("hand_l")
-		var knuckle: int = skeleton.find_bone("middle_01_l")
-		if hand >= 0 and knuckle >= 0:
-			var wrist: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand).origin
-			var knuckles: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(knuckle).origin
-			_end_attach(cast, EndSet.noodle_cup(), &"hand_l", (knuckles - wrist) * 0.55 + Vector3.UP * 1.5)
-	if role == &"lounge":
-		# PT12-2: a drink in the right hand (in the palm, between the wrist and
-		# the knuckles, a little toward the thumb side), riding the hand as the
-		# seated chat clip moves it.
-		var hand_r: int = skeleton.find_bone("hand_r")
-		var knuckle_r: int = skeleton.find_bone("middle_01_r")
-		if hand_r >= 0 and knuckle_r >= 0:
-			var wrist_r: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hand_r).origin
-			var knuckles_r: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(knuckle_r).origin
-			_end_attach(cast, EndSet.drink(), &"hand_r", (knuckles_r - wrist_r) * 0.5 + Vector3.DOWN * 4.0)
-	if role == &"cash_overhead" and _cash_model() != null:
-		var prop: Node3D = _cash_model().instantiate() as Node3D
-		ArtTheme.current().dress(prop, ArtTheme.current().cash)
-		add_child(prop)
-		prop.rotation = Vector3(0.0, heading, 0.0)
-		cast["bundle"] = prop
-		cast["carry_ik"] = CarryIK.make(art, skeleton, height)
+	var palm: Callable = func(side: String) -> Vector3:
+		# The middle of a palm (between the wrist and the knuckles), world.
+		var wrist: int = skeleton.find_bone("hand_" + side)
+		var knuckle: int = skeleton.find_bone("middle_01_" + side)
+		if wrist < 0 or knuckle < 0:
+			return Vector3.INF
+		return skeleton.global_transform * ((skeleton.get_bone_global_pose(wrist).origin
+			+ skeleton.get_bone_global_pose(knuckle).origin) * 0.5)
+	var to_world: Transform3D = made.global_transform
+	match role:
+		&"noodle_sob":
+			# The cup on the left palm, upright (the clip's sob holds it in the
+			# lap, its slurp lifts it to the mouth).
+			var at: Vector3 = palm.call("l")
+			if at != Vector3.INF:
+				_end_attach_at(cast, EndSet.noodle_cup(), &"hand_l",
+					Transform3D(Basis(Vector3.UP, heading), at + Vector3.UP * 1.5))
+		&"victory_laps":
+			# Two bundles on the left palm, the stack she feeds from.
+			var at: Vector3 = palm.call("l")
+			if at != Vector3.INF:
+				_end_attach_at(cast, EndSet.cash_stack(bundle, 2), &"hand_l",
+					Transform3D(Basis(Vector3.UP, heading + PI * 0.5), at + Vector3.UP * 2.0))
+		&"skim":
+			# The next bundle in the right hand, until it leaves it.
+			var at: Vector3 = palm.call("r")
+			if at != Vector3.INF:
+				_end_attach_at(cast, EndSet.cash_stack(bundle, 1), &"hand_r",
+					Transform3D(Basis(Vector3.UP, heading), at + Vector3.DOWN * 4.0))
+				(cast["extras"] as Array[Dictionary]).back()["skim"] = true
+		&"cash_cannon":
+			# The tube from the right hand to the muzzle the bundles leave from
+			# (EndSet.CANNON_MUZZLE, the flyers' start), riding the right hand.
+			var at: Vector3 = palm.call("r")
+			var pose: Transform3D = to_world * EndSet.pose_at(role, 0.0, height)
+			var share: Vector3 = EndSet.CANNON_MUZZLE
+			var muzzle: Vector3 = pose.origin - pose.basis.x * share.x * height + Vector3.UP * share.y * height \
+				+ pose.basis.z * share.z * height
+			if at != Vector3.INF and at.distance_to(muzzle) > 20.0:
+				var back: Vector3 = at - (muzzle - at).normalized() * 12.0
+				_end_attach_at(cast, EndSet.cash_cannon(back.distance_to(muzzle)), &"hand_r",
+					Transform3D(Basis.looking_at(back - muzzle, Vector3.UP), back))
+		&"toast_noodle":
+			# The stick from the right hand to just over the bin's flames.
+			var at: Vector3 = palm.call("r")
+			var fire: Vector3 = to_world * (EndSet.fire_point() + Vector3.UP * 6.0)
+			if at != Vector3.INF and at.distance_to(fire) > 20.0:
+				_end_attach_at(cast, EndSet.noodle_stick(minf(at.distance_to(fire), 110.0)), &"hand_r",
+					Transform3D(Basis.looking_at(at - fire, Vector3.UP), at))
 
 ## A cast figure in the `sit` clip, measured in its holder's space (PT7-5, for
 ## EndSet.dress_role): {hip, knee (the middles of the two thigh / calf joints),
@@ -2234,53 +2267,58 @@ func _end_attach_glasses(cast: Dictionary) -> void:
 	add_child(glasses)
 	(cast["extras"] as Array[Dictionary]).append({"node": glasses, "bone": head, "rel": rel})
 
-## `prop` held by bone `bone_name` of a cast figure: upright as the figure stands
-## now, `offset` (world, cm) from the bone, then riding it.
-func _end_attach(cast: Dictionary, prop: Node3D, bone_name: StringName, offset: Vector3) -> void:
+## `prop` held by bone `bone_name` of a cast figure: at `want` (world) as the
+## figure stands now, then riding the bone.
+func _end_attach_at(cast: Dictionary, prop: Node3D, bone_name: StringName, want: Transform3D) -> void:
 	var skeleton: Skeleton3D = cast["skeleton"]
 	var bone: int = skeleton.find_bone(bone_name)
 	if bone < 0:
 		prop.free()
 		return
 	var held: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(bone)
-	var want: Transform3D = Transform3D(Basis(Vector3.UP, float(cast["heading"])), held.origin + offset)
 	add_child(prop)
+	prop.global_transform = want
 	(cast["extras"] as Array[Dictionary]).append({"node": prop, "bone": bone,
 		"rel": held.affine_inverse() * want})
 
-## One frame of the cast and sets: the shot on screen plays its clips (looped,
-## by the sequence clock), the losers shiver, props ride their bones, the fire
-## flickers and the cash falls.
+## One frame of the cast and sets: the shot on screen plays its clips (by the
+## scene's clock, `EndSet.clip_at`), the moving bodies go where `EndSet.pose_at`
+## puts them (PT13-5), props ride their bones, the fire flickers, the car and the
+## board move and the cash flies.
 func _animate_end_cast() -> void:
 	var t: float = _end.elapsed
 	var shot: int = EndSequence.shot_at(t)
 	if shot < _end_sets.size():
 		_end_sets[shot].advance(t)
+	var local: float = t if shot == 0 else t - EndSequence.SPLIT
 	for cast: Dictionary in _end_cast:
 		if int(cast["shot"]) != shot:
 			continue
-		var phase: float = cast["phase"]
+		var role: StringName = cast["role"]
+		var height: float = cast["height"]
+		var holder: Node3D = cast["holder"]
+		if EndSet.moves(role):
+			holder.global_transform = (cast["set"] as EndSet).global_transform * EndSet.pose_at(role, local, height)
 		var player: AnimationPlayer = cast["player"]
 		if player != null:
-			player.seek(fmod(t + phase, maxf(player.current_animation_length, 0.001)), true)
-		var holder: Node3D = cast["holder"]
+			var now: Dictionary = EndSet.clip_at(role, local, height)
+			var clip: StringName = now["clip"]
+			if player.has_animation(clip) and player.current_animation != clip:
+				player.play(clip)
+			player.seek(fmod(float(now["at"]), maxf(player.current_animation_length, 0.001)), true)
 		# PT12-2: no code sway or shake; every body moves only by its clip.
 		var skeleton: Skeleton3D = cast["skeleton"]
 		if skeleton == null:
 			continue
 		for extra: Dictionary in cast["extras"]:
-			(extra["node"] as Node3D).global_transform = skeleton.global_transform \
+			var node: Node3D = extra["node"]
+			node.global_transform = skeleton.global_transform \
 				* skeleton.get_bone_global_pose(int(extra["bone"])) * (extra["rel"] as Transform3D)
-		var prop: Node3D = cast["bundle"]
-		var carry: CarryIK = cast.get("carry_ik", null)
-		if prop != null and carry != null:
-			# The game's rule (PT11-1): arms solved on this figure, the bundle on
-			# its palms.
-			carry.apply(1.0)
-			var on_palms: Vector3 = carry.base_point()
-			if on_palms != Vector3.INF:
-				prop.position = on_palms
-			prop.rotation = Vector3(0.0, holder.rotation.y, 0.0)
+			if extra.get("skim", false):
+				# Gone from the hand at the release, the next one taken up as the
+				# arm comes back.
+				var into: float = fposmod(local, EndSet.SKIM_EVERY)
+				node.visible = into < EndSet.SKIM_RELEASE or into > EndSet.SKIM_RELOAD
 
 ## Ends the sequence (if running) and frees its figures, props and sets.
 func _stop_end_sequence() -> void:

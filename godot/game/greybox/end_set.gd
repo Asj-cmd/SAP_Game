@@ -148,6 +148,8 @@ const SKIM_HAND: Vector3 = Vector3(0.14, 0.5, 0.3)
 const SKIM_HOPS: Array[Vector3] = [Vector3(150.0, 0.36, 10.0), Vector3(125.0, 0.28, 22.0),
 	Vector3(95.0, 0.22, 13.0), Vector3(60.0, 0.16, 6.0)]
 const SKIM_SINK: float = 0.4
+## The next bundle shows in his hand again this far into the throw.
+const SKIM_RELOAD: float = 0.95
 ## A sinking bundle goes this far under the water and is gone.
 const SINK_DEPTH: float = 30.0
 ## The baked cash bundle's size (cm), the default for footprints and plans.
@@ -158,6 +160,7 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"cardboard": [Color(0.62, 0.46, 0.29), 0.9, 0.0],
 	&"tape": [Color(0.76, 0.64, 0.45), 0.6, 0.0],
 	&"chrome": [Color(0.62, 0.63, 0.64), 0.4, 0.6],
+	&"steel": [Color(0.36, 0.38, 0.41), 0.45, 0.7],
 	&"dark": [Color(0.1, 0.1, 0.1), 0.8, 0.0],
 	&"bin": [Color(0.42, 0.43, 0.42), 0.55, 0.5],
 	&"ash": [Color(0.16, 0.14, 0.13), 1.0, 0.0],
@@ -227,7 +230,9 @@ const LUXURY_PROPS: Array[Dictionary] = [
 const LUXURY_PILES: Array[Dictionary] = [
 	{"name": "bed", "at": Vector2(110, -40), "turn": 0.0, "base": 4, "layers": 2},
 	{"at": Vector2(-120, -160), "turn": -20.0, "base": 3, "layers": 2},
-	{"on": "spare_chair", "base": 2, "layers": 2},
+	# PT13-5: one bundle (a 2 x 2 pile of the real 44 cm bundles hung off the
+	# seat; the test had measured it with a toy bundle size).
+	{"on": "spare_chair", "base": 1, "layers": 1},
 ]
 ## How near a figure's middle may come to a prop it does not use (its drawn
 ## body's half width, about), for the clipping test and the layout.
@@ -899,6 +904,58 @@ static func noodle_cup() -> Node3D:
 	made._finish()
 	return made
 
+## PT13-5: the winners' daughter's cash cannon, `length` long: a steel tube
+## along +Z from its back end at the origin, a wider ring at the muzzle, a
+## dark bore in it and a grip under the back.
+static func cash_cannon(length: float) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "CashCannon"
+	var along: Basis = Basis(Vector3.RIGHT, PI * 0.5)
+	made._cylinder(&"steel", 6.5, 7.5, length, Transform3D(along, Vector3(0.0, 0.0, length * 0.5)))
+	made._cylinder(&"steel", 9.0, 9.0, 7.0, Transform3D(along, Vector3(0.0, 0.0, length - 3.5)))
+	made._cylinder(&"dark", 5.0, 5.0, 1.0, Transform3D(along, Vector3(0.0, 0.0, length + 0.1)))
+	made._cylinder(&"dark", 8.0, 8.0, 1.0, Transform3D(along, Vector3(0.0, 0.0, -0.4)))
+	made._box(&"dark", Vector3(4.0, 12.0, 5.0), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-15.0)),
+		Vector3(0.0, -10.0, 6.0)))
+	made._finish()
+	return made
+
+## PT13-5: the losers' daughter's toasting stick, `length` long along +Z from
+## the hand at the origin, one noodle hanging off its tip.
+static func noodle_stick(length: float) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "NoodleStick"
+	var along: Basis = Basis(Vector3.RIGHT, PI * 0.5)
+	made._cylinder(&"wood", 0.5, 0.8, length, Transform3D(along, Vector3(0.0, 0.0, length * 0.5)))
+	# The noodle: draped over the tip, a short end and a longer one hanging.
+	made._cylinder(&"noodle", 0.45, 0.45, 5.0, Transform3D(Basis(Vector3.BACK, deg_to_rad(12.0)),
+		Vector3(0.6, -2.0, length - 1.0)))
+	made._cylinder(&"noodle", 0.45, 0.45, 10.0, Transform3D(Basis(Vector3.BACK, deg_to_rad(-8.0)),
+		Vector3(-0.8, -4.5, length - 0.4)))
+	made._finish()
+	return made
+
+## PT13-5: `count` bundles of cash stacked (the winners' mom's stack, the son's
+## next skim), the bottom one's base centre at the origin.
+static func cash_stack(bundle_mesh: Mesh, count: int) -> Node3D:
+	var made: Node3D = Node3D.new()
+	made.name = "CashStack"
+	var size: Vector3 = bundle_mesh.get_aabb().size if bundle_mesh != null else BUNDLE_SIZE
+	var bottom: float = bundle_mesh.get_aabb().position.y if bundle_mesh != null else -BUNDLE_SIZE.y * 0.5
+	for i: int in count:
+		var view: MeshInstance3D = MeshInstance3D.new()
+		if bundle_mesh != null:
+			view.mesh = bundle_mesh
+		else:
+			var box: BoxMesh = BoxMesh.new()
+			box.size = BUNDLE_SIZE
+			view.mesh = box
+		view.position = Vector3(0.0, size.y * i - bottom, 0.0)
+		view.rotation = Vector3(0.0, 0.12 * sin(i * 2.3), 0.0)
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		made.add_child(view)
+	return made
+
 # ---- the two sets ----
 
 func _squalor() -> void:
@@ -1051,6 +1108,23 @@ func _luxury() -> void:
 		_rain_seeds.append(Vector4(x, z, speed, start))
 		_rain_axes.append(axis.normalized() if axis.length() > 0.01 else Vector3.UP)
 	_rain.multimesh.instance_count = _rain_seeds.size()
+	# PT13-5: the bundles the winners fling, fire and skim (`flyers`), one
+	# multimesh; each is parked out of sight until it is thrown and once sunk.
+	_flyer_plan = flyers(kind, _slots)
+	if not _flyer_plan.is_empty():
+		_flyers = MultiMeshInstance3D.new()
+		_flyers.name = "Flyers"
+		var flying: MultiMesh = MultiMesh.new()
+		flying.transform_format = MultiMesh.TRANSFORM_3D
+		flying.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+		flying.instance_count = _flyer_plan.size()
+		_flyers.multimesh = flying
+		if _bundle_material != null:
+			_flyers.material_override = _bundle_material
+		_flyers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The parked ones are far below: never cull the lot by its huge AABB.
+		_flyers.custom_aabb = AABB(Vector3(-1500.0, -100.0, -1500.0), Vector3(3000.0, 1600.0, 3000.0))
+		add_child(_flyers)
 	advance(0.0)
 
 ## Every prop of this set's table (`props`), merged into its meshes.

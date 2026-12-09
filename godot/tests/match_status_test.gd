@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 801
+const EXPECTED_CHECKS: int = 767
 
 var _passed: int = 0
 var _failed: int = 0
@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_test_lineup_gestures()
 	_test_end_clips()
 	_test_end_set_clearance()
+	_test_end_paths()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -1144,11 +1145,20 @@ func _test_end_clips() -> void:
 	_count(winners.size() == EndSet.LUXURY_ROLES.size(), "end clips: winners share a clip %s" % [winners.keys()])
 	var criers: int = 0
 	for role: StringName in EndSet.SQUALOR_ROLES:
-		criers += 1 if EndSet.clip_for(role) == &"cry" else 0
+		criers += 1 if EndSet.clip_for(role) == &"noodle_sob" else 0
 	_count(criers == 1, "end clips: %d losers cry, expected 1" % criers)
-	_count(EndSet.clip_for(EndSet.SQUALOR_ROLES[0]) == &"cry", "end clips: slot 0 (every size) does not cry")
-	# PT12-2: every role's clip row in the builder is a library clip played as
-	# authored, at most with ONE held arm pose: no {cycle} and no keyed arm list.
+	_count(EndSet.clip_for(EndSet.SQUALOR_ROLES[0]) == &"noodle_sob", "end clips: slot 0 (every size) does not cry")
+	# PT13-5: the run, dive and lap play other library clips on the way
+	# (`clip_at`); every one of them is shipped too.
+	for roles: Array[StringName] in [EndSet.SQUALOR_ROLES, EndSet.LUXURY_ROLES]:
+		for role: StringName in roles:
+			for at: float in [0.0, 0.5, 1.0, 1.5, 3.0, 5.0]:
+				var clip: StringName = EndSet.clip_at(role, at, 180.0)["clip"]
+				_count(library.has_animation(clip), "end clips: %s at %.1f s plays %s, not in the library" % [
+					role, at, clip])
+	# PT12-2 / PT13-5: every role's clip row in the builder is a library clip
+	# played as authored, its arms ONE held pose or held poses keyed in time
+	# ([[seconds, pose], ...], eased between): never a {cycle} or a sine.
 	var tool: GDScript = load("res://tools/build_figure_anims.gd") as GDScript
 	_count(tool != null, "end clips: build_figure_anims.gd missing")
 	if tool == null:
@@ -1162,8 +1172,14 @@ func _test_end_clips() -> void:
 				if String(each.get("name", "")) == clip:
 					row = each
 			_count(not row.is_empty(), "end clips: no builder row for %s" % clip)
-			_count(row.get("arms", "") is String, "end clips: %s (%s) moves its arms by code: %s" % [
-				role, clip, row.get("arms")])
+			var arms: Variant = row.get("arms", "")
+			var held: bool = arms is String
+			if arms is Array:
+				held = not (arms as Array).is_empty()
+				for key: Variant in arms:
+					held = held and key is Array and (key as Array).size() == 2 and (key as Array)[1] is String
+			_count(held and not row.has("cycle"), "end clips: %s (%s) moves its arms by code: %s" % [
+				role, clip, arms])
 
 ## PT12-2: nothing in the end sets clips. Every family spot (at the drawn
 ## body's half width) and every role's seat / tub stays outside every prop it
@@ -1186,6 +1202,8 @@ func _test_end_set_clearance() -> void:
 			for slot: int in spots.size():
 				var spot: Vector2 = spots[slot]
 				for box: Dictionary in things:
+					if _end_uses(kind, slot, box["name"]):
+						continue
 					var gap: float = EndSet.outside_by(box, spot)
 					_count(gap >= EndSet.FIGURE_RADIUS, "%s slot %d (%d cm): %.0f into %s" % [
 						label, slot, int(height), EndSet.FIGURE_RADIUS - gap, box["name"]])
@@ -1235,7 +1253,7 @@ func _test_end_set_clearance() -> void:
 		return
 	var lawn_piles: int = 0
 	for box: Dictionary in luxury:
-		if box["name"] != "pile":
+		if box["name"] != "pile" and box["name"] != "bed":
 			continue
 		_count(not _footprints_overlap(box, pool), "luxury: a cash pile at %s reaches the pool" % [box["centre"]])
 		if float(box["bottom"]) > 1.0:
@@ -1278,6 +1296,123 @@ func _test_end_set_clearance() -> void:
 		var start: float = float(EndSequence.push_in(shot_at)["distance"])
 		var stop: float = float(EndSequence.push_in(shot_at + (EndSequence.SPLIT if shot_at == 0.0 else EndSequence.LENGTH - EndSequence.SPLIT) - 0.001)["distance"])
 		_count(start - stop >= 80.0, "camera shot from %.1f s pushes in only %.0f" % [shot_at, start - stop])
+
+## PT13-5: the one prop a role's body is meant to be on: the winners' son on
+## the pool's coping (its edge spot), the winners' dad on his bed pile.
+func _end_uses(kind: EndSet.Kind, slot: int, thing: String) -> bool:
+	if kind != EndSet.Kind.LUXURY:
+		return false
+	return (slot == 3 and thing == "pool") or (slot == 0 and thing == "bed")
+
+## PT13-5: the moving bodies never clip. Every role's path (`EndSet.pose_at`)
+## sampled at 30 points over its scene, at 180 and 145 cm, at 2v2 / 3v3 / 4v4:
+## each body stays FIGURE_RADIUS outside every prop (but the one it is on:
+## `_end_uses`), every other role's seat, the losers' car
+## at that time and, for the others, the son's board; two bodies at the same
+## time stay two radii apart; the board never enters a prop. The mom's lap
+## stays out of the pool, and the bundles in flight are thrown by the slots
+## there (none by a missing one), in the scene, ending in the water or clear.
+func _test_end_paths() -> void:
+	print("=== End-sequence paths ===")
+	const SAMPLES: int = 30
+	for kind: EndSet.Kind in [EndSet.Kind.SQUALOR, EndSet.Kind.LUXURY]:
+		var label: String = "squalor" if kind == EndSet.Kind.SQUALOR else "luxury"
+		var roles: Array[StringName] = EndSet.SQUALOR_ROLES if kind == EndSet.Kind.SQUALOR else EndSet.LUXURY_ROLES
+		var scene: float = EndSequence.SPLIT if kind == EndSet.Kind.SQUALOR else EndSequence.LENGTH - EndSequence.SPLIT
+		var things: Array[Dictionary] = EndSet.footprints(kind)
+		for height: float in [180.0, 145.0]:
+			var seats: Array[Dictionary] = EndSet.role_footprints(kind, height)
+			for slots: int in [2, 3, 4]:
+				var worst: String = ""
+				for n: int in SAMPLES:
+					var t: float = scene * n / float(SAMPLES - 1)
+					var bodies: Array[Vector2] = []
+					for slot: int in slots:
+						var at: Vector3 = EndSet.pose_at(roles[slot], t, height).origin
+						bodies.append(Vector2(at.x, at.z))
+					var moving: Array[Dictionary] = []
+					if kind == EndSet.Kind.SQUALOR:
+						moving.append(EndSet.car_footprint(t))
+						if slots >= 4:
+							moving.append(EndSet.sledge_footprint(t))
+					for slot: int in slots:
+						var body: Vector2 = bodies[slot]
+						for box: Dictionary in things:
+							if _end_uses(kind, slot, box["name"]):
+								continue
+							var gap: float = EndSet.outside_by(box, body)
+							if gap < EndSet.FIGURE_RADIUS and worst == "":
+								worst = "slot %d at %.2f s %.0f into %s" % [slot, t, EndSet.FIGURE_RADIUS - gap, box["name"]]
+						for seat: Dictionary in seats:
+							if int(seat["slot"]) == slot or int(seat["slot"]) >= slots:
+								continue
+							var gap: float = EndSet.outside_by(seat, body)
+							if gap < EndSet.FIGURE_RADIUS and worst == "":
+								worst = "slot %d at %.2f s %.0f into slot %d's %s" % [slot, t,
+									EndSet.FIGURE_RADIUS - gap, seat["slot"], seat["name"]]
+						for thing: Dictionary in moving:
+							if thing["name"] == "sledge" and slot == 3:
+								continue
+							var gap: float = EndSet.outside_by(thing, body)
+							if gap < EndSet.FIGURE_RADIUS and worst == "":
+								worst = "slot %d at %.2f s %.0f into the %s" % [slot, t, EndSet.FIGURE_RADIUS - gap, thing["name"]]
+						for other: int in range(slot + 1, slots):
+							var apart: float = body.distance_to(bodies[other])
+							if apart < EndSet.FIGURE_RADIUS * 2.0 and worst == "":
+								worst = "slots %d and %d at %.2f s only %.0f apart" % [slot, other, t, apart]
+					for thing: Dictionary in moving:
+						if thing["name"] != "sledge":
+							continue
+						for box: Dictionary in things:
+							if _footprints_overlap(thing, box) and worst == "":
+								worst = "the board at %.2f s overlaps %s" % [t, box["name"]]
+				_count(worst == "", "%s paths (%d cm, %dv%d): %s" % [label, int(height), slots, slots, worst])
+	# The dad lies on his bed pile at the end, his feet over its top.
+	var bed: Vector3 = EndSet.bed_top()
+	var lying: Vector3 = EndSet.pose_at(&"money_angel", EndSequence.LENGTH - EndSequence.SPLIT, 180.0).origin
+	_count(Vector2(lying.x, lying.z).distance_to(Vector2(bed.x, bed.z)) < 1.0 and lying.y > bed.y,
+		"luxury: the dad ends at %s, the bed's top at %s" % [lying, bed])
+	# The mom's lap: a closed loop, out of the pool by her radius, never jumping.
+	var total: float = 0.0
+	var before: Vector2 = EndSet.lap_point(0.0)[0]
+	var pool: Dictionary = {}
+	for box: Dictionary in EndSet.footprints(EndSet.Kind.LUXURY):
+		if box["name"] == "pool":
+			pool = box
+	var lap_worst: String = ""
+	for n: int in range(1, 400):
+		var now: Vector2 = EndSet.lap_point(n * 6.0)[0]
+		if now.distance_to(before) > 6.5 and lap_worst == "":
+			lap_worst = "jumps %.1f at %.0f cm" % [now.distance_to(before), n * 6.0]
+		if not pool.is_empty() and EndSet.outside_by(pool, now) < EndSet.FIGURE_RADIUS and lap_worst == "":
+			lap_worst = "%.0f into the pool at %s" % [EndSet.FIGURE_RADIUS - EndSet.outside_by(pool, now), now]
+		before = now
+	_count(lap_worst == "", "luxury: the mom's lap %s" % lap_worst)
+	# The bundles in flight, per family size.
+	var expect: Dictionary = {2: ["mom"], 3: ["mom", "daughter"], 4: ["mom", "daughter", "son"]}
+	var keep: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
+	for slots: int in [2, 3, 4]:
+		var seen: Dictionary = {}
+		var bad: String = ""
+		for plan: Dictionary in EndSet.flyers(EndSet.Kind.LUXURY, slots):
+			seen[plan["who"]] = true
+			var legs: Array = plan["legs"]
+			var start: float = float((legs[0] as Array)[0])
+			var end: Vector3 = (legs[legs.size() - 1] as Array)[3]
+			var where: int = EndSet.landing(Vector2(end.x, end.z), keep)
+			if (start < 0.0 or start > EndSequence.LENGTH - EndSequence.SPLIT) and bad == "":
+				bad = "%s's thrown at %.2f s" % [plan["who"], start]
+			if where == 0 and bad == "":
+				bad = "%s's lands on something at %s" % [plan["who"], end]
+			if (where == 2) != bool(plan["sink"]) and bad == "":
+				bad = "%s's at %s sinks %s" % [plan["who"], end, plan["sink"]]
+		var who: Array = seen.keys()
+		who.sort()
+		var want: Array = expect[slots]
+		want.sort()
+		_count(who == want and bad == "", "luxury flyers at %dv%d: thrown by %s (expected %s) %s" % [
+			slots, slots, who, want, bad])
+	_count(EndSet.flyers(EndSet.Kind.SQUALOR, 4).is_empty(), "squalor: bundles fly")
 
 ## The four corners (x, z) of a footprint (EndSet.footprints).
 func _footprint_corners(box: Dictionary) -> Array[Vector2]:
