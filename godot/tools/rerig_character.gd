@@ -200,6 +200,9 @@ func _run() -> int:
 	var weights_out: Array[Dictionary] = []  # per corner: rig bone index -> weight
 	var colours: PackedColorArray = []
 	var head_w: PackedFloat32Array = []
+	# PT13-4: per corner, 1 / 2 when it is on the left / right finger block (the
+	# source's Fingers bone, which the rig only knows as part of the hand).
+	var finger_side: PackedByteArray = []
 	var dropped: PackedStringArray = []
 	var bind_bone: PackedInt32Array = []
 	for b: int in s_view.skin.get_bind_count():
@@ -234,6 +237,8 @@ func _run() -> int:
 			var rebound: Dictionary = {}
 			var on_head: float = 0.0
 			var on_foot: float = 0.0
+			var top: String = ""  # the source bone with the most weight
+			var top_w: float = 0.0
 			for k: int in per:
 				var w: float = wts[i * per + k]
 				if w <= 0.0:
@@ -248,7 +253,13 @@ func _run() -> int:
 					on_head += w
 				if src_name.begins_with("Foot"):
 					on_foot += w
+				if w > top_w:
+					top_w = w
+					top = src_name
 			points.append(at)
+			# PT13-4: the mitten past the palm (step 2c keeps only its finger part).
+			var on_mitten: bool = top.begins_with("MiddleHand.") or top.begins_with("Fingers.")
+			finger_side.append(0 if not on_mitten else (1 if top.contains(".L") else 2))
 			weights_out.append(rebound)
 			# By weight, not material: the men's shoes share the eyes' material.
 			colours.append(PAINT["shoes" if on_foot >= 0.5 else kind])
@@ -287,6 +298,49 @@ func _run() -> int:
 	if (_opts.has("hair") or _opts.has("belly")) and (absf(mesh_z) < 0.5 * cm or toe_z * mesh_z < 0.0):
 		push_error("cannot tell which way the body faces")
 		return 1
+
+	# --- 2c. Fingers (PT13-4, --hands=fingers): the source's mitten finger block
+	# goes and three low boxes replace it, a web across the knuckles and two
+	# grouped fingers (index + middle on the thumb's side, ring + little), built
+	# from the block's own extents. The thumb stays as modelled. Placed in step 5e.
+	_finger_parts.clear()
+	if _opts.get("hands", "mitten") == "fingers":
+		# The mitten's vertex rows (dad, cm along the fingers from the knuckle
+		# joint): palm -17..-8, a row at -6, the knuckle row at -1..1, the tip
+		# row at 5..7. The finger block is the knuckle row and on.
+		for i: int in points.size():
+			if finger_side[i] == 0:
+				continue
+			var cap: String = "L" if finger_side[i] == 1 else "R"
+			var kn: Vector3 = joint["Fingers.%s" % cap]
+			if (points[i] - kn).dot(_finger_axis(joint, cap)) < -3.0 * cm:
+				finger_side[i] = 0
+		var gone: PackedByteArray = []
+		gone.resize(points.size() / 3)
+		var removed: int = 0
+		for side: int in [1, 2]:
+			var cap: String = "L" if side == 1 else "R"
+			if not _plan_fingers(points, finger_side, side, joint, cm, cap):
+				push_error("--hands: no finger block on the %s hand" % cap)
+				return 1
+			for t: int in points.size() / 3:
+				if finger_side[t * 3] == side and finger_side[t * 3 + 1] == side and finger_side[t * 3 + 2] == side:
+					gone[t] = 1
+					removed += 1
+		var p2: PackedVector3Array = []
+		var c2: PackedColorArray = []
+		var w2: Array[Dictionary] = []
+		for t: int in points.size() / 3:
+			if gone[t] == 1:
+				continue
+			for k: int in 3:
+				p2.append(points[t * 3 + k])
+				c2.append(colours[t * 3 + k])
+				w2.append(weights_out[t * 3 + k])
+		points = p2
+		colours = c2
+		weights_out = w2
+		print("hands: fingers, %d mitten triangles dropped" % removed)
 
 	# --- 2a. The skirt (PT10-10, --skirt): the dress's cloth below the hips takes
 	# new weights, so a stride cannot tear it. The pack weights it to the thigh
@@ -413,6 +467,19 @@ func _run() -> int:
 			egg_normal = soup["egg_normal"]
 			egg_w = soup["egg_w"]
 
+	# --- 5b'. The neckline (PT13-4): the packs' collar edge follows their
+	# triangles (a V in front, points climbing the neck's sides to the jaw, read
+	# as sharp collar peaks). Every triangle round the neck is cut along one
+	# smooth ring instead: skin above it, the clothing below it.
+	if egg and _opts.get("neckline", "round") == "round":
+		var cut: Dictionary = _round_neckline({"points": points, "colours": colours,
+			"weights": weights_out, "egg_normal": egg_normal, "egg_w": egg_w}, joint, fwd, cm)
+		points = cut["points"]
+		colours = cut["colours"]
+		weights_out = cut["weights"]
+		egg_normal = cut["egg_normal"]
+		egg_w = cut["egg_w"]
+
 	# --- 5c. Hair (P2-6): closed plain shapes placed from the egg, painted
 	# `hair`, every corner on the Head bone alone, shaded with the rest.
 	var hair_style: String = _opts.get("hair", "")
@@ -455,6 +522,16 @@ func _run() -> int:
 		var a_box: AABB = _add_soup(points, colours, weights_out, egg_normal, egg_w, r_bones)
 		print("accessory: %s, %d triangles added, %d repainted, box %s .. %s" % [
 			accessory, _hair.size() / 3, repainted, a_box.position, a_box.end])
+
+	# --- 5e. The finger boxes (PT13-4), rigid on the hand like the mitten they
+	# replace, so every clip and the carry solve hold the hand as before.
+	if not _finger_parts.is_empty():
+		_begin_soup("bare", "hand_l")
+		for part: Array in _finger_parts:
+			_cur_bone = part[0]
+			_frustum(part[1], part[2], part[3], part[4], part[5], part[6])
+		var f_box: AABB = _add_soup(points, colours, weights_out, egg_normal, egg_w, r_bones)
+		print("hands: %d finger triangles added, box %s .. %s" % [_hair.size() / 3, f_box.position, f_box.end])
 
 	# --- 3. Move the rig's joints.
 	var placed: Dictionary[String, Vector3] = {}
@@ -1004,6 +1081,195 @@ func _bar(a: Vector3, b: Vector3, width: float, thick: float, side: Vector3) -> 
 	var y: Vector3 = (b - a).normalized()
 	var x: Vector3 = (side - side.dot(y) * y).normalized()
 	_box((a + b) * 0.5, Vector3(width * 0.5, a.distance_to(b) * 0.5, thick * 0.5), Basis(x, y, x.cross(y)))
+
+## A closed frustum (12 triangles) from `a0` to `a1`: half sizes `h0` / `h1` at
+## each end along `x` and `z`.
+func _frustum(a0: Vector3, a1: Vector3, h0: Vector2, h1: Vector2, x: Vector3, z: Vector3) -> void:
+	var c: Array[Vector3] = []
+	for i: int in 8:
+		var h: Vector2 = h1 if i & 2 else h0
+		c.append((a1 if i & 2 else a0) + x * h.x * (1.0 if i & 1 else -1.0) + z * h.y * (1.0 if i & 4 else -1.0))
+	for f: Array in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+		_quad(c[f[0]], c[f[1]], c[f[2]], c[f[3]], (a0 + a1) * 0.5)
+
+# --- PT13-4: fingers. Each part: [rig bone, base centre, tip centre, half size at
+# the base (across, thick), half size at the tip, across axis, thick axis].
+var _finger_parts: Array[Array] = []
+
+## Along the fingers: the knuckle joint to the fingertip joint.
+func _finger_axis(joint: Dictionary[String, Vector3], cap: String) -> Vector3:
+	var knuckle: Vector3 = joint["Fingers.%s" % cap]
+	var tip: String = "Fingers.%s_end" % cap
+	var end: Vector3 = joint[tip] if joint.has(tip) else knuckle * 2.0 - joint["Palm.%s" % cap]
+	return (end - knuckle).normalized()
+
+## Plans one hand's finger boxes from the mitten's finger block (the corners on
+## `side`), in the hand's own frame: along the fingers (knuckle joint to the
+## block's tip), across toward the thumb, and through the hand. Returns false if
+## the hand has no finger block.
+func _plan_fingers(points: PackedVector3Array, finger_side: PackedByteArray, side: int,
+		joint: Dictionary[String, Vector3], cm: float, cap: String) -> bool:
+	var block: PackedVector3Array = []
+	for i: int in points.size():
+		if finger_side[i] == side:
+			block.append(points[i])
+	if block.size() < 6:
+		return false
+	var knuckle: Vector3 = joint["Fingers.%s" % cap]
+	var d: Vector3 = _finger_axis(joint, cap)
+	var a: Vector3 = joint["Thumb1.%s" % cap] - joint["Palm.%s" % cap]
+	a = (a - a.dot(d) * d).normalized()
+	var n: Vector3 = d.cross(a).normalized()
+	var lo: Vector3 = Vector3(INF, INF, INF)  # x along d, y along a, z along n
+	var hi: Vector3 = -lo
+	for p: Vector3 in block:
+		var q: Vector3 = Vector3((p - knuckle).dot(d), (p - knuckle).dot(a), (p - knuckle).dot(n))
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var length: float = hi.x - lo.x
+	var width: float = hi.y - lo.y
+	var gap: float = maxf(0.5 * cm, 0.1 * width)
+	var hv: float = (hi.z - lo.z) * 0.5
+	var at: Callable = func(s: float, u: float) -> Vector3:
+		return knuckle + d * s + a * u + n * (lo.z + hv)
+	var bone: String = "hand_l" if side == 1 else "hand_r"
+	# The web: the whole width, from just inside the palm to a third of the way.
+	var web_end: float = lo.x + 0.35 * length
+	var um: float = (lo.y + hi.y) * 0.5
+	_finger_parts.append([bone, at.call(lo.x - 0.8 * cm, um), at.call(web_end, um),
+		Vector2(width * 0.5, hv), Vector2(width * 0.5, hv * 0.95), a, n])
+	# Index + middle (thumb side), full length; ring + little, a little shorter.
+	var g1: Vector2 = Vector2(um + gap * 0.5, hi.y)
+	var g2: Vector2 = Vector2(lo.y, um - gap * 0.5)
+	for g: Array in [[g1, hi.x], [g2, lo.x + 0.86 * length]]:
+		var span: Vector2 = g[0]
+		var hu: float = (span.y - span.x) * 0.5
+		var uc: float = (span.x + span.y) * 0.5
+		_finger_parts.append([bone, at.call(web_end - 0.6 * cm, uc), at.call(float(g[1]), uc),
+			Vector2(hu, hv * 0.95), Vector2(hu * 0.8, hv * 0.7), a, n])
+	print("hands: %s finger block %d corners, %.1f long, %.1f wide, %.1f thick (cm), gap %.1f" % [
+		cap, block.size(), length / cm, width / cm, 2.0 * hv / cm, gap / cm])
+	return true
+
+## PT13-4: the neckline cut. Ring height round the neck's centre, at angle `th`
+## from the front: low in front, level with the jaw's underside at the sides and
+## back (cm above or below the neck joint: front -4.5, sides +0.5, back +0.8).
+func _neck_ring_y(neck_y: float, th: float, cm: float) -> float:
+	return neck_y + cm * (-0.675 - 2.65 * cos(th) - 1.175 * cos(2.0 * th))
+
+func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: float, cm: float) -> Dictionary:
+	var points: PackedVector3Array = soup["points"]
+	var colours: PackedColorArray = soup["colours"]
+	var weights: Array[Dictionary] = soup["weights"]
+	var en: PackedVector3Array = soup["egg_normal"]
+	var ew: PackedFloat32Array = soup["egg_w"]
+	var neck: Vector3 = joint["Neck"]
+	var head_y: float = joint["Head"].y
+	var reach: float = 13.5 * cm
+	# The neck's middle: the box of the surface 0-2 cm over the neck joint.
+	var lo: Vector2 = Vector2(INF, INF)
+	var hi: Vector2 = -lo
+	for p: Vector3 in points:
+		if p.y >= neck.y and p.y <= neck.y + 2.0 * cm and Vector2(p.x - neck.x, p.z - neck.z).length() < reach:
+			lo = lo.min(Vector2(p.x, p.z))
+			hi = hi.max(Vector2(p.x, p.z))
+	var centre: Vector2 = (lo + hi) * 0.5
+	var f: PackedFloat32Array = []
+	var near_ok: PackedByteArray = []
+	for p: Vector3 in points:
+		var off: Vector2 = Vector2(p.x, p.z) - centre
+		var th: float = atan2(off.x, off.y * fwd)
+		var ring: float = _neck_ring_y(neck.y, th, cm)
+		f.append(p.y - ring)
+		near_ok.append(1 if off.length() < reach and p.y > ring - 4.0 * cm and p.y < head_y else 0)
+	var bare: Color = PAINT["bare"]
+	var p_out: PackedVector3Array = []
+	var c_out: PackedColorArray = []
+	var w_out: Array[Dictionary] = []
+	var n_out: PackedVector3Array = []
+	var e_out: PackedFloat32Array = []
+	var cut_n: int = 0
+	var to_skin: int = 0
+	var to_cloth: int = 0
+	for t: int in points.size() / 3:
+		var a: int = t * 3
+		var corners: Array = []
+		for k: int in 3:
+			corners.append([points[a + k], colours[a + k], weights[a + k], en[a + k], ew[a + k], f[a + k]])
+		var inside: bool = near_ok[a] == 1 and near_ok[a + 1] == 1 and near_ok[a + 2] == 1
+		var paint: Color = colours[a]
+		if not inside or paint == PAINT["shoes"] or paint == PAINT["hair"]:
+			for c: Array in corners:
+				p_out.append(c[0]); c_out.append(c[1]); w_out.append(c[2]); n_out.append(c[3]); e_out.append(c[4])
+			continue
+		var cloth: Color = paint if paint != bare else _nearest_cloth(points, colours, points[a])
+		var up: Array[bool] = [f[a] >= 0.0, f[a + 1] >= 0.0, f[a + 2] >= 0.0]
+		var pieces: Array = []  # [corners, above]
+		if up[0] == up[1] and up[1] == up[2]:
+			pieces.append([corners, up[0]])
+		else:
+			cut_n += 1
+			var lone: int = 0
+			for k: int in 3:
+				if up[k] != up[(k + 1) % 3] and up[k] != up[(k + 2) % 3]:
+					lone = k
+			var c0: Array = corners[lone]
+			var c1: Array = corners[(lone + 1) % 3]
+			var c2: Array = corners[(lone + 2) % 3]
+			var m01: Array = _neck_cut(c0, c1)
+			var m02: Array = _neck_cut(c0, c2)
+			pieces.append([[c0, m01, m02], up[lone]])
+			pieces.append([[m01, c1, c2], not up[lone]])
+			pieces.append([[m01, c2, m02], not up[lone]])
+		for piece: Array in pieces:
+			var colour: Color = bare if piece[1] else cloth
+			if colour != paint:
+				if piece[1]:
+					to_skin += 1
+				else:
+					to_cloth += 1
+			for c: Array in piece[0]:
+				p_out.append(c[0]); c_out.append(colour); w_out.append(c[2]); n_out.append(c[3]); e_out.append(c[4])
+	print("neckline: centre (%.1f, %.1f) from the neck joint, ring y front %.1f sides %.1f back %.1f; %d triangles cut, %d pieces to skin, %d to cloth" % [
+		centre.x - neck.x, centre.y - neck.z, _neck_ring_y(neck.y, 0.0, cm), _neck_ring_y(neck.y, PI * 0.5, cm),
+		_neck_ring_y(neck.y, PI, cm), cut_n, to_skin, to_cloth])
+	return {"points": p_out, "colours": c_out, "weights": w_out, "egg_normal": n_out, "egg_w": e_out}
+
+## Where the ring crosses the edge between two soup corners [point, colour,
+## weights, egg normal, egg weight, ring offset]; canonical in its two ends so
+## both triangles on an edge make the same point.
+func _neck_cut(x: Array, y: Array) -> Array:
+	if (y[0] as Vector3) < (x[0] as Vector3):
+		var swap: Array = x
+		x = y
+		y = swap
+	var fx: float = x[5]
+	var fy: float = y[5]
+	var t: float = clampf(fx / (fx - fy), 0.0, 1.0) if fx != fy else 0.5
+	var mixed: Dictionary = {}
+	for rb: int in x[2]:
+		mixed[rb] = float(x[2][rb]) * (1.0 - t)
+	for rb: int in y[2]:
+		mixed[rb] = float(mixed.get(rb, 0.0)) + float(y[2][rb]) * t
+	var nx: Vector3 = x[3]
+	var ny: Vector3 = y[3]
+	var n: Vector3 = nx.lerp(ny, t)
+	return [(x[0] as Vector3).lerp(y[0], t), x[1], mixed, n.normalized() if n.length() > 1e-6 else Vector3.ZERO,
+		lerpf(float(x[4]), float(y[4]), t), 0.0]
+
+## The clothing paint nearest to `at` (the shirt or its trim), for skin under the ring.
+func _nearest_cloth(points: PackedVector3Array, colours: PackedColorArray, at: Vector3) -> Color:
+	var best: Color = PAINT["shirt"]
+	var near: float = INF
+	for i: int in points.size():
+		var c: Color = colours[i]
+		if c == PAINT["bare"] or c == PAINT["shoes"] or c == PAINT["hair"]:
+			continue
+		var d: float = points[i].distance_squared_to(at)
+		if d < near:
+			near = d
+			best = c
+	return best
 
 ## PT6-12: mom's "speak to the manager" bob. A dome over the crown ending in a
 ## blunt fringe across the brow, sides and back hanging straight to the chin,

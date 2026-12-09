@@ -1,5 +1,7 @@
 # Progress log
 
+**UNFINISHED PT13-4 (part, 2026-12-09, wrap-up):** rerig tool has the round-neckline cut (tested on dad: 35 triangles cut) and --hands=fingers (finger rows found: knuckle row and on; untested after the last edit); rerig_family drops the apron (probe: jog 0.7 1 corner, carry_jog 7.5 cm, crouch_walk 5.4 cm) and passes --hands; tools/neck_probe.gd measures the neckline. No body rebaked/committed yet: next, rebake all six, --import, arm_probe, capture set, verify.
+
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
 ## 2026-12-09 — PT13-3 Match-start stutter

@@ -30,7 +30,9 @@ const BODIES = {
   dress: { src: join(WOMEN, "Female_Dress.fbx"), rig: "figure_female", out: "figure_lp_dress",
     // Her bun makes the head box 1.77 deep for 1 wide; the other women are 1.27.
     // PT10-10: --skirt eases the dress's weights across the legs (it tore in a stride).
-    args: ["--egg-depth-max=1.27", "--hair=bob", "--accessory=apron", "--skirt=1"] },
+    // PT13-4: the apron is dropped (its probe still found dress corners in front of it
+    // in jog, carry_jog and crouch_walk); the dress is one clean paint.
+    args: ["--egg-depth-max=1.27", "--hair=bob", "--skirt=1"] },
   alt: { src: join(WOMEN, "Female_Alternative.fbx"), rig: "figure_female", out: "figure_lp_alt",
     args: ["--hair=pigtails_long", "--accessory=backpack"] },
   tank: { src: join(WOMEN, "Female_TankTop.fbx"), rig: "figure_female", out: "figure_lp_tank",
@@ -42,14 +44,17 @@ const BODIES = {
     // PT9-4: 4 cm, half-width 0.30.
     args: ["--hair=mohawk", "--hair-height=4", "--hair-width=0.30", "--accessory=headband"] },
 };
+// PT13-4: every body gets the rounded neckline (the tool default) and, with
+// --hands=fingers, grouped fingers instead of the mitten.
+const HANDS = process.argv.find((a) => a.startsWith("--hands="))?.slice(8) ?? "fingers";
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 let failed = 0;
 for (const [name, b] of Object.entries(BODIES)) {
   if (only && !only.split(",").includes(name)) continue;
   const r = spawnSync(process.execPath, [join(ROOT, "autobuild", "run_tool.mjs"), "rerig_character", "--",
     `--src=${b.src.replace(/\\/g, "/")}`, `--rig=res://art/characters/${b.rig}.gltf`,
-    `--out=res://art/characters/${b.out}.gltf`, ...(b.kinds ? [`--kinds=${b.kinds}`] : []), ...(b.args ?? [])], { cwd: ROOT, encoding: "utf8", timeout: 300000, maxBuffer: 1 << 26 });
-  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n").filter((l) => /wrote|egg:|hair:|mohawk:|pigtail|belly:|skirt:|accessory:|backpack:|apron:|strap|facing:|dropped|ERROR|error/i.test(l));
+    `--out=res://art/characters/${b.out}.gltf`, ...(b.kinds ? [`--kinds=${b.kinds}`] : []), ...(b.args ?? []), `--hands=${HANDS}`], { cwd: ROOT, encoding: "utf8", timeout: 300000, maxBuffer: 1 << 26 });
+  const lines = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.split("\n").filter((l) => /wrote|egg:|hair:|mohawk:|pigtail|belly:|skirt:|accessory:|backpack:|apron:|strap|facing:|dropped|hands:|neckline:|ERROR|error/i.test(l));
   console.log(`== ${name} (exit ${r.status})\n${lines.join("\n")}`);
   if (r.status !== 0) failed++;
 }
