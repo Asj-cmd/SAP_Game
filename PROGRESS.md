@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-09: PLAN.md has no open task left.** Every task is done (`[x]`) or deferred by the user (`[-]`); none is blocked. Next: the user's Mac / multiplayer playtest (`PLAYTEST.md` checklist), and a planner session for new tasks.
+
 ## 2026-12-09 — PT13-6 Every player, every device
 - **Written up in `PLAYTEST.md`** (repo root, new): what was checked here, how, the result, and a 9-step Mac checklist. `godot/PLAYTEST.md` links to it.
 - **(a) Physical keys.** `PlayerSettings` keys are physical keycodes; `LocalPlayerInput` and the Tab map read `Input.is_physical_key_pressed`; Settings stores `physical_keycode` (`PlayerSettings.physical_of`); every on-screen key name goes through `PlayerSettings.key_label` (the label on the player's own keyboard, US name under headless). The capture crouch press now carries a physical code too. Old settings files load to the same keys (same Key numbers).
