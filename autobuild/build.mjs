@@ -2,7 +2,7 @@
 // macOS zip build/CashGrab-mac.zip, checked by autobuild/mac_zip_check.mjs.
 //   node autobuild/build.mjs
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync, existsSync, mkdirSync, copyFileSync, unlinkSync } from "node:fs";
+import { readFileSync, writeFileSync, statSync, existsSync, mkdirSync, copyFileSync, unlinkSync } from "node:fs";
 import { checkMacZip } from "./mac_zip_check.mjs";
 
 const GODOT = process.env.GODOT_BIN || "C:/Godot/Godot_v4.7.1-stable_win64_console.exe";
@@ -10,6 +10,16 @@ const proj = readFileSync("godot/project.godot", "utf8");
 if (/^MCP\w*=.*addons\/godot_mcp/m.test(proj)) {
   console.error("BUILD: refused. project.godot has godot_mcp autoloads (the editor plugin re-adds them). Remove them from [autoload].");
   process.exit(1);
+}
+// PT13-6: the editor-only MCP plugin registers its three autoloads while the
+// headless editor imports and exports, so they ended up in the exported
+// project.binary and every exe / Mac app printed "Failed to instantiate an
+// autoload" at start (the add-on itself is excluded). Build with the plugin off;
+// project.godot is put back exactly as it was when this script exits.
+const pluginLine = /^enabled=PackedStringArray\("res:\/\/addons\/godot_mcp\/plugin\.cfg"\)\r?\n/m;
+if (pluginLine.test(proj)) {
+  writeFileSync("godot/project.godot", proj.replace(pluginLine, ""));
+  process.on("exit", () => writeFileSync("godot/project.godot", proj));
 }
 const run = (args, timeout) =>
   spawnSync(GODOT, ["--headless", "--path", "godot", ...args], { encoding: "utf8", maxBuffer: 1 << 28, timeout });
@@ -23,7 +33,7 @@ const mb = (statSync("build/CashGrab.exe").size / 1048576).toFixed(1);
 const s = spawnSync("build/CashGrab.exe", ["--headless", "--quit-after", "900", "--", "--solo"],
   { encoding: "utf8", maxBuffer: 1 << 28, timeout: 120000 });
 const out = `${s.stdout ?? ""}${s.stderr ?? ""}`;
-const bad = out.split("\n").filter((l) => /SCRIPT ERROR|Parse Error|Failed to load/.test(l));
+const bad = out.split("\n").filter((l) => /SCRIPT ERROR|Parse Error|Failed to load|Failed loading|instantiate an autoload/.test(l));
 if (bad.length) { console.error("BUILD: smoke run errors:\n" + bad.slice(0, 10).join("\n")); process.exit(1); }
 console.log(`BUILD: ok ${mb} MB`);
 

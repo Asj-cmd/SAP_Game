@@ -6,6 +6,8 @@ chase someone through it. Sound levels and looks are fair to comment on too.
 
 One person hosts, the others join. Fifteen minutes is plenty.
 
+Playing on a Mac, or a non-US keyboard? See `../PLAYTEST.md` (what was checked, and a Mac checklist).
+
 ---
 
 ## 1. Get on the same network (5 minutes, once)

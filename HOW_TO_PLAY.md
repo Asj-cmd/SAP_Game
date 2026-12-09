@@ -125,6 +125,36 @@ press **Allow**, or friends can't join.
 To play with someone in another house you both need **Tailscale** (see "Which network" above).
 Tailscale for Mac comes from the **Mac App Store** or from **tailscale.com/download**.
 
+On a **trackpad**, a two-finger click is a right click, so it throws; or press **Q** to throw (it is
+under your left hand next to W). The title screen shows the game's version (under the How to play / Credits / Quit links, "v0.1.0"):
+everyone in a feud should have the same one. What to try on a Mac the first time is in
+`PLAYTEST.md` at the top of the project ("Mac checklist").
+
+## Controls
+
+| | |
+|---|---|
+| Move | `W A S D` |
+| Look | mouse |
+| Jump | `Space` |
+| Crouch (hold) | `Shift` |
+| Grab / drop cash | left mouse button |
+| Throw cash | right mouse button, or `Q` (two-finger click on a Mac trackpad) |
+| Seize an intruder, or free a team-mate | `E` |
+| Big map (hold) | `Tab` |
+| Pause menu | `Esc` |
+
+**Keys follow their position, not the letter on them.** The game reads where a key is on the
+keyboard, so on a French (AZERTY) keyboard you move with `Z Q S D` and throw with `A`, on a German
+(QWERTZ) keyboard the keys are where they are on QWERTY, and so on: your hand stays in the same place.
+Settings → Keys shows the letters printed on *your* keyboard, and you can rebind any of them there
+(click one, press the new key; Esc cancels).
+
+**Window size.** The screens are laid out for 1600x900. A smaller window (a 1366x768 laptop) shrinks
+them to fit, so the smallest notes are about 12 px tall there; any bigger window or fullscreen keeps
+them full size. On a Mac Retina screen everything is drawn at the screen's own scale, so text is as
+big as on any other Mac app.
+
 ## Your name
 
 Type it once in the **Your name** box on the Single player or Multiplayer card. It is saved (in the
