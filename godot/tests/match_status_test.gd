@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 789
+const EXPECTED_CHECKS: int = 801
 
 var _passed: int = 0
 var _failed: int = 0
@@ -642,6 +642,29 @@ func _test_end_scenes() -> void:
 				seen_by.append(scene)
 			_count(seen_by[0] == seen_by[1], "end scene at %.1f s, %s won: a winner sees %s, a loser %s"
 				% [row[0], winner, seen_by[0], seen_by[1]])
+	# PT13-2: the jingle follows the scene. prev, now, expected. The sequence starts
+	# with a call from -1 to 0; a skip stops the clock, so it is a frame from t to t.
+	var split: float = EndSequence.SPLIT
+	for row: Array in [
+		[-1.0, 0.0, &"lose"], [-1.0, 0.016, &"lose"], [0.0, 0.016, &""], [2.0, 2.016, &""],
+		[split - 0.01, split + 0.006, &"win_scene"], [split - 0.016, split, &"win_scene"],
+		[split, split + 0.016, &""], [split + 1.0, split + 1.016, &""],
+		[EndSequence.LENGTH - 0.01, EndSequence.LENGTH + 0.006, &""],
+		[3.5, 3.5, &""], [split - 0.001, split - 0.001, &""],
+	]:
+		var got: StringName = EndSequence.jingle_between(row[0], row[1])
+		_count(got == row[2], "jingle from %.3f to %.3f s: expected '%s', got '%s'" % [row[0], row[1], row[2], got])
+	# Over a whole run at 60 fps: exactly one lose then one win_scene, in that order.
+	var heard: Array[StringName] = []
+	var at: float = -1.0
+	var next: float = 0.0
+	while at < EndSequence.LENGTH:
+		var jingle: StringName = EndSequence.jingle_between(at, next)
+		if jingle != &"":
+			heard.append(jingle)
+		at = next
+		next += 1.0 / 60.0
+	_count(heard == [&"lose", &"win_scene"], "jingles over a whole run: %s" % [heard])
 
 ## PT12-1: close vs easy by the feud's bundle margin (the receipt's TOTALs), with
 ## the raid margin only when the tally has no raid.

@@ -1954,7 +1954,12 @@ func _update_end_sequence(delta: float) -> void:
 		_stop_end_sequence()
 		return
 	if _end.running:
+		# A skip (Space, `_end.finished` already set) plays nothing more.
+		var skipped: bool = _end.finished
+		var before: float = _end.elapsed
 		_end.advance(delta)
+		if not skipped:
+			_play_end_jingle(EndSequence.jingle_between(before, _end.elapsed))
 		_animate_end_cast()
 		if _end.finished:
 			print("END_SEQUENCE done after %.1f s; results" % _end.elapsed)
@@ -2028,7 +2033,13 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		_end_cast.size(), picked[&"win_group"], picked[&"loss_group"]])
 	if _pause.is_open():
 		_set_paused(false)
-	audio.match_end_jingle(winner, own_team)
+	# PT13-2: the jingles follow the scene (`EndSequence.jingle_between`), so every
+	# viewer hears the losers' jingle now and the winners' one at the cut.
+	_play_end_jingle(EndSequence.jingle_between(-1.0, _end.elapsed))
+
+func _play_end_jingle(event: StringName) -> void:
+	if event != &"":
+		audio.play_flat(event)
 
 ## Where a family's end set goes: {centre (feet), out (toward the camera)}, from
 ## all four spawn markers so the set sits the same at any team size.

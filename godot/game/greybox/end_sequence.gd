@@ -290,6 +290,18 @@ static func built_in(group: StringName) -> PackedStringArray:
 static func shot_at(at: float) -> int:
 	return 0 if at < SPLIT else 1
 
+## PT13-2: the jingle to start when the sequence moves from `prev_at` to `at`
+## seconds: &"lose" as the losers' scene starts (crossing 0; the first call is
+## from -1 to 0), &"win_scene" as the winners' scene starts (crossing SPLIT), else
+## &"". The jingle follows the SCENE, the same on every machine (REVIEW). A skip
+## stops the clock, so nothing more crosses.
+static func jingle_between(prev_at: float, at: float) -> StringName:
+	if prev_at < 0.0 and at >= 0.0:
+		return &"lose"
+	if prev_at < SPLIT and at >= SPLIT:
+		return &"win_scene"
+	return &""
+
 ## The family a shot shows: shot 0 the losers (squalor), shot 1 the winners
 ## (luxury), as GreyBoxMain builds the sets.
 static func family_for_shot(shot: int, winner: StringName, loser: StringName) -> StringName:

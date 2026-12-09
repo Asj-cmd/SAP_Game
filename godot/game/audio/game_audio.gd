@@ -59,6 +59,10 @@ const EVENTS: Dictionary = {
 	# on the Music bus so the Music slider sets them), and the jail "boink" (REVIEW).
 	&"win": {"files": ["jingle_win"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_win.ogg"},
 	&"lose": {"files": ["jingle_lose"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_lose.ogg"},
+	# PT13-2: the winners' scene of the end sequence (Kenney Music Jingles SAX07,
+	# 1.74 s, unheard: REVIEW). The losers' scene plays `lose`; both follow the
+	# SCENE for every viewer (`EndSequence.jingle_between`).
+	&"win_scene": {"files": ["jingle_winners"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg"},
 	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH},
 	# PT2-2: a carrier spotted by the family whose cash it holds. Placeholder: the
 	# sting, pitched up; PT2-4 may give it its own file.
@@ -78,7 +82,9 @@ var _pool: Array[AudioStreamPlayer] = []
 var _ui: AudioStreamPlayer = null
 var _music: AudioStreamPlayer = null
 var _screen: StringName = &"menu"
-var _fade: Tween = null
+## The music's state as `music_step` last left it (PT13-2): volume_db, paused,
+## playing (has a playback, running or paused), position (seconds).
+var _music_state: Dictionary = {}
 var _listener: Vector3 = Vector3.ZERO
 var _has_listener: bool = false
 
@@ -110,6 +116,7 @@ func _ready() -> void:
 		_music.stream = loop
 		_music.volume_db = MUSIC_MENU_DB
 		_music.play()
+		_music_state = {"volume_db": MUSIC_MENU_DB, "paused": false, "playing": true, "position": 0.0}
 	# Every button in every panel clicks, whoever builds it.
 	get_tree().node_added.connect(_on_node_added)
 
@@ -117,11 +124,82 @@ func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
 		(node as BaseButton).pressed.connect(func() -> void: play_ui())
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_collect_warm(false)
-	if MUSIC_LOOP_END > 0.0 and _music != null and _music.playing \
-			and _music.get_playback_position() >= MUSIC_LOOP_END:
-		_music.seek(0.0)
+	_step_music(delta)
+
+## One frame of the music (PT13-2): read what the player is really doing, step it
+## with `music_step` toward what `_screen` wants, and copy the result onto the
+## player. Nothing else touches the player, so whatever stopped, paused or muted it
+## is put right within one fade.
+func _step_music(delta: float) -> void:
+	if _music == null or _music.stream == null:
+		return
+	var position: float = float(_music_state.get("position", 0.0))
+	if _music.playing:
+		position = _music.get_playback_position()
+	var now: Dictionary = {
+		"volume_db": _music.volume_db,
+		# A paused playback reads `playing` false in Godot 4; it still exists.
+		"paused": _music.stream_paused,
+		"playing": _music.playing or _music.stream_paused,
+		"position": position,
+	}
+	var next: Dictionary = music_step(now, _screen, delta)
+	_music_state = next
+	_music.volume_db = float(next["volume_db"])
+	if bool(next["seek"]) and _music.playing:
+		_music.seek(float(next["position"]))
+	if bool(next["paused"]):
+		if _music.playing:
+			_music.stream_paused = true
+	elif bool(next["playing"]):
+		if _music.stream_paused:
+			_music.stream_paused = false
+		if not _music.playing:
+			# Lost its playback (ended, or never started): carry on where it was.
+			_music.play(float(next["position"]))
+
+## The music rule as a pure step (PT13-2), replacing the Tween fade whose kill and
+## pause callback could leave the music paused or at -80 with nothing running to
+## bring it back. `state` {volume_db, paused, playing, position}: what the player is
+## doing now (missing keys: no player yet, silent and stopped). Returns the state to
+## copy onto the player, plus `seek` (true: jump to `position`).
+## - The screen wants music: playing, not paused, the volume moving linearly in dB to
+##   MUSIC_MENU_DB at (MUSIC_MENU_DB - MUSIC_SILENT_DB) / MUSIC_FADE_SECONDS per second.
+##   Whatever the state was (stopped, paused, stuck at -80), that is where it goes.
+## - It does not: the volume moves the same way to MUSIC_SILENT_DB, and the stream is
+##   paused once it gets there (so it resumes where it was).
+## - Playing and audible: the position moves on, and at MUSIC_LOOP_END it goes back
+##   to the start.
+static func music_step(state: Dictionary, screen: StringName, delta: float) -> Dictionary:
+	var wanted: bool = music_wanted(screen)
+	var volume: float = float(state.get("volume_db", MUSIC_SILENT_DB))
+	if not is_finite(volume):
+		volume = MUSIC_SILENT_DB
+	volume = clampf(volume, MUSIC_SILENT_DB, MUSIC_MENU_DB)
+	var paused: bool = bool(state.get("paused", false))
+	var playing: bool = bool(state.get("playing", false))
+	var position: float = float(state.get("position", 0.0))
+	if not is_finite(position) or position < 0.0:
+		position = 0.0
+	var rate: float = (MUSIC_MENU_DB - MUSIC_SILENT_DB) / MUSIC_FADE_SECONDS
+	var step: float = rate * maxf(delta, 0.0)
+	if wanted:
+		playing = true
+		paused = false
+		volume = move_toward(volume, MUSIC_MENU_DB, step)
+	else:
+		volume = move_toward(volume, MUSIC_SILENT_DB, step)
+		paused = volume <= MUSIC_SILENT_DB
+	var seek: bool = false
+	if playing and not paused:
+		position += maxf(delta, 0.0)
+		if MUSIC_LOOP_END > 0.0 and position >= MUSIC_LOOP_END:
+			position = 0.0
+			seek = true
+	return {"volume_db": volume, "paused": paused, "playing": playing, "position": position,
+		"seek": seek}
 
 ## The rule for when the menu music plays (PT3-1): around a match, never under it.
 ## The end sequence (PT2-7) is silent apart from its jingle; it calls
@@ -131,31 +209,11 @@ static func music_wanted(screen: StringName) -> bool:
 	return screen in MUSIC_SCREENS
 
 ## What the player is looking at now (`&"menu"`, `&"lobby"`, `&"match"`,
-## `&"end_sequence"`, `&"results"`). Safe to call every frame: only a change of
-## screen starts a fade. Out of a match the music fades in over MUSIC_FADE_SECONDS;
-## into one it fades out and then pauses, so it resumes where it was.
+## `&"end_sequence"`, `&"results"`). Safe to call every frame, and before the player
+## exists: it only records the screen; `_step_music` fades toward it each frame
+## (in over MUSIC_FADE_SECONDS out of a match; out, then paused, into one).
 func set_screen(screen: StringName) -> void:
-	if screen == _screen:
-		return
 	_screen = screen
-	if _music == null or _music.stream == null:
-		return
-	var wanted: bool = music_wanted(screen)
-	if _fade != null:
-		_fade.kill()
-		_fade = null
-	if wanted:
-		if not _music.playing:
-			_music.play()
-		_music.stream_paused = false
-	if not is_inside_tree():
-		_music.volume_db = MUSIC_MENU_DB if wanted else MUSIC_SILENT_DB
-		_music.stream_paused = not wanted
-		return
-	_fade = create_tween()
-	_fade.tween_property(_music, "volume_db", MUSIC_MENU_DB if wanted else MUSIC_SILENT_DB, MUSIC_FADE_SECONDS)
-	if not wanted:
-		_fade.tween_callback(func() -> void: _music.stream_paused = true)
 
 func set_listener(position: Vector3) -> void:
 	_listener = position
