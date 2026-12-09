@@ -524,7 +524,7 @@ here changes it.
   better, otherwise improve the mitten shape. Say which in `PROGRESS.md`. All six bodies; stay inside the
   P1-1 budgets; the carry (PT11-1) still looks right. **Frames allowed: one set at the end (collars, the
   mom's dress, the hands comparison), at most one redo.**
-- [ ] **PT13-5 Ending, wilder and funnier for adults** (worldwide, no local references). The figures move
+- [x] **PT13-5 Ending, wilder and funnier for adults** *(Done 2026-12-09: the eight roles move by a pure `EndSet.pose_at` and play library clips or keyed held poses: losers dad sobs and slurps from a noodle cup, mom pitches the sofa to a sedan that pulls up, daughter toasts one noodle on the bin fire, son (4v4) rides the SOLD board down the road; winners dad runs, dives and swims on the cash pile, mom jogs laps flinging bundles, daughter fires a cash cannon, son (4v4) skims bundles across the pool. `match_status_test` 801 -> 767 (old seat roles gone) with path clearance at 180/145 cm and 2v2-4v4. Frames in `autobuild/frames/pt13_5/`, one redo. Left: the parked sedan covers the sofa in the kerb scene's last second (REVIEW). See PROGRESS.md.)* (worldwide, no local references). The figures move
   around, not stuck in place. **Winners:** mom does victory laps around the pool flinging cash like feeding
   birds; dad belly-flops onto the cash pile and makes a "money angel"; son skims bundles across the pool like
   stones; daughter sprays everyone with a cash cannon. **Losers:** dad cries into a noodle cup, slurping
