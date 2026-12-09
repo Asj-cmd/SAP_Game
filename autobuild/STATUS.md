@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 4 ended (exit 0, new commits)
 - Task: PT13-3
 - Model: opus
 - Session: 4
-- Usage: weekly 73%
-- Last commit: PT13-3 (part): frame log covers 20 s of play and a guest's arrival gaps and keyframe snaps
-- Updated: 2026-12-09T12:43:00.518Z (Wed, Dec 9, 7:43 AM, New York)
+- Usage: 5-hour 39%, weekly 77%
+- Last commit: PT13-3: bots' next-tick drain on a worker thread between ticks; exe play 20 s frames over 33 ms 5 -> 0
+- Updated: 2026-12-09T13:09:00.823Z (Wed, Dec 9, 8:09 AM, New York)
