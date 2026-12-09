@@ -437,17 +437,47 @@ func _confirmed_ticked() -> void:
 	if on_confirmed_tick.is_valid():
 		on_confirmed_tick.call(outcome_world())
 
+## `--frame-log` on a guest (PT13-3, debug): the keyframe adopted as usual, plus
+## how far it moved the drawn bodies. Deferred confirmations are settled first so
+## the before and after are the same tick of the prediction.
+func _reconcile_logged(body: PackedByteArray) -> void:
+	session.settle()
+	var view: SimWorld = session.predicted
+	var tick: int = view.tick
+	var before: Dictionary[int, Vector3] = {}
+	for id: int in view.actor_ids():
+		before[id] = view.get_entity(id).position
+	session.reconcile(body)
+	if view.tick != tick:
+		return
+	var own: float = 0.0
+	var other: float = 0.0
+	for id: int in before:
+		var now: SimEntity = view.get_entity(id)
+		if now == null:
+			continue
+		var moved: float = now.position.distance_to(before[id])
+		if id == actor_id:
+			own = moved
+		else:
+			other = maxf(other, moved)
+	FrameLog.net_snap(own, other)
+
 func _receive(peer: int, payload: PackedByteArray) -> void:
 	var body: PackedByteArray = MatchChannel.body_of(payload)
 	match MatchChannel.tag_of(payload):
 		MatchChannel.TAG_COMMANDS:
 			if role == Role.GUEST:
 				# Rebuilt once after the whole poll (`poll_network`), PT10-7.
+				FrameLog.net_arrival()
 				session.confirm(CommandCodec.decode_batch(body), false)
 				_confirmed_ticked()
 		MatchChannel.TAG_SNAPSHOT:
 			if role == Role.GUEST:
-				session.reconcile(body)
+				if FrameLog.logging():
+					_reconcile_logged(body)
+				else:
+					session.reconcile(body)
 				_seeded = true
 		MatchChannel.TAG_SEAT:
 			if role == Role.GUEST:

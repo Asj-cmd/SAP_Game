@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-09, PT13-3 unfinished (usage wrap-up):** FrameLog now reports 20 s of play and a guest's host-tick arrival gaps and keyframe snaps (`net_arrival`, `net_snap`, `MatchLink._reconcile_logged`), not yet run on a guest. Debug BEFORE (solo 3v3, `--frame-log=27`): lineup worst 249.5 ms (4 over 50), play 10 s worst 40.6 ms (4 over 33, 0 over 50), play 20 s worst 49.8 ms (13 over 33); the play spikes are bot time in one tick (30-39 ms at play+0.07 and a cluster at play+12.9 to +14.4 s), one step spike 17.8 ms at +16.5 s. Still to do: exe and host + guest (`--dedicated --dedicated-wait=3` headless + windowed `--join --frame-log=27`) before runs, the fixes, after runs, verify.
+
 ## 2026-12-09 — PT13-2 Audio
 - **Why the music stopped, as far as the code shows** (not reproduced: there is no way to listen here, and the brief bans probes). The music's on / off state lived in a Tween started by `set_screen`, with a pause callback at the end of every fade-out, and nothing ever checked the player again after a fade:
   - a paused AudioStreamPlayer reads `playing` false in Godot 4, so every return to a music screen went through `play()` and restarted the track from 0 (the comment said "resumes where it was"); the 104.4 s wrap also only ran while `playing` read true;
