@@ -2,7 +2,42 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**2026-12-09, PT13-3 unfinished (usage wrap-up):** FrameLog now reports 20 s of play and a guest's host-tick arrival gaps and keyframe snaps (`net_arrival`, `net_snap`, `MatchLink._reconcile_logged`), not yet run on a guest. Debug BEFORE (solo 3v3, `--frame-log=27`): lineup worst 249.5 ms (4 over 50), play 10 s worst 40.6 ms (4 over 33, 0 over 50), play 20 s worst 49.8 ms (13 over 33); the play spikes are bot time in one tick (30-39 ms at play+0.07 and a cluster at play+12.9 to +14.4 s), one step spike 17.8 ms at +16.5 s. Still to do: exe and host + guest (`--dedicated --dedicated-wait=3` headless + windowed `--join --frame-log=27`) before runs, the fixes, after runs, verify.
+## 2026-12-09 — PT13-3 Match-start stutter
+- **Instrument.** `--frame-log=27` reports the lineup, the first 10 s and the first 20 s of play, plus on a guest the gaps between host tick messages and each keyframe's snap of the drawn bodies (previous session). This session added a split of the bots' cost by part (flood, decide, repath, steer, route search = trace + smooth; `BotDirector.timing`, debug only) and `run_game.mjs --exe=` to run the exported build. Same 3v3 solo run each time, `-- --solo --team-size=3 --frame-log=27`.
+- **Cause.** Every play frame over 33 ms was one bot **route search** inside a tick: the bidirectional search over the house graph (`NavGraph._trace`) 15-20 ms in the exe and 19-36 ms in debug, plus 2.5-3.2 ms smoothing ~200 waypoints. The crew runs at most one search per tick (ROUTE_SLOT), so it was one search per frame, never two. The worst frames:
+  - play+0.07 to +0.20 s: each bot's first route of the raid;
+  - play+12.9 to +14.5 s: chase decisions after the first theft.
+  - Each was 25-47 ms of tick, so a 35-55 ms frame. Nothing else in play came close. A **world step** spike, 12-18 ms at play+16.5 s, lands at the same tick every run; it was not split further and stays under 33 ms in the exe.
+- **Fix** (scheduling only, REVIEW). In a solo or hosted match the bots' commands for the next tick are worked out on a worker thread, started right after a tick steps and collected when that tick runs (`MatchLink._prefetch_bots` / `_drain_bots`); the frames in between render meanwhile.
+  - The worker reads exactly the world the next tick's drain would read. Nothing writes the world between ticks (presentation never does; the one debug write, `--start-raid`, waits first). So the commands are the same as on the main thread.
+  - Every main-thread read of `link.crew` waits for the worker first (a property getter): lobby seat changes, the debug HUD, the pilot. The broadphase memo `WorldCollisionDef._box_lists` is the one cache both threads write (contact shadows ask too); it is behind a Mutex and returns the same lists.
+  - A seat handed back to a player while the worker ran keeps no bot command; a bot added starts a tick later. A dropped link waits for its task.
+  - bot_match and the tick-budget tool never go through MatchLink, so they cannot change.
+  - Tried first and not kept: a tighter `_trace` loop (one flag byte, pre-sized queues, no unused cost array). It returned the same parents on 400 of 400 random pairs, but was no faster (6.97 vs 6.83 ms mean), so the old loop stays.
+- **Before / after**, solo 3v3. Debug = the console binary on the project; exe = `build/CashGrab.exe` (release):
+
+  | run | lineup worst (over 50) | play 10 s worst (over 33 / 50) | play 20 s worst (over 33 / 50) |
+  |---|---|---|---|
+  | debug before | 279.6 ms (3) | 42.8 ms (4 / 0) | 55.5 ms (14 / 1) |
+  | debug after | 246.5 ms (4) | **17.4 ms (0 / 0)** | **31.3 ms (0 / 0)** |
+  | exe before | 230.3 ms (6) | 37.7 ms (1 / 0) | 38.1 ms (5 / 0) |
+  | exe after | 224.6 ms (6) | **20.3 ms (0 / 0)** | **31.5 ms (0 / 0)** |
+
+  The exe meets the target (no frame over 50 ms in the first 10 s, no more than 3 over 33 ms in 20 s). The worst play frame left is the world-step spike at play+16.5 s. The exe "after" run may have overlapped the tail of the headless host from the network run (killed by its 80 s timeout); its numbers are no worse for it.
+- **Host + guest** on this PC: a headless dedicated host (`--host --dedicated --dedicated-wait=3`, before with `--bots-on-main`) and a windowed guest (`--join --frame-log=27`):
+
+  | guest | arrival gap p50 / p99 / max | keyframes, worst snap own / others | guest frames 20 s worst (over 33) |
+  |---|---|---|---|
+  | before | 35.3 / 60.5 / 89.2 ms | 10, 0.0 / 0.0 cm | 42.5 ms (1) |
+  | after | 35.6 / **44.6** / 85.3 ms | 10, 0.0 / 0.0 cm | 37.8 ms (7) |
+
+  - The keyframe snap is 0 cm: the guest's prediction already matches every keyframe on a same-PC link, so nothing to smooth. Nothing changed on the guest side.
+  - The host's bot stalls were the p99 gaps; they are gone. The max (~85 ms) is two processes and a worker sharing one laptop CPU, before and after.
+  - The guest's frames over 33 ms have 2-5 ms of game code in them (render, ticks, HUD). The rest is time outside the game's own work, which is the host sharing the CPU here, not anything a real guest on its own machine would pay. Not fixed.
+- **How much was debug only.** In the debug build the same route search costs about 1.5 times as much (19-36 vs 15-20 ms), so the debug run had 14 frames over 33 ms where the exe had 5. Running from the editor adds the remote debugger and the Output panel on top, not measured here. The game prints nothing to the console during the 20 s of play (0 lines between `FRAME_LOG started` and the report), so the Output panel was not a cause.
+- **Not fixed: the first half second of the lineup.** One frame of 225-280 ms and five of 50-63 ms in every run, debug and exe alike. The renderer's own timing points at the first draw of the match world (one lineup frame read cpu 185 / gpu 222 ms): first-use shader and pipeline compiles as the match appears, behind the lineup's first frames. The countdown hides it, and it was not the "after the countdown" stutter the user reported. Warming the match world's materials while the menu is up would be the next step.
+- **Verify** (full, once): healthy. Every suite at its count, symmetry 190/190, bot match deterministic and as before (3v3 team_a, 34 captures; 1v1 team_b, 9), tick budget 3v3 1 of 600 (4v4 11, not gated), net_smoke 1571 ticks agree (the host now drains its bots on the worker thread), render counters ok.
+- **Left:** the lineup's first-frames compile hitch (above). Host + guest on two real machines is not measured.
 
 ## 2026-12-09 — PT13-2 Audio
 - **Why the music stopped, as far as the code shows** (not reproduced: there is no way to listen here, and the brief bans probes). The music's on / off state lived in a Tween started by `set_screen`, with a pause callback at the end of every fade-out, and nothing ever checked the player again after a fade:

@@ -511,7 +511,7 @@ here changes it.
   the music is playing at its set volume at the end). (b) The losers' scene plays its jingle, but the winners'
   scene that follows plays none: add a short, cocky, savage-funny **winners' jingle** (CC0, logged in
   `ASSETS.md` and `CREDITS.md`) that starts with the winners' scene. No frames.
-- [ ] **PT13-3 Match-start stutter.** The user still sees stutter or lag just after the lineup countdown (they
+- [x] **PT13-3 Match-start stutter.** *(Done 2026-12-09: every play frame over 33 ms was one bot route search (15-36 ms) inside a tick; the bots' next-tick drain now runs on a worker thread between ticks (REVIEW), same commands, `crew` reads wait for it, the collision memo is locked. Exe play 20 s: 5 frames over 33 ms -> 0, worst 38.1 -> 31.5 ms (10 s worst 20.3); debug 14 -> 0; guest arrival gap p99 60.5 -> 44.6 ms, keyframe snaps 0 cm. Left: a compile hitch in the lineup's first half second. See PROGRESS.md.)* The user still sees stutter or lag just after the lineup countdown (they
   ran the debug build from Godot). Measure **real frame times and network jitter for the first 20 s** in
   both the debug run and the exported exe (and a host + guest run for the jitter), list the worst spikes and
   their causes, and fix them: preload, warm shaders and animation trees during the lineup, spread bot route
