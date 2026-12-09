@@ -17,7 +17,10 @@ const headless = own.includes("--headless") ? ["--headless"] : [];
 const exeArg = own.find((a) => a.startsWith("--exe="));
 const bin = exeArg ? exeArg.slice(6) : GODOT;
 const where = exeArg ? [] : ["--path", "godot"];
-const r = spawnSync(bin, [...headless, ...where, "--", ...gameArgs],
+// --resolution=WxH opens the window at that size (PT13-6 layout checks).
+const resArg = own.find((a) => a.startsWith("--resolution="));
+const res = resArg ? ["--resolution", resArg.slice(13)] : [];
+const r = spawnSync(bin, [...headless, ...res, ...where, "--", ...gameArgs],
   { encoding: "utf8", maxBuffer: 1 << 28, timeout: seconds * 1000, killSignal: "SIGKILL" });
 if (r.error) console.log(`run_game: ${r.error.message}`);
 const noise = /Leaked instance|utilities\.cpp|ObjectDB instances|object\.cpp|resource\.cpp|still in use at exit|^\s*$/;

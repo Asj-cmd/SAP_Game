@@ -286,6 +286,12 @@ var _fb_scores: Dictionary[StringName, int] = {}
 var _fb_air: int = 0
 
 func _ready() -> void:
+	# PT13-6: a Retina Mac gives the window in device pixels (2x the points), so the
+	# 2D layer is scaled by the screen's scale and text keeps its size there (Windows
+	# reports 1; `--ui-scale=N` forces it, the Retina stand-in); a window smaller than
+	# the 1600x900 the screens are laid out for is fitted down to it.
+	_apply_ui_scale()
+	get_window().size_changed.connect(_apply_ui_scale)
 	add_child(audio)
 	_build_lighting()
 	_build_hud()
@@ -344,6 +350,10 @@ func _ready() -> void:
 	_frame_log = FrameLog.requested(OS.get_cmdline_user_args())
 	if _frame_log != null:
 		add_child(_frame_log)
+	# PT13-6 (debug): the on-screen text layout at this window size, then quits.
+	var layout_report: GDScript = preload("res://game/debug/layout_report.gd")
+	if layout_report.requested(OS.get_cmdline_user_args()):
+		add_child(layout_report.new())
 	# PT13-3 (debug): the bots drained on the main thread, as before, to compare.
 	MatchLink.threaded_bots = not OS.get_cmdline_user_args().has("--bots-on-main")
 	if _wants_menu():
@@ -1450,7 +1460,10 @@ func _build_seats() -> void:
 		# once and are seen from as many places as there are seats.
 		viewport.world_3d = get_world_3d()
 		viewport.add_to_group(&"seat_viewport")
-		viewport.msaa_3d = PlayerSettings.current().msaa_mode()
+		# PT13-6: the preset's render scale (Low 0.75) and MSAA, times the window's
+		# fit. These viewports are built per match, after the settings were first
+		# applied, so the Low scale never reached them before.
+		PlayerSettings.current().apply_render_scale()
 
 		var chase: ChaseCamera = ChaseCamera.new(CAMERA_COLLISION_LAYER)
 		# The WHOLE RIG goes inside the seat's viewport, not just the camera.
@@ -1597,6 +1610,17 @@ var _lineup: FamilyLineup = FamilyLineup.new()
 var _capture_requested: bool = false
 ## `--frame-log=N` (PT6-3), else null.
 var _frame_log: FrameLog = null
+
+## PT13-6: the 2D layer's scale for this window (PlayerSettings.ui_scale / ui_fit),
+## again on every resize or fullscreen switch; the 3D render scale follows the fit.
+func _apply_ui_scale() -> void:
+	var window: Window = get_window()
+	var screen: float = PlayerSettings.ui_scale(OS.get_cmdline_user_args(), DisplayServer.screen_get_scale())
+	var fit: float = PlayerSettings.ui_fit(Vector2(window.size), screen)
+	window.content_scale_factor = screen * fit
+	if not is_equal_approx(PlayerSettings.render_fit, fit):
+		PlayerSettings.render_fit = fit
+		PlayerSettings.current().apply_render_scale()
 ## Start-of-match warm-up (PT6-3): seconds the lineup has been up, and the
 ## off-screen draw of the chase view.
 var _lineup_seconds: float = 0.0

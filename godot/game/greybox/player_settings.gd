@@ -242,11 +242,35 @@ func shadow_size(theme_size: int) -> int:
 	var size: int = int(QUALITY[quality]["shadow_size"])
 	return theme_size if size < 0 else mini(size, theme_size)
 
-## Pushes quality, window mode, vsync and the frame cap to the engine. Window
-## settings are left alone in capture / pilot / net-smoke runs.
-func apply_video() -> void:
-	WorldBackdrop.apply_quality(shadow_size(ArtTheme.current().sun_shadow_size))
-	var scale: float = float(QUALITY[quality]["scale"])
+## The size every screen and the HUD are laid out for (project.godot's viewport).
+const DESIGN_SIZE: Vector2 = Vector2(1600.0, 900.0)
+
+## The 2D fit of the current window (PT13-6, `ui_fit`); the 3D render scale is
+## multiplied by it, so a fitted-down window renders no more pixels than it shows.
+static var render_fit: float = 1.0
+
+## The screen's own scale (2 on a Retina Mac, 1 on Windows), or `--ui-scale=N`
+## (debug, the Retina stand-in); between 1 and 4.
+static func ui_scale(args: PackedStringArray, screen_scale: float) -> float:
+	var scale: float = screen_scale
+	for arg: String in args:
+		if arg.begins_with("--ui-scale="):
+			scale = float(arg.substr(11))
+	return clampf(scale, 1.0, 4.0)
+
+## PT13-6: how much a window smaller than DESIGN_SIZE (in screen points: pixels /
+## `screen_scale`) shrinks the 2D layer so every screen still fits it, as at
+## 1600x900; 1 for any window that size or bigger (the layout then spreads out).
+## 1366x768 -> 0.854, so 14 px notes show 12 px tall there.
+static func ui_fit(window_pixels: Vector2, screen_scale: float) -> float:
+	if window_pixels.x <= 0.0 or window_pixels.y <= 0.0:
+		return 1.0
+	var points: Vector2 = window_pixels / maxf(screen_scale, 1.0)
+	return minf(1.0, minf(points.x / DESIGN_SIZE.x, points.y / DESIGN_SIZE.y))
+
+## The seat views' 3D render scale: the preset's times the window's fit.
+func apply_render_scale() -> void:
+	var scale: float = float(QUALITY[quality]["scale"]) * render_fit
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null:
 		for node: Node in tree.get_nodes_in_group(&"seat_viewport"):
@@ -254,6 +278,12 @@ func apply_video() -> void:
 			viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 			viewport.scaling_3d_scale = scale
 			viewport.msaa_3d = msaa_mode()
+
+## Pushes quality, window mode, vsync and the frame cap to the engine. Window
+## settings are left alone in capture / pilot / net-smoke runs.
+func apply_video() -> void:
+	WorldBackdrop.apply_quality(shadow_size(ArtTheme.current().sun_shadow_size))
+	apply_render_scale()
 	if _transient():
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen \

@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 134
+const EXPECTED_CHECKS: int = 145
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -127,6 +127,28 @@ func _test_bindings() -> void:
 	back.load_from(TEST_PATH)
 	_check("bindings: rebound throw saved and read back", back.key_for(&"throw"), KEY_F)
 	_check("bindings: headless label is the US name", PlayerSettings.key_label(KEY_W), "W")
+	_test_window_fit()
+
+# PT13-6: the 2D layer of a window smaller than 1600x900 (in screen points) is
+# fitted down to it; a Retina screen counts its points, not its pixels.
+func _test_window_fit() -> void:
+	var cases: Array[Array] = [
+		# name, window pixels, screen scale, fit
+		["1600x900", Vector2(1600, 900), 1.0, 1.0],
+		["1920x1080", Vector2(1920, 1080), 1.0, 1.0],
+		["2560x1440", Vector2(2560, 1440), 1.0, 1.0],
+		["1366x768", Vector2(1366, 768), 1.0, 768.0 / 900.0],
+		["1280x720", Vector2(1280, 720), 1.0, 0.8],
+		["Retina 2880x1800", Vector2(2880, 1800), 2.0, 0.9],
+		["Retina 3024x1964", Vector2(3024, 1964), 2.0, 0.945],
+		["no window yet", Vector2(0, 0), 1.0, 1.0],
+	]
+	for case: Array in cases:
+		var fit: float = PlayerSettings.ui_fit(case[1], case[2])
+		_check("window fit: %s" % case[0], snappedf(fit, 0.001), snappedf(case[3], 0.001))
+	_check("ui scale: screen's own", PlayerSettings.ui_scale(PackedStringArray(), 2.0), 2.0)
+	_check("ui scale: --ui-scale wins", PlayerSettings.ui_scale(PackedStringArray(["--ui-scale=2"]), 1.0), 2.0)
+	_check("ui scale: never under 1", PlayerSettings.ui_scale(PackedStringArray(), 0.0), 1.0)
 
 # Saved values come back, and another section in the file (TeamTell's) survives.
 func _test_round_trip() -> void:
