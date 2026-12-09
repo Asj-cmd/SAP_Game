@@ -344,6 +344,8 @@ func _ready() -> void:
 	_frame_log = FrameLog.requested(OS.get_cmdline_user_args())
 	if _frame_log != null:
 		add_child(_frame_log)
+	# PT13-3 (debug): the bots drained on the main thread, as before, to compare.
+	MatchLink.threaded_bots = not OS.get_cmdline_user_args().has("--bots-on-main")
 	if _wants_menu():
 		_show_menu_backdrop(true)
 		_menu.open()
@@ -1639,6 +1641,7 @@ func _jump_to_raid() -> void:
 		return
 	var raid: int = _start_raid
 	_start_raid = 0
+	link.settle_bots() # a write outside a tick: no bot drain may be reading (PT13-3)
 	truth.round_number = raid
 	var teams: Array[StringName] = truth.sorted_team_ids()
 	for i: int in teams.size():

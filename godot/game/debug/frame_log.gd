@@ -63,6 +63,11 @@ static func add(tag: String, since_usec: int) -> void:
 		return
 	_notes[tag] = _notes.get(tag, 0.0) + float(Time.get_ticks_usec() - since_usec) / 1000.0
 
+## Adds `ms` already measured elsewhere to `tag` for this frame.
+static func note(tag: String, ms: float) -> void:
+	if _on:
+		_notes[tag] = _notes.get(tag, 0.0) + ms
+
 ## A named thing that happened this frame, with no time of its own.
 static func mark(tag: String) -> void:
 	if _on:

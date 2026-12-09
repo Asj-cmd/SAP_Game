@@ -235,6 +235,8 @@ var _box_lists: Dictionary[int, PackedInt32Array] = {}
 ## Whether every box in the occupied grid fits _box_key. False only for a level
 ## absurdly far outside its own shell; then lists are built uncached.
 var _box_keyable: bool = false
+## Guards `_box_lists` across threads (PT13-3, see `_candidates`).
+var _box_lock: Mutex = Mutex.new()
 ## A cap rather than an eviction policy: dropping the lot is always correct, and
 ## a match visits far fewer distinct boxes than this.
 const _BOX_LIST_LIMIT: int = 65536
@@ -258,12 +260,21 @@ func _candidates(from: Vector3, to: Vector3, radius: float) -> PackedInt32Array:
 	if not _box_keyable:
 		return _gather(low, high)
 	var key: int = _box_key(low - _grid_low, high - _grid_low)
+	# Locked (PT13-3): the bots' drain runs on a worker thread while the main
+	# thread draws, and both ask (contact shadows nudge drawn bodies off walls).
+	# The lists are the same whoever builds them, so only the table needs it.
+	_box_lock.lock()
 	if _box_lists.has(key):
-		return _box_lists[key]
+		var held: PackedInt32Array = _box_lists[key]
+		_box_lock.unlock()
+		return held
+	_box_lock.unlock()
 	var found: PackedInt32Array = _gather(low, high)
+	_box_lock.lock()
 	if _box_lists.size() >= _BOX_LIST_LIMIT:
 		_box_lists.clear()
 	_box_lists[key] = found
+	_box_lock.unlock()
 	return found
 
 ## Every blocker in the cells from `low` to `high` inclusive, each once.

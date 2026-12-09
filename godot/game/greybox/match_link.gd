@@ -21,7 +21,13 @@ enum Role { LOCAL, HOST, GUEST }
 
 var role: Role = Role.LOCAL
 var lobby: Lobby = null
-var crew: BotCrew = null
+## Read anywhere, and always settled first (PT13-3): the bots may be working out
+## the next tick on a worker thread, and nothing on the main thread may touch
+## them, their routes or their memos until that is done.
+var crew: BotCrew = null:
+	get:
+		settle_bots()
+		return crew
 var transport: SessionTransport = null
 var session: PredictedSession = null
 var failure: String = ""
@@ -90,6 +96,36 @@ var title_seed: int = 0
 ## at speed, a guest receiving a burst). The results tally hangs off it: per-tick
 ## looks give every machine the same receipt. Presentation only; may be empty.
 var on_confirmed_tick: Callable = Callable()
+
+## The bots' commands for the NEXT tick, worked out on a worker thread between
+## ticks (PT13-3, REVIEW). A drain is one bot route search of 15-36 ms now and
+## then, and on the main thread it was the whole of every frame over 33 ms in the
+## first 20 s of play. Started right after a tick has stepped (`_prefetch_bots`),
+## from exactly the world the next tick's drain would read, and collected when
+## that tick runs (`_drain_bots`), so the commands are the ones the main thread
+## would have made. Meanwhile frames render. Off: everything on the main thread.
+static var threaded_bots: bool = true
+
+## One drain on a worker thread. Holds what it needs itself, so a link dropped
+## mid-drain leaves nothing dangling.
+class BotJob extends RefCounted:
+	var crew: BotCrew = null
+	var world: SimWorld = null
+	var tick: int = 0
+	var commands: Array[SimCommand] = []
+	var ms: float = 0.0
+	var costs: Dictionary[String, float] = {}
+
+	func run() -> void:
+		var started: int = Time.get_ticks_usec()
+		commands = crew.drain(world, tick)
+		ms = float(Time.get_ticks_usec() - started) / 1000.0
+		if BotDirector.timing:
+			costs = BotDirector.costs.duplicate()
+			BotDirector.costs.clear()
+
+var _bot_job: BotJob = null
+var _bot_task: int = -1
 
 # ---- construction ----
 
@@ -264,13 +300,12 @@ func advance(local_commands: Array[SimCommand]) -> void:
 	match role:
 		Role.LOCAL:
 			var batch: Array[SimCommand] = local_commands.duplicate()
+			batch.append_array(_drain_bots())
 			var stamp: int = FrameLog.now()
-			batch.append_array(crew.drain(_authoritative, _authoritative.tick))
-			FrameLog.add("bots", stamp)
-			stamp = FrameLog.now()
 			_authoritative.step(batch)
 			FrameLog.add("step", stamp)
 			_confirmed_ticked()
+			_prefetch_bots()
 		Role.HOST:
 			_advance_host(local_commands)
 		Role.GUEST:
@@ -290,10 +325,8 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 			not_yet.append(command)
 	_held = not_yet
 
+	batch.append_array(_drain_bots())
 	var stamp: int = FrameLog.now()
-	batch.append_array(crew.drain(_authoritative, _authoritative.tick))
-	FrameLog.add("bots", stamp)
-	stamp = FrameLog.now()
 	_authoritative.step(batch)
 	FrameLog.add("step", stamp)
 	_confirmed_ticked()
@@ -313,6 +346,68 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 		transport.broadcast(MatchChannel.frame(
 			MatchChannel.TAG_SNAPSHOT, WorldSnapshot.capture(_authoritative)
 		))
+	_prefetch_bots()
+
+## This tick's bot commands: the worker's, when it was started for exactly this
+## crew, world and tick (PT13-3), else drained here as before. A body the crew
+## gave back to a player since the worker started (a guest took its seat) keeps
+## no bot command; a bot added since starts next tick. Both are one tick of a
+## seat change, which happens between ticks anyway, on the host only.
+func _drain_bots() -> Array[SimCommand]:
+	settle_bots()
+	var job: BotJob = _bot_job
+	_bot_job = null
+	var team: BotCrew = crew
+	if job != null and job.crew == team and job.world == _authoritative and job.tick == _authoritative.tick:
+		var kept: Array[SimCommand] = []
+		for command: SimCommand in job.commands:
+			if team.drives(command.actor_id):
+				kept.append(command)
+		FrameLog.note("bots (thread)", job.ms)
+		for tag: String in job.costs:
+			FrameLog.note("bot %s (thread)" % tag, job.costs[tag])
+		return kept
+	BotDirector.timing = FrameLog.logging()
+	var stamp: int = FrameLog.now()
+	var commands: Array[SimCommand] = team.drain(_authoritative, _authoritative.tick)
+	FrameLog.add("bots", stamp)
+	_log_bot_costs()
+	return commands
+
+## Starts the next tick's drain on a worker thread (PT13-3). Only with bots to
+## run; a guest has none.
+func _prefetch_bots() -> void:
+	if not threaded_bots or _bot_task >= 0 or _bot_job != null:
+		return
+	var team: BotCrew = crew
+	if team == null or team.count() == 0 or _authoritative == null:
+		return
+	BotDirector.timing = FrameLog.logging()
+	var job: BotJob = BotJob.new()
+	job.crew = team
+	job.world = _authoritative
+	job.tick = _authoritative.tick
+	_bot_job = job
+	_bot_task = WorkerThreadPool.add_task(job.run, true, "bot drain")
+
+## Waits for the worker's drain, if one is running (PT13-3). Its commands stay
+## for the tick they were made for. Called before anything on the main thread
+## reads or changes the bots or writes the world outside a tick (the `crew`
+## getter does it on every read).
+func settle_bots() -> void:
+	if _bot_task < 0:
+		return
+	var stamp: int = FrameLog.now()
+	WorkerThreadPool.wait_for_task_completion(_bot_task)
+	_bot_task = -1
+	FrameLog.add("bots wait", stamp)
+
+## Every worker task must be waited for; a link dropped mid-drain waits here.
+## (No method calls: the instance is already going.)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _bot_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_bot_task)
+		_bot_task = -1
 
 func _advance_guest(local_commands: Array[SimCommand]) -> void:
 	for command: SimCommand in local_commands:
@@ -436,6 +531,16 @@ func _depart(peer: int) -> void:
 func _confirmed_ticked() -> void:
 	if on_confirmed_tick.is_valid():
 		on_confirmed_tick.call(outcome_world())
+
+## `--frame-log` (PT13-3, debug): the bots' cost split by part (flood, decide,
+## repath, steer, route search) into this frame's notes, as "bot <part>".
+func _log_bot_costs() -> void:
+	BotDirector.timing = FrameLog.logging()
+	if BotDirector.costs.is_empty():
+		return
+	for tag: String in BotDirector.costs:
+		FrameLog.note("bot " + tag, BotDirector.costs[tag])
+	BotDirector.costs.clear()
 
 ## `--frame-log` on a guest (PT13-3, debug): the keyframe adopted as usual, plus
 ## how far it moved the drawn bodies. Deferred confirmations are settled first so

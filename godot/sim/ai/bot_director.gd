@@ -42,6 +42,17 @@ const ROUTE_SLOT: String = "#route"
 ## The same for the countdown's distance-table walk (see _warm_distances).
 const FLOOD_SLOT: String = "#flood"
 
+## Debug timing (PT13-3, `--frame-log`): while `timing` is on, each drain adds
+## the wall-clock cost of its parts (ms) to `costs`, which the caller reads and
+## clears. Nothing a bot decides ever reads either; off, it costs one branch.
+static var timing: bool = false
+static var costs: Dictionary[String, float] = {}
+
+static func _cost(tag: String, since_usec: int) -> int:
+	var now_usec: int = Time.get_ticks_usec()
+	costs[tag] = costs.get(tag, 0.0) + float(now_usec - since_usec) / 1000.0
+	return now_usec
+
 var _task: BotTask = null
 var _route: PackedVector3Array = PackedVector3Array()
 var _leg: int = 0
@@ -147,18 +158,27 @@ func drain(world: SimWorld, tick: int, claims: Dictionary[String, int]) -> Array
 		commands.append_array(_stop_if_moving(tick))
 		return commands
 
+	var stamp: int = Time.get_ticks_usec() if timing else 0
 	_refresh_distances(me)
+	if timing:
+		stamp = _cost("flood", stamp)
 	if tick >= _next_decide_tick:
 		_decide(world, me, tick, claims)
+		if timing:
+			stamp = _cost("decide", stamp)
 	elif tick >= _next_repath_tick and not _task.is_none():
 		# The world moves under a held task: cash gets picked up, prisoners get
 		# moved to a pen. A route to where the target used to be is worse than
 		# no route, because the bot walks it confidently.
 		_plan(world, me, tick, false, claims, true)
+		if timing:
+			stamp = _cost("repath", stamp)
 
 	commands.append_array(_crouch_if_wanted(world, me, tick))
 	commands.append_array(_steer(world, me, tick, claims))
 	commands.append_array(_act(world, me, tick))
+	if timing:
+		_cost("steer", stamp)
 	return commands
 
 ## Crouch (PT10-1): said only when the body's crouch differs from what the rule
@@ -483,7 +503,10 @@ func _plan(
 	_planned_for = destination
 	_planned_kind = _task.kind
 	_planned_target = _task.target_id
+	var stamp: int = Time.get_ticks_usec() if timing else 0
 	_route = nav.route(me.position, destination)
+	if timing:
+		_cost("route search", stamp)
 
 ## Keeps a chase route by moving its last point onto the target's new lead
 ## point, instead of searching again (PT4-8 tick cost). True when it did.

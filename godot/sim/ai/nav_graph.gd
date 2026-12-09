@@ -312,7 +312,10 @@ func route(from_point: Vector3, to_point: Vector3) -> PackedVector3Array:
 	if start < 0 or goal < 0:
 		return empty
 
+	var stamp: int = Time.get_ticks_usec() if BotDirector.timing else 0
 	var parents: PackedInt32Array = _trace(start, goal)
+	if BotDirector.timing:
+		stamp = BotDirector._cost("route trace", stamp)
 	if parents.is_empty():
 		return empty
 
@@ -334,7 +337,10 @@ func route(from_point: Vector3, to_point: Vector3) -> PackedVector3Array:
 		points[points.size() - 1] = to_point
 	else:
 		points.append(to_point)
-	return _smooth(from_point, points)
+	var smoothed: PackedVector3Array = _smooth(from_point, points)
+	if BotDirector.timing:
+		BotDirector._cost("route smooth %d" % points.size(), stamp)
+	return smoothed
 
 ## Parent links from `start`, stopping once `goal` is settled. Empty when the
 ## goal is not reachable.
