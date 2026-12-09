@@ -487,6 +487,64 @@ redo (`PROMPT.md`). PT12-1 is checked by tests and numbers, with the full `verif
   (and that Space lands on the finished state). **Frames allowed: the finished screen plus one mid-print
   frame, at the end; at most one redo.**
 
+## Playtest 13 (user, 2026-12-09): do these next, in this order
+
+Written from the user's twelfth playtest (screenshots and a terminal log). Order: PT13-1 to PT13-6 as listed.
+Planner and workers are Opus. **Each task is checked as written: never tick a task the user would still see
+broken.** Frames: only PT13-4 and PT13-5 may capture them, one set at the end and at most one redo
+(`PROMPT.md`). Every other task is checked by tests, logs and numbers, with the full `verify.mjs` once at the
+end. **Leave the receipt / results screen as it is (PT12-3) until after the multiplayer playtest**: no task
+here changes it.
+
+- [ ] **PT13-1 Errors in the log.** (a) "ERROR: Invalid polygon data, triangulation failed" from
+  `team_tell_overlay.gd` `_draw_marks` (lines 266-267) during the lineup and the end sequence: the teammate
+  triangle's corners blow up when the point is very close to the camera or off-screen. Skip a mark when the
+  projected point is not finite, is off-screen by a margin, or the camera is within a minimum distance;
+  never call `draw_colored_polygon` on a degenerate triangle. Hide teammate marks during the lineup and the
+  end sequence. (b) "20 ObjectDB instances were leaked at exit": find them with `--verbose` and free them;
+  say in `PROGRESS.md` what they were. Add a test so the overlay never draws a degenerate polygon (points
+  behind, at and very near the camera, off-screen, NaN), and check that a solo run and a lineup-to-ending run
+  exit with no polygon error and no leak warning. No frames.
+- [ ] **PT13-2 Audio.** (a) The background music stops for good after a few minutes: make every music stream
+  loop, and make sure fades between menu, lobby, match and results can't leave the music stopped or at zero
+  volume (a test that drives the fades through every switch, including quick back-to-back ones, and checks
+  the music is playing at its set volume at the end). (b) The losers' scene plays its jingle, but the winners'
+  scene that follows plays none: add a short, cocky, savage-funny **winners' jingle** (CC0, logged in
+  `ASSETS.md` and `CREDITS.md`) that starts with the winners' scene. No frames.
+- [ ] **PT13-3 Match-start stutter.** The user still sees stutter or lag just after the lineup countdown (they
+  ran the debug build from Godot). Measure **real frame times and network jitter for the first 20 s** in
+  both the debug run and the exported exe (and a host + guest run for the jitter), list the worst spikes and
+  their causes, and fix them: preload, warm shaders and animation trees during the lineup, spread bot route
+  planning, avoid allocations on the first ticks. Report the **before / after numbers** in `PROGRESS.md`,
+  and how much of what the user saw is only the debug build. No frames.
+- [ ] **PT13-4 Character finish.** (a) The shirt collars show sharp peaks instead of a rounded neckline. (b)
+  The mom's apron still breaks through the dress (after PT11-2): make the dress and apron clean (one clean
+  shape, or drop the apron). (c) The palms are blocky with only a thumb: try simple fingers (two or three
+  grouped fingers plus a thumb, still low-poly) and compare in one frame; keep them only if they look
+  better, otherwise improve the mitten shape. Say which in `PROGRESS.md`. All six bodies; stay inside the
+  P1-1 budgets; the carry (PT11-1) still looks right. **Frames allowed: one set at the end (collars, the
+  mom's dress, the hands comparison), at most one redo.**
+- [ ] **PT13-5 Ending, wilder and funnier for adults** (worldwide, no local references). The figures move
+  around, not stuck in place. **Winners:** mom does victory laps around the pool flinging cash like feeding
+  birds; dad belly-flops onto the cash pile and makes a "money angel"; son skims bundles across the pool like
+  stones; daughter sprays everyone with a cash cannon. **Losers:** dad cries into a noodle cup, slurping
+  between sobs (his current crying looks off); mom tries to sell the sofa to a passing car; son rides the
+  SOLD sign like a sledge; daughter toasts a single noodle on the bin fire. Remove the mom running on the
+  spot with a bundle. Real animation clips where possible (CC0, logged); nothing clipping (keep PT12-2's
+  bounds test, extended to the moving paths). Keep one caption per scene (PT12-1), the shots with a slow
+  push-in, the jingles (PT13-2) and the Space-only skip after 3 s. Presentation only. **Frames allowed: one
+  set at the end (both scenes, a few moments each), at most one redo.**
+- [ ] **PT13-6 Every player, every device.** Check Windows and Mac players together and write the results
+  in **`PLAYTEST.md`** (new file): what was checked on this PC, how, and the result; and, for what can only
+  be checked on a real Mac, a short checklist for the user and their Mac friends. (a) Controls follow key
+  **position**, not letters, so AZERTY and other layouts move with the same physical keys (Godot physical
+  keycodes); a test of the bindings. (b) Mac trackpads: throw works with a two-finger click, and add a
+  **keyboard alternative for throw** (for example Q; no clash with other keys). (c) The version check works
+  between Windows and Mac builds (same version string from both presets; a test). (d) Low-end GPUs: the Low
+  graphics preset still runs (measured here). (e) Window and fullscreen at common sizes (1366x768,
+  1920x1080, 2560x1440, Mac Retina scaling) with the HUD readable, checked by layout numbers. Update the
+  controls help, the Rules page if it lists keys, and `HOW_TO_PLAY.md`. Net smoke as normal. No frames.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
