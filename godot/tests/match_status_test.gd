@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 774
+const EXPECTED_CHECKS: int = 789
 
 var _passed: int = 0
 var _failed: int = 0
@@ -322,6 +322,38 @@ func _test_edge_arrows() -> void:
 	# playing, held, map drawn
 	for row: Array in [[true, false, false], [true, true, true], [false, true, false], [false, false, false]]:
 		_count(TeamTellOverlay.map_shown(row[0], row[1]) == row[2], "map_shown(%s, %s) != %s" % row)
+	# PT13-1: the teammate mark is never a degenerate polygon. A 1600x900 screen,
+	# half-width 9 px; only an ordinary point in front gives a triangle.
+	var screen: Vector2 = Vector2(1600.0, 900.0)
+	# case, projected point, depth in front of the camera, half-width, drawn
+	var marks: Array[Array] = [
+		["an ordinary point", Vector2(800.0, 400.0), 1500.0, 9.0, true],
+		["far, small mark", Vector2(120.0, 80.0), 4000.0, 4.95, true],
+		["just inside the off-screen margin", Vector2(-60.0, 960.0), 800.0, 9.0, true],
+		["behind the camera", Vector2(800.0, 400.0), -300.0, 9.0, false],
+		["at the camera", Vector2(800.0, 400.0), 0.0, 9.0, false],
+		["50 cm away", Vector2(800.0, 400.0), 50.0, 9.0, false],
+		["far off-screen left", Vector2(-5000.0, 400.0), 1500.0, 9.0, false],
+		["far off-screen right", Vector2(1e9, 400.0), 1500.0, 9.0, false],
+		["far off-screen up", Vector2(800.0, -3000.0), 1500.0, 9.0, false],
+		["far off-screen down", Vector2(800.0, 2e7), 1500.0, 9.0, false],
+		["NaN point", Vector2(NAN, 400.0), 1500.0, 9.0, false],
+		["INF point", Vector2(800.0, INF), 1500.0, 9.0, false],
+		["NaN depth", Vector2(800.0, 400.0), NAN, 9.0, false],
+		["INF half-width", Vector2(800.0, 400.0), 1500.0, INF, false],
+		["a tiny triangle", Vector2(800.0, 400.0), 1500.0, 0.3, false],
+	]
+	for row: Array in marks:
+		var tri: PackedVector2Array = TeamTellOverlay.mark_points(row[1], row[2], screen, row[3])
+		var area: float = 0.0
+		var finite: bool = true
+		if tri.size() == 3:
+			area = absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) * 0.5
+			for point: Vector2 in tri:
+				finite = finite and point.is_finite()
+		var drawn: bool = tri.size() == 3 and area > 1.0 and finite
+		_count(drawn == row[4] and (drawn or tri.is_empty()),
+			"mark %s: expected drawn %s, got %d points, area %.2f" % [row[0], row[4], tri.size(), area])
 
 ## PT6-10: who gets which award on the receipt. Players 1-4 in seat order.
 func _test_awards() -> void:

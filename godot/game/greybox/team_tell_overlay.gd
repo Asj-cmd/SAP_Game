@@ -47,6 +47,13 @@ const NOTCH_LENGTH: float = 4.0
 const MARK_LIFT: float = 30.0  # above the head, world units
 const MARK_SIZE: float = 9.0  # half-width of the mark, pixels, up close
 const MARK_FAR_SCALE: float = 0.55
+## PT13-1: a mark is skipped (never a degenerate polygon) when its top point is
+## nearer the camera than this, depth along the view (world units, cm), or
+## behind it; when it projects further than MARK_OFFSCREEN_MARGIN px outside the
+## viewport; or when the triangle would be under MARK_MIN_AREA px².
+const MARK_MIN_DISTANCE: float = 100.0
+const MARK_OFFSCREEN_MARGIN: float = 64.0
+const MARK_MIN_AREA: float = 1.0
 
 ## PT5-2 map card: a share of the viewport's height (Tab held: the big one),
 ## top-right under the cash bar's names, never wider than MAP_MAX_WIDTH of the
@@ -186,7 +193,7 @@ func _draw_arrows() -> void:
 			if inner.has_point(at):
 				continue
 			direction = (at - middle).normalized()
-		if direction == Vector2.ZERO:
+		if direction == Vector2.ZERO or not direction.is_finite():
 			continue
 		var spot: Vector2 = edge_point(middle, direction, inner)
 		_chevron(spot, direction, Color(colours.get(body.team, Color.WHITE), ARROW_ALPHA))
@@ -243,14 +250,20 @@ func own_floor() -> int:
 	return 0
 
 func _draw_marks() -> void:
-	if camera == null or own_team == &"":
+	if marks_hidden or camera == null or own_team == &"":
 		return
 	var shade: Color = Color(0.08, 0.08, 0.08, 0.85)
+	var to_view: Transform3D = camera.global_transform.affine_inverse()
 	for body: Body in bodies:
 		if body.mine or body.team != own_team:
 			continue
 		var top: Vector3 = body.feet + Vector3(0.0, body.height + MARK_LIFT, 0.0)
-		if camera.is_position_behind(top):
+		if not top.is_finite():
+			continue
+		# Depth in front of the camera: zero or less is at or behind it, where
+		# unproject_position mirrors or blows up (PT13-1).
+		var depth: float = -(to_view * top).z
+		if depth < MARK_MIN_DISTANCE:
 			continue
 		var at: Vector2 = camera.unproject_position(top)
 		# A small point-down triangle: a pointer, not a badge. Shrinks with
@@ -258,13 +271,37 @@ func _draw_marks() -> void:
 		# mark is not bigger than their head.
 		var far: float = clampf((camera.global_position.distance_to(top) - 1000.0) / 2000.0, 0.0, 1.0)
 		var s: float = MARK_SIZE * lerpf(1.0, MARK_FAR_SCALE, far)
-		var tri: PackedVector2Array = PackedVector2Array([
-			at + Vector2(-s, -s * 1.1), at + Vector2(s, -s * 1.1), at + Vector2(0.0, s * 0.6)])
+		var tri: PackedVector2Array = mark_points(at, depth, size, s)
+		if tri.is_empty():
+			continue
 		var rim: PackedVector2Array = PackedVector2Array([
 			at + Vector2(-s - 2.0, -s * 1.1 - 1.5), at + Vector2(s + 2.0, -s * 1.1 - 1.5),
 			at + Vector2(0.0, s * 0.6 + 2.5)])
 		draw_colored_polygon(rim, shade)
 		draw_colored_polygon(tri, colours.get(own_team, Color.WHITE))
+
+## The teammate mark's triangle (PT13-1) for a top point projected to `at`,
+## `depth` in front of the camera (world units; zero or less is at or behind
+## it), on a `viewport`-sized screen, `half` its half-width in pixels. Empty when
+## the mark must be skipped: anything not finite, nearer than MARK_MIN_DISTANCE,
+## further off screen than MARK_OFFSCREEN_MARGIN, or a triangle under
+## MARK_MIN_AREA px². The rim is the same triangle grown, so the one guard
+## covers both polygons.
+static func mark_points(at: Vector2, depth: float, viewport: Vector2, half: float) -> PackedVector2Array:
+	var none: PackedVector2Array = PackedVector2Array()
+	if not at.is_finite() or not is_finite(depth) or not is_finite(half) or not viewport.is_finite():
+		return none
+	if depth < MARK_MIN_DISTANCE:
+		return none
+	var bounds: Rect2 = Rect2(Vector2.ZERO, viewport).grow(MARK_OFFSCREEN_MARGIN)
+	if not bounds.has_point(at):
+		return none
+	var tri: PackedVector2Array = PackedVector2Array([
+		at + Vector2(-half, -half * 1.1), at + Vector2(half, -half * 1.1), at + Vector2(0.0, half * 0.6)])
+	var area: float = absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) * 0.5
+	if area < MARK_MIN_AREA:
+		return none
+	return tri
 
 func _draw_map() -> void:
 	var box: Rect2 = card_rect(size, _outline.lot, big)

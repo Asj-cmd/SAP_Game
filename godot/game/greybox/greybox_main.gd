@@ -1570,6 +1570,12 @@ func _process(delta: float) -> void:
 	stamp = FrameLog.now()
 	_update_end_sequence(delta)
 	_track_cameras(delta)
+	# PT13-1: again here, after the lineup and the end sequence have started or
+	# stopped this frame. Set only in `_render` (which runs first), the flag was a
+	# frame late, so the first frame of each cut-away drew teammate marks through
+	# the chase camera it had just snapped, and the triangles blew up.
+	if _tell_overlay != null:
+		_tell_overlay.marks_hidden = _lineup.active or (_end != null and _end.running)
 	FrameLog.add("cameras", stamp)
 	stamp = FrameLog.now()
 	_warm_during_lineup(delta)
