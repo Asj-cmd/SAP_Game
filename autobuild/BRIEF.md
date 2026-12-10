@@ -2,58 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT14-1 — Random seed per match
-
-**Approach**
-1. Read how a match starts today. `godot/game/greybox/greybox_main.gd` `_build_world()` (line ~1377) calls `SimWorld.new(20260802)`. `_begin_match()` (line ~1354) calls `link.start_from_lobby()`, the bot fill and then `world.step([MatchCommand.start()])` **directly on the host world**. `MatchLink._start_lobby` (`game/greybox/match_link.gd` ~238) creates the crew with `world.rng.state` before any seed is known.
-2. Draw the seed. In `MatchLink.start_from_lobby()` and `redraw_members()` (~775 / ~786), the host and solo draw `match_seed` from `_member_draws()`, next to `title_seed`. If a `--seed=N` launch option is given, use N instead, for every match of that session.
-3. Carry the seed **in the start and rematch commands**. `MatchCommand.start(tick)` / `rematch(tick)` gain a seed field, encoded by `net/command_codec.gd` (~161). `sim/systems/match_flow_system.gd` `_begin_match` (and the rematch path) reseeds `world.rng` from it when it is non-zero. Seed 0 = keep the current rng, so every tool and test that calls `MatchCommand.start()` stays bit-identical.
-4. Also put `match_seed` in `LobbyState` (`net/lobby_state.gd`, `VERSION` 7 -> 8, encoded next to `title_seed`) so a guest and the debug HUD know it. Old-version peers are refused, as now.
-5. Host only: when the seed is applied, also set the bots' seed: `crew.match_seed` (`sim/ai/bot_crew.gd:34`), or re-create the crew, and make sure existing directors are rebuilt with it (`BotDirector.for_actor(..., match_seed)` at ~189).
-6. The start-timing bug: make `_begin_match()` send StartMatch through `MatchLink.advance(local_commands)` (~299), the path that batches TAG_COMMANDS to guests. Then a seated guest steps it on the same tick, not at the next keyframe. Check that the rematch (Enter at MATCH_END) already goes this way; if it doesn't, route it the same.
-7. Tests (table rows in existing files only):
-   - `command_codec_test` (start/rematch round-trip with a seed);
-   - `lobby_test` (the v8 seed round-trip);
-   - `scoring_flow_test` or `bot_director_test`: two seeds give different bot choices in the first N ticks, and the same seed twice gives identical digests.
-   - The guest-gets-start-on-time check goes in `tools/net_lobby.gd` if its harness covers a menu-hosted start; otherwise in `lobby_test`.
-
-**Already decided**
-- The seed travels in the StartMatch/Rematch command. This is the authoritative place: it lands in the same tick batch as the start, whatever the channel ordering after PT14-2. It is mirrored in LobbyState v8 for display and replay. Log in `DECISIONS.md` (not REVIEW).
-- `_build_world()` keeps `SimWorld.new(20260802)`: the pre-match lobby world stays fixed, and the start command reseeds it.
-- Seed 0 in the command = no reseed. Every tool keeps its fixed seed (`bot_match --seed=`, `net_*`, `twin_probe`, `symmetry_probe`), so the verify gates "deterministic twice-run" and symmetry "exact" stay identical.
-- `--seed=N` is a launch option read in `greybox_main.gd` with the other `--` args. It is printed in the debug HUD line, so a match can be replayed.
-- Fresh seed per rematch too (`redraw_members` path).
-
-**Files likely touched**
-- `godot/game/greybox/greybox_main.gd`
-- `godot/game/greybox/match_link.gd`
-- `godot/sim/commands/match_command.gd`: check the real path with Glob `**/match_command.gd`.
-- `godot/net/command_codec.gd`
-- `godot/sim/systems/match_flow_system.gd`
-- `godot/sim/ai/bot_crew.gd`
-- `godot/net/lobby_state.gd`
-- tests: `godot/tests/command_codec_test.gd`, `lobby_test.gd`, `scoring_flow_test.gd` or `bot_director_test.gd`
-- `godot/tools/net_lobby.gd`, if the start-timing check goes there
-- `autobuild/metrics_budget.json` (suite counts ratchet)
-
-**Done means**
-- New rows pass: different seeds give different bot choices, the same seed replays identically, and the v8 lobby seed and command seed round-trip.
-- A guest steps StartMatch on the host's tick (asserted, not just eyeballed).
-- Full `node autobuild/verify.mjs` once at the end, just before committing. It must show:
-  - every suite at or above its count (ratchet the new counts);
-  - symmetry 190/190;
-  - bot match deterministic and **identical to before** (3v3 team_a 34 captures, 1v1 team_b 9), because the tools pass no seed;
-  - tick budget within gate;
-  - net_smoke ticks agree.
-- PROGRESS.md says whether the `_begin_match` late-start bug was real, and what it measured.
-
-**Do NOT**
-- Change `_build_world`'s seed or any tool's default seed. That moves every gate number.
-- Do any bot-balance or strategy work: that is PT14-8.
-- Touch the channels or reliability: that is PT14-2.
-- Capture frames, run sweeps, or add new test files.
-- Use `randomize()` anywhere inside `sim/`. The seed comes in through the command.
-
 ## PT14-2 — Network smoothness
 
 **Approach**

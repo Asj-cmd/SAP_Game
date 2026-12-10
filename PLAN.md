@@ -556,7 +556,7 @@ may capture them, one set at the end and at most one redo (`PROMPT.md`). Every o
 tests and numbers, with the full `verify.mjs` once at the end. PT14-6 is the user's own receipt task: it
 lifts the Playtest 13 receipt freeze.
 
-- [ ] **PT14-1 Random seed per match.** `greybox_main.gd` `_build_world()` (about line 1377) builds every
+- [x] **PT14-1 Random seed per match.** *(Done 2026-12-10: the seed rides in the StartMatch/Rematch command (seed 0 = no reseed, so every tool is unchanged) and restarts `world.rng`; the host rebuilds the bots from it (`BotCrew.reseed`); `LobbyState` v8 carries it for the debug HUD; `--seed=N` replays. The late-start bug was real: the guest sat in the lobby a tick behind until the next keyframe (up to 2 s); Start now goes out through `link.advance`. See PROGRESS.md.)* `greybox_main.gd` `_build_world()` (about line 1377) builds every
   world with `SimWorld.new(20260802)`. The bots' private random streams are hashed from that seed
   (`BotCrew.create(..., world.rng.state)` in `match_link.gd` about line 238, then `BotDirector.for_actor`), so
   bots make the same "random" choices every match and players learn their paths; a rematch keeps the same
