@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: session 3 wrapping up: 5-hour usage reached 75% (stop at 75%)
 - Task: PT14-2
 - Model: opus
 - Session: 3
-- Usage: weekly 20%
-- Last commit: PT14-2 (part): notes for the next session, no code yet
-- Updated: 2026-12-10T17:33:00.875Z (Thu, Dec 10, 12:33 PM, New York)
+- Usage: 5-hour 75%, weekly 27%
+- Last commit: PT14-2 (part): guest prediction clock paced by the host's input-timing report; ARCHITECTURE delivery notes; baselines
+- Updated: 2026-12-10T18:07:33.382Z (Thu, Dec 10, 1:07 PM, New York)
