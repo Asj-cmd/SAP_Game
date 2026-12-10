@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 255
+const EXPECTED_CHECKS: int = 262 # +7 PT14-1 match seed (v8)
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -267,6 +267,13 @@ func _test_lobby_state() -> void:
 			LobbyState.decode(LobbyState.of_lobby(lobby, names, 0, seed).encode()).title_seed, seed)
 	_check("lobby state/a guest frame carries no title seed",
 		LobbyState.decode(LobbyState.request(1, "Sam").encode()).title_seed, 0)
+	# PT14-1 (version 8): the host's match seed, any 32-bit value, next to the
+	# title seed it must not be confused with; a guest's own frames say 0.
+	for seed: int in [0, 1, 0x89ABCDEF, 0xFFFFFFFF]:
+		var both: LobbyState = LobbyState.decode(LobbyState.of_lobby(lobby, names, 0, 7, seed).encode())
+		_check("lobby state/match seed %d round trip" % seed, [both.match_seed, both.title_seed], [seed, 7])
+	_check("lobby state/a guest frame carries no match seed",
+		LobbyState.decode(LobbyState.request(1, "Sam").encode()).match_seed, 0)
 
 	# A hand-built body with dirty names: the decoder cleans what a peer sent.
 	var dirty: PackedByteArray = PackedByteArray([LobbyState.VERSION])
@@ -274,7 +281,7 @@ func _test_lobby_state() -> void:
 		var raw: PackedByteArray = text.to_utf8_buffer()
 		dirty.append(raw.size())
 		dirty.append_array(raw)
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
 	# Version 7 bodies below carry the request's family byte (0) after the request
@@ -314,12 +321,15 @@ func _test_lobby_state() -> void:
 		["locked out of range", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0])],
 		# PT11-7: a version-6 body (no locked byte) is refused.
 		["version 6 (no locked byte)", PackedByteArray([6, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
-		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
-		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
-		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
-		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
-		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
-		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
+		# PT14-1: a version-7 body (no match seed) is refused, and so is a cut seed.
+		["version 7 (no match seed)", PackedByteArray([7, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["match seed cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2])],
+		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
+		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
+		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
+		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
+		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
 	]

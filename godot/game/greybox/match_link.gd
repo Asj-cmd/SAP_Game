@@ -91,6 +91,13 @@ var player_name: String = ""
 var _member_rng: RandomNumberGenerator = null
 ## The host's lineup title seed (PT6-9), sent in the lobby state; see lineup_seed.
 var title_seed: int = 0
+## The seed of the match this host or solo game starts next or is playing
+## (PT14-1): drawn fresh at Start and before every rematch, carried to every
+## machine in the start / rematch command (and shown in the lobby state).
+var match_seed: int = 0
+## `--seed=N` (PT14-1): every match of this session plays seed N, for replays.
+## 0 = a fresh draw each match.
+var fixed_seed: int = 0
 ## Called with outcome_world() after EVERY tick the confirmed world steps
 ## (PT10-8), so a watcher sees each tick even when a frame runs several (a host
 ## at speed, a guest receiving a burst). The results tally hangs off it: per-tick
@@ -305,6 +312,7 @@ func advance(local_commands: Array[SimCommand]) -> void:
 			_authoritative.step(batch)
 			FrameLog.add("step", stamp)
 			_confirmed_ticked()
+			_reseed_bots(batch)
 			_prefetch_bots()
 		Role.HOST:
 			_advance_host(local_commands)
@@ -346,7 +354,20 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 		transport.broadcast(MatchChannel.frame(
 			MatchChannel.TAG_SNAPSHOT, WorldSnapshot.capture(_authoritative)
 		))
+	_reseed_bots(batch)
 	_prefetch_bots()
+
+## After a tick whose start or rematch carried a seed (PT14-1) and took effect:
+## the bots start again from that seed, before the next tick's drain begins. Host
+## and solo only (a guest has no bots); the world was reseeded by the command.
+## (No system draws from the world's generator, so it still holds the seed on the
+## tick it was applied; a refused command left it as it was.)
+func _reseed_bots(batch: Array[SimCommand]) -> void:
+	for command: SimCommand in batch:
+		var seeded: MatchCommand = command as MatchCommand
+		if seeded != null and seeded.seed_value != 0 \
+				and _authoritative.rng.state == seeded.seed_value:
+			crew.reseed(seeded.seed_value)
 
 ## This tick's bot commands: the worker's, when it was started for exactly this
 ## crew, world and tick (PT13-3), else drained here as before. A body the crew
@@ -658,7 +679,7 @@ func publish_lobby(notice_for: int = 0, notice: String = "") -> void:
 func lobby_view() -> LobbyState:
 	if role == Role.GUEST:
 		return _lobby_heard
-	return LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(), title_seed)
+	return LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(), title_seed, match_seed)
 
 ## The lineup title seed (PT6-9) every machine picks the lineup titles from: on
 ## the host and solo drawn at Start and before every rematch (the members'
@@ -777,6 +798,7 @@ func start_from_lobby() -> void:
 		return
 	lobby.resolve_random(_member_draws())
 	title_seed = _member_draws().randi()
+	_draw_match_seed()
 	_after_seats_moved()
 	lobby.begin()
 
@@ -788,7 +810,21 @@ func redraw_members() -> void:
 		return
 	lobby.redraw_random(_member_draws())
 	title_seed = _member_draws().randi()
+	_draw_match_seed()
 	_after_seats_moved()
+
+## The next match's seed (PT14-1): `--seed=N` when given, else a fresh non-zero
+## draw from the host's own generator (never a world's).
+func _draw_match_seed() -> void:
+	match_seed = fixed_seed
+	while match_seed == 0:
+		match_seed = _member_draws().randi()
+
+## The seed of the match this machine plays (PT14-1): the host's and solo's own;
+## on a guest the host's, from the lobby state (0 before it arrives).
+func shown_seed() -> int:
+	var view: LobbyState = lobby_view()
+	return view.match_seed if view != null else 0
 
 func _member_draws() -> RandomNumberGenerator:
 	if _member_rng == null:

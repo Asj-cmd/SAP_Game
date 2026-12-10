@@ -13,7 +13,7 @@ extends SceneTree
 ##   3. Filling a lobby is FAIR. A bot may never be the reason one side is
 ##      bigger, and declining to add one is a legitimate outcome.
 
-const EXPECTED_CHECKS: int = 87
+const EXPECTED_CHECKS: int = 96 # 87 + 9 PT14-1 match seed
 
 const RADIUS: float = 10.0
 const FLOOR_TOP: float = 10.0
@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_takeover()
 	_test_intent_survives_a_countdown()
 	_test_pursuit()
+	_test_match_seed()
 
 	# Counted BEFORE the guard's own failure is added, or a suite that skipped a
 	# case reports the total it was supposed to reach and reads as a paradox.
@@ -448,6 +449,65 @@ func _test_intent_survives_a_countdown() -> void:
 		if command.kind == MoveCommand.KIND_MOVE:
 			declared += 1
 	_check("intent/and every bot re-declares", declared, crew.count())
+
+# ---- the match seed (PT14-1) ----
+
+## A seeded start restarts the world's generator from the seed, and the host then
+## restarts the crew from it (MatchLink._reseed_bots): two seeds make the bots say
+## different things, the same seed says exactly the same, and seed 0 (every tool)
+## changes nothing.
+func _test_match_seed() -> void:
+	var unseeded: Dictionary = _seeded_run(0)
+	var a: Dictionary = _seeded_run(1111)
+	var again: Dictionary = _seeded_run(1111)
+	var b: Dictionary = _seeded_run(2222)
+	_check("seed/0 keeps the world's generator", unseeded["rng"], 20260802)
+	_check("seed/0 keeps the crew's seed", unseeded["crew_seed"], 20260802)
+	_check("seed/a seeded start restarts the generator", a["rng"], 1111)
+	_check("seed/and the crew", a["crew_seed"], 1111)
+	_check("seed/the bots keep their seats", a["seats"], [BotCrew.Seat.LOBBY_FILL, BotCrew.Seat.LOBBY_FILL,
+		BotCrew.Seat.LOBBY_FILL, BotCrew.Seat.LOBBY_FILL])
+	_check("seed/the bots did say something", (a["said"] as String).length() > 0, true)
+	_check("seed/the same seed replays identically", again["said"], a["said"])
+	_check("seed/another seed, other choices", b["said"] != a["said"], true)
+
+	# A start the flow refuses (the match is already on) reseeds nothing.
+	var playing: SimWorld = _world()
+	playing.add_system(MatchFlowSystem.new())
+	playing.step([MatchCommand.start(0, 5)])
+	_check("seed/a refused start leaves the generator", playing.rng.state, 20260802)
+
+## 2v2 of default-profile bots (choice noise and steering wobble on), started on
+## `seed_value`, cash on both sides, then 90 ticks of play. Returns the world's
+## generator just after the start, the crew's seed, its seats and every command.
+func _seeded_run(seed_value: int) -> Dictionary:
+	var world: SimWorld = _world(2)
+	world.add_system(MatchFlowSystem.new())
+	world.match_phase = SimWorld.MatchPhase.WAITING
+	var crew: BotCrew = BotCrew.create(BotProfileDef.new(), NavGraph.of(world.surface), world.rng.state)
+	crew.fill_lobby(world, [], 4)
+	world.step([MatchCommand.start(0, seed_value)])
+	var rng_after: int = world.rng.state
+	if rng_after == seed_value:
+		crew.reseed(seed_value)
+	# Straight into a long raid: the fixture's mode has no clock of its own.
+	world.match_phase = SimWorld.MatchPhase.PLAYING
+	world.phase_ticks_remaining = 100000
+	for x: float in [40.0, 60.0, 340.0, 360.0]:
+		var loot: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.CARRIABLE)
+		loot.team = &"team_a" if x < 200.0 else &"team_b"
+		loot.position = Vector3(x, FLOOR_TOP + RADIUS, 180.0)
+		world.add_entity(loot)
+	var said: PackedStringArray = PackedStringArray()
+	for i: int in 90:
+		var batch: Array[SimCommand] = crew.drain(world, world.tick)
+		for command: SimCommand in batch:
+			said.append(command.to_digest_string())
+		world.step(batch)
+	var seats: Array = []
+	for actor_id: int in crew.actor_ids():
+		seats.append(crew.seat_of(actor_id))
+	return {"rng": rng_after, "crew_seed": crew.match_seed, "seats": seats, "said": ";".join(said)}
 
 # ---- 6. catching thieves (PT4-8) ----
 

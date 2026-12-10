@@ -35,20 +35,25 @@ extends RefCounted
 ## (0 or 1) after the title seed. Only the host's copy means anything; a guest's
 ## panel shows the teams locked and greys its cards. A guest's own frames carry 0.
 ##
-## Layout, version 7: one version byte; for team_a and team_b in that order one
+## Version 8 (PT14-1): the host's match seed (`match_seed`, drawn at Start and
+## before every rematch) as four bytes, little-endian, after locked. The start
+## and rematch commands carry the seed that counts; this copy is for display (the
+## debug HUD) and replays (`--seed=`). A guest's own frames carry 0.
+##
+## Layout, version 8: one version byte; for team_a and team_b in that order one
 ## length byte and that many bytes of UTF-8; `wanted` as one byte (255 = no
 ## request, 254 = Random, 253 = only the player's name, else the slot);
 ## `wanted_team` as one byte (0, or 1 + the index in TEAMS); `notice`
 ## as a length byte and UTF-8; `player` as a length byte and UTF-8; the crouch
 ## rule as one byte (0 or 1); the title seed as four bytes; locked as one byte
-## (0 or 1); a seat count
+## (0 or 1); the match seed as four bytes; a seat count
 ## byte, then per seat: team index (0 = team_a, 1 = team_b), slot,
 ## occupant (`Occupant`), chosen (0 or 1), and the player's name as a length
 ## byte and UTF-8. Everything off the wire is untrusted: a body that is short,
 ## long, of another version, out of range or not UTF-8 decodes to null and is
 ## ignored, and every text that does decode is cleaned before anyone sees it.
 
-const VERSION: int = 7
+const VERSION: int = 8
 ## The largest crouch rule on the wire (GameModeDef.CrouchRule.LOW_CATCH).
 const MAX_CROUCH_RULE: int = 1
 const TEAMS: Array[StringName] = [&"team_a", &"team_b"]
@@ -115,6 +120,8 @@ var crouch_rule: int = 0
 var title_seed: int = 0
 ## The host locked the teams (PT11-7); false on a guest's frames.
 var locked: bool = false
+## The host's match seed (PT14-1), 0 to 2^32 - 1; 0 on a guest's frames.
+var match_seed: int = 0
 var seats: Array[Seat] = []
 
 static func of_names(typed: Dictionary[StringName, String], typed_player: String = "") -> LobbyState:
@@ -138,10 +145,11 @@ static func introduce(typed_player: String) -> LobbyState:
 
 ## The lobby as everyone sees it: the names and every seat, from the host's copy.
 static func of_lobby(lobby: Lobby, typed: Dictionary[StringName, String],
-		rule: int = 0, seed: int = 0) -> LobbyState:
+		rule: int = 0, seed: int = 0, played_seed: int = 0) -> LobbyState:
 	var state: LobbyState = of_names(typed)
 	state.crouch_rule = rule
 	state.title_seed = seed & 0xFFFFFFFF
+	state.match_seed = played_seed & 0xFFFFFFFF
 	if lobby == null:
 		return state
 	state.locked = lobby.locked
@@ -181,6 +189,8 @@ func encode() -> PackedByteArray:
 	for shift: int in [0, 8, 16, 24]:
 		body.append((title_seed >> shift) & 0xFF)
 	body.append(1 if locked else 0)
+	for shift: int in [0, 8, 16, 24]:
+		body.append((match_seed >> shift) & 0xFF)
 	var count: int = mini(seats.size(), MAX_SEATS)
 	body.append(count)
 	for i: int in count:
@@ -242,6 +252,11 @@ static func decode(body: PackedByteArray) -> LobbyState:
 		return null
 	state.locked = body[at[0]] == 1
 	at[0] += 1
+	if at[0] + 4 > body.size():
+		return null
+	state.match_seed = body[at[0]] | (body[at[0] + 1] << 8) | (body[at[0] + 2] << 16) \
+		| (body[at[0] + 3] << 24)
+	at[0] += 4
 	if at[0] >= body.size():
 		return null
 	var count: int = body[at[0]]

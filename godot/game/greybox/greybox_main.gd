@@ -200,6 +200,8 @@ var _shadow_extras: Array[Node3D] = []
 var _figure_heights: Dictionary[int, float] = {}
 ## Enter was pressed on the result screen; sent with the next tick.
 var _rematch_asked: bool = false
+## Start was pressed (PT14-1): the start command goes out with the next tick.
+var _start_asked: bool = false
 ## Marks that the local player has ASKED for something the host has not answered.
 ## The animation-on-input half of the split: the reach starts now, the outcome
 ## arrives when the host says so.
@@ -630,6 +632,7 @@ func _tear_down() -> void:
 	_tell_overlay.in_match = false
 	_tell_overlay.set_level(null)
 	_rematch_asked = false
+	_start_asked = false
 
 # ---- looking at the screen ----
 
@@ -1316,6 +1319,8 @@ func _start(variant: GreyBoxLevel.SafeVariant) -> void:
 			link = MatchLink.guest(level, worlds, backend, _join_code, _identity)
 		_:
 			link = MatchLink.local(level, worlds[0], _bots_enabled)
+	# PT14-1: `--seed=N` plays every match of this session on seed N (replays).
+	link.fixed_seed = int(_argument("--seed=", "0"))
 	if link.failure != "":
 		if _from_menu:
 			if role == MatchLink.Role.GUEST:
@@ -1360,7 +1365,12 @@ func _begin_match() -> void:
 			link.crew.fill_lobby(world, _seated_actors(), world.actor_ids().size()),
 			link.crew.declined_reason
 		)
-	world.step([MatchCommand.start()])
+	# PT14-1: the start (with this match's seed) goes out with the next tick,
+	# through link.advance like every other command, so a seated guest steps it on
+	# the same tick. Stepped here on the host world directly, it never reached the
+	# guests' tick stream: they stayed in the lobby, a tick behind, until the next
+	# keyframe (up to 2 s).
+	_start_asked = true
 
 func _lobby_start(bots: bool) -> void:
 	if link == null or not _lobby_wait:
@@ -2403,12 +2413,16 @@ func _advance_one_tick() -> void:
 	var commands: Array[SimCommand] = []
 	for player: LocalPlayerInput in players:
 		commands.append_array(player.drain(drawn, drawn.tick))
+	if _start_asked:
+		_start_asked = false
+		commands.append(MatchCommand.start(drawn.tick, link.match_seed))
 	if _rematch_asked:
 		_rematch_asked = false
-		# PT6-1: Random members are drawn again for every match, not once a session.
+		# PT6-1: Random members are drawn again for every match, not once a session
+		# (and PT14-1: a fresh match seed with them).
 		link.redraw_members()
 		_follow_seat()
-		commands.append(MatchCommand.rematch(drawn.tick))
+		commands.append(MatchCommand.rematch(drawn.tick, link.match_seed))
 	# Handed over whole. Bots, remote players and this one all end up in one
 	# list with no marker and no precedence - which is exactly the guarantee
 	# that none of them can be given a privilege by accident.
@@ -3791,10 +3805,12 @@ func _update_hud() -> void:
 
 	lines.append(_network_line())
 	lines.append("SAFE ROOM: %s     [1]/[2] restart with the other configuration" % _describe_shelter(zone))
-	lines.append("%s   round %d   %s" % [
+	# PT14-1: the match seed, so a match can be replayed with --seed=N.
+	lines.append("%s   round %d   %s   seed %d" % [
 		_phase_name(world.match_phase),
 		world.round_number,
 		"%.1fs" % SimWorld.ticks_to_seconds(world.phase_ticks_remaining),
+		link.shown_seed(),
 	])
 	for team: TeamDef in level.teams:
 		lines.append("%s  cash %d  rounds %d" % [

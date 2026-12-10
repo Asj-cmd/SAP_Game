@@ -73,8 +73,11 @@ static func encode(command: SimCommand) -> PackedByteArray:
 			buffer.put_float(aim.direction.x)
 			buffer.put_float(aim.direction.y)
 			buffer.put_float(aim.direction.z)
+		MatchCommand.KIND_START_MATCH, MatchCommand.KIND_REMATCH:
+			# The match seed (PT14-1), 0 = no reseed.
+			buffer.put_64((command as MatchCommand).seed_value)
 		_:
-			pass # Drop, jump and the match commands carry only the header
+			pass # Drop and jump carry only the header
 	return buffer.data_array
 
 ## One tick's worth of commands, length-prefixed.
@@ -157,10 +160,10 @@ static func decode(bytes: PackedByteArray) -> SimCommand:
 			if buffer.get_available_bytes() < 4:
 				return null
 			return CaptureCommand.release(actor, buffer.get_32(), tick)
-		MatchCommand.KIND_START_MATCH:
-			return MatchCommand.start(tick)
-		MatchCommand.KIND_REMATCH:
-			return MatchCommand.rematch(tick)
+		MatchCommand.KIND_START_MATCH, MatchCommand.KIND_REMATCH:
+			if buffer.get_available_bytes() < 8:
+				return null
+			return MatchCommand.new(kind, tick, buffer.get_64())
 		StanceCommand.KIND_STANCE:
 			if buffer.get_available_bytes() < 1:
 				return null

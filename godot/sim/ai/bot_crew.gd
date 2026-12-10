@@ -201,6 +201,17 @@ func _attach(world: SimWorld, actor_id: int, seat: Seat) -> BotDirector:
 	actor.is_bot = true
 	return director
 
+## A new match seed (PT14-1): every bot starts again from a fresh director whose
+## private stream is hashed from `seed_value`, keeping its seat. Called by the
+## host when a seeded start or rematch has taken effect, between ticks, so the
+## same seed always gives the same bots. 0 changes nothing.
+func reseed(seed_value: int) -> void:
+	if seed_value == 0:
+		return
+	match_seed = seed_value
+	for actor_id: int in actor_ids():
+		_directors[actor_id] = BotDirector.for_actor(actor_id, profile, nav, match_seed)
+
 # ---- the tick ----
 
 ## Every bot's commands for this tick, in ascending actor order.

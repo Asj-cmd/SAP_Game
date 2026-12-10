@@ -14,7 +14,7 @@ extends SceneTree
 ##      lockstep harness established, and prediction that cannot reproduce it is
 ##      wrong however good it feels.
 
-const EXPECTED_CHECKS: int = 51
+const EXPECTED_CHECKS: int = 54 # +3 PT14-1 start on time
 
 var _passed: int = 0
 var _failed: int = 0
@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_test_outcomes_wait()
 	_test_delayed_input_is_not_lost()
 	_test_float_drift_is_corrected()
+	_test_seeded_start_on_time()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -135,6 +136,30 @@ func _test_policy() -> void:
 	_check("policy/the predictable half is movement only",
 		PredictionPolicy.predictable(mixed).size(), 2)
 	_check("policy/and the rest waits", PredictionPolicy.confirmed_only(mixed).size(), 1)
+
+# ---- the start, on time (PT14-1) ----
+
+## A guest seated in a lobby the host started: the seeded start goes out in the
+## host's tick batch (MatchLink.advance), so the guest steps it on the host's own
+## tick, through the wire format, with the host's seed. Before PT14-1 the host
+## stepped it outside the batch stream and the guest sat in the lobby a tick
+## behind until the next keyframe.
+func _test_seeded_start_on_time() -> void:
+	var host: SimWorld = _world()
+	var session: PredictedSession = PredictedSession.create(_world(), _world(), 2)
+	for world: SimWorld in [host, session.confirmed, session.predicted]:
+		world.add_system(MatchFlowSystem.new())
+		world.match_phase = SimWorld.MatchPhase.WAITING
+	for i: int in 5:
+		host.step([])
+		session.confirm([] as Array[SimCommand])
+	var batch: Array[SimCommand] = [MatchCommand.start(host.tick, 0x5EED1234)]
+	host.step(batch)
+	session.confirm(CommandCodec.decode_batch(CommandCodec.encode_batch(batch)))
+	_check("start/the guest steps it on the host's tick",
+		[session.confirmed.tick, session.confirmed.match_phase], [host.tick, SimWorld.MatchPhase.COUNTDOWN])
+	_check("start/with the host's seed", session.confirmed.rng.state, 0x5EED1234)
+	_check("start/and agrees with the host", session.confirmed.state_digest(), host.state_digest())
 
 # ---- 2. rollback ----
 

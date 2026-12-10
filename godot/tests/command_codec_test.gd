@@ -12,7 +12,7 @@ extends SceneTree
 ## Fidelity is asserted on BIT PATTERNS, never approximately. An approximate
 ## comparison passes for exactly the drift it is supposed to catch.
 
-const EXPECTED_CHECKS: int = 23 # 24 until PT2-2 removed the forward-flag move row
+const EXPECTED_CHECKS: int = 25 # 24 until PT2-2 removed the forward-flag move row; +2 PT14-1 seeds
 
 var _passed: int = 0
 var _failed: int = 0
@@ -58,6 +58,9 @@ func _test_round_trip() -> void:
 		CaptureCommand.release(7, 12, 46),
 		MatchCommand.start(47),
 		MatchCommand.rematch(48),
+		# PT14-1: the match seed rides in the command, the full 64 bits.
+		MatchCommand.start(47, 3141592653),
+		MatchCommand.rematch(48, -6917529027641081857),
 		# Both values, because the payload IS the value: a stance command that
 		# survived the wire with its bool flipped would read as the player
 		# releasing crouch, and would look exactly like an ordinary decode.

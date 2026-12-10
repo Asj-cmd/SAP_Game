@@ -37,9 +37,11 @@ func handle(world: SimWorld, command: SimCommand) -> void:
 			# Only from the lobby. Restarting a running match would be a way to
 			# wipe a losing scoreline.
 			if world.match_phase == SimWorld.MatchPhase.WAITING:
+				_reseed(world, command)
 				_begin_match(world)
 		MatchCommand.KIND_REMATCH:
 			if world.match_phase == SimWorld.MatchPhase.MATCH_END:
+				_reseed(world, command)
 				_begin_match(world)
 
 func step(world: SimWorld) -> void:
@@ -54,6 +56,13 @@ func step(world: SimWorld) -> void:
 			pass # WAITING and MATCH_END are both terminal until commanded out.
 
 # ---- transitions ----
+
+## A start or rematch that carries a seed (PT14-1) restarts the world's generator
+## from it, only when the command takes effect. Seed 0 leaves it alone.
+func _reseed(world: SimWorld, command: SimCommand) -> void:
+	var seeded: MatchCommand = command as MatchCommand
+	if seeded != null and seeded.seed_value != 0:
+		world.rng.state = seeded.seed_value
 
 func _begin_match(world: SimWorld) -> void:
 	world.round_number = 1
