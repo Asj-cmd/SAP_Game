@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-09 (usage wrap-up): PT14-1 not started.** This session only read the docs and found the code (`_begin_match` greybox_main.gd:1354, `SimWorld.new(20260802)` :1377, rematch :2409); no code changed. Next session: PT14-1 from the start, following BRIEF.md.
+
 **2026-12-09: PLAN.md has no open task left.** Every task is done (`[x]`) or deferred by the user (`[-]`); none is blocked. Next: the user's Mac / multiplayer playtest (`PLAYTEST.md` checklist), and a planner session for new tasks.
 
 ## 2026-12-09 — PT13-6 Every player, every device
