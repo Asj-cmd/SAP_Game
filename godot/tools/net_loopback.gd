@@ -34,11 +34,18 @@ const PACKET_TIMEOUT_MS: int = 5000
 var _host_world: SimWorld = null
 var _guest_world: SimWorld = null
 
+## `--link` (PT14-2): the virtual clock both ends' LinkConditions read, in ms.
+var _clock_ms: float = 0.0
+var _host_hashes: Dictionary[int, int] = {}
+var _guest_hashes: Dictionary[int, int] = {}
+
 func _initialize() -> void:
 	var backend: String = "loopback"
 	var latency_ms: int = 0
 	var jitter_ms: int = 0
 	var loss: float = 0.0
+	var link_mode: bool = false
+	var team_size: int = 3
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--backend="):
 			backend = arg.trim_prefix("--backend=")
@@ -50,6 +57,19 @@ func _initialize() -> void:
 			loss = float(arg.trim_prefix("--loss="))
 		elif arg.begins_with("--ticks="):
 			_ticks = maxi(1, int(arg.trim_prefix("--ticks=")))
+		elif arg == "--link":
+			link_mode = true
+		elif arg.begins_with("--team-size="):
+			team_size = int(arg.trim_prefix("--team-size="))
+
+	if link_mode:
+		var sized: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, team_size)
+		if not sized.is_loaded():
+			print("no baked level - run tools/bake_blockout.gd")
+			quit(1)
+			return
+		quit(_run_link(sized, latency_ms, jitter_ms, loss, mini(_ticks, 3000)))
+		return
 
 	var level: GreyBoxLevel = GreyBoxLevel.new()
 	if not level.is_loaded():
@@ -115,6 +135,113 @@ func _initialize() -> void:
 		print("first disagreement at tick %d" % diverged)
 		_show_difference(_host_world.state_digest(), _guest_world.state_digest())
 	quit(0 if diverged < 0 else 1)
+
+## `--link` (PT14-2): a real host MatchLink and a real guest MatchLink (the
+## game's own code: prediction, keyframes, the tick stream, the input stream) over
+## LoopbackTransport with LinkConditions on both ends, on a virtual clock that
+## moves one tick (33.3 ms) per frame, so a run is the same every time and takes
+## no wall-clock waiting. The host's bots play every seat but the guest's; the
+## guest walks a square (a new direction every 2 s). After the start, `ticks`
+## ticks are measured: the guest's NetStats (stalls, prediction lead, corrections
+## of its own and the other drawn bodies) and the host's late inputs. Every tick
+## the guest confirmed must hash like the host's. Exit 0 when they agree.
+func _run_link(level: GreyBoxLevel, latency_ms: int, jitter_ms: int, loss: float, ticks: int) -> int:
+	MatchLink.threaded_bots = false
+	var host_world: SimWorld = _world(level)
+	var host: MatchLink = MatchLink.host(level, host_world, true, "loopback")
+	if host.failure != "":
+		print("could not host: %s" % host.failure)
+		return 1
+	# The same match every run (PT14-1's --seed), so before and after compare.
+	host.fixed_seed = 20261210
+	var token: String = (host.transport as LoopbackTransport)._token
+	var guest_worlds: Array[SimWorld] = [_world(level), _world(level), _world(level)]
+	var guest: MatchLink = MatchLink.guest(level, guest_worlds, "loopback", "loopback:" + token, "netloop-guest")
+	guest.player_name = "Guest"
+	var clock: Callable = func() -> int: return int(_clock_ms)
+	var host_link: LinkConditions = LinkConditions.new(latency_ms, loss, jitter_ms, 1)
+	var guest_link: LinkConditions = LinkConditions.new(latency_ms, loss, jitter_ms, 2)
+	host_link.clock = clock
+	guest_link.clock = clock
+	(host.transport as LoopbackTransport).conditions = host_link
+	(guest.transport as LoopbackTransport).conditions = guest_link
+	guest.on_confirmed_tick = func(world: SimWorld) -> void:
+		if not _guest_hashes.has(world.tick):
+			_guest_hashes[world.tick] = world.state_hash()
+	print("link: %d ms one way, %d ms jitter, %.1f%% loss, %dv%d, %d ticks measured" % [
+		latency_ms, jitter_ms, loss * 100.0, level.mode.team_size, level.mode.team_size, ticks])
+
+	var directions: Array[Vector3] = [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0)]
+	var started_at: int = -1
+	var seated_frames: int = 0
+	var frame: int = 0
+	var heading: int = -1
+	while true:
+		frame += 1
+		if frame > 600 + ticks * 2:
+			print("--- LINK FAILED: ran out of frames (seated %s, started %d)" % [guest.is_ready(), started_at])
+			return 1
+		_clock_ms += 1000.0 / 30.0
+		host.poll_network()
+		if host.failure != "" or guest.failure != "":
+			print("--- LINK FAILED: host '%s' guest '%s'" % [host.failure, guest.failure])
+			return 1
+		var host_commands: Array[SimCommand] = []
+		if started_at < 0 and guest.is_ready():
+			seated_frames += 1
+			if seated_frames == 30:
+				host.start_from_lobby()
+				host_commands.append(MatchCommand.start(host_world.tick, host.match_seed))
+				started_at = host_world.tick
+				host.net_stats = MatchLink.NetStats.new()
+				guest.net_stats = MatchLink.NetStats.new()
+		host.advance(host_commands)
+		_host_hashes[host_world.tick] = host_world.state_hash()
+
+		guest.poll_network()
+		var guest_commands: Array[SimCommand] = []
+		if started_at >= 0 and guest.is_ready():
+			var want: int = (frame / 60) % directions.size()
+			if want != heading:
+				heading = want
+				guest_commands.append(MoveCommand.move(guest.actor_id, directions[want], 0))
+		guest.advance(guest_commands)
+		if started_at >= 0 and host_world.tick >= started_at + ticks:
+			break
+
+	var compared: int = 0
+	var differ: int = -1
+	for tick: int in _guest_hashes:
+		if tick <= started_at or not _host_hashes.has(tick):
+			continue
+		compared += 1
+		if _guest_hashes[tick] != _host_hashes[tick] and (differ < 0 or tick < differ):
+			differ = tick
+	var stats: MatchLink.NetStats = guest.net_stats
+	stats.late_inputs = host.net_stats.late_inputs
+	stats.duplicate_inputs = host.net_stats.duplicate_inputs
+	print("LINK stats %s" % JSON.stringify({
+		"latency_ms": latency_ms, "loss": loss, "ticks": stats.guest_ticks,
+		"stall_ticks": stats.stall_ticks, "longest_stall": stats.longest_stall,
+		"lead_mean": snappedf(stats.mean_lead(), 0.01), "lead_max": stats.lead_max,
+		"own_corrections": stats.corrections, "own_max_cm": snappedf(stats.correction_max, 0.1),
+		"own_mean_cm": snappedf(stats.correction_sum / maxf(1.0, float(stats.corrections)), 0.1),
+		"other_corrections": stats.other_corrections, "other_max_cm": snappedf(stats.other_max, 0.1),
+		"other_mean_cm": snappedf(stats.other_sum / maxf(1.0, float(stats.other_corrections)), 0.1),
+		"teleports": stats.teleports, "late_keyframes": stats.keyframes_replayed, "late_inputs": stats.late_inputs,
+		"duplicate_inputs": stats.duplicate_inputs, "compared": compared,
+	}))
+	print("guest  %s" % stats.describe())
+	host.close()
+	guest.close()
+	if differ >= 0:
+		print("--- LINK DIVERGED at tick %d (%d ticks compared)" % [differ, compared])
+		return 1
+	if compared < ticks / 2:
+		print("--- LINK FAILED: only %d ticks compared" % compared)
+		return 1
+	print("--- LINK AGREES (%d ticks compared)" % compared)
+	return 0
 
 func _transport(backend: String) -> SessionTransport:
 	match backend:

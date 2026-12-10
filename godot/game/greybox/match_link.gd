@@ -134,6 +134,83 @@ class BotJob extends RefCounted:
 var _bot_job: BotJob = null
 var _bot_task: int = -1
 
+## The network's own counters (PT14-2), for the F1 HUD, `--frame-log` and
+## `tools/net_loopback.gd --link`. Debug only: never sent, never read by a rule.
+class NetStats extends RefCounted:
+	## A drawn body that moved less than this on a rebuild was not corrected, cm.
+	const CORRECTION_CM: float = 0.5
+	## A move this big is a teleport (jailed, freed, a new round), not a
+	## correction: a body walks 15 cm a tick, so even 20 ticks of wrong guessing
+	## both ways stays under it. Counted apart.
+	const TELEPORT_CM: float = 600.0
+	## Guest ticks counted, and those on which the confirmed world had not moved
+	## on since the guest's previous tick (waiting for the host), with the
+	## longest run of them.
+	var guest_ticks: int = 0
+	var stall_ticks: int = 0
+	var longest_stall: int = 0
+	var _stall_run: int = 0
+	var _last_confirmed: int = -1
+	## How far the prediction ran ahead of the confirmed world, in ticks.
+	var lead_sum: int = 0
+	var lead_max: int = 0
+	## Rebuilds of the prediction that moved this machine's own drawn body (the
+	## rubber band), and the size of those moves in cm; the same for every other
+	## body (each body that moved counts once).
+	var corrections: int = 0
+	var correction_sum: float = 0.0
+	var correction_max: float = 0.0
+	var other_corrections: int = 0
+	var other_sum: float = 0.0
+	var other_max: float = 0.0
+	## Bodies that moved TELEPORT_CM or more on a rebuild.
+	var teleports: int = 0
+	## Keyframes that arrived behind the confirmed world and were replayed forward.
+	var keyframes_replayed: int = 0
+	## Host: guest input applied after its stamped tick, and repeats dropped.
+	var late_inputs: int = 0
+	var duplicate_inputs: int = 0
+
+	func guest_tick(confirmed_tick: int, lead: int) -> void:
+		guest_ticks += 1
+		if confirmed_tick == _last_confirmed:
+			stall_ticks += 1
+			_stall_run += 1
+			longest_stall = maxi(longest_stall, _stall_run)
+		else:
+			_stall_run = 0
+		_last_confirmed = confirmed_tick
+		lead_sum += lead
+		lead_max = maxi(lead_max, lead)
+
+	func rebuilt(own_cm: float, others_cm: Array[float]) -> void:
+		if own_cm >= TELEPORT_CM:
+			teleports += 1
+		elif own_cm > CORRECTION_CM:
+			corrections += 1
+			correction_sum += own_cm
+			correction_max = maxf(correction_max, own_cm)
+		for moved: float in others_cm:
+			if moved >= TELEPORT_CM:
+				teleports += 1
+			elif moved > CORRECTION_CM:
+				other_corrections += 1
+				other_sum += moved
+				other_max = maxf(other_max, moved)
+
+	func mean_lead() -> float:
+		return float(lead_sum) / maxf(1.0, float(guest_ticks))
+
+	func describe() -> String:
+		return "stalls %d/%d (longest %d)  lead %.1f (max %d)  own fixes %d (max %.1f, mean %.1f cm)  others %d (max %.1f, mean %.1f cm)  teleports %d  late keyframes %d  late inputs %d  dup %d" % [
+			stall_ticks, guest_ticks, longest_stall, mean_lead(), lead_max,
+			corrections, correction_max, correction_sum / maxf(1.0, float(corrections)),
+			other_corrections, other_max, other_sum / maxf(1.0, float(other_corrections)), teleports,
+			keyframes_replayed, late_inputs, duplicate_inputs,
+		]
+
+var net_stats: NetStats = NetStats.new()
+
 # ---- construction ----
 
 static func local(level: GreyBoxLevel, world: SimWorld, bots: bool) -> MatchLink:
@@ -328,6 +405,8 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 	var not_yet: Array[SimCommand] = []
 	for command: SimCommand in _held:
 		if command.issued_tick <= _authoritative.tick:
+			if command.issued_tick < _authoritative.tick:
+				net_stats.late_inputs += 1
 			batch.append(command)
 		else:
 			not_yet.append(command)
@@ -437,6 +516,8 @@ func _advance_guest(local_commands: Array[SimCommand]) -> void:
 			MatchChannel.TAG_INPUT, CommandCodec.encode_batch([stamped] as Array[SimCommand])
 		))
 	session.predict()
+	if _seeded:
+		net_stats.guest_tick(session.confirmed.tick, session.lead())
 
 # ---- the wire ----
 
@@ -449,6 +530,14 @@ func poll_network() -> void:
 		elif Time.get_ticks_msec() - _joining_since > JOIN_DEADLINE_MS:
 			failure = UNREACHABLE
 			return
+	# PT14-2: where every body was drawn before this frame's confirmations, so the
+	# rebuild's jump (the rubber band) can be counted.
+	var drawn_tick: int = -1
+	var drawn: Dictionary[int, Vector3] = {}
+	if role == Role.GUEST and session != null and _seeded:
+		drawn_tick = session.predicted.tick
+		for id: int in session.predicted.actor_ids():
+			drawn[id] = session.predicted.get_entity(id).position
 	for event: NetEvent in transport.poll():
 		match event.kind:
 			NetEvent.Kind.SESSION_READY:
@@ -472,6 +561,25 @@ func poll_network() -> void:
 	# Every confirmation that arrived this frame, rebuilt into the prediction once.
 	if role == Role.GUEST and session != null:
 		session.settle()
+		if drawn_tick >= 0 and session.predicted.tick == drawn_tick:
+			_count_rebuild(drawn)
+	if FrameLog.logging():
+		FrameLog.net_counters = net_stats.describe()
+
+## How far the rebuild just done moved each drawn body (PT14-2, debug).
+func _count_rebuild(drawn: Dictionary[int, Vector3]) -> void:
+	var own: float = 0.0
+	var others: Array[float] = []
+	for id: int in drawn:
+		var now: SimEntity = session.predicted.get_entity(id)
+		if now == null:
+			continue
+		var moved: float = now.position.distance_to(drawn[id])
+		if id == actor_id:
+			own = moved
+		else:
+			others.append(moved)
+	net_stats.rebuilt(own, others)
 
 ## Seats an arriving player under the identity THEY supplied.
 ##

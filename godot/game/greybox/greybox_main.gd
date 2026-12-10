@@ -3881,18 +3881,20 @@ func _update_hud() -> void:
 func _network_line() -> String:
 	match link.role:
 		MatchLink.Role.HOST:
-			return "HOSTING   code %s   %d connected   tick %d" % [
+			return "HOSTING   code %s   %d connected   tick %d   late inputs %d   repeats %d" % [
 				link.session_code(), link.transport.peers().size(), world.tick,
+				link.net_stats.late_inputs, link.net_stats.duplicate_inputs,
 			]
 		MatchLink.Role.GUEST:
 			if not link.is_ready():
 				return "CONNECTING to the host...   [F10] cancel"
 			var waiting: String = "  REACHING..." if not link.awaiting().is_empty() else ""
-			return "JOINED   confirmed %d   predicting %+d   remote -%d ticks%s" % [
+			return "JOINED   confirmed %d   predicting %+d   remote -%d ticks%s\n  net %s" % [
 				link.outcome_world().tick,
 				link.predicted_world().tick - link.outcome_world().tick,
 				level.tuning.interpolation_delay_ticks,
 				waiting,
+				link.net_stats.describe(),
 			]
 	return "LOCAL   one machine, no network"
 

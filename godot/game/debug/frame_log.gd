@@ -32,6 +32,8 @@ static var _notes: Dictionary[String, float] = {}
 ## [usec, own body cm, worst other body cm].
 static var _arrivals: PackedInt64Array = PackedInt64Array()
 static var _snaps: Array[PackedFloat64Array] = []
+## PT14-2: MatchLink's network counters as of the last frame (MatchLink.NetStats).
+static var net_counters: String = ""
 
 var _seconds: float = 15.0
 var _started_usec: int = -1
@@ -172,6 +174,8 @@ func report() -> String:
 		lines.append("%s net lineup: %s" % [TAG, _net_summary(-INF, play_from)])
 		lines.append("%s net play (first %.0f s): %s" % [TAG, PLAY_LONG,
 			_net_summary(play_from, play_from + PLAY_LONG)])
+	if net_counters != "":
+		lines.append("%s net counters: %s" % [TAG, net_counters])
 	var worst: Array[Dictionary] = _rows.duplicate()
 	worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["ms"] > b["ms"])
 	lines.append("%s worst %d frames (at = s since the lineup started):" % [TAG, WORST])
