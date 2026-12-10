@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: error: Claude cannot connect or sign in (run claude.cmd and /login)
+**State:** running
 
-- Doing: loop ended
+- Doing: loop started
 - Task: PT14-1
 - Model: opus
-- Session: 2
-- Usage: weekly 10%
+- Session: -
+- Usage: -
 - Last commit: PT14-1 (part): usage wrap-up, not started; note in PROGRESS.md
-- Updated: 2026-12-10T12:58:53.628Z (Thu, Dec 10, 7:58 AM, New York)
+- Updated: 2026-12-10T13:52:19.938Z (Thu, Dec 10, 8:52 AM, New York)
