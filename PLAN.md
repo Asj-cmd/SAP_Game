@@ -545,6 +545,148 @@ here changes it.
   1920x1080, 2560x1440, Mac Retina scaling) with the HUD readable, checked by layout numbers. Update the
   controls help, the Rules page if it lists keys, and `HOW_TO_PLAY.md`. Net smoke as normal. No frames.
 
+## Playtest 14 (user, 2026-12-09): after the weekly usage reset, in this order
+
+Written from the user's thirteenth playtest and an audit by the user's assistant; the code facts below were
+checked against the code on 2026-12-09 (file:line as of then). Weekly usage was at 95% when this was
+written: **these run after the weekly reset** (the user starts the loop). Order: PT14-1 to PT14-8, then the
+Production audit section (PA-1 to PA-7). Planner and workers are Opus. **Each task is checked as written:
+never tick a task the user would still see broken.** Frames: only PT14-3, PT14-4, PT14-6, PT14-7 and PA-1
+may capture them, one set at the end and at most one redo (`PROMPT.md`). Every other task is checked by
+tests and numbers, with the full `verify.mjs` once at the end. PT14-6 is the user's own receipt task: it
+lifts the Playtest 13 receipt freeze.
+
+- [ ] **PT14-1 Random seed per match.** `greybox_main.gd` `_build_world()` (about line 1377) builds every
+  world with `SimWorld.new(20260802)`. The bots' private random streams are hashed from that seed
+  (`BotCrew.create(..., world.rng.state)` in `match_link.gd` about line 238, then `BotDirector.for_actor`), so
+  bots make the same "random" choices every match and players learn their paths; a rematch keeps the same
+  world and crew. The host (and solo) draws a **fresh random seed per match and per rematch** and sends it to
+  guests with the match settings (today those travel in `LobbyState`, TAG_LOBBY, version 7, next to
+  `title_seed`; bump the version). Deterministic within a match. Keep fixed seeds for tests and tools
+  (`bot_match --seed=`, the net tools, `verify.mjs`'s bot-match twice-run and `symmetry_probe` "exact" gates
+  must still pass) and add a `--seed=N` launch option for replays. While there, check a likely bug found by
+  reading the code: `_begin_match()` steps StartMatch on the host world directly, outside
+  `MatchLink.advance`, so guests already seated in a menu-hosted lobby only learn of the start from the next
+  keyframe (up to 2 s late); fix it if real. Test: two matches with different seeds give different bot
+  choices; the same seed still replays identically; a guest gets the seed and the start on time. No frames.
+- [ ] **PT14-2 Network smoothness.** Every message is sent RELIABLE on ENet channel 0
+  (`session_transport.gd` defaults to RELIABLE; `enet_transport.gd` opens 2 channels and never uses channel
+  1), including the per-tick command batches (TAG_COMMANDS, one tick per packet, no redundancy), so one lost
+  packet stalls all later ticks (head-of-line blocking) and shows as stutter on real internet links. Guest
+  input (TAG_INPUT) is also sent once, only when the intent changes. Send the per-tick batches and guest
+  input **UNRELIABLE with redundancy** (each packet carries the last few ticks; the receiver drops
+  duplicates and steps in tick order), and keep lobby / seat / hello / kick / keyframes **reliable on their
+  own channel**. There are no runtime counters today: add them (stalls, corrections, rubber-band distance,
+  prediction lead). Corrections are applied instantly today; smooth small ones if that is what makes the
+  rubber-banding. Measure with `LinkConditions` (today used only by `net_loopback` and `transport_test`; the
+  game's ENet path has no loss injection, so add it for the measurement or measure through `net_loopback`) at
+  **100 ms + 2% loss and 150 ms + 5% loss, before and after**, and report the numbers in `PROGRESS.md`. Add a
+  `net_smoke` case with loss. Also measure the Windows-vs-Mac float drift corrections (through the
+  cross-CPU drift test in `prediction_test`, since no Mac is here) and report them. Fix the wrong line in
+  `godot/ARCHITECTURE.md` that says `net_prediction` uses LinkConditions. No frames.
+- [ ] **PT14-3 Ending glitches.** Keep the jokes; fix paths, landings and props so nothing clips. (a) The
+  dad's belly-flop floats sideways in mid-air instead of landing on the cash pile: today it is an upright
+  tuck pose rotated 90° and slid along a nearly straight path; make a real dive that arcs up and lands on top
+  of the pile, then the money angel. (b) The mom's victory laps run through the dad and props: in the set's
+  own layout her lap misses them, so check the real placed scene (the lying dad's whole body, the yard's own
+  objects, the cash rain) and route her clear. (c) Bundles in piles intersect: today each bundle gets a small
+  random turn that makes neighbours overlap by 1-2 cm, and layers touch exactly. (d) The SOLD sign lies flat
+  on the road with an empty signpost (at 4v4 the board is taken off the post on purpose): make the sledge
+  read, e.g. the son sitting on the board and sliding or being dragged, with no empty post left behind.
+  Extend the clearance tests from feet points to the drawn bodies (tipped / lying dad, arms), the dad's
+  air path and pile contact, bundle-to-bundle overlap, and the mom's lap against everything in the placed
+  scene. Presentation only. **Frames allowed: one set at the end (both scenes, a few moments each), at most
+  one redo.**
+- [ ] **PT14-4 Characters.** (a) The shirt collars still show sharp peaks instead of a rounded neckline
+  (after PT13-4). The neckline is baked into the bodies by the rerig tool, so fix it there and re-run it (the
+  packs are in `autobuild/Incoming`). (b) The mom's arms and shoulders still look odd, in carry and idle. A
+  likely cause found in the code: her theme gives `spine_03` and her upper arms non-uniform scales, which turn
+  into a shear when the arms rotate (and the carry IK, `CarryIK`, notes her arm length changes when bent).
+  Move her shape into the mesh or use uniform bone scales so the arms rotate cleanly; keep her silhouette and
+  bob. All six bodies, inside the P1-1 budgets; the carry (PT11-1) still right. **Frames allowed: close-ups
+  (collars on every body; the mom in idle and carry, front and side) at the end, at most one redo.**
+- [ ] **PT14-5 Winners' jingle.** The current one (PT13-2) sounds like a losing theme. Replace it with a
+  short, sarcastic, cocky **winning** jingle (CC0, logged in `ASSETS.md` and `CREDITS.md`); listen-check
+  it against the losers' jingle by their musical features (major key, rising, bright) and say in
+  `PROGRESS.md` why it reads as a win. No frames.
+- [ ] **PT14-6 Receipt like a real one, different every match.** Itemised lines from what actually happened,
+  e.g. "Bundle lifted · master bedroom ×5", "Bail paid (rescues) ×3", "Fines (times busted) ×4"; one random
+  silly charge from a content file ("Dad's sunglasses tax"); SUBTOTAL; TOTAL; "Change due: 0"; "Cashier:
+  <MVP>"; a receipt number; then the WINNER stamp and a random sign-off line (content file). Keep the
+  printing animation (PT12-3). Today the per-raid numbers are each family's score at raid end, and no room
+  names exist: track where each bundle was lifted on the presentation side (`MatchTally`, the zone at pickup:
+  bedroom_a/b, study_a/b...) and name the rooms in `words.cfg`. The same on every machine (random picks from
+  the match seed); fits at 1600x900. Table test of the lines and the picks. **Frames allowed: the finished
+  receipt plus one mid-print frame at the end, at most one redo.**
+- [ ] **PT14-7 Tab map icons.** The big map (`team_tell_overlay.gd`) still draws members as squares,
+  diamonds, circles and triangles. Use the same head icons as the HUD family strip (`MatchHud.HEAD_SHAPES` /
+  `draw_head`), in family colours, your own icon outlined, scaled for the map, with a small facing tick (the
+  heads have no facing of their own). Update the pointer tests (`match_status_test.gd`). **Frames allowed:
+  one set at the end, at most one redo.**
+- [ ] **PT14-8 Bot strategies and difficulty.** Today bots have no roles and no team plan: each
+  `BotDirector` scores tasks with one shared `BotProfileDef`, always takes the shortest path, and sees every
+  standing enemy. (a) Each match the bot family picks a **team plan** at random (rush; split, two raid two
+  defend; turtle and counter; decoy; gate ambush) and **switches plan** when behind or late; varied routes
+  chosen by weighted random (not always the shortest). The team-level layer fits at `BotCrew.drain` (the only
+  cross-bot point, deterministic order); randomness only from seeded streams (PT14-1). (b) Settings and
+  lobby: **Bot difficulty Easy / Medium / Hard**, the host's choice sent to all. No speed, reach or rule
+  changes, only thinking: reaction delay, mistake rate, perception range, coordination. Hard: role
+  assignment, vault cover, rescue priority, cut-off pursuit, adapting to a player's repeated routes. This
+  overrides the "Backlog: bots" pause for these items. Check with short staged scenarios and `verify.mjs`
+  only (the bot-match determinism and symmetry gates must pass); no long sweeps. No frames.
+
+## Production audit (user's assistant, 2026-12-09): after PT14-8, in this order
+
+- [ ] **PA-1 Colour-blind option.** Green vs orange-red families are hard for red-green colour-blind players
+  (their brightness differs only about 1.3:1). Add a Settings option with a safe pair (for example blue vs
+  orange) plus a pattern or shape tell. It is each player's own view (not sent to others). Several places
+  build the colours once and keep them (the team-tell overlay, the lobby stripe, the family name box swatch,
+  door paint and roofs, outfits, the wristband, derived tints in the HUD and ending): switching must update
+  them all, live or on the next match (say which). Table test of the palette pick. **Frames allowed: one set
+  at the end (lineup, HUD strip, Tab map, results in the safe pair), at most one redo.**
+- [ ] **PA-2 Error log.** Godot already writes `user://logs/godot.log` (rotating, 5 files; on Windows
+  `%APPDATA%\Godot\app_userdata\Cash Grab\logs`, on Mac `~/Library/Application Support/Godot/app_userdata/
+  Cash Grab/logs`). Make sure exported builds keep it and that each run starts with a short header (game
+  version, OS, GPU, renderer). Settings gets **"Open log folder"** and **"Copy log"**; `HOW_TO_PLAY.md` says
+  how to send it. Test the header and the buttons' paths. No frames.
+- [ ] **PA-3 Host left, guest dropped, wrong version.** (a) When the host leaves (Esc > Leave, F10, Back to
+  the street, lobby Cancel), the transport is destroyed without telling the guests, so they only notice
+  after ENet's timeout (about 30 s): disconnect peers properly first, and show a clean **"The host left"**
+  screen that returns everyone to the menu. (b) A guest dropping mid-match: today the body keeps walking on
+  its last intent during the 8 s grace, nothing is announced, and the lobby still shows the seat as that
+  human; stop the body, show a short notice, hand the seat to a bot after the grace, and show it as a bot.
+  (c) A player on a different game version is told nothing today (only `LobbyState.VERSION` and the snapshot
+  format exist): show a clear "different version" message on join. Tests with two instances
+  (`mp_walkthrough.mjs` / `net_lobby`), checked by logs and numbers. No frames.
+- [ ] **PA-4 Split greybox_main.gd.** It is 4,014 lines (the biggest blocks: rendering, about lines
+  2589-3548; debug frame-capture posing, about 634-1208). Split it into match screen, HUD, menus / lobby UI,
+  end sequence and debug-capture files, and rename "greybox" where it is now the real game (the folder
+  `game/greybox/` with 30 files, `greybox_main.tscn` as the main scene, `greybox_level.gd`, the test
+  `greybox_level_test.gd` and its key in `autobuild/test_baseline.json`, docs). No behaviour change. Work in
+  steps that each keep every test passing; the full `verify.mjs` passes at the end (bot matches identical).
+  No frames.
+- [ ] **PA-5 Controller and key remapping.** Partly there today: rebindable physical keys and gamepads for
+  split-screen seats. Finish it: a gamepad for **every** action, including menu navigation (focus), pause,
+  and hot-plugging (`joy_connection_changed`); a key-rebind screen in Settings that refuses clashes (today
+  two actions can share a key), covers the mouse buttons (grab/drop and throw are hard-wired today) and shows
+  the pad buttons; stick sensitivity as a setting; saved. Gate the F2 split-screen key to debug builds. Table
+  tests (clash refused, saved and reloaded, pad mapping). Update the controls help and `HOW_TO_PLAY.md`. No
+  frames.
+- [ ] **PA-6 Automatic builds.** No CI exists. Add a GitHub Actions workflow that, **on a version tag
+  (`v*`) and on a manual "Run workflow" button only** (not on every push: the loop pushes many times a day),
+  downloads Godot 4.7.1 and its export templates, runs the tests (`verify.mjs --quick`: the perf gate and the
+  render step need a real GPU), builds `CashGrab.exe` and `CashGrab-mac.zip` with `build.mjs`, and attaches
+  both to a GitHub release. The scripts default `GODOT_BIN` to a `C:/Godot` path and `build.mjs` finds the Mac
+  template through `APPDATA`: make both work on the runner (a Windows runner fits, since `build.mjs`
+  smoke-runs the exe). Ad-hoc Mac signing needs no secret; the release uses `GITHUB_TOKEN` with
+  `contents: write`. If it needs a secret or a repository setting from the user (for example Actions
+  permissions, or minutes on a private repository), put exact steps in `BLOCKED.md`. Write in `HOW_TO_PLAY.md`
+  (or the README) how to make a release in plain steps. No frames.
+- [ ] **PA-7 Practice mode.** A **2-minute guided practice** against Easy bots (PT14-8), from the title
+  screen, using the Hints text (the first-run guide, `first_run_guide.gd`: move, enter their side, grab,
+  stash, wait). Move the guide's texts into `words.cfg` and word them for keyboard and gamepad (they mention
+  the mouse buttons today). Table test of the steps and the timer. No frames.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
@@ -1183,3 +1325,11 @@ deferred.
   `godot/content/sfx/jailed.ogg` (PT2-4) and is logged in `ASSETS.md` as the user's own recording.
 - A swear-word filter for family names before strangers can play together on Steam (PT3-3: today
   only friends play, so names are only length- and character-limited).
+
+## Backlog: decisions for the user — never start without the user's say-so
+
+- **Steam relay for real online play** (no Tailscale needed): needs GodotSteam and a Steamworks partner
+  account with its app fee ($100). See `BLOCKED.md` (2026-11-17, GodotSteam).
+- **Code signing for Windows and Mac** (no "unknown publisher" / "can't be opened" warnings): costs money
+  (a Windows code-signing certificate; an Apple Developer account for notarization).
+- **Translations** of the game's words (`words.cfg` and the other content text).
