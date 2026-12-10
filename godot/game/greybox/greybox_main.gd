@@ -887,6 +887,12 @@ func _pose_screen(screen: String) -> void:
 					if (team.id == own.team) != losing:
 						_end_forced = team.id
 				_screen_hold = true
+				# PT14-3: `--capture-end-eye=x,y,z --capture-end-look=x,y,z` (set frame).
+				var eye: PackedFloat64Array = _argument("--capture-end-eye=", "").split_floats(",")
+				var look: PackedFloat64Array = _argument("--capture-end-look=", "").split_floats(",")
+				if eye.size() == 3 and look.size() == 3:
+					EndSequence.capture_eye = Vector3(eye[0], eye[1], eye[2])
+					EndSequence.capture_look = Vector3(look[0], look[1], look[2])
 				await get_tree().create_timer(float(_argument("--capture-end-at=", "1.0"))).timeout
 				return
 	await get_tree().create_timer(0.5).timeout

@@ -117,6 +117,10 @@ var _loss_line: String = ""
 var _win_colour: Color = Color.WHITE
 var _loss_colour: Color = Color.WHITE
 
+## Debug capture only (`--capture-end-eye=` / `--capture-end-look=`): a fixed
+## camera in the shot's set frame (x = UP x out, y up, z out); INF = the push-in.
+static var capture_eye: Vector3 = Vector3.INF
+static var capture_look: Vector3 = Vector3.ZERO
 static var _captions: Dictionary = {}
 static var _captions_loaded: bool = false
 
@@ -387,6 +391,12 @@ func _place_camera() -> void:
 	var frame: Dictionary = _shots[shot]
 	var centre: Vector3 = frame["centre"]
 	var out: Vector3 = (frame["out"] as Vector3).normalized()
+	if capture_eye != Vector3.INF:
+		# Debug capture only (PT14-3 close-ups): a fixed camera in the set's frame.
+		var side: Vector3 = Vector3.UP.cross(out)
+		_camera.global_position = centre + side * capture_eye.x + Vector3.UP * capture_eye.y + out * capture_eye.z
+		_camera.look_at(centre + side * capture_look.x + Vector3.UP * capture_look.y + out * capture_look.z, Vector3.UP)
+		return
 	var push: Dictionary = push_in(elapsed)
 	var middle: Vector3 = centre + out * float(push["ahead"])
 	_camera.global_position = middle + out * float(push["distance"]) + Vector3.UP * float(push["eye"])

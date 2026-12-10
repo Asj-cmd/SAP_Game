@@ -584,7 +584,7 @@ lifts the Playtest 13 receipt freeze.
   `net_smoke` case with loss. Also measure the Windows-vs-Mac float drift corrections (through the
   cross-CPU drift test in `prediction_test`, since no Mac is here) and report them. Fix the wrong line in
   `godot/ARCHITECTURE.md` that says `net_prediction` uses LinkConditions. No frames.
-- [ ] **PT14-3 Ending glitches.** Keep the jokes; fix paths, landings and props so nothing clips. (a) The
+- [x] **PT14-3 Ending glitches.** *(Done 2026-12-10: a real dive (arc rising ~60, straight body pitching to face down, belly 0.5 cm on the bed's top layer, then the swim's arms swept as the money angel), measured with `tools/end_pose_probe.gd`; dad's lane and bed 60 back so the mom's flinging arm clears his swept arms; no resting cash on her lap; piles 1 cm / 0.5 cm apart, unturned; no post at 4v4, the son crouched on the board. Drawn-body tests, `match_status` 767 -> 778. On screen she still passes in front of him (REVIEW). See PROGRESS.md.)* Keep the jokes; fix paths, landings and props so nothing clips. (a) The
   dad's belly-flop floats sideways in mid-air instead of landing on the cash pile: today it is an upright
   tuck pose rotated 90° and slid along a nearly straight path; make a real dive that arcs up and lands on top
   of the pile, then the money angel. (b) The mom's victory laps run through the dad and props: in the set's
