@@ -6,8 +6,13 @@
 //                               task's line, else WORKER_MODEL
 //   briefHeadings(briefText)    task ids that have a section in BRIEF.md (a "## P3-4 ..." heading)
 //   hasBriefFor(briefText, id)  true when BRIEF.md has a section for that task
+//
+// Task ids: "P3-4" (phases), "PT14-1" (playtests), "PA-1" (production audit, or any "P" + one capital
+// letter section), with an optional letter suffix ("P2-1b").
 
-const TASK_LINE = /^- \[[ ~]\] \*\*(PT?\d+-\d+[a-z]*)\b/m;
+const ID = String.raw`(?:PT?\d+|P[A-Z])-\d+[a-z]*`;
+const TASK_LINE = new RegExp(String.raw`^- \[[ ~]\] \*\*(${ID})\b`, "m");
+const BRIEF_HEADING = new RegExp(String.raw`^##\s+(${ID})\b`, "gm");
 
 export function firstOpenTaskId(planText) {
   return String(planText).match(TASK_LINE)?.[1] ?? null;
@@ -34,7 +39,7 @@ export function pickWorkerModel(planText, { workerModel = null, tagOff = new Set
 }
 
 export function briefHeadings(briefText) {
-  return [...String(briefText).matchAll(/^##\s+(PT?\d+-\d+[a-z]*)\b/gm)].map((m) => m[1]);
+  return [...String(briefText).matchAll(BRIEF_HEADING)].map((m) => m[1]);
 }
 
 export function hasBriefFor(briefText, id) {
