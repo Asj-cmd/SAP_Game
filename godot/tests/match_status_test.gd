@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 767
+const EXPECTED_CHECKS: int = 778
 
 var _passed: int = 0
 var _failed: int = 0
@@ -1195,7 +1195,8 @@ func _test_end_set_clearance() -> void:
 	for kind: EndSet.Kind in [EndSet.Kind.SQUALOR, EndSet.Kind.LUXURY]:
 		var label: String = "squalor" if kind == EndSet.Kind.SQUALOR else "luxury"
 		var spots: Array[Vector2] = EndSet.SQUALOR_SPOTS if kind == EndSet.Kind.SQUALOR else EndSet.LUXURY_SPOTS
-		var things: Array[Dictionary] = EndSet.footprints(kind)
+		# Below 4v4 the SOLD post stands too (PT14-3).
+		var things: Array[Dictionary] = EndSet.footprints(kind, EndSet.BUNDLE_SIZE, 3)
 		_count(things.size() >= 3, "%s: only %d footprints" % [label, things.size()])
 		for height: float in [EndSet.RAIN_ROLE_HEIGHT, 145.0]:
 			var seats: Array[Dictionary] = EndSet.role_footprints(kind, height)
@@ -1319,10 +1320,10 @@ func _test_end_paths() -> void:
 		var label: String = "squalor" if kind == EndSet.Kind.SQUALOR else "luxury"
 		var roles: Array[StringName] = EndSet.SQUALOR_ROLES if kind == EndSet.Kind.SQUALOR else EndSet.LUXURY_ROLES
 		var scene: float = EndSequence.SPLIT if kind == EndSet.Kind.SQUALOR else EndSequence.LENGTH - EndSequence.SPLIT
-		var things: Array[Dictionary] = EndSet.footprints(kind)
 		for height: float in [180.0, 145.0]:
 			var seats: Array[Dictionary] = EndSet.role_footprints(kind, height)
 			for slots: int in [2, 3, 4]:
+				var things: Array[Dictionary] = EndSet.footprints(kind, EndSet.BUNDLE_SIZE, slots)
 				var worst: String = ""
 				for n: int in SAMPLES:
 					var t: float = scene * n / float(SAMPLES - 1)
@@ -1367,11 +1368,7 @@ func _test_end_paths() -> void:
 							if _footprints_overlap(thing, box) and worst == "":
 								worst = "the board at %.2f s overlaps %s" % [t, box["name"]]
 				_count(worst == "", "%s paths (%d cm, %dv%d): %s" % [label, int(height), slots, slots, worst])
-	# The dad lies on his bed pile at the end, his feet over its top.
-	var bed: Vector3 = EndSet.bed_top()
-	var lying: Vector3 = EndSet.pose_at(&"money_angel", EndSequence.LENGTH - EndSequence.SPLIT, 180.0).origin
-	_count(Vector2(lying.x, lying.z).distance_to(Vector2(bed.x, bed.z)) < 1.0 and lying.y > bed.y,
-		"luxury: the dad ends at %s, the bed's top at %s" % [lying, bed])
+	_test_end_bodies()
 	# The mom's lap: a closed loop, out of the pool by her radius, never jumping.
 	var total: float = 0.0
 	var before: Vector2 = EndSet.lap_point(0.0)[0]
@@ -1413,6 +1410,160 @@ func _test_end_paths() -> void:
 		_count(who == want and bad == "", "luxury flyers at %dv%d: thrown by %s (expected %s) %s" % [
 			slots, slots, who, want, bad])
 	_count(EndSet.flyers(EndSet.Kind.SQUALOR, 4).is_empty(), "squalor: bundles fly")
+
+## PT14-3: the drawn bodies (`EndSet.role_body`), not only the feet. The
+## winners' dad: his toes on the lawn at the takeoff, his pelvis rising about
+## 60 over his standing hips, his straight body pitching forward all the way,
+## every box of it clear of every prop and every bundle until he lands, the dive
+## meeting the lying pose, his belly 0-3 cm over the top layer, and nothing of
+## him in a bundle or a prop while he sweeps. No two bundles of a pile touch.
+## The winners' mom (body and flinging arm): 5 cm clear of every prop, pile and
+## the pool, the dad, the daughter and her cannon and the son at every sample,
+## at 2v2 / 3v3 / 4v4, and of every bundle at rest on the lawn. The losers'
+## son crouches on his board, which slides with him; no SOLD post at 4v4.
+func _test_end_bodies() -> void:
+	const H: float = 180.0
+	var scene: float = EndSequence.LENGTH - EndSequence.SPLIT
+	var placed: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
+	var props: Array[Dictionary] = []
+	for box: Dictionary in placed:
+		if box["name"] != "pile" and box["name"] != "bed":
+			props.append(box)
+	var bundles: Array[Dictionary] = []
+	var size: Vector3 = EndSet.BUNDLE_SIZE
+	var touching: String = ""
+	var bed_top: float = -INF
+	for pile: Dictionary in EndSet.piles(EndSet.Kind.LUXURY):
+		var at: Transform3D = pile["at"]
+		var bottoms: Array[Vector3] = EndSet.pile_bundles(int(pile["base"]), int(pile["layers"]), size)
+		for i: int in bottoms.size():
+			var middle: Vector3 = at * (bottoms[i] + Vector3.UP * size.y * 0.5)
+			var made: Dictionary = EndSet._footprint("bundle", at.basis, middle, size, middle.y - size.y * 0.5)
+			bundles.append(made)
+			if pile["name"] == "bed":
+				bed_top = maxf(bed_top, float(made["top"]))
+			for j: int in range(i + 1, bottoms.size()):
+				var d: Vector3 = (bottoms[j] - bottoms[i]).abs()
+				var apart: float = maxf(d.x - size.x, maxf(d.y - size.y, d.z - size.z))
+				if apart < 0.4 and touching == "":
+					touching = "%s: bundles %d and %d %.2f apart" % [pile["name"], i, j, apart]
+	_count(bundles.size() == 39 and touching == "", "luxury piles: %d bundles; %s" % [bundles.size(), touching])
+	_count(absf(bed_top - EndSet.bed_top().y) < 0.01, "luxury: bed top %.2f, EndSet says %.2f" % [bed_top, EndSet.bed_top().y])
+	var solid: Array[Dictionary] = props.duplicate()
+	solid.append_array(bundles)
+	# The dive.
+	var start: float = EndSet.ANGEL_WAIT + EndSet.ANGEL_RUN
+	var land: float = start + EndSet.ANGEL_JUMP
+	var toes: Vector3 = EndSet.pose_at(&"money_angel", start, H) * EndSet.ANGEL_TOES
+	_count(toes.y > -1.0 and toes.y < 8.0, "luxury: the dad's toes %.1f over the lawn at the takeoff" % toes.y)
+	var peak: float = -INF
+	var tilt: float = -1.0
+	var air: String = ""
+	for n: int in 40:
+		var t: float = start + EndSet.ANGEL_JUMP * n / 40.0
+		var pose: Transform3D = EndSet.pose_at(&"money_angel", t, H)
+		peak = maxf(peak, (pose * EndSet.ANGEL_PELVIS).y)
+		# The body's head-to-feet axis (the swim's +Z) from straight up.
+		var now: float = rad_to_deg(pose.basis.z.normalized().angle_to(Vector3.UP))
+		if now < tilt - 0.01 and air == "":
+			air = "pitches back at %.2f s (%.1f -> %.1f deg)" % [t, tilt, now]
+		tilt = now
+		for body: Dictionary in EndSet.role_body(&"money_angel", t, H):
+			for thing: Dictionary in solid:
+				if _boxes_meet(body, thing, 0.0) and air == "":
+					air = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
+	var rise: float = peak - 0.41 * H
+	_count(air == "" and rise > 45.0 and rise < 75.0 and tilt > 80.0,
+		"luxury dive: %s; pelvis rises %.0f over standing, ends %.0f deg from upright" % [air, rise, tilt])
+	var before: Transform3D = EndSet.pose_at(&"money_angel", land - 0.001, H)
+	var after: Transform3D = EndSet.pose_at(&"money_angel", land, H)
+	_count(before.origin.distance_to(after.origin) < 2.0 and before.basis.z.dot(after.basis.z) > 0.999,
+		"luxury: the dive lands at %s, he lies at %s" % [before.origin, after.origin])
+	var belly: float = float(EndSet.role_body(&"money_angel", land, H)[0]["bottom"]) - bed_top
+	_count(belly >= 0.0 and belly <= 3.0, "luxury: the dad's belly %.2f over the bed's top" % belly)
+	var lying: String = ""
+	for n: int in 30:
+		var t: float = land + (scene - land) * n / 29.0
+		for body: Dictionary in EndSet.role_body(&"money_angel", t, H):
+			for thing: Dictionary in solid:
+				if _boxes_meet(body, thing, 0.0) and lying == "":
+					lying = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
+	_count(lying == "", "luxury: lying on the pile %s" % lying)
+	# The mom's lap against everything placed and every body.
+	var made_set: EndSet = EndSet.build(EndSet.Kind.LUXURY, Vector3.ZERO, Vector3.BACK, null, null)
+	var resting: Array[Vector2] = []
+	for drop: Vector4 in made_set._rain_seeds:
+		resting.append(Vector2(drop.x, drop.y))
+	made_set.free()
+	var bundle_reach: float = Vector2(size.x, size.z).length() * 0.5
+	for slots: int in [2, 3, 4]:
+		var on_lawn: Array[Vector2] = resting.duplicate()
+		var plans: Array[Dictionary] = EndSet.flyers(EndSet.Kind.LUXURY, slots)
+		for plan: Dictionary in plans:
+			if not plan["sink"]:
+				var end: Vector3 = ((plan["legs"] as Array).back() as Array)[3]
+				on_lawn.append(Vector2(end.x, end.z))
+		var worst: String = ""
+		for n: int in 61:
+			var t: float = scene * n / 60.0
+			var others: Array[Dictionary] = placed.duplicate()
+			others.append_array(EndSet.role_body(&"money_angel", t, H))
+			if slots > 2:
+				others.append_array(EndSet.role_body(&"cash_cannon", t, EndSet.SLOT_HEIGHTS[2]))
+			if slots > 3:
+				others.append_array(EndSet.role_body(&"skim", t, EndSet.SLOT_HEIGHTS[3]))
+			var mom: Array[Dictionary] = EndSet.role_body(&"victory_laps", t, EndSet.SLOT_HEIGHTS[1])
+			for body: Dictionary in mom:
+				for thing: Dictionary in others:
+					if _footprints_within(body, thing, 5.0) and worst == "":
+						worst = "at %.2f s her %s within 5 cm of %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
+			for point: Vector2 in on_lawn:
+				if EndSet.outside_by(mom[0], point) < bundle_reach and worst == "":
+					worst = "at %.2f s she runs over a bundle at %s" % [t, point]
+		_count(worst == "", "luxury lap (%dv%d): %s" % [slots, slots, worst])
+	# The son on his board, and the post.
+	var ride: String = ""
+	for n: int in 30:
+		var t: float = EndSequence.SPLIT * n / 29.0
+		var son: Dictionary = EndSet.role_body(&"sign_sledge", t, EndSet.SLOT_HEIGHTS[3])[0]
+		var board: Dictionary = EndSet.sledge_footprint(t)
+		var feet: Vector3 = EndSet.pose_at(&"sign_sledge", t, EndSet.SLOT_HEIGHTS[3]).origin
+		for corner: Vector2 in _footprint_corners(son):
+			if EndSet.outside_by(board, corner) > 0.0 and ride == "":
+				ride = "at %.2f s his body is off the board at %s" % [t, corner]
+		if (float(son["bottom"]) < float(board["top"]) or Vector2(feet.x, feet.z).distance_to(board["centre"]) > 0.5) \
+				and ride == "":
+			ride = "at %.2f s his bottom %.1f, the board's top %.1f, %.1f off its middle" % [t, son["bottom"],
+				board["top"], Vector2(feet.x, feet.z).distance_to(board["centre"])]
+	_count(ride == "", "squalor: the son on his board %s" % ride)
+	var posts: Array[int] = []
+	for slots: int in [3, 4]:
+		var found: int = 0
+		for box: Dictionary in EndSet.footprints(EndSet.Kind.SQUALOR, size, slots):
+			found += 1 if box["name"] == "sold_post" else 0
+		posts.append(found)
+	_count(posts[0] == 1 and posts[1] == 0, "squalor: SOLD posts at 3v3 / 4v4: %s, expected [1, 0]" % [posts])
+
+## Whether two footprints with heights (`EndSet.footprints` form) meet: their
+## heights overlap and they overlap on the ground.
+func _boxes_meet(a: Dictionary, b: Dictionary, gap: float) -> bool:
+	if float(a["bottom"]) >= float(b["top"]) or float(b["bottom"]) >= float(a["top"]):
+		return false
+	return _footprints_within(a, b, gap)
+
+## Whether two footprints come within `gap` of each other on the ground
+## (points along each one's edges, and its middle, against the other).
+func _footprints_within(a: Dictionary, b: Dictionary, gap: float) -> bool:
+	for pair: Array in [[a, b], [b, a]]:
+		var corners: Array[Vector2] = _footprint_corners(pair[0])
+		var points: Array[Vector2] = [pair[0]["centre"]]
+		for i: int in 4:
+			for k: int in 8:
+				points.append(corners[i].lerp(corners[(i + 1) % 4], k / 8.0))
+		for point: Vector2 in points:
+			if EndSet.outside_by(pair[1], point) < gap:
+				return true
+	return false
 
 ## The four corners (x, z) of a footprint (EndSet.footprints).
 func _footprint_corners(box: Dictionary) -> Array[Vector2]:
