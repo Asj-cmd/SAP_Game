@@ -191,12 +191,17 @@ if (!args.has("--quick") && !framesOnly) {
     else if (r.status !== 0 || !r.out.includes("--- IN LOCKSTEP")) fail(`net_loopback (100 ms, 5% loss): no "IN LOCKSTEP"\n${tail(r.out, 12)}`);
     else console.log("  ok    net_loopback  IN LOCKSTEP at 100 ms + 5% loss");
   }
-  const s = spawnSync(process.execPath, [join(HERE, "net_smoke.mjs"), "--json"], { cwd: ROOT, encoding: "utf8", timeout: 600000 });
-  const line = (s.stdout ?? "").trim().split("\n").filter((l) => l.startsWith("{")).pop();
-  const report = line ? JSON.parse(line) : null;
-  if (!report) fail(`net_smoke: no report\n${tail(`${s.stdout ?? ""}\n${s.stderr ?? ""}`, 12)}`);
-  else if (!report.ok) fail(`net_smoke: ${report.failures.join("; ")}`);
-  else console.log(`  ok    net_smoke  two processes, ${report.compared} ticks agree, guest seated in ${report.guest_seated_ms} ms, moved ${report.guest_moved}`);
+  // PT14-2: the tick stream and guest input go unreliable with repeats; the second
+  // run drops 3% of them at both ends and must agree on every tick all the same.
+  for (const extra of [[], ["--loss=0.03"]]) {
+    const label = extra.length ? "net_smoke (3% loss)" : "net_smoke";
+    const s = spawnSync(process.execPath, [join(HERE, "net_smoke.mjs"), "--json", ...extra], { cwd: ROOT, encoding: "utf8", timeout: 600000 });
+    const line = (s.stdout ?? "").trim().split("\n").filter((l) => l.startsWith("{")).pop();
+    const report = line ? JSON.parse(line) : null;
+    if (!report) fail(`${label}: no report\n${tail(`${s.stdout ?? ""}\n${s.stderr ?? ""}`, 12)}`);
+    else if (!report.ok) fail(`${label}: ${report.failures.join("; ")}`);
+    else console.log(`  ok    ${label}  two processes, ${report.compared} ticks agree, guest seated in ${report.guest_seated_ms} ms, moved ${report.guest_moved}`);
+  }
 }
 
 // ---- 2d. Render counters ------------------------------------------------

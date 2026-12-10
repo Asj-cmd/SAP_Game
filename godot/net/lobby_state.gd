@@ -53,7 +53,11 @@ extends RefCounted
 ## long, of another version, out of range or not UTF-8 decodes to null and is
 ## ignored, and every text that does decode is cleaned before anyone sees it.
 
-const VERSION: int = 8
+## Version 9 (PT14-2): the same layout as 8. Bumped because the match messages
+## changed underneath it (the tick stream and guest input are now multi-tick
+## and unreliable, MatchChannel.TAG_TICKS / TAG_INPUTS), so a version-8 build
+## is refused in the lobby instead of joining and never seeing a tick.
+const VERSION: int = 9
 ## The largest crouch rule on the wire (GameModeDef.CrouchRule.LOW_CATCH).
 const MAX_CROUCH_RULE: int = 1
 const TEAMS: Array[StringName] = [&"team_a", &"team_b"]

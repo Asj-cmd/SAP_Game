@@ -12,12 +12,29 @@ extends RefCounted
 ## builds must agree on it, and a rule about what a byte means belongs next to
 ## the codec and the snapshot rather than next to the camera.
 
-## Host to guest: everything applied on one tick.
+## Host to guest: everything applied on one tick. Retired by PT14-2 (TAG_TICKS);
+## the number stays dead so an old build's packet is never read as a new one.
 const TAG_COMMANDS: int = 1
 ## Host to guest: a full world. Sent on join, periodically, and on repair.
 const TAG_SNAPSHOT: int = 2
 ## Guest to host: one player's input, already stamped with the tick it belongs on.
+## Retired by PT14-2 (TAG_INPUTS); the number stays dead.
 const TAG_INPUT: int = 3
+
+## Host to guest (PT14-2): the batches of the last few ticks
+## (`CommandCodec.encode_ticks`), sent UNRELIABLE every tick. Each tick rides in
+## MatchLink.REDUNDANCY packets in a row, so a lost packet is covered by the
+## next one instead of holding up every tick behind it (a reliable stream waits
+## a round trip for the resend). The guest drops repeats and steps in tick order;
+## a tick that never arrives is covered by the next keyframe (TAG_SNAPSHOT, still
+## reliable).
+const TAG_TICKS: int = 8
+## Guest to host (PT14-2): this guest's stamped input of its last few ticks,
+## grouped by stamp (`CommandCodec.encode_ticks`, keyed by the stamp), sent
+## UNRELIABLE every tick while there is any. The host drops stamps it has seen.
+const TAG_INPUTS: int = 9
+## Only these two travel unreliable. Everything else - hello, seat, lobby, kick,
+## keyframes - stays reliable, on the transport's reliable channel.
 ## Guest to host: who I am, across connections.
 ##
 ## Sent once the session is usable, and BEFORE a seat is assigned - the host

@@ -12,7 +12,7 @@ extends SceneTree
 ## Fidelity is asserted on BIT PATTERNS, never approximately. An approximate
 ## comparison passes for exactly the drift it is supposed to catch.
 
-const EXPECTED_CHECKS: int = 25 # 24 until PT2-2 removed the forward-flag move row; +2 PT14-1 seeds
+const EXPECTED_CHECKS: int = 30 # 24 until PT2-2 removed the forward-flag move row; +2 PT14-1 seeds; +5 PT14-2 multi-tick
 
 var _passed: int = 0
 var _failed: int = 0
@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_round_trip()
 	_test_intent_is_exact()
 	_test_malformed_input()
+	_test_multi_tick()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -148,3 +149,39 @@ func _test_malformed_input() -> void:
 	# rules would act on.
 	_check("hostile/garbage never becomes a command",
 		CommandCodec.decode_batch(PackedByteArray([1, 2, 3])).size(), 0)
+
+# ---- several ticks a packet (PT14-2) ----
+
+## The unreliable tick stream and guest input: ticks come back with their own
+## numbers and commands, in any order they were put in; at most MAX_TICKS (the
+## newest); a lying or cut packet keeps only the ticks read before the fault.
+func _test_multi_tick() -> void:
+	var batches: Dictionary[int, PackedByteArray] = {}
+	batches[102] = CommandCodec.encode_batch([MoveCommand.move(3, Vector3(0.1, 0.0, -0.7), 102)] as Array[SimCommand])
+	batches[100] = CommandCodec.encode_batch([] as Array[SimCommand])
+	batches[101] = CommandCodec.encode_batch([JumpCommand.jump(3, 101), CarryCommand.pick_up(3, 9, 101)] as Array[SimCommand])
+	var packet: PackedByteArray = CommandCodec.encode_ticks(batches)
+	var back: Dictionary[int, Array] = CommandCodec.decode_ticks(packet)
+	var shape: Array = []
+	for tick: int in back:
+		var digests: PackedStringArray = PackedStringArray()
+		for command: SimCommand in back[tick]:
+			digests.append(command.to_digest_string())
+		shape.append([tick, ",".join(digests)])
+	_check("ticks/every tick back, ascending, commands exact", shape, [
+		[100, ""],
+		[101, "%s,%s" % [JumpCommand.jump(3, 101).to_digest_string(), CarryCommand.pick_up(3, 9, 101).to_digest_string()]],
+		[102, MoveCommand.move(3, Vector3(0.1, 0.0, -0.7), 102).to_digest_string()],
+	])
+	var many: Dictionary[int, PackedByteArray] = {}
+	for tick: int in 40:
+		many[tick] = CommandCodec.encode_batch([] as Array[SimCommand])
+	var kept: Array = CommandCodec.decode_ticks(CommandCodec.encode_ticks(many)).keys()
+	_check("ticks/at most MAX_TICKS, the newest", [kept.size(), kept.min(), kept.max()],
+		[CommandCodec.MAX_TICKS, 40 - CommandCodec.MAX_TICKS, 39])
+	var lying: PackedByteArray = packet.duplicate()
+	lying[0] = 200
+	_check("ticks/an impossible tick count is refused", CommandCodec.decode_ticks(lying).size(), 0)
+	var cut: PackedByteArray = packet.slice(0, packet.size() - 3)
+	_check("ticks/a cut packet keeps the ticks before the cut", CommandCodec.decode_ticks(cut).keys(), [100, 101])
+	_check("ticks/garbage is nothing", CommandCodec.decode_ticks(PackedByteArray([3, 1, 2])).size(), 0)

@@ -3,6 +3,7 @@
 //
 //   node autobuild/net_smoke.mjs [--ticks=1800] [--team-size=3] [--speed=1] [--json]
 //   node autobuild/net_smoke.mjs --ticks=20000 --speed=3   # a whole match (ends at MATCH_END)
+//   node autobuild/net_smoke.mjs --loss=0.03                # both ends drop 3% of unreliable packets
 //   add --digests --keep to write every tick's full digest and keep the files
 //
 // verify.mjs runs the default: 60 s of a 3v3 at real time (~70 s wall clock).
@@ -28,10 +29,15 @@ const teamSize = Number(opt("team-size", "3"));
 const LISTEN_TIMEOUT_MS = 60000;
 const RUN_TIMEOUT_MS = 600000;
 
+// PT14-2: --loss=0.03 makes BOTH ends drop that share of their unreliable packets
+// (the tick stream and guest input; ENetTransport --net-loss=). Reliable traffic
+// is untouched. The run must still agree on every tick.
+const loss = Number(opt("loss", "0"));
 const outDir = mkdtempSync(join(tmpdir(), "cashgrab-netsmoke-"));
 const common = ["--headless", "--path", "godot", "--", `--net-smoke=${outDir.replaceAll("\\", "/")}`,
   `--net-smoke-ticks=${ticks}`, `--team-size=${teamSize}`,
   `--net-smoke-speed=${opt("speed", "1")}`,
+  ...(loss > 0 ? [`--net-loss=${loss}`] : []),
   ...(argv.includes("--digests") ? ["--net-smoke-digests"] : [])];
 
 function run(role, extra, onLine) {
@@ -109,7 +115,7 @@ const minCommon = Math.floor(((guest?.end?.last_tick ?? ticks) - (guest?.end?.jo
 if (compared < minCommon) failures.push(`only ${compared} ticks compared (need ${minCommon})`);
 
 const report = {
-  ok: failures.length === 0, team_size: teamSize, ticks,
+  ok: failures.length === 0, team_size: teamSize, ticks, loss,
   compared, first_mismatch: firstMismatch,
   mismatch_runs: mismatchRuns.slice(0, 10).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(", "),
   guest_seated_tick: guest?.end?.joined_tick ?? -1, guest_seated_ms: guest?.end?.seated_ms ?? -1,

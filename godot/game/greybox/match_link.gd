@@ -211,6 +211,20 @@ class NetStats extends RefCounted:
 
 var net_stats: NetStats = NetStats.new()
 
+## Ticks each unreliable packet repeats (PT14-2, DECISIONS): the host's tick
+## stream carries the last REDUNDANCY ticks' batches and a guest's input the
+## groups of its last REDUNDANCY ticks, so a tick is only lost when that many
+## packets in a row are (5 % loss: 1 in 160,000).
+const REDUNDANCY: int = 4
+## Host: the last REDUNDANCY ticks' batches, encoded, by the tick stepped from.
+var _recent_ticks: Dictionary[int, PackedByteArray] = {}
+## Guest: its own input of the last REDUNDANCY ticks, encoded, by stamp.
+var _input_groups: Dictionary[int, PackedByteArray] = {}
+## Host: per guest peer, the input stamps already taken (repeats are dropped)
+## and the newest one.
+var _input_seen: Dictionary[int, Dictionary] = {}
+var _input_newest: Dictionary[int, int] = {}
+
 # ---- construction ----
 
 static func local(level: GreyBoxLevel, world: SimWorld, bots: bool) -> MatchLink:
@@ -413,6 +427,7 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 	_held = not_yet
 
 	batch.append_array(_drain_bots())
+	var stepped_from: int = _authoritative.tick
 	var stamp: int = FrameLog.now()
 	_authoritative.step(batch)
 	FrameLog.add("step", stamp)
@@ -422,9 +437,14 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 		if event.kind == LobbyEvent.Kind.TAKEOVER_DUE:
 			crew.take_over(_authoritative, event.seat.actor_id)
 
+	# PT14-2: unreliable, with the previous ticks repeated (see REDUNDANCY). On the
+	# reliable channel one lost packet held up every tick behind it for a round
+	# trip, and the guest's world stood still and then jumped.
+	_recent_ticks[stepped_from] = CommandCodec.encode_batch(batch)
+	_recent_ticks.erase(stepped_from - REDUNDANCY)
 	transport.broadcast(MatchChannel.frame(
-		MatchChannel.TAG_COMMANDS, CommandCodec.encode_batch(batch)
-	))
+		MatchChannel.TAG_TICKS, CommandCodec.encode_ticks(_recent_ticks)
+	), SessionTransport.Delivery.UNRELIABLE)
 
 	# A keyframe, for anyone who has quietly fallen behind.
 	var interval: int = maxi(1, _level.tuning.snapshot_interval_ticks)
@@ -510,11 +530,21 @@ func _notification(what: int) -> void:
 		_bot_task = -1
 
 func _advance_guest(local_commands: Array[SimCommand]) -> void:
+	var stamped: Array[SimCommand] = []
 	for command: SimCommand in local_commands:
-		var stamped: SimCommand = session.submit(command)
+		stamped.append(session.submit(command))
+	# PT14-2: this tick's input joins the groups of the last REDUNDANCY ticks, and
+	# all of them go every tick, unreliable; the host drops the stamps it has.
+	var now_stamp: int = session.predicted.tick + session.input_delay
+	if not stamped.is_empty():
+		_input_groups[stamped[0].issued_tick] = CommandCodec.encode_batch(stamped)
+	for old: int in _input_groups.keys():
+		if old <= now_stamp - REDUNDANCY:
+			_input_groups.erase(old)
+	if not _input_groups.is_empty():
 		transport.send(SessionTransport.HOST_PEER, MatchChannel.frame(
-			MatchChannel.TAG_INPUT, CommandCodec.encode_batch([stamped] as Array[SimCommand])
-		))
+			MatchChannel.TAG_INPUTS, CommandCodec.encode_ticks(_input_groups)
+		), SessionTransport.Delivery.UNRELIABLE)
 	session.predict()
 	if _seeded:
 		net_stats.guest_tick(session.confirmed.tick, session.lead())
@@ -656,6 +686,8 @@ func _depart(peer: int) -> void:
 		if event.kind == LobbyEvent.Kind.ENDED:
 			failure = event.reason
 	_seat_of_peer.erase(peer)
+	_input_seen.erase(peer)
+	_input_newest.erase(peer)
 
 func _confirmed_ticked() -> void:
 	if on_confirmed_tick.is_valid():
@@ -697,15 +729,26 @@ func _reconcile_logged(body: PackedByteArray) -> void:
 			other = maxf(other, moved)
 	FrameLog.net_snap(own, other)
 
+## Guest: steps the confirmed world through every host tick that has arrived in
+## order (PT14-2), stopping at the first gap. Nothing before the first keyframe
+## (until then the confirmed world is not the host's). The prediction is rebuilt
+## once after the whole poll (`poll_network`), PT10-7.
+func _step_confirmed() -> void:
+	if not _seeded:
+		return
+	while session.step_next():
+		_confirmed_ticked()
+
 func _receive(peer: int, payload: PackedByteArray) -> void:
 	var body: PackedByteArray = MatchChannel.body_of(payload)
 	match MatchChannel.tag_of(payload):
-		MatchChannel.TAG_COMMANDS:
+		MatchChannel.TAG_TICKS:
 			if role == Role.GUEST:
-				# Rebuilt once after the whole poll (`poll_network`), PT10-7.
 				FrameLog.net_arrival()
-				session.confirm(CommandCodec.decode_batch(body), false)
-				_confirmed_ticked()
+				var ticks: Dictionary[int, Array] = CommandCodec.decode_ticks(body)
+				for tick: int in ticks:
+					session.offer(tick, ticks[tick])
+				_step_confirmed()
 		MatchChannel.TAG_SNAPSHOT:
 			if role == Role.GUEST:
 				if FrameLog.logging():
@@ -713,6 +756,8 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 				else:
 					session.reconcile(body)
 				_seeded = true
+				net_stats.keyframes_replayed = session.keyframes_replayed
+				_step_confirmed()
 		MatchChannel.TAG_SEAT:
 			if role == Role.GUEST:
 				var host_size: int = MatchChannel.team_size_of(body)
@@ -730,7 +775,7 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 				if not was_seated and actor_id != SimEntity.NO_ENTITY and transport != null:
 					transport.send(SessionTransport.HOST_PEER,
 						MatchChannel.frame_lobby(LobbyState.introduce(player_name)))
-		MatchChannel.TAG_INPUT:
+		MatchChannel.TAG_INPUTS:
 			if role == Role.HOST:
 				_accept_input(peer, body)
 		MatchChannel.TAG_HELLO:
@@ -1031,14 +1076,41 @@ func _receive_lobby(peer: int, body: PackedByteArray) -> void:
 ## the simulation validates whether a command is legal, not whether the person
 ## sending it is entitled to - so it is checked at the only place that knows
 ## which seat a connection belongs to.
+##
+## PT14-2: the input comes as the guest's groups of its last few ticks, by stamp,
+## repeated in every packet; a stamp already taken is a repeat and dropped. A
+## group older than one already taken arrived out of order: its movement and
+## stance are stale by then (the newer group's are in force) and are dropped,
+## its actions (grab, seize, throw...) are kept.
 func _accept_input(peer: int, body: PackedByteArray) -> void:
 	var seat: LobbySeat = _seat_of_peer.get(peer, null)
 	if seat == null:
 		return
-	for command: SimCommand in CommandCodec.decode_batch(body):
-		if command.actor_id != seat.actor_id:
-			continue # not their body; dropped without comment
-		_held.append(command)
+	var groups: Dictionary[int, Array] = CommandCodec.decode_ticks(body)
+	var stamps: Array[int] = []
+	stamps.assign(groups.keys())
+	stamps.sort()
+	var seen: Dictionary = _input_seen.get_or_add(peer, {})
+	var newest: int = _input_newest.get(peer, -1)
+	for stamp: int in stamps:
+		# Past the window `seen` remembers, a stamp can only be a repeat that
+		# wandered (every group rides in REDUNDANCY packets in a row).
+		if seen.has(stamp) or stamp <= newest - 2 * REDUNDANCY:
+			net_stats.duplicate_inputs += 1
+			continue
+		seen[stamp] = true
+		for command: SimCommand in groups[stamp]:
+			if command.actor_id != seat.actor_id or command.issued_tick != stamp:
+				continue # not their body, or not this group's; dropped without comment
+			if stamp < newest and (command is MoveCommand or command is StanceCommand):
+				continue
+			_held.append(command)
+		newest = maxi(newest, stamp)
+	_input_newest[peer] = newest
+	if seen.size() > 4 * REDUNDANCY:
+		for old: int in seen.keys():
+			if old <= newest - 2 * REDUNDANCY:
+				seen.erase(old)
 
 func close() -> void:
 	if transport != null:

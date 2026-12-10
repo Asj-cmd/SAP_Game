@@ -92,6 +92,52 @@ static func encode_batch(commands: Array[SimCommand]) -> PackedByteArray:
 		buffer.put_data(encoded)
 	return buffer.data_array
 
+## Ceiling on how many ticks one multi-tick packet may claim (PT14-2).
+const MAX_TICKS: int = 16
+
+## Several ticks' batches in one packet (PT14-2), each already encoded by
+## `encode_batch`, keyed by tick: one count byte, then per tick its number and
+## the length-prefixed batch, in ascending tick order. The packets go
+## unreliable and each repeats the last few ticks, so one lost packet costs
+## nothing: the next carries what it did.
+static func encode_ticks(batches: Dictionary[int, PackedByteArray]) -> PackedByteArray:
+	var ticks: Array[int] = []
+	ticks.assign(batches.keys())
+	ticks.sort()
+	if ticks.size() > MAX_TICKS:
+		ticks = ticks.slice(ticks.size() - MAX_TICKS)
+	var buffer: StreamPeerBuffer = _buffer()
+	buffer.put_u8(ticks.size())
+	for tick: int in ticks:
+		buffer.put_32(tick)
+		buffer.put_32(batches[tick].size())
+		buffer.put_data(batches[tick])
+	return buffer.data_array
+
+## Reads a multi-tick packet back: tick -> its commands (Array[SimCommand]).
+## Like `decode_batch`, never trusts the bytes: a short or lying packet yields
+## the ticks read before the fault and nothing invented.
+static func decode_ticks(bytes: PackedByteArray) -> Dictionary[int, Array]:
+	var found: Dictionary[int, Array] = {}
+	var buffer: StreamPeerBuffer = _buffer()
+	buffer.data_array = bytes
+	if buffer.get_available_bytes() < 1:
+		return found
+	var claimed: int = buffer.get_u8()
+	if claimed > MAX_TICKS:
+		push_error("command codec: packet claims %d ticks - refused" % claimed)
+		return found
+	for i: int in claimed:
+		if buffer.get_available_bytes() < 8:
+			return found
+		var tick: int = buffer.get_32()
+		var length: int = buffer.get_32()
+		if tick < 0 or length < 4 or length > buffer.get_available_bytes():
+			push_error("command codec: tick %d claims %d bytes - refused" % [tick, length])
+			return found
+		found[tick] = decode_batch(buffer.get_data(length)[1])
+	return found
+
 ## Reads a batch back. Returns what it could decode and reports the rest.
 ##
 ## Never trusts the buffer. A truncated or hostile packet yields fewer commands

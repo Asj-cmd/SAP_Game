@@ -14,7 +14,7 @@ extends SceneTree
 ##      lockstep harness established, and prediction that cannot reproduce it is
 ##      wrong however good it feels.
 
-const EXPECTED_CHECKS: int = 54 # +3 PT14-1 start on time
+const EXPECTED_CHECKS: int = 59 # +3 PT14-1 start on time, +5 PT14-2 unreliable ticks
 
 var _passed: int = 0
 var _failed: int = 0
@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_delayed_input_is_not_lost()
 	_test_float_drift_is_corrected()
 	_test_seeded_start_on_time()
+	_test_unreliable_ticks()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -160,6 +161,60 @@ func _test_seeded_start_on_time() -> void:
 		[session.confirmed.tick, session.confirmed.match_phase], [host.tick, SimWorld.MatchPhase.COUNTDOWN])
 	_check("start/with the host's seed", session.confirmed.rng.state, 0x5EED1234)
 	_check("start/and agrees with the host", session.confirmed.state_digest(), host.state_digest())
+
+# ---- the unreliable tick stream (PT14-2) ----
+
+## The host's ticks now arrive unreliable, repeated in several packets: out of
+## order, twice, or not at all. The guest keeps them by tick and steps strictly
+## in order, so it ends exactly where the host is; a gap waits; a keyframe that
+## lands BEHIND the confirmed world (it came on the reliable channel) is adopted
+## and the ticks since replayed, so it still corrects drift; one AHEAD covers a
+## gap.
+func _test_unreliable_ticks() -> void:
+	var host: SimWorld = _world(2)
+	var session: PredictedSession = PredictedSession.create(_world(2), _world(2), 0, _world(2))
+	var actors: Array[int] = host.actor_ids()
+	var batches: Array[Array] = []
+	var digests: Dictionary[int, String] = {0: host.state_digest()}
+	var keyframes: Dictionary[int, PackedByteArray] = {}
+	for t: int in 12:
+		var batch: Array[SimCommand] = []
+		for i: int in actors.size():
+			var angle: float = i * 1.3 + t * 0.4
+			batch.append(MoveCommand.move(actors[i], Vector3(cos(angle), 0.0, sin(angle)), host.tick))
+		batches.append(batch)
+		host.step(batch)
+		digests[host.tick] = host.state_digest()
+		keyframes[host.tick] = WorldSnapshot.capture(host)
+	var wire: Callable = func(t: int) -> Array[SimCommand]:
+		return CommandCodec.decode_batch(CommandCodec.encode_batch(batches[t]))
+	for t: int in [2, 0, 0, 1, 5, 3, 4, 4, 6, 7]:
+		session.offer(t, wire.call(t))
+		while session.step_next():
+			pass
+	session.settle()
+	_check("unreliable/out of order and twice: stepped 0..7 in order, as the host",
+		[session.confirmed.tick, session.confirmed.state_digest() == digests[8]], [8, true])
+	_check("unreliable/a repeat or a stepped tick is dropped",
+		[session.offer(7, wire.call(7)), session.offer(3, wire.call(3))], [false, false])
+	session.offer(9, wire.call(9))
+	while session.step_next():
+		pass
+	_check("unreliable/a gap waits", [session.confirmed.tick, session.waiting()], [8, 1])
+	# Drift (as on another CPU), then the tick-5 keyframe lands late.
+	session.confirmed.get_entity(actors[0]).position += Vector3(3.0, 0.0, -3.0)
+	var adopted: bool = session.reconcile(keyframes[5])
+	_check("unreliable/a keyframe behind is replayed forward and corrects the drift",
+		[adopted, session.confirmed.tick, session.confirmed.state_digest() == digests[8],
+			session.predicted.state_digest() == digests[8], session.keyframes_replayed], [true, 8, true, true, 1])
+	session.reconcile(keyframes[10])
+	for t: int in [10, 11]:
+		session.offer(t, wire.call(t))
+	while session.step_next():
+		pass
+	session.settle()
+	_check("unreliable/a keyframe ahead covers the gap and the stream goes on",
+		[session.confirmed.tick, session.confirmed.state_digest() == digests[12], session.waiting()], [12, true, 0])
 
 # ---- 2. rollback ----
 

@@ -43,6 +43,22 @@ var _becomes_ready: bool = false
 var _peers: Dictionary[int, ENetPacketPeer] = {}
 var _next_peer: int = HOST_PEER + 1
 var _server: ENetPacketPeer = null
+## `--net-loss=0.03` (PT14-2, debug builds only): this end drops that share of
+## its UNRELIABLE packets before they leave, so a two-process run (net_smoke)
+## plays through loss. Reliable traffic is never touched (ENet resends it).
+var loss: float = 0.0
+## Packets `loss` dropped.
+var dropped: int = 0
+var _loss_rng: RandomNumberGenerator = null
+
+func _init() -> void:
+	if not OS.is_debug_build():
+		return
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--net-loss="):
+			loss = clampf(float(arg.trim_prefix("--net-loss=")), 0.0, 0.9)
+			_loss_rng = RandomNumberGenerator.new()
+			_loss_rng.randomize()
 
 func backend_name() -> StringName:
 	return _BACKEND
@@ -115,6 +131,9 @@ func send(peer: int, payload: PackedByteArray, delivery: Delivery = Delivery.REL
 	var target: ENetPacketPeer = _server if not is_host() else _peers.get(peer, null)
 	if target == null:
 		return # gone between deciding to send and sending; not an error
+	if loss > 0.0 and delivery == Delivery.UNRELIABLE and _loss_rng.randf() < loss:
+		dropped += 1
+		return
 	var framed: PackedByteArray = PackedByteArray([_TAG_PAYLOAD])
 	framed.append_array(payload)
 	target.send(

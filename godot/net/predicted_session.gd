@@ -41,6 +41,26 @@ var _pending: Array[SimCommand] = []
 ## The target tick of a rebuild deferred by `confirm(batch, false)`, or -1.
 var _rebase_due: int = -1
 
+## PT14-2: the host's tick batches now come unreliable, several ticks a packet,
+## so they may repeat, arrive out of order or not at all. Batches for ticks past
+## the next one due wait here, by tick, until the gap before them is filled (by a
+## later packet or a keyframe).
+var _ahead: Dictionary[int, Array] = {}
+## Batches already stepped, by the tick they were stepped from, for the last
+## HISTORY_TICKS ticks: a keyframe that arrives BEHIND the confirmed world (it
+## travels on the reliable channel, the ticks on the unreliable one) is adopted
+## and these are replayed on top of it, so it still corrects any drift.
+var _history: Dictionary[int, Array] = {}
+## More than two keyframe intervals (60 ticks), so a keyframe held up by a
+## resend still finds every tick after it.
+const HISTORY_TICKS: int = 150
+## The most batches kept waiting ahead; beyond it a packet's ticks are dropped
+## and the next keyframe covers them.
+const MAX_AHEAD: int = 300
+## Keyframes that arrived behind the confirmed world and were replayed forward
+## (counted for MatchLink.NetStats).
+var keyframes_replayed: int = 0
+
 ## `scratch` is where arriving snapshots are decoded before being adopted. It
 ## must carry the same content as the other two and is never read for state -
 ## half-decoding a hostile packet straight into the authoritative world is not a
@@ -119,6 +139,8 @@ func confirm(batch: Array[SimCommand], settle_now: bool = true) -> void:
 	# confirmation, and the prediction runs away from the host at a steady drift
 	# that looks like latency and is not.
 	var target: int = maxi(maxi(predicted.tick, _rebase_due), confirmed.tick + 1)
+	_history[confirmed.tick] = batch
+	_history.erase(confirmed.tick - HISTORY_TICKS)
 	confirmed.step(batch)
 	if settle_now:
 		_rebase(target)
@@ -130,6 +152,31 @@ func confirm(batch: Array[SimCommand], settle_now: bool = true) -> void:
 func settle() -> void:
 	if _rebase_due >= 0:
 		_rebase(_rebase_due)
+
+## The host's batch for `tick` arrived (PT14-2). Kept if it is not already
+## confirmed or waiting; a repeat or a tick already stepped is dropped. Returns
+## whether it was kept. Nothing is stepped here: see `step_next`.
+func offer(tick: int, batch: Array[SimCommand]) -> bool:
+	if tick < confirmed.tick or _ahead.has(tick) or _ahead.size() >= MAX_AHEAD:
+		return false
+	_ahead[tick] = batch
+	return true
+
+## Steps the confirmed world by its next tick's batch if that has arrived (the
+## rebuild deferred, as `confirm(batch, false)`). Returns whether it did, so a
+## caller loops until the next gap. Ticks are only ever stepped in order.
+func step_next() -> bool:
+	if not _ahead.has(confirmed.tick):
+		return false
+	var batch: Array[SimCommand] = []
+	batch.assign(_ahead[confirmed.tick])
+	_ahead.erase(confirmed.tick)
+	confirm(batch, false)
+	return true
+
+## Batches waiting for an earlier tick (debug, tests).
+func waiting() -> int:
+	return _ahead.size()
 
 ## Adopts a full snapshot of the world as the new confirmed truth.
 ##
@@ -150,11 +197,31 @@ func reconcile(snapshot: PackedByteArray) -> bool:
 	if not WorldSnapshot.restore(snapshot, staging):
 		return false
 
+	# PT14-2: a keyframe BEHIND the confirmed world (the ticks after it came
+	# first, on the unreliable channel) is adopted and the batches stepped since
+	# are replayed on top of it, so its correction still lands. Without every
+	# one of them it cannot be brought forward and is not used.
+	var reached: int = confirmed.tick
+	if staging.tick < reached:
+		for tick: int in range(staging.tick, reached):
+			if not _history.has(tick):
+				return false
+
 	# A snapshot may be AHEAD of the prediction (a late joiner has predicted
 	# nothing at all) or behind it (a keyframe arriving while running ahead).
 	# Either way the prediction resumes from the further of the two.
-	var target: int = maxi(maxi(predicted.tick, _rebase_due), staging.tick)
+	var target: int = maxi(maxi(predicted.tick, _rebase_due), maxi(staging.tick, reached))
+	if staging.tick > reached:
+		_history.clear() # a jump forward: nothing before it can be replayed onto it
 	confirmed.adopt_state(staging)
+	if confirmed.tick < reached:
+		keyframes_replayed += 1
+		while confirmed.tick < reached:
+			confirmed.step(_history[confirmed.tick])
+	# Anything waiting for a tick the keyframe already covers is spent.
+	for tick: int in _ahead.keys():
+		if tick < confirmed.tick:
+			_ahead.erase(tick)
 	_rebase(target)
 	return true
 

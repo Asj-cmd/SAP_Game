@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 262 # +7 PT14-1 match seed (v8)
+const EXPECTED_CHECKS: int = 263 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -324,6 +324,9 @@ func _test_lobby_state() -> void:
 		# PT14-1: a version-7 body (no match seed) is refused, and so is a cut seed.
 		["version 7 (no match seed)", PackedByteArray([7, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
 		["match seed cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2])],
+		# PT14-2: a whole version-8 body (a build before the unreliable tick stream,
+		# which could not read this one's ticks) is refused.
+		["version 8 (before the tick stream)", PackedByteArray([8, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
 		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
 		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
 		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
