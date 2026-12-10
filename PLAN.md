@@ -569,7 +569,7 @@ lifts the Playtest 13 receipt freeze.
   `MatchLink.advance`, so guests already seated in a menu-hosted lobby only learn of the start from the next
   keyframe (up to 2 s late); fix it if real. Test: two matches with different seeds give different bot
   choices; the same seed still replays identically; a guest gets the seed and the start on time. No frames.
-- [ ] **PT14-2 Network smoothness.** Every message is sent RELIABLE on ENet channel 0
+- [x] **PT14-2 Network smoothness.** *(Done 2026-12-10: the tick stream and guest input are unreliable on channel 1 with the last 4 ticks in every packet, stepped in tick order; lobby / seat / hello / kick / keyframes reliable on channel 0; a late keyframe is replayed forward. The own-body rubber band was late input, not loss: the host now reports how early each guest's input lands and the guest's prediction clock runs 2 ticks ahead of need (REVIEW). Counters `MatchLink.NetStats` (F1, `--frame-log`), `net_loopback --link`, `net_smoke --loss=`. 100 ms + 2 %: stalls 101 -> 22 of 900, own snaps 21 (max 82.5 cm) -> 0; 150 ms + 5 %: stalls 369 -> 53, own snaps 16 (max 278 cm) -> 0. See PROGRESS.md.)* Every message is sent RELIABLE on ENet channel 0
   (`session_transport.gd` defaults to RELIABLE; `enet_transport.gd` opens 2 channels and never uses channel
   1), including the per-tick command batches (TAG_COMMANDS, one tick per packet, no redundancy), so one lost
   packet stalls all later ticks (head-of-line blocking) and shows as stutter on real internet links. Guest

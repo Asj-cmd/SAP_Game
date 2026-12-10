@@ -2,63 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT14-2 — Network smoothness
-
-**Approach**
-1. Measure first.
-   - Add runtime counters to `MatchLink` (`game/greybox/match_link.gd`): stalls (ticks the guest waited for host commands), corrections (count, plus the largest and mean correction distance in cm), and prediction lead (ticks).
-   - Show them in the F1 debug HUD and dump them with `--frame-log`.
-   - Run `tools/net_loopback.gd` with `LinkConditions` (`net/link_conditions.gd`, already wired at net_loopback.gd:68) at **100 ms + 2 % loss** and **150 ms + 5 % loss**, and record the numbers BEFORE any change.
-2. Channels. In `net/enet_transport.gd` (`send` ~112) RELIABLE already goes on channel 0 and UNRELIABLE on channel 1, but nothing sends UNRELIABLE. Keep lobby / seat / hello / kick / snapshot (keyframe) RELIABLE on channel 0.
-3. TAG_COMMANDS (`match_link.gd` ~339, host broadcast): send UNRELIABLE.
-   - Each packet carries the last K ticks' batches (K = 4) with their tick numbers.
-   - The guest buffers by tick, drops duplicates and stale ticks, and steps strictly in tick order. A gap waits for the next packet; if a tick is missing longer than ~0.5 s, the next reliable keyframe covers it.
-4. TAG_INPUT (~416, guest -> host): send UNRELIABLE every tick, the current intent plus the last K stamped intents. The host dedupes by stamp.
-5. Codec: extend `net/command_codec.gd` with a multi-tick batch encoding (tick + batch list). Bump the match message format so old peers are refused cleanly.
-6. Corrections: if the counters show visible rubber-banding, smooth the **drawn** body toward the corrected position over ~100 ms when the error is < 30 cm, and snap when it is larger. Presentation only; the sim position is still corrected instantly.
-7. Loss for measurement: measure through `net_loopback` (LoopbackTransport already applies loss to UNRELIABLE). Optional: a `--net-loss=` debug flag on ENetTransport that drops outgoing UNRELIABLE packets at random. Add a lossy case to `autobuild/net_smoke.mjs` (e.g. 3 % loss on the guest) that must still end with all ticks agreeing.
-8. Measure AFTER at the same two link settings. Write before/after tables in PROGRESS.md: stalls, corrections, largest rubber-band, mean lead.
-9. Drift: run the existing `# ---- 6. different CPUs (PT12-0)` cases in `tests/prediction_test.gd` (~258) and report their correction counts and sizes. They are already measured there; just read them out.
-10. Fix `godot/ARCHITECTURE.md` around line 57, which says `net_prediction` uses LinkConditions; only `net_loopback` and `transport_test` do.
-
-**Already decided**
-- Redundancy K = 4 ticks per packet for both commands and input. Log in DECISIONS.md (not REVIEW).
-- Reliable traffic stays on ENet channel 0, unreliable on channel 1. Steam transport: map UNRELIABLE to its existing `_SEND_UNRELIABLE` (`steam_transport.gd:24`); no other Steam changes.
-- Smoothing is presentation-only and limited to small errors (< 30 cm). Log it as REVIEW, because it changes feel.
-- The counters are debug-only and never sent over the wire.
-- Lockstep determinism is unchanged: the guest still steps every tick with the host's exact commands, in order. Only the delivery changes.
-
-**Files likely touched**
-- `godot/game/greybox/match_link.gd`
-- `godot/net/enet_transport.gd`
-- `godot/net/command_codec.gd`
-- `godot/net/match_channel.gd`
-- `godot/net/steam_transport.gd` (one-line delivery check)
-- `godot/net/loopback_transport.gd` (only if needed)
-- `godot/tools/net_loopback.gd` (reports the counters)
-- `autobuild/net_smoke.mjs` (lossy case)
-- `godot/ARCHITECTURE.md`
-- tests: rows in `godot/tests/transport_test.gd` / `command_codec_test.gd` (multi-tick decode, duplicates dropped, out-of-order stepped in order)
-- `autobuild/metrics_budget.json`
-
-**Done means**
-- At 100 ms + 2 % and 150 ms + 5 %, stalls and largest rubber-band are lower after than before. The numbers are in PROGRESS.md (both settings, before and after), and the drift numbers from prediction_test are reported.
-- The lossy net_smoke case agrees on every tick.
-- Full `node autobuild/verify.mjs` once at the end, just before committing:
-  - all suites at their counts (ratcheted);
-  - symmetry 190/190;
-  - bot match unchanged;
-  - tick budget in gate;
-  - net_smoke (old and lossy) agree.
-
-**Do NOT**
-- Change the sim, the tick rate, the snapshot format (unless strictly needed), or prediction rules.
-- Send keyframes or lobby messages unreliable.
-- Touch the seed/start work (PT14-1), bots, or art.
-- Capture frames or run sweeps beyond the two link settings, before and after.
-- Write new test files; use table rows in existing ones.
-- Install anything for Steam.
-
 ## PT14-3 — Ending glitches
 
 **Approach**
