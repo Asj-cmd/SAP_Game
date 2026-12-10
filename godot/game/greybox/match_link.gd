@@ -170,6 +170,12 @@ class NetStats extends RefCounted:
 	## Host: guest input applied after its stamped tick, and repeats dropped.
 	var late_inputs: int = 0
 	var duplicate_inputs: int = 0
+	## Guest clock (SLACK_TARGET): how early the host last said this guest's input
+	## lands, in ticks; jumps ahead (and the ticks they moved), holds back.
+	var slack: int = 0
+	var clock_jumps: int = 0
+	var clock_jumped: int = 0
+	var clock_holds: int = 0
 
 	func guest_tick(confirmed_tick: int, lead: int) -> void:
 		guest_ticks += 1
@@ -202,11 +208,12 @@ class NetStats extends RefCounted:
 		return float(lead_sum) / maxf(1.0, float(guest_ticks))
 
 	func describe() -> String:
-		return "stalls %d/%d (longest %d)  lead %.1f (max %d)  own fixes %d (max %.1f, mean %.1f cm)  others %d (max %.1f, mean %.1f cm)  teleports %d  late keyframes %d  late inputs %d  dup %d" % [
+		return "stalls %d/%d (longest %d)  lead %.1f (max %d)  own fixes %d (max %.1f, mean %.1f cm)  others %d (max %.1f, mean %.1f cm)  teleports %d  late keyframes %d  late inputs %d  dup %d  slack %d  clock +%d in %d jumps, %d holds" % [
 			stall_ticks, guest_ticks, longest_stall, mean_lead(), lead_max,
 			corrections, correction_max, correction_sum / maxf(1.0, float(corrections)),
 			other_corrections, other_max, other_sum / maxf(1.0, float(other_corrections)), teleports,
 			keyframes_replayed, late_inputs, duplicate_inputs,
+			slack, clock_jumped, clock_jumps, clock_holds,
 		]
 
 var net_stats: NetStats = NetStats.new()
@@ -224,6 +231,33 @@ var _input_groups: Dictionary[int, PackedByteArray] = {}
 ## and the newest one.
 var _input_seen: Dictionary[int, Dictionary] = {}
 var _input_newest: Dictionary[int, int] = {}
+## Host: per guest peer, the newest "stamp now" it sent and how many ticks
+## before the host's tick it arrived (MatchChannel.frame_ticks).
+var _input_timing: Dictionary[int, Vector2i] = {}
+
+## The guest's clock (PT14-2, REVIEW). A guest's input is stamped for a tick of
+## its own prediction and must reach the host before the host steps that tick,
+## or the host applies it late and the guest's own body snaps back when the
+## answer comes (measured: 70 cm at 100 ms one way, 116 cm at 150 ms, on every
+## change of direction). So the host tells each guest how early its input lands
+## and the guest runs its prediction just far enough ahead: SLACK_TARGET ticks
+## early (room for one lost packet), jumping ahead at once when input lands late
+## or just in time, and easing back one tick at a time when it has been more
+## than SLACK_HIGH early for HOLD_AFTER ticks. Only WHEN the guest predicts
+## moves; what it predicts (PredictionPolicy) and the confirmed world do not.
+## Off: the guest predicts one tick a tick, as before PT14-2 (the switch to
+## undo it; `net_loopback --link --no-clock` measures without it).
+static var pace_clock: bool = true
+const SLACK_TARGET: int = 2
+const SLACK_HIGH: int = SLACK_TARGET + 1
+const HOLD_AFTER: int = 60
+## The most ticks one jump moves the clock (half a second).
+const MAX_JUMP: int = 15
+## Guest: the host's newest report (stamp heard, slack), and the first stamp
+## whose report already reflects the last change to the clock.
+var _timing_heard: Vector2i = Vector2i(-1, 0)
+var _clock_settled_from: int = 0
+var _early_run: int = 0
 
 # ---- construction ----
 
@@ -442,9 +476,11 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 	# trip, and the guest's world stood still and then jumped.
 	_recent_ticks[stepped_from] = CommandCodec.encode_batch(batch)
 	_recent_ticks.erase(stepped_from - REDUNDANCY)
-	transport.broadcast(MatchChannel.frame(
-		MatchChannel.TAG_TICKS, CommandCodec.encode_ticks(_recent_ticks)
-	), SessionTransport.Delivery.UNRELIABLE)
+	var ticks: PackedByteArray = CommandCodec.encode_ticks(_recent_ticks)
+	for peer: int in transport.peers():
+		var heard: Vector2i = _input_timing.get(peer, Vector2i(-1, 0))
+		transport.send(peer, MatchChannel.frame_ticks(heard.x, heard.y, ticks),
+			SessionTransport.Delivery.UNRELIABLE)
 
 	# A keyframe, for anyone who has quietly fallen behind.
 	var interval: int = maxi(1, _level.tuning.snapshot_interval_ticks)
@@ -530,22 +566,29 @@ func _notification(what: int) -> void:
 		_bot_task = -1
 
 func _advance_guest(local_commands: Array[SimCommand]) -> void:
+	# PT14-2: the clock first, so this tick's input is stamped on the new one.
+	var steps: int = _pace_clock(not local_commands.is_empty())
+	for i: int in steps - 1:
+		session.predict()
 	var stamped: Array[SimCommand] = []
 	for command: SimCommand in local_commands:
 		stamped.append(session.submit(command))
 	# PT14-2: this tick's input joins the groups of the last REDUNDANCY ticks, and
 	# all of them go every tick, unreliable; the host drops the stamps it has.
+	# Once seated it goes every tick even with no groups: the stamp in front is
+	# how the host measures how early this guest's input lands.
 	var now_stamp: int = session.predicted.tick + session.input_delay
 	if not stamped.is_empty():
 		_input_groups[stamped[0].issued_tick] = CommandCodec.encode_batch(stamped)
 	for old: int in _input_groups.keys():
 		if old <= now_stamp - REDUNDANCY:
 			_input_groups.erase(old)
-	if not _input_groups.is_empty():
-		transport.send(SessionTransport.HOST_PEER, MatchChannel.frame(
-			MatchChannel.TAG_INPUTS, CommandCodec.encode_ticks(_input_groups)
+	if _seeded and actor_id != SimEntity.NO_ENTITY:
+		transport.send(SessionTransport.HOST_PEER, MatchChannel.frame_inputs(
+			now_stamp, CommandCodec.encode_ticks(_input_groups)
 		), SessionTransport.Delivery.UNRELIABLE)
-	session.predict()
+	if steps > 0:
+		session.predict()
 	if _seeded:
 		net_stats.guest_tick(session.confirmed.tick, session.lead())
 
@@ -688,6 +731,7 @@ func _depart(peer: int) -> void:
 	_seat_of_peer.erase(peer)
 	_input_seen.erase(peer)
 	_input_newest.erase(peer)
+	_input_timing.erase(peer)
 
 func _confirmed_ticked() -> void:
 	if on_confirmed_tick.is_valid():
@@ -729,6 +773,33 @@ func _reconcile_logged(body: PackedByteArray) -> void:
 			other = maxf(other, moved)
 	FrameLog.net_snap(own, other)
 
+## Guest: how many ticks to predict this tick (PT14-2, see SLACK_TARGET): 1 as a
+## rule; more to jump ahead when the host says this guest's input lands late or
+## just in time; 0 (hold one tick) after a long run of landing far too early,
+## but never on a tick with input of its own (two ticks would share one stamp).
+func _pace_clock(has_input: bool) -> int:
+	if not pace_clock or not _seeded or _timing_heard.x < 0 or _timing_heard.x < _clock_settled_from:
+		return 1
+	var slack: int = _timing_heard.y
+	var now_stamp: int = session.predicted.tick + session.input_delay
+	if slack < 1:
+		var jump: int = mini(SLACK_TARGET - slack, MAX_JUMP)
+		_clock_settled_from = now_stamp + jump
+		_early_run = 0
+		net_stats.clock_jumps += 1
+		net_stats.clock_jumped += jump
+		return 1 + jump
+	if slack <= SLACK_HIGH:
+		_early_run = 0
+		return 1
+	_early_run += 1
+	if _early_run < HOLD_AFTER or has_input:
+		return 1
+	_early_run = 0
+	_clock_settled_from = now_stamp + 1
+	net_stats.clock_holds += 1
+	return 0
+
 ## Guest: steps the confirmed world through every host tick that has arrived in
 ## order (PT14-2), stopping at the first gap. Nothing before the first keyframe
 ## (until then the confirmed world is not the host's). The prediction is rebuilt
@@ -745,7 +816,11 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 		MatchChannel.TAG_TICKS:
 			if role == Role.GUEST:
 				FrameLog.net_arrival()
-				var ticks: Dictionary[int, Array] = CommandCodec.decode_ticks(body)
+				var timing: Vector2i = MatchChannel.timing_of(body)
+				if timing.x > _timing_heard.x:
+					_timing_heard = timing
+					net_stats.slack = timing.y
+				var ticks: Dictionary[int, Array] = CommandCodec.decode_ticks(MatchChannel.ticks_of(body))
 				for tick: int in ticks:
 					session.offer(tick, ticks[tick])
 				_step_confirmed()
@@ -1086,7 +1161,12 @@ func _accept_input(peer: int, body: PackedByteArray) -> void:
 	var seat: LobbySeat = _seat_of_peer.get(peer, null)
 	if seat == null:
 		return
-	var groups: Dictionary[int, Array] = CommandCodec.decode_ticks(body)
+	# PT14-2: how early this guest's input lands (its stamp now vs the tick this
+	# host steps next); sent back with every tick packet (SLACK_TARGET).
+	var now_stamp: int = MatchChannel.stamp_of(body)
+	if now_stamp > _input_timing.get(peer, Vector2i(-1, 0)).x:
+		_input_timing[peer] = Vector2i(now_stamp, now_stamp - _authoritative.tick)
+	var groups: Dictionary[int, Array] = CommandCodec.decode_ticks(MatchChannel.groups_of(body))
 	var stamps: Array[int] = []
 	stamps.assign(groups.keys())
 	stamps.sort()

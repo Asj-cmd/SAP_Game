@@ -38,6 +38,9 @@ var _guest_world: SimWorld = null
 var _clock_ms: float = 0.0
 var _host_hashes: Dictionary[int, int] = {}
 var _guest_hashes: Dictionary[int, int] = {}
+## `--latency-later=MS`: halfway through the measured ticks the link's one-way
+## delay becomes MS (the guest's clock must follow it; -1 = unchanged).
+var _latency_later: int = -1
 
 func _initialize() -> void:
 	var backend: String = "loopback"
@@ -59,6 +62,10 @@ func _initialize() -> void:
 			_ticks = maxi(1, int(arg.trim_prefix("--ticks=")))
 		elif arg == "--link":
 			link_mode = true
+		elif arg == "--no-clock":
+			MatchLink.pace_clock = false
+		elif arg.begins_with("--latency-later="):
+			_latency_later = int(arg.trim_prefix("--latency-later="))
 		elif arg.begins_with("--team-size="):
 			team_size = int(arg.trim_prefix("--team-size="))
 
@@ -176,6 +183,7 @@ func _run_link(level: GreyBoxLevel, latency_ms: int, jitter_ms: int, loss: float
 	var seated_frames: int = 0
 	var frame: int = 0
 	var heading: int = -1
+	var guest_ms: PackedFloat64Array = PackedFloat64Array()
 	while true:
 		frame += 1
 		if frame > 600 + ticks * 2:
@@ -193,11 +201,18 @@ func _run_link(level: GreyBoxLevel, latency_ms: int, jitter_ms: int, loss: float
 				host.start_from_lobby()
 				host_commands.append(MatchCommand.start(host_world.tick, host.match_seed))
 				started_at = host_world.tick
+				print("lobby  %s" % guest.net_stats.describe())
 				host.net_stats = MatchLink.NetStats.new()
 				guest.net_stats = MatchLink.NetStats.new()
+		if started_at >= 0 and _latency_later >= 0 and host_world.tick == started_at + ticks / 2:
+			host_link.latency_ms = _latency_later
+			guest_link.latency_ms = _latency_later
+			print("half way: guest %s" % guest.net_stats.describe())
+			print("half way: %d ms one way from now" % _latency_later)
 		host.advance(host_commands)
 		_host_hashes[host_world.tick] = host_world.state_hash()
 
+		var guest_started: int = Time.get_ticks_usec()
 		guest.poll_network()
 		var guest_commands: Array[SimCommand] = []
 		if started_at >= 0 and guest.is_ready():
@@ -206,6 +221,10 @@ func _run_link(level: GreyBoxLevel, latency_ms: int, jitter_ms: int, loss: float
 				heading = want
 				guest_commands.append(MoveCommand.move(guest.actor_id, directions[want], 0))
 		guest.advance(guest_commands)
+		if started_at >= 0:
+			# The guest's own cost per frame: the rebuild replays `lead` ticks.
+			var spent: float = float(Time.get_ticks_usec() - guest_started) / 1000.0
+			guest_ms.append(spent)
 		if started_at >= 0 and host_world.tick >= started_at + ticks:
 			break
 
@@ -230,8 +249,13 @@ func _run_link(level: GreyBoxLevel, latency_ms: int, jitter_ms: int, loss: float
 		"other_mean_cm": snappedf(stats.other_sum / maxf(1.0, float(stats.other_corrections)), 0.1),
 		"teleports": stats.teleports, "late_keyframes": stats.keyframes_replayed, "late_inputs": stats.late_inputs,
 		"duplicate_inputs": stats.duplicate_inputs, "compared": compared,
+		"slack": stats.slack, "clock_jumps": stats.clock_jumps, "clock_holds": stats.clock_holds,
 	}))
 	print("guest  %s" % stats.describe())
+	guest_ms.sort()
+	if not guest_ms.is_empty():
+		print("guest cost per frame: median %.2f ms, p99 %.2f ms, worst %.2f ms" % [
+			guest_ms[guest_ms.size() / 2], guest_ms[int(guest_ms.size() * 0.99)], guest_ms[-1]])
 	host.close()
 	guest.close()
 	if differ >= 0:

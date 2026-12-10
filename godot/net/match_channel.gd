@@ -33,6 +33,13 @@ const TAG_TICKS: int = 8
 ## grouped by stamp (`CommandCodec.encode_ticks`, keyed by the stamp), sent
 ## UNRELIABLE every tick while there is any. The host drops stamps it has seen.
 const TAG_INPUTS: int = 9
+## Both carry a small header in front of the ticks (PT14-2, the guest's clock):
+##   TAG_INPUTS: the stamp the guest would give input now (s32), then the groups.
+##   TAG_TICKS:  the newest such stamp the host heard from THIS guest (s32, -1 =
+##               none yet) and how many ticks before the host's tick it arrived
+##               (s8: 2 = two ticks early, -1 = one tick late), then the ticks.
+## So the guest knows whether its input lands in time and can run its prediction
+## clock just far enough ahead (MatchLink, SLACK_TARGET).
 ## Only these two travel unreliable. Everything else - hello, seat, lobby, kick,
 ## keyframes - stays reliable, on the transport's reliable channel.
 ## Guest to host: who I am, across connections.
@@ -63,6 +70,41 @@ const TAG_SEAT: int = 4
 ## A re-seat (a player moved to another member before the start) is a fresh
 ## TAG_SEAT with the new actor; a guest adopts it like the first one.
 const TAG_LOBBY: int = 6
+
+## Host to one guest: its input timing, then `ticks` (CommandCodec.encode_ticks).
+static func frame_ticks(stamp_heard: int, slack: int, ticks: PackedByteArray) -> PackedByteArray:
+	var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
+	buffer.big_endian = false
+	buffer.put_32(stamp_heard)
+	buffer.put_8(clampi(slack, -128, 127))
+	buffer.put_data(ticks)
+	return frame(TAG_TICKS, buffer.data_array)
+
+## Guest to host: the stamp it would give input now, then `groups`.
+static func frame_inputs(now_stamp: int, groups: PackedByteArray) -> PackedByteArray:
+	var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
+	buffer.big_endian = false
+	buffer.put_32(now_stamp)
+	buffer.put_data(groups)
+	return frame(TAG_INPUTS, buffer.data_array)
+
+## A TAG_TICKS body's timing header: (stamp heard, slack); (-1, 0) when short.
+static func timing_of(body: PackedByteArray) -> Vector2i:
+	if body.size() < 5:
+		return Vector2i(-1, 0)
+	return Vector2i(body.decode_s32(0), body.decode_s8(4))
+
+## A TAG_TICKS body without its header.
+static func ticks_of(body: PackedByteArray) -> PackedByteArray:
+	return body.slice(5) if body.size() >= 5 else PackedByteArray()
+
+## A TAG_INPUTS body's stamp, -1 when short.
+static func stamp_of(body: PackedByteArray) -> int:
+	return body.decode_s32(0) if body.size() >= 4 else -1
+
+## A TAG_INPUTS body without its stamp.
+static func groups_of(body: PackedByteArray) -> PackedByteArray:
+	return body.slice(4) if body.size() >= 4 else PackedByteArray()
 
 static func frame(tag: int, payload: PackedByteArray) -> PackedByteArray:
 	var framed: PackedByteArray = PackedByteArray([tag])

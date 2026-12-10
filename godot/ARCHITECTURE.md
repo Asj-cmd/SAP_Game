@@ -56,8 +56,18 @@ predicting ahead of that server, and in a test harness, without modification.
 
 **Lag and loss (P6-1).** `LoopbackTransport.conditions` (a `LinkConditions`, opt-in, null = immediate and
 lossless) simulates one-way latency, jitter and loss on what that end sends; `net_loopback --latency-ms=
---loss= --jitter-ms= --ticks=` and `net_prediction --latency= --loss=` use it. Every channel is RELIABLE
-today, so loss only makes a packet arrive a round trip late, in order; ENet has no loss injection here.
+--loss= --jitter-ms= --ticks=` (lockstep, or `--link` for a real host and guest `MatchLink` on a virtual
+clock, PT14-2) and `transport_test` use it. `net_prediction` does NOT: it models its own fixed delay. A
+RELIABLE packet that is "lost" arrives a round trip late, in order; an UNRELIABLE one is dropped.
+
+**Delivery (PT14-2).** Hello, seat, lobby, kick and keyframes (TAG_SNAPSHOT) are RELIABLE (ENet channel 0).
+The per-tick stream (TAG_TICKS, host to guest) and guest input (TAG_INPUTS) are UNRELIABLE (ENet channel 1,
+Steam `_SEND_UNRELIABLE`) and every packet repeats the last `MatchLink.REDUNDANCY` (4) ticks; the guest
+steps ticks strictly in order (`PredictedSession.offer` / `step_next`), a gap waits for a later packet or the
+next keyframe, and a keyframe that arrives behind the confirmed world is replayed forward. Each tick packet
+also tells the guest how early its input lands, and the guest runs its prediction clock 2 ticks ahead of
+need (`MatchLink.SLACK_TARGET`). `ENetTransport --net-loss=` (debug builds) drops unreliable packets for
+`net_smoke --loss=`. Counters: `MatchLink.NetStats` (F1 HUD, `--frame-log`).
 
 ---
 
