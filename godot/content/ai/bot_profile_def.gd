@@ -169,6 +169,34 @@ extends Resource
 ## bots never crouch (it would only slow them).
 @export var low_catch_crouch_distance: float = 300.0
 
+@export_group("Difficulty")
+## PT14-8 (REVIEW). Difficulty changes how a bot THINKS, never its speed, reach,
+## carry or rules. Every default below is "off", so a profile made with
+## BotProfileDef.new() plays exactly as before these fields existed; the shipped
+## easy / medium / hard files (tools/write_bot_profiles.gd) set them.
+##
+## A family plan (TeamPlan): roles per bot, switched when behind or late.
+@export var team_plans: bool = false
+## How often a family looks at the score and the clock to rethink its plan.
+@export var plan_review_seconds: float = 5.0
+## Chance per decision of taking the second-best task instead of the best.
+@export var mistake_rate: float = 0.0
+## An opponent further than this (flat) is not noticed at all, intruder or not.
+## 0 = every opponent standing on the map, as before.
+@export var perception_radius: float = 0.0
+## Route variety: a raid may go by way of another of the target family's rooms
+## when that is at most this share longer than the shortest walk (estimated),
+## picked by weighted random. 0 = always the shortest.
+@export var route_variety: float = 0.0
+## Vault cover: one bot of the family (its first defender, else its last bot)
+## gets this much for patrolling its own cash room while cash is banked there.
+## 0 = nobody stays.
+@export var vault_guard_bonus: float = 0.0
+## Remembers the rooms of its own house through which human raiders last came
+## in (3 at most) and adds this to patrolling them, for every bot that is not a
+## raider. 0 = no memory.
+@export var route_memory_bonus: float = 0.0
+
 func decide_ticks() -> int:
 	return maxi(1, SimWorld.seconds_to_ticks(decide_seconds))
 
@@ -183,3 +211,6 @@ func repath_ticks() -> int:
 
 func chase_repath_ticks() -> int:
 	return maxi(1, SimWorld.seconds_to_ticks(chase_repath_seconds))
+
+func plan_review_ticks() -> int:
+	return maxi(1, SimWorld.seconds_to_ticks(plan_review_seconds))
