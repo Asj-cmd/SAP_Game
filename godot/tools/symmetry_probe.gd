@@ -22,9 +22,9 @@ var _pivot: Vector2 = Vector2.ZERO
 var _failures: int = 0
 
 func _initialize() -> void:
-	var level: LevelDef = load(GreyBoxLevel.LEVEL_PATH) as LevelDef
+	var level: LevelDef = load(MatchLevel.LEVEL_PATH) as LevelDef
 	if level == null or level.teams.size() != 2:
-		print("no two-team baked level at %s" % GreyBoxLevel.LEVEL_PATH)
+		print("no two-team baked level at %s" % MatchLevel.LEVEL_PATH)
 		quit(1)
 		return
 	var shell: AABB = level.collision.bounds

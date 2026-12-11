@@ -6,7 +6,7 @@ extends SceneTree
 ## and baked, so nothing stops a dragged box from sealing a doorway. The gate
 ## catches that, and this suite is what runs the gate.
 ##
-##   godot --headless --path godot --script res://tests/greybox_level_test.gd
+##   godot --headless --path godot --script res://tests/match_level_test.gd
 ##
 ## Not a test of the level's data - §7's gate is the decision under test, and
 ## shipped content that cannot load is the failure it exists to prevent. It
@@ -43,7 +43,7 @@ func _initialize() -> void:
 
 ## PT4-4: the minimap's outline, from the baked level.
 func _test_minimap_outline() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	var outline: MinimapOutline = MinimapOutline.build(level)
 	_check("map/two houses", outline.houses.size(), 2)
 	var outside: PackedStringArray = PackedStringArray()
@@ -58,7 +58,7 @@ func _test_minimap_outline() -> void:
 		if gate.x > outline.lot.position.y + 1.0 and gate.y < outline.lot.end.y - 1.0:
 			inner_gates += 1
 	_check("map/the fence has a gate", inner_gates >= 1, true)
-	var again: MinimapOutline = MinimapOutline.build(GreyBoxLevel.new())
+	var again: MinimapOutline = MinimapOutline.build(MatchLevel.new())
 	_check("map/same outline on a second build",
 		[again.lot, again.houses, again.yards, again.fence_panels, again.gates],
 		[outline.lot, outline.houses, outline.yards, outline.fence_panels, outline.gates])
@@ -72,7 +72,7 @@ func _test_minimap_outline() -> void:
 ## it, every top 0.3 clear of the contact-shadow disc (ContactShadows.LIFT over
 ## the slab), and its edge reaching down to the floor (no gap under it).
 func _test_rug_gaps() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	var blockers: Array[AABB] = level.collision.blockers
 	var ground: AABB = WorldBackdrop.widest_blocker(blockers)
 	var theme: ArtTheme = ArtTheme.current()
@@ -134,8 +134,8 @@ func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 		_failed += 1
 		_failures.append("%s: expected %s, got %s" % [case_name, expected, actual])
 
-func _world_for(variant: GreyBoxLevel.SafeVariant) -> Array:
-	var level: GreyBoxLevel = GreyBoxLevel.new(variant)
+func _world_for(variant: MatchLevel.SafeVariant) -> Array:
+	var level: MatchLevel = MatchLevel.new(variant)
 	var world: SimWorld = SimWorld.new(7)
 	var ok: bool = world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision)
 	return [level, world, ok]
@@ -143,11 +143,11 @@ func _world_for(variant: GreyBoxLevel.SafeVariant) -> Array:
 # ---- the gate ----
 
 func _test_both_variants_load() -> void:
-	for variant: GreyBoxLevel.SafeVariant in [GreyBoxLevel.SafeVariant.A, GreyBoxLevel.SafeVariant.B]:
+	for variant: MatchLevel.SafeVariant in [MatchLevel.SafeVariant.A, MatchLevel.SafeVariant.B]:
 		var built: Array = _world_for(variant)
-		var level: GreyBoxLevel = built[0]
+		var level: MatchLevel = built[0]
 		var world: SimWorld = built[1]
-		var label: String = "A" if variant == GreyBoxLevel.SafeVariant.A else "B"
+		var label: String = "A" if variant == MatchLevel.SafeVariant.A else "B"
 		_check("gate/variant %s is accepted" % label, built[2], true)
 		_check("gate/variant %s reports no failures" % label, world.content_failures.size(), 0)
 		# The variant must actually differ, or the comparison is theatre.
@@ -155,8 +155,8 @@ func _test_both_variants_load() -> void:
 		_check("gate/variant %s shelters somewhere" % label, zone != null and zone.grants_safety(), true)
 
 	# The two configurations must be distinguishable as content alone.
-	var a: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.A)
-	var b: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B)
+	var a: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.A)
+	var b: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B)
 	_check("gate/A has no timer", a.sheltered_zone().safety_is_timed(), false)
 	_check("gate/A ends on the grab", a.sheltered_zone().safe_ends_on_pickup, true)
 	_check("gate/B is timed", b.sheltered_zone().safety_is_timed(), true)
@@ -167,8 +167,8 @@ func _test_both_variants_load() -> void:
 ## Drives the arena the way the slice does: same systems, same commands, same
 ## fixed step. If an actor cannot stand up and walk here, nobody can play it.
 func _test_playable() -> void:
-	var built: Array = _world_for(GreyBoxLevel.SafeVariant.B)
-	var level: GreyBoxLevel = built[0]
+	var built: Array = _world_for(MatchLevel.SafeVariant.B)
+	var level: MatchLevel = built[0]
 	var world: SimWorld = built[1]
 	world.add_system(MovementSystem.new())
 	world.add_system(CarrySystem.new())
@@ -215,8 +215,8 @@ func _test_playable() -> void:
 const LOT_CENTRE: Vector2 = Vector2(3640.0, 1860.0)
 
 func _spawns(team_size: int) -> Dictionary[StringName, Array]:
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B,
-		GreyBoxLevel.LEVEL_PATH, team_size)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B,
+		MatchLevel.LEVEL_PATH, team_size)
 	var out: Dictionary[StringName, Array] = {}
 	for team: TeamDef in level.teams:
 		var points: Array = []
@@ -226,7 +226,7 @@ func _spawns(team_size: int) -> Dictionary[StringName, Array]:
 	return out
 
 func _test_spawn_lineup() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	var radius: float = level.tuning.actor_radius
 	var height: float = level.tuning.actor_height
 	for team_size: int in [2, 3, 4]:
@@ -271,7 +271,7 @@ func _test_spawn_lineup() -> void:
 ## test names the intended exceptions, so adding a fourth is a deliberate act
 ## and re-stating a matching value fails.
 func _test_tuning_tracks_defaults() -> void:
-	var live: TuningDef = GreyBoxLevel.build_tuning()
+	var live: TuningDef = MatchLevel.build_tuning()
 	var stock: TuningDef = TuningDef.new()
 	# Deliberately tighter: the grey box is a small, dense space.
 	var intended: Dictionary[String, float] = {

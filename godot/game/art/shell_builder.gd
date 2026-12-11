@@ -52,7 +52,7 @@ const TREAD_RUN_MAX: float = 49.0
 const STAIR_MIN: float = 200.0
 const TINY: float = 0.5
 ## The ground floor's finish above the lawn box it is laid on. Twice the
-## outdoor patches' 0.6 (greybox_main PATCH_THICKNESS): a yard patch carried
+## outdoor patches' 0.6 (game_main PATCH_THICKNESS): a yard patch carried
 ## out to its zone edge reaches through an exterior doorway's sill, and at the
 ## same height the two fought there in a sawtooth (P3-2 frames ext_a_east).
 const GROUND_LIFT: float = 1.2
@@ -84,11 +84,11 @@ var quads: int = 0
 ## The shell for `level`: one node per house plus one for anything outside
 ## the houses. `skip` is the index of a blocker drawn elsewhere (the lot's
 ## ground, which keeps its lawn box and its outdoor render layer).
-static func build(level: GreyBoxLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance3D]:
+static func build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance3D]:
 	var builder: ShellBuilder = ShellBuilder.new()
 	return builder._build(level, theme, skip)
 
-func _build(level: GreyBoxLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance3D]:
+func _build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance3D]:
 	_theme = theme
 	# Furniture is collision but not shell (P3-3): FurnitureDresser draws it. Left
 	# in, it would be drawn as plaster boxes and would cut the walls and floors

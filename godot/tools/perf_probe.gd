@@ -23,14 +23,14 @@ func _initialize() -> void:
 	# grey box seats 1v1, and a tick budget met with two bots says nothing about
 	# six of them deciding at once.
 	var split_only: bool = false
-	var team_size: int = GreyBoxLevel.DEFAULT_TEAM_SIZE
+	var team_size: int = MatchLevel.DEFAULT_TEAM_SIZE
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--team-size="):
 			team_size = int(arg.get_slice("=", 1))
 			split_only = true
 
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B,
-		GreyBoxLevel.LEVEL_PATH, team_size)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B,
+		MatchLevel.LEVEL_PATH, team_size)
 	if not level.is_loaded():
 		print("no baked level")
 		quit(1)
@@ -48,7 +48,7 @@ func _initialize() -> void:
 	quit(0)
 
 ## Where the tick actually goes: deciding what to do, or doing it.
-func _split(level: GreyBoxLevel) -> void:
+func _split(level: MatchLevel) -> void:
 	var world: SimWorld = _world(level, level.collision, level.surface)
 	var crew: BotCrew = BotCrew.create(level.bot_profile, NavGraph.of(world.surface), 11)
 	crew.fill_lobby(world, [], world.actor_ids().size())
@@ -113,7 +113,7 @@ func _split(level: GreyBoxLevel) -> void:
 ## it hits, so a test that was going to hit one exited before reaching any copy,
 ## and only the tests that hit nothing paid. Interleaved, a hit that was at
 ## position i is now at 3i, which is the thing being asked about.
-func _blocker_slope(level: GreyBoxLevel) -> void:
+func _blocker_slope(level: MatchLevel) -> void:
 	for factor: int in [1, 3]:
 		var collision: WorldCollisionDef = WorldCollisionDef.new()
 		collision.bounds = level.collision.bounds
@@ -137,7 +137,7 @@ func _blocker_slope(level: GreyBoxLevel) -> void:
 			factor, blockers.size(),
 			float(Time.get_ticks_usec() - started) / 1000.0 / float(TICKS)])
 
-func _world(level: GreyBoxLevel, collision: WorldCollisionDef,
+func _world(level: MatchLevel, collision: WorldCollisionDef,
 		surface: WalkableSurfaceDef) -> SimWorld:
 	var world: SimWorld = SimWorld.new(20260804)
 	if not world.configure(level.mode, level.tuning, level.zones, level.teams,
@@ -154,7 +154,7 @@ func _world(level: GreyBoxLevel, collision: WorldCollisionDef,
 
 ## What one swept test costs. Worst case on purpose: a move through open air
 ## hits nothing, so it scans the whole list.
-func _raw_cost(level: GreyBoxLevel) -> void:
+func _raw_cost(level: MatchLevel) -> void:
 	var from: Vector3 = level.teams[0].spawn_points[0]
 	var to: Vector3 = from + Vector3(14.7, 0.0, 0.0)
 	var runs: int = 20000
@@ -166,7 +166,7 @@ func _raw_cost(level: GreyBoxLevel) -> void:
 		float(Time.get_ticks_usec() - started) / float(runs)])
 
 ## What one re-route costs, and which part of it.
-func _route_cost(level: GreyBoxLevel) -> void:
+func _route_cost(level: MatchLevel) -> void:
 	var world: SimWorld = _world(level, level.collision, level.surface)
 	if world == null:
 		return

@@ -34,7 +34,7 @@ func _initialize() -> void:
 	get_root().add_child(root)
 
 	var baker: BlockoutBaker = BlockoutBaker.new()
-	var level: LevelDef = baker.bake(root, LEVEL_ID, scene, GreyBoxLevel.build_tuning())
+	var level: LevelDef = baker.bake(root, LEVEL_ID, scene, MatchLevel.build_tuning())
 	if level == null:
 		for failure: String in baker.failures:
 			printerr("bake: %s" % failure)
@@ -43,7 +43,7 @@ func _initialize() -> void:
 
 	var advisories: Array[String] = []
 	var problems: PackedStringArray = ContentValidator.validate(
-		level.zones, level.teams, level.collision, GreyBoxLevel.build_tuning(), null, advisories
+		level.zones, level.teams, level.collision, MatchLevel.build_tuning(), null, advisories
 	)
 	# Printed whether or not the bake succeeds: an advisory on a level that is
 	# about to be refused for something else is still worth reading.

@@ -6,7 +6,7 @@ extends Control
 ## (MAP_SHOWS_ENEMIES), each as its member's HUD head in its family colour
 ## with a tick the way it faces (`pointer`, PT14-7).
 ##
-## Presentation only. GreyBoxMain hands it the drawn bodies each frame; it reads
+## Presentation only. GameMain hands it the drawn bodies each frame; it reads
 ## nothing from the simulation itself. The minimap draws the level's outline
 ## (MinimapOutline: lot, yards, houses, fence with its gates, PT4-4), only while
 ## a match is being played.
@@ -84,19 +84,19 @@ var own_team: StringName = &""
 var bodies: Array[Body] = []
 var tell: TeamTell = null
 var colours: Dictionary[StringName, Color] = {}
-## True only while a match is being played on this machine (GreyBoxMain sets it
+## True only while a match is being played on this machine (GameMain sets it
 ## every frame): never on the menu, in the lobby or under the results (PT4-4).
 var in_match: bool = false
 ## True while a cut-away camera has the screen (the round-start lineup, the end
 ## sequence): no teammate marks then (PT6-2). They were drawn over the lineup
 ## from the chase camera's frame, which still turns with the mouse.
 var marks_hidden: bool = false
-## Bundles at rest or in flight (not carried), sim positions; GreyBoxMain sets
+## Bundles at rest or in flight (not carried), sim positions; GameMain sets
 ## them from the confirmed world each frame (PT5-2).
 var loose_cash: Array[Vector3] = []
 ## The map key is held (PT5-2): the map is drawn, big, only then (PT6-8).
 var big: bool = false
-## Entity ids the edge arrows point at (PT6-8, `arrow_targets`); GreyBoxMain
+## Entity ids the edge arrows point at (PT6-8, `arrow_targets`); GameMain
 ## sets them from the confirmed world each frame.
 var arrow_ids: Array[int] = []
 ## Family display names by team, for the lots (PT5-2).

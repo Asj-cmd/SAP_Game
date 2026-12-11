@@ -168,7 +168,7 @@ func _report() -> void:
 				who.id, mid.y, crown, h, mid.y - h, apart, tip.y, _world(bones, &"middle_04_leaf_r").y])
 			# PT4-7 REDO: the highest fingertip (any *_leaf bone of either hand)
 			# against the bundle's bottom (hands_point + CARRY_HAND_LIFT).
-			var bottom: float = mid.y + 3.0  # GreyBoxMain.CARRY_HAND_LIFT (PT10-10)
+			var bottom: float = mid.y + 3.0  # GameMain.CARRY_HAND_LIFT (PT10-10)
 			var top_tip: float = -INF
 			for b: int in bones.get_bone_count():
 				var bn: String = bones.get_bone_name(b)

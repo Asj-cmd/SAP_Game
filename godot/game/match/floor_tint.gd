@@ -36,7 +36,7 @@ class Patch:
 	var footprint: Rect2
 
 ## Every patch for `level`, merged into as few rectangles as the floor allows.
-static func patches(level: GreyBoxLevel) -> Array[Patch]:
+static func patches(level: MatchLevel) -> Array[Patch]:
 	var result: Array[Patch] = []
 	var surface: WalkableSurfaceDef = level.surface
 	if surface == null or surface.nodes.is_empty() or surface.cell_size <= 0.0:

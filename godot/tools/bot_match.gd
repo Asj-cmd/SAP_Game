@@ -36,7 +36,7 @@ const RELEASE: float = 1.6
 const ENCOUNTER_BUCKET: float = 400.0
 
 var _lone: bool = false
-var _level_path: String = GreyBoxLevel.LEVEL_PATH
+var _level_path: String = MatchLevel.LEVEL_PATH
 ## `--team-size=N` seats N a side instead of the level's own count; 0 keeps it.
 var _team_size: int = 0
 ## `--mode.<field>=<value>` overrides one GameModeDef number for this run, so a
@@ -97,7 +97,7 @@ func _initialize() -> void:
 		if arg.begins_with("--seed="):
 			_seed = int(arg.trim_prefix("--seed="))
 		if arg.begins_with("--bot-difficulty="):
-			_bot_difficulty = GreyBoxLevel.bot_difficulty_named(arg.trim_prefix("--bot-difficulty="))
+			_bot_difficulty = MatchLevel.bot_difficulty_named(arg.trim_prefix("--bot-difficulty="))
 	_once = OS.get_cmdline_user_args().has("--once")
 	_stall_log = OS.get_cmdline_user_args().has("--stall-log")
 	_why_idle = OS.get_cmdline_user_args().has("--why-idle")
@@ -195,15 +195,15 @@ func _show_difference(left: String, right: String) -> void:
 func _play(stop_at: int = -1) -> Dictionary:
 	# The grey box seats 1v1 for development; the game ships 2v2 to 4v4 (D8),
 	# and each size has its own mode file.
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, _level_path,
-		_team_size if _team_size > 0 else GreyBoxLevel.DEFAULT_TEAM_SIZE)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, _level_path,
+		_team_size if _team_size > 0 else MatchLevel.DEFAULT_TEAM_SIZE)
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)
 		return {}
 	if _bot_difficulty >= 0:
 		level.bot_difficulty = _bot_difficulty
-		level.bot_profile = GreyBoxLevel.load_bot_profile(_bot_difficulty)
+		level.bot_profile = MatchLevel.load_bot_profile(_bot_difficulty)
 	if _swap_houses and not level.swap_houses():
 		print("--swap-houses needs exactly two teams")
 		quit(1)
@@ -721,7 +721,7 @@ const HUMAN_REAIM_SECONDS: float = 0.25
 const HUMAN_STRAIGHT: float = 350.0
 
 func _run_chases() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, _level_path, 3)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, _level_path, 3)
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		return
@@ -771,7 +771,7 @@ func _run_chases() -> void:
 			took / float(maxi(caught, 1)), held])
 
 ## A fresh 3v3 world on `level`, played through its countdown to live play.
-func _chase_world(level: GreyBoxLevel) -> SimWorld:
+func _chase_world(level: MatchLevel) -> SimWorld:
 	var world: SimWorld = SimWorld.new(_seed)
 	if not world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface):
 		for failure: String in world.content_failures:
@@ -933,7 +933,7 @@ func _plan_carries(world: SimWorld, nav: NavGraph, robbed: StringName, robber: S
 	return plans
 
 ## Plays one scene; {caught, seconds, kept, note}.
-func _stage(level: GreyBoxLevel, nav: NavGraph, kind: String, plan: Dictionary,
+func _stage(level: MatchLevel, nav: NavGraph, kind: String, plan: Dictionary,
 		robbed: StringName, robber: StringName) -> Dictionary:
 	var world: SimWorld = _chase_world(level)
 	var guard: SimEntity = null # the robbed family's body in the scene

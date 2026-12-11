@@ -749,7 +749,7 @@ func _test_pursuit() -> void:
 ## live (movement and capture): a defend-minded bot from its spawn seizes a raider
 ## standing 15 off the table's middle, toward its side, within 20 s.
 func _test_defend_beside_a_prop() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	var gaps: Array[float] = []
 	for prop: PropPlacement in level.level.props:
 		if prop.model != &"yard_table":

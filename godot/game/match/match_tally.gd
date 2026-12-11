@@ -3,7 +3,7 @@ extends RefCounted
 ## Per-player counters for the results receipt (PT6-10), and the award picks.
 ##
 ## Counted by diffing the CONFIRMED world from one observation to the next, the
-## same way the event lines are (greybox_main `_feedback_*`): nothing is added to
+## same way the event lines are (game_main `_feedback_*`): nothing is added to
 ## the sim, the snapshot or the network, and every machine sees the same confirmed
 ## world, so every machine prints the same receipt. Presentation only.
 ##

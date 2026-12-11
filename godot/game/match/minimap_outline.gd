@@ -54,7 +54,7 @@ var upper_floor_y: float = INF
 static func floor_of(feet_y: float, upper_y: float) -> int:
 	return 1 if feet_y >= upper_y - UPPER_TOLERANCE else 0
 
-static func build(level: GreyBoxLevel) -> MinimapOutline:
+static func build(level: MatchLevel) -> MinimapOutline:
 	var outline: MinimapOutline = MinimapOutline.new()
 	var bounds: AABB = level.collision.bounds
 	outline.lot = Rect2(bounds.position.x, bounds.position.z, bounds.size.x, bounds.size.z)
@@ -149,7 +149,7 @@ func name_spot(house: Rect2) -> Vector2:
 	var z: float = lot.end.y - after * 0.5 if after >= before else lot.position.y + before * 0.5
 	return Vector2(house.get_center().x, z)
 
-func _find_fence(level: GreyBoxLevel) -> void:
+func _find_fence(level: MatchLevel) -> void:
 	fence_x = lot.get_center().x
 	if level.level == null:
 		return

@@ -15,7 +15,7 @@ extends CanvasLayer
 ## Look (PT6-14, flow PT8-4, REVIEW): a title screen. The logo and three big
 ## buttons on the left (Single player, Multiplayer, Settings) with three small
 ## links under them (How to play, Credits, Quit), over the two families standing
-## on their lawns (GreyBoxMain's MenuBackdrop) and a soft vignette. Every other
+## on their lawns (GameMain's MenuBackdrop) and a soft vignette. Every other
 ## screen is one cream card on the right: Single player (your name, both family
 ## names, four member cards, team size, a big Start feud), Multiplayer (your name,
 ## team size, the host address behind Advanced, Host and Join), Join (one code
@@ -462,9 +462,9 @@ func _build_join() -> VBoxContainer:
 static func _size_picker() -> OptionButton:
 	var picker: OptionButton = OptionButton.new()
 	picker.custom_minimum_size = Vector2(150.0, 0.0)
-	for size: int in GreyBoxLevel.TEAM_SIZES:
+	for size: int in MatchLevel.TEAM_SIZES:
 		picker.add_item(_size_name(size), size)
-	picker.select(GreyBoxLevel.TEAM_SIZES.find(GreyBoxLevel.DEFAULT_TEAM_SIZE))
+	picker.select(MatchLevel.TEAM_SIZES.find(MatchLevel.DEFAULT_TEAM_SIZE))
 	return picker
 
 ## The member cards at the chosen size: one per member of the player's family

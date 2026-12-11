@@ -31,7 +31,7 @@ func _initialize() -> void:
 		if arg.begins_with("--backend="):
 			backend = arg.trim_prefix("--backend=")
 
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)
@@ -260,7 +260,7 @@ func _settle(server: SessionTransport, client: SessionTransport) -> void:
 			return
 		OS.delay_msec(1)
 
-func _world(level: GreyBoxLevel) -> SimWorld:
+func _world(level: MatchLevel) -> SimWorld:
 	var world: SimWorld = SimWorld.new(20260802)
 	if not world.configure(
 		level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface

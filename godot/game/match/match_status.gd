@@ -9,7 +9,7 @@ extends RefCounted
 
 ## One line, top of the screen: round, clock, each team's cash and rounds, and
 ## what is true about your own body.
-static func line(world: SimWorld, level: GreyBoxLevel, mine: SimEntity) -> String:
+static func line(world: SimWorld, level: MatchLevel, mine: SimEntity) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	parts.append("%s  %s" % [Words.fill(&"status_round", "ROUND %d", [world.round_number]),
 		_clock(world)])
@@ -30,7 +30,7 @@ static func line(world: SimWorld, level: GreyBoxLevel, mine: SimEntity) -> Strin
 	return "     ".join(parts)
 
 ## The big centred message between rounds, or empty while play is on.
-static func headline(world: SimWorld, level: GreyBoxLevel, can_rematch: bool) -> String:
+static func headline(world: SimWorld, level: MatchLevel, can_rematch: bool) -> String:
 	match world.match_phase:
 		SimWorld.MatchPhase.COUNTDOWN:
 			return "%s\n%.0f" % [Words.fill(&"countdown", "ROUND %d", [world.round_number]),
@@ -79,15 +79,15 @@ static func _clock(world: SimWorld) -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 ## "2-1": round wins, in team order.
-static func rounds_text(world: SimWorld, level: GreyBoxLevel) -> String:
+static func rounds_text(world: SimWorld, level: MatchLevel) -> String:
 	return _rounds(world, level)
 
-static func _rounds(world: SimWorld, level: GreyBoxLevel) -> String:
+static func _rounds(world: SimWorld, level: MatchLevel) -> String:
 	var wins: PackedStringArray = PackedStringArray()
 	for team: TeamDef in level.teams:
 		wins.append(str(world.round_wins_for(team.id)))
 	return "-".join(wins)
 
 ## A team's display name (FamilyNames), never its internal id or TeamDef label.
-static func _name(_level: GreyBoxLevel, team_id: StringName) -> String:
+static func _name(_level: MatchLevel, team_id: StringName) -> String:
 	return FamilyNames.name_of(team_id).to_upper()

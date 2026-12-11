@@ -117,7 +117,7 @@ func _test_camera_relative_travel() -> void:
 ## real failures: too fast and rooms read as corridors, too slow and a chase
 ## through a house becomes a walk.
 func _test_scale_and_pace() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	_check("scale/level loaded", level.is_loaded(), true)
 	if not level.is_loaded():
 		return

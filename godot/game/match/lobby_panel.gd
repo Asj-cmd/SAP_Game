@@ -34,7 +34,7 @@ signal seats_swapped(team_a: StringName, slot_a: int, team_b: StringName, slot_b
 signal kick_pressed(team_id: StringName, slot: int)
 ## ... and "Lock teams" flipped.
 signal lock_toggled(on: bool)
-## PT14-8, host only: the bot difficulty picked (GreyBoxLevel.BOT_DIFFICULTIES).
+## PT14-8, host only: the bot difficulty picked (MatchLevel.BOT_DIFFICULTIES).
 signal difficulty_chosen(index: int)
 
 ## The largest family (4v4).
@@ -404,7 +404,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 	_locked_note.visible = locked
 	_lock.set_pressed_no_signal(locked)
 	if view != null:
-		var level: int = clampi(view.bot_difficulty, 0, GreyBoxLevel.BOT_DIFFICULTIES.size() - 1)
+		var level: int = clampi(view.bot_difficulty, 0, MatchLevel.BOT_DIFFICULTIES.size() - 1)
 		_difficulty.select(level)
 		_difficulty_note.text = _difficulty.get_item_text(level)
 	_random.disabled = locked

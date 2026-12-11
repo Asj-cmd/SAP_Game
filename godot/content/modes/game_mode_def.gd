@@ -47,7 +47,7 @@ extends Resource
 ## and a body carrying cash cannot crouch (one already crouched under something
 ## stands as soon as there is room).
 ## Not authored per mode file: the host's setting is stamped onto the match's copy
-## (GreyBoxLevel.build_mode duplicates the file) and sent to every guest in the
+## (MatchLevel.build_mode duplicates the file) and sent to every guest in the
 ## lobby state, so every machine's sim reads the same rule from here.
 enum CrouchRule { SNEAK, LOW_CATCH }
 @export var crouch_rule: CrouchRule = CrouchRule.SNEAK

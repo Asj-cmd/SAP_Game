@@ -20,7 +20,7 @@ func _run() -> void:
 
 	var baker: BlockoutBaker = BlockoutBaker.new()
 	var level: LevelDef = baker.bake(
-		spatial, LEVEL_ID, spatial.scene_file_path, GreyBoxLevel.build_tuning()
+		spatial, LEVEL_ID, spatial.scene_file_path, MatchLevel.build_tuning()
 	)
 	if level == null:
 		for failure: String in baker.failures:
@@ -30,7 +30,7 @@ func _run() -> void:
 	# The gate runs at bake time too, so a blockout that cannot be played is
 	# caught while it is being authored rather than when someone tries to play
 	# it (WORLD_AUTHORING.md §7).
-	var tuning: TuningDef = GreyBoxLevel.build_tuning()
+	var tuning: TuningDef = MatchLevel.build_tuning()
 	var advisories: Array[String] = []
 	var problems: PackedStringArray = ContentValidator.validate(
 		level.zones, level.teams, level.collision, tuning, null, advisories

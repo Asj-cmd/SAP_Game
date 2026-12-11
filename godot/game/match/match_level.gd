@@ -1,4 +1,4 @@
-class_name GreyBoxLevel
+class_name MatchLevel
 extends RefCounted
 ## The arena the grey-box slice plays in, loaded from baked content.
 ##

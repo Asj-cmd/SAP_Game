@@ -44,11 +44,11 @@ const LAMP_CULL_MASK: int = 1
 ## How far below the lot's ground the outer plane sits. It must not share the
 ## lot's top face (that would z-fight); a unit and a half is invisible at any
 ## distance. Inside the lot it lies 1.8 under the exterior's lot lawn and 1.5
-## over the ground box's drawn top (GreyBoxMain.LOT_TOP_DROP, PT11-3).
+## over the ground box's drawn top (GameMain.LOT_TOP_DROP, PT11-3).
 const GROUND_DROP: float = 1.5
 
 ## A room lamp's drum shade, centred this far above the lamp. The lamp hangs 60
-## below the top of the room's zone box (greybox_main CEILING_LAMP_DROP), and the
+## below the top of the room's zone box (game_main CEILING_LAMP_DROP), and the
 ## slab above takes the top 40 of that box (build_house SLAB), so the ceiling is
 ## 20 above the lamp: the 14-tall drum's centre is 7 below it.
 const SHADE_ABOVE_LAMP: float = 13.0

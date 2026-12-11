@@ -609,12 +609,12 @@ const LOT_CENTRE: Vector2 = Vector2(3640.0, 1860.0)
 
 ## One level for every house world, with its baked walkable surface (building the
 ## surface from the geometry each time took the suite past verify's 180 s).
-var _house_level: GreyBoxLevel = null
+var _house_level: MatchLevel = null
 
 func _house_world() -> SimWorld:
 	if _house_level == null:
-		_house_level = GreyBoxLevel.new()
-	var level: GreyBoxLevel = _house_level
+		_house_level = MatchLevel.new()
+	var level: MatchLevel = _house_level
 	var world: SimWorld = SimWorld.new(3)
 	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface)
 	world.add_system(CaptureSystem.new())
@@ -712,7 +712,7 @@ const TREAD_RISE: float = 30.0
 ## the crouch rule allows it, the same for every pair.
 ## The sim has one body size and reads no member: this pins that.
 func _test_every_member_catches_alike() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, 4)
 	var reach: float = level.tuning.capture_range
 	_check("members/capture_range is the one reach", reach, 80.0)
 	var drop: float = level.tuning.actor_radius * (1.0 - MovementSystem.CROUCH_RADIUS_SCALE)
@@ -780,7 +780,7 @@ func _test_every_member_catches_alike() -> void:
 # ---- standing on props (PT10-4) ----
 
 ## The real house's yard tables (model `yard_table`, top 120), one per yard.
-func _yard_tables(level: GreyBoxLevel) -> Array[AABB]:
+func _yard_tables(level: MatchLevel) -> Array[AABB]:
 	var boxes: Array[AABB] = []
 	for prop: PropPlacement in level.level.props:
 		if prop.model == &"yard_table":
@@ -794,7 +794,7 @@ func _yard_tables(level: GreyBoxLevel) -> Array[AABB]:
 ## over capture_reach_up above the defender is measured in 3D, out of reach. The
 ## E key's verb agrees with the seizure.
 func _test_standing_on_props() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	var tables: Array[AABB] = _yard_tables(level)
 	_check("props/one yard table per yard", tables.size(), 2)
 	var radius: float = level.tuning.actor_radius

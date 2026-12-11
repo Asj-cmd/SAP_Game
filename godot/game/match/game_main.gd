@@ -1,4 +1,4 @@
-class_name GreyBoxMain
+class_name GameMain
 extends Node3D
 ## The grey-box playable slice: plain shapes, standard third-person controls.
 ##
@@ -93,7 +93,7 @@ const CONFIRMED_HISTORY: int = 32
 const MAX_STEPS_PER_FRAME: int = 5
 
 var world: SimWorld = null
-var level: GreyBoxLevel = null
+var level: MatchLevel = null
 ## Whichever end of the match this window is. Owns the transport, the lobby and
 ## the bots; presentation asks it where to draw and what is true.
 var link: MatchLink = null
@@ -245,7 +245,7 @@ var _identity: String = ""
 var _backend: String = "enet"
 ## Bodies a side. From `--team-size=N` or the menu; a guest takes the host's
 ## (it is told with its seat and rejoins if it guessed wrong, see _rejoin_at).
-var _team_size: int = GreyBoxLevel.DEFAULT_TEAM_SIZE
+var _team_size: int = MatchLevel.DEFAULT_TEAM_SIZE
 var _menu: MainMenu = null
 var _pause: PauseMenu = null
 var _results: ResultsPanel = null
@@ -377,7 +377,7 @@ func _ready() -> void:
 		return
 	_menu.close()
 	_capture_mouse(not _split_screen)
-	_start(GreyBoxLevel.SafeVariant.B)
+	_start(MatchLevel.SafeVariant.B)
 	_arm_capture()
 	_arm_lineup_capture()
 
@@ -445,8 +445,8 @@ func _read_command_line() -> void:
 	if invited != "":
 		_join_code = "steam:%s" % invited
 		_backend = "steam"
-	_team_size = clampi(int(_argument("--team-size=", str(GreyBoxLevel.DEFAULT_TEAM_SIZE))),
-		GreyBoxLevel.TEAM_SIZES.front(), GreyBoxLevel.TEAM_SIZES.back())
+	_team_size = clampi(int(_argument("--team-size=", str(MatchLevel.DEFAULT_TEAM_SIZE))),
+		MatchLevel.TEAM_SIZES.front(), MatchLevel.TEAM_SIZES.back())
 	# A command-line launch plays member 0 (Dad) unless told otherwise, so tools
 	# and captures keep the body they always had; the menu defaults to Random.
 	var member: String = _argument("--member=", "0")
@@ -556,7 +556,7 @@ func _launch(role: MatchLink.Role, code: String, address: String) -> void:
 	_menu.close()
 	_lobby_wait = role == MatchLink.Role.HOST
 	_capture_mouse(not _split_screen and not _lobby_wait)
-	_start(GreyBoxLevel.SafeVariant.B)
+	_start(MatchLevel.SafeVariant.B)
 	if _lobby_wait:
 		if link != null and link.failure == "":
 			var steam_token: String = ""
@@ -601,7 +601,7 @@ func _return_to_join(failure: String) -> void:
 func _rejoin_at(team_size: int) -> void:
 	_tear_down()
 	_team_size = team_size
-	_start(GreyBoxLevel.SafeVariant.B)
+	_start(MatchLevel.SafeVariant.B)
 
 ## Closes the session and drops everything drawn for it.
 func _tear_down() -> void:
@@ -1256,7 +1256,7 @@ func _show_menu_backdrop(on: bool) -> void:
 			_menu_backdrop = null
 		return
 	if level == null:
-		level = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, _team_size)
+		level = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, _team_size)
 		if not level.is_loaded():
 			level = null
 			return
@@ -1301,10 +1301,10 @@ func _orbit_menu_camera(delta: float) -> void:
 		sin(_menu_orbit) * MENU_ORBIT_RADIUS, MENU_ORBIT_HEIGHT, -cos(_menu_orbit) * MENU_ORBIT_RADIUS)
 	_menu_camera.look_at(middle, Vector3.UP)
 
-func _start(variant: GreyBoxLevel.SafeVariant) -> void:
+func _start(variant: MatchLevel.SafeVariant) -> void:
 	_show_menu_backdrop(false)
 	_guide.begin()
-	level = GreyBoxLevel.new(variant, GreyBoxLevel.LEVEL_PATH, _team_size)
+	level = MatchLevel.new(variant, MatchLevel.LEVEL_PATH, _team_size)
 	if not level.is_loaded():
 		_banner.text = "NO BAKED LEVEL\nrun tools/build_house.gd then tools/bake_blockout.gd"
 		return
@@ -1326,7 +1326,7 @@ func _start(variant: GreyBoxLevel.SafeVariant) -> void:
 		var bots_arg: String = _argument("--bot-difficulty=", "")
 		level.bot_difficulty = PlayerSettings.bot_difficulty_named(bots_arg) if bots_arg != "" \
 			else PlayerSettings.current().bot_difficulty
-		level.bot_profile = GreyBoxLevel.load_bot_profile(level.bot_difficulty)
+		level.bot_profile = MatchLevel.load_bot_profile(level.bot_difficulty)
 
 	# A guest needs three worlds: what the host confirmed, what it is guessing,
 	# and somewhere to decode snapshots into before trusting them.
@@ -4001,10 +4001,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			# exe a stray 1 would restart the match under rules the Rules page
 			# does not describe.
 			if link.role == MatchLink.Role.LOCAL and OS.is_debug_build():
-				_reset(GreyBoxLevel.SafeVariant.A)
+				_reset(MatchLevel.SafeVariant.A)
 		KEY_2:
 			if link.role == MatchLink.Role.LOCAL and OS.is_debug_build():
-				_reset(GreyBoxLevel.SafeVariant.B)
+				_reset(MatchLevel.SafeVariant.B)
 		KEY_F2:
 			# Debug only. The real game is online - one player, one camera, one
 			# mouse - so a second seat here is for watching two bodies while
@@ -4065,7 +4065,7 @@ func _capture_mouse(captured: bool) -> void:
 
 ## Switching variant rebuilds rather than editing content in place: a runtime
 ## edit would be presentation writing into the layer the rules read.
-func _reset(variant: GreyBoxLevel.SafeVariant) -> void:
+func _reset(variant: MatchLevel.SafeVariant) -> void:
 	for view: MeshInstance3D in _actor_views.values():
 		view.queue_free()
 	_actor_views.clear()

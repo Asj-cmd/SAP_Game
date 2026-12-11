@@ -164,7 +164,7 @@ func _test_minimap() -> void:
 	for row: Array in floors:
 		var got: int = MinimapOutline.floor_of(row[0], row[1])
 		_count(got == row[2], "floor_of(%s, %s): expected %d, got %d" % [row[0], row[1], row[2], got])
-	var outline: MinimapOutline = MinimapOutline.build(GreyBoxLevel.new())
+	var outline: MinimapOutline = MinimapOutline.build(MatchLevel.new())
 	_count(is_equal_approx(outline.upper_floor_y, 660.0), "upper floor at %s, expected 660" % outline.upper_floor_y)
 	# floor, expected vaults, expected jails, per family
 	var per_floor: Array[Array] = [[0, 0, 1], [1, 2, 0]]
@@ -214,7 +214,7 @@ func _test_minimap() -> void:
 	for i: int in outline.houses.size():
 		var spot: Vector2 = outline.name_spot(outline.houses[i])
 		var yard: bool = false
-		for zone: ZoneDef in GreyBoxLevel.new().zones:
+		for zone: ZoneDef in MatchLevel.new().zones:
 			yard = yard or (zone.outdoor and zone.owner_team == outline.house_teams[i]
 				and Rect2(zone.bounds.position.x, zone.bounds.position.z, zone.bounds.size.x,
 					zone.bounds.size.z).has_point(spot))

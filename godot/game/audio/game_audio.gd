@@ -2,7 +2,7 @@ class_name GameAudio
 extends Node
 ## Presentation-only sound (P5-3). Ordinary household sounds, nothing cartoon (D2).
 ##
-## Never touched by `sim/`: GreyBoxMain spots events from the confirmed state and
+## Never touched by `sim/`: GameMain spots events from the confirmed state and
 ## calls `play` / `footstep` here. Variants are chosen with this node's own RNG, never
 ## the simulation's. A missing file plays nothing (the art fallback rule), so a build
 ## without the audio folder, or the headless dummy driver, stays silent and error-free.
@@ -288,7 +288,7 @@ func body(entity_id: int, position: Vector3, grounded: bool, walking: bool, own:
 		_air_frames[entity_id] = _air_frames.get(entity_id, 0) + 1
 
 ## Match-level sounds from the confirmed world: a deposit, the countdown, round end.
-## The match-end jingle is not here: GreyBoxMain calls `match_end_jingle` when its
+## The match-end jingle is not here: GameMain calls `match_end_jingle` when its
 ## end sequence starts (PT2-7), or at once when there is none.
 func match_state(world: SimWorld, _local_team: StringName = &"") -> void:
 	for team_id: StringName in world.teams:
@@ -311,7 +311,7 @@ func match_state(world: SimWorld, _local_team: StringName = &"") -> void:
 
 ## The match-end jingle (PT2-4), heard by the local seat's family only: win or
 ## lose, or the plain sting for a drawn match. `local_team` &"" (a dedicated host)
-## hears nothing. Called once per match end, by GreyBoxMain (PT2-7).
+## hears nothing. Called once per match end, by GameMain (PT2-7).
 func match_end_jingle(winner: StringName, local_team: StringName) -> void:
 	if local_team == &"":
 		return

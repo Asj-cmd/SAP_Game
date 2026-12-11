@@ -15,7 +15,7 @@ var _tris: PackedVector3Array = PackedVector3Array()
 var _near: PackedVector3Array = PackedVector3Array()
 
 func _initialize() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	var theme: ArtTheme = ArtTheme.current()
 	var blockers: Array[AABB] = level.collision.blockers
 	var lot_ground: AABB = WorldBackdrop.widest_blocker(blockers)

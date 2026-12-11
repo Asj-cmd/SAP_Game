@@ -38,7 +38,7 @@ const REROUTE_SECONDS: float = 2.0
 ## Real-time cap for the match played out after the scripted steps.
 const MATCH_LIMIT_SECONDS: float = 1500.0
 
-var _game: GreyBoxMain = null
+var _game: GameMain = null
 ## "solo", "host" or "guest".
 var _role: String = "solo"
 var _out_dir: String = "user://pilot"
@@ -54,7 +54,7 @@ var _deposits: int = 0
 var _turn_frames_pending: int = 0
 var _yaw_when_turned: float = 0.0
 
-func _init(game: GreyBoxMain) -> void:
+func _init(game: GameMain) -> void:
 	_game = game
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pilot="):

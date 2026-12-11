@@ -70,7 +70,7 @@ func _initialize() -> void:
 			team_size = int(arg.trim_prefix("--team-size="))
 
 	if link_mode:
-		var sized: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, team_size)
+		var sized: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, team_size)
 		if not sized.is_loaded():
 			print("no baked level - run tools/bake_blockout.gd")
 			quit(1)
@@ -78,7 +78,7 @@ func _initialize() -> void:
 		quit(_run_link(sized, latency_ms, jitter_ms, loss, mini(_ticks, 3000)))
 		return
 
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)
@@ -152,7 +152,7 @@ func _initialize() -> void:
 ## ticks are measured: the guest's NetStats (stalls, prediction lead, corrections
 ## of its own and the other drawn bodies) and the host's late inputs. Every tick
 ## the guest confirmed must hash like the host's. Exit 0 when they agree.
-func _run_link(level: GreyBoxLevel, latency_ms: int, jitter_ms: int, loss: float, ticks: int) -> int:
+func _run_link(level: MatchLevel, latency_ms: int, jitter_ms: int, loss: float, ticks: int) -> int:
 	MatchLink.threaded_bots = false
 	var host_world: SimWorld = _world(level)
 	var host: MatchLink = MatchLink.host(level, host_world, true, "loopback")
@@ -348,7 +348,7 @@ func _await_packet(server: SessionTransport, client: SessionTransport) -> Packed
 		OS.delay_msec(0)
 	return PackedByteArray()
 
-func _world(level: GreyBoxLevel) -> SimWorld:
+func _world(level: MatchLevel) -> SimWorld:
 	var world: SimWorld = SimWorld.new(20260802)
 	if not world.configure(
 		level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface

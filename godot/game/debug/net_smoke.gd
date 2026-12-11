@@ -32,7 +32,7 @@ const RUN_DEADLINE_MS: int = 600000
 ## tick the guest confirms has a host hash to be compared with.
 const HOST_EXTRA_TICKS: int = 150
 
-var _game: GreyBoxMain = null
+var _game: GameMain = null
 var _out_dir: String = ""
 var _ticks: int = TICKS_DEFAULT
 var _role: String = ""
@@ -52,7 +52,7 @@ var _done: bool = false
 ## `--net-smoke-digests`: every tick's full digest too, to find WHAT differs.
 var _digests: FileAccess = null
 
-func _init(game: GreyBoxMain) -> void:
+func _init(game: GameMain) -> void:
 	_game = game
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--net-smoke="):

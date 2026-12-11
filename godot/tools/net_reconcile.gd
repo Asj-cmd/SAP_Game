@@ -35,7 +35,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--join="):
 			join_tick = maxi(0, int(arg.trim_prefix("--join=")))
 
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)
@@ -77,7 +77,7 @@ func _run(
 	host: SimWorld,
 	guest: PredictedSession,
 	crew: BotCrew,
-	level: GreyBoxLevel,
+	level: MatchLevel,
 	loss_percent: int,
 	corrupt_percent: int,
 	join_tick: int
@@ -169,7 +169,7 @@ func _run(
 		"command_bytes_per_tick": float(command_bytes) / maxf(1.0, float(TICKS)),
 	}
 
-func _world(level: GreyBoxLevel) -> SimWorld:
+func _world(level: MatchLevel) -> SimWorld:
 	var world: SimWorld = SimWorld.new(20260802)
 	if not world.configure(
 		level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface

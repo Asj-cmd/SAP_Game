@@ -754,7 +754,7 @@ func receipt_facts(order: Array[StringName], won: StringName, members: Dictionar
 ## silly charge and the sign-off (`receipt_picks`).
 ## Called every frame while the feud is over: rebuilds only when something shown
 ## changed, and the timeline restarts only when the panel opens.
-func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: StringName = &"",
+func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: StringName = &"",
 		rosters: Dictionary = {}, tally: MatchTally = null, seed_value: int = 0) -> void:
 	var won: StringName = winner if winner != &"" else world.match_winner
 	var colours: Dictionary[StringName, Color] = ArtTheme.current().family_colours

@@ -1,7 +1,7 @@
 """The cash bundle: a banded stack of notes.
 
 Built to FIFTY UNITS across, because that is the cube the greybox drew
-(greybox_main.CASH_SIZE) and the size the pickup range was tuned against. The
+(game_main.CASH_SIZE) and the size the pickup range was tuned against. The
 model replaces that cube and must not change how big the thing reads.
 
 Its ORIGIN IS THE BOTTOM, not the centre. CarrySystem rests a carriable exactly
@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import _common as C  # noqa: E402
 
-SIZE = 50.0          # greybox_main.CASH_SIZE
+SIZE = 50.0          # game_main.CASH_SIZE
 NOTE_W = SIZE * 0.88
 NOTE_D = SIZE * 0.44
 NOTES = 6

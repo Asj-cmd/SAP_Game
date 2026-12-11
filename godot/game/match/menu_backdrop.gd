@@ -68,8 +68,8 @@ var _car_to: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 ## Stands both families and builds the sky dressing for `level`. `make_figure`
-## is GreyBoxMain._figure_instance (team, model, slot) -> holder, or null.
-func build(level: GreyBoxLevel, make_figure: Callable) -> void:
+## is GameMain._figure_instance (team, model, slot) -> holder, or null.
+func build(level: MatchLevel, make_figure: Callable) -> void:
 	_rng.seed = 614
 	var lift: float = level.tuning.actor_radius
 	var middles: Array[Vector3] = []
@@ -121,7 +121,7 @@ func _stand(make_figure: Callable, team: StringName, slot: int, family: int, foo
 		"rig": FamilyLineup.rig_for(art, player) if art != null else {},
 	})
 
-## Places the menu camera for this frame (GreyBoxMain._orbit_menu_camera).
+## Places the menu camera for this frame (GameMain._orbit_menu_camera).
 func aim(camera: Camera3D, delta: float) -> void:
 	_sway = fmod(_sway + delta / SWAY_SECONDS, 1.0)
 	var angle: float = deg_to_rad(SWAY_FROM_DEG + SWAY_DEG * sin(TAU * _sway))
@@ -147,7 +147,7 @@ func _process(delta: float) -> void:
 
 # ---- clouds ----
 
-func _build_clouds(level: GreyBoxLevel) -> void:
+func _build_clouds(level: MatchLevel) -> void:
 	var ramp: Gradient = Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
 	ramp.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.0)])
@@ -192,7 +192,7 @@ func _build_clouds(level: GreyBoxLevel) -> void:
 
 # ---- the car ----
 
-func _build_car(level: GreyBoxLevel) -> void:
+func _build_car(level: MatchLevel) -> void:
 	var lot: AABB = level.collision.bounds
 	# The back street (the lot's +z edge, away from the camera), along x.
 	var back_z: float = lot.end.z

@@ -226,7 +226,7 @@ func _test_titles() -> void:
 # PT7-1: typed names keep their case exactly (only the all-caps headlines change
 # it), and a family name is plural: "KUMAR FAMILY WIN", "The Kumar Family have".
 # PT10-5: what each raid's countdown shows (`FamilyLineup.kind_for`), fed the way
-# greybox_main feeds it: the first countdown is the one longer than the mode's
+# game_main feeds it: the first countdown is the one longer than the mode's
 # `pre_round_seconds` (MatchFlowSystem.countdown_seconds). Each case: name,
 # round number, team_a wins, team_b wins, number of families, expected kind.
 func _test_countdown_kind() -> void:

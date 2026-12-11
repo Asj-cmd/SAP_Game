@@ -59,7 +59,7 @@ extends RefCounted
 ## is refused in the lobby instead of joining and never seeing a tick.
 ##
 ## Version 10 (PT14-8): the host's bot difficulty (`bot_difficulty`, an index in
-## GreyBoxLevel's easy / medium / hard) as one byte after the match seed, clamped
+## MatchLevel's easy / medium / hard) as one byte after the match seed, clamped
 ## on read (a larger number reads as the hardest). Shown on a guest's lobby; the
 ## bots run on the host only. A guest's own frames carry the default, ignored.
 ##

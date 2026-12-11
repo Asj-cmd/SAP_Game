@@ -85,7 +85,7 @@ var identity: String = ""
 ## host's: the size to join again at. 0 = nothing to do. See TAG_SEAT.
 var rejoin_team_size: int = 0
 
-var _level: GreyBoxLevel = null
+var _level: MatchLevel = null
 var _authoritative: SimWorld = null
 ## Guest input that has arrived at the host but is not yet due (§ input delay).
 var _held: Array[SimCommand] = []
@@ -285,7 +285,7 @@ var _early_run: int = 0
 
 # ---- construction ----
 
-static func local(level: GreyBoxLevel, world: SimWorld, bots: bool) -> MatchLink:
+static func local(level: MatchLevel, world: SimWorld, bots: bool) -> MatchLink:
 	var link: MatchLink = MatchLink.new()
 	link.role = Role.LOCAL
 	# The lobby finds a player's seat by identity (PT4-3 picks), and "" is nobody.
@@ -304,7 +304,7 @@ static func local(level: GreyBoxLevel, world: SimWorld, bots: bool) -> MatchLink
 ## a lobby id instead of an address; until then somebody has to say which
 ## address is the reachable one, and only the person running the host knows.
 static func host(
-	level: GreyBoxLevel,
+	level: MatchLevel,
 	world: SimWorld,
 	bots: bool,
 	backend: String,
@@ -326,7 +326,7 @@ static func host(
 	return link
 
 static func guest(
-	level: GreyBoxLevel,
+	level: MatchLevel,
 	worlds: Array[SimWorld],
 	backend: String,
 	code: String,
@@ -893,7 +893,7 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 			if role == Role.GUEST:
 				var host_size: int = MatchChannel.team_size_of(body)
 				if host_size > 0 and host_size != _level.mode.team_size:
-					if GreyBoxLevel.TEAM_SIZES.has(host_size):
+					if MatchLevel.TEAM_SIZES.has(host_size):
 						rejoin_team_size = host_size
 					else:
 						failure = "the host is playing %dv%d, which this build does not have" \
@@ -987,16 +987,16 @@ func lobby_view() -> LobbyState:
 ## guest the host's, from the lobby state.
 func bot_difficulty() -> int:
 	if role == Role.GUEST:
-		return _lobby_heard.bot_difficulty if _lobby_heard != null else GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
-	return _level.bot_difficulty if _level != null else GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
+		return _lobby_heard.bot_difficulty if _lobby_heard != null else MatchLevel.DEFAULT_BOT_DIFFICULTY
+	return _level.bot_difficulty if _level != null else MatchLevel.DEFAULT_BOT_DIFFICULTY
 
 ## The host (or solo) picks the bots' difficulty in the lobby (PT14-8): every bot
 ## starts again from a fresh director on the new profile, and guests are told.
 func set_bot_difficulty(index: int) -> void:
 	if role == Role.GUEST or _level == null or crew == null:
 		return
-	var level: int = clampi(index, 0, GreyBoxLevel.BOT_DIFFICULTIES.size() - 1)
-	var loaded: BotProfileDef = GreyBoxLevel.load_bot_profile(level)
+	var level: int = clampi(index, 0, MatchLevel.BOT_DIFFICULTIES.size() - 1)
+	var loaded: BotProfileDef = MatchLevel.load_bot_profile(level)
 	if loaded == null or level == _level.bot_difficulty:
 		return
 	settle_bots()

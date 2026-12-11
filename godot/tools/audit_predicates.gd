@@ -22,7 +22,7 @@ extends SceneTree
 const TICKS: int = 3000
 
 func _initialize() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	if not level.is_loaded():
 		print("no baked level")
 		quit(1)

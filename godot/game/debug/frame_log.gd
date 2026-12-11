@@ -95,7 +95,7 @@ func _ready() -> void:
 	process_priority = -1000 # before everything else in the frame
 	RenderingServer.frame_post_draw.connect(_on_post_draw)
 
-## Starts the window (idempotent). GreyBoxMain calls it when the lineup is first
+## Starts the window (idempotent). GameMain calls it when the lineup is first
 ## shown; `seat` is the viewport the world is drawn in, timed by the renderer.
 func begin(seat: Viewport) -> void:
 	if _started_usec >= 0 or _done:

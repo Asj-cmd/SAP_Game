@@ -41,7 +41,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--delay="):
 			delay_override = maxi(0, int(arg.trim_prefix("--delay=")))
 
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)
@@ -202,7 +202,7 @@ func _wander(tick: int) -> Vector3:
 	var turn: float = float(tick) * 0.03
 	return Vector3(cos(turn), 0.0, sin(turn))
 
-func _world(level: GreyBoxLevel) -> SimWorld:
+func _world(level: MatchLevel) -> SimWorld:
 	var world: SimWorld = SimWorld.new(20260802)
 	if not world.configure(
 		level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface

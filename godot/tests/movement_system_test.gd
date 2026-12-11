@@ -1133,7 +1133,7 @@ func _test_stand_up_beside() -> void:
 ## PT10-1: the real boundary fence at 4v4, from both sides: a crouched body
 ## pressed against it stands the tick crouch is released.
 func _test_stand_up_real_fence() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, 4)
 	var panel: AABB = AABB()
 	for box: AABB in level.collision.blockers:
 		if is_equal_approx(box.size.x, 30.0) and is_equal_approx(box.size.y, 230.0) and box.size.z > 400.0:
@@ -1160,7 +1160,7 @@ func _test_stand_up_real_fence() -> void:
 ## stands again (the sim has one body; this pins that no slot differs). And a
 ## crouch held into a phase change does not outlive it (invalidate_intent).
 func _test_every_slot_crouches() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, 4)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, 4)
 	var world: SimWorld = SimWorld.new(1)
 	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface)
 	world.add_system(MovementSystem.new())

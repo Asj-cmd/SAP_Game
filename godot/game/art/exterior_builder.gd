@@ -88,7 +88,7 @@ class Frame:
 		return origin + dir * along + Vector3.UP * up + out * outward
 
 var _theme: ArtTheme
-var _level: GreyBoxLevel
+var _level: MatchLevel
 var _lot: Rect2
 var _ground: float
 var _yards: Array[Rect2] = []
@@ -107,11 +107,11 @@ var _gates_south: Array[Vector2] = []
 var _gates_north: Array[Vector2] = []
 
 ## The exterior for `level`; `ground_y` is the top of the lot's ground box.
-static func build(level: GreyBoxLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D]:
+static func build(level: MatchLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D]:
 	var builder: ExteriorBuilder = ExteriorBuilder.new()
 	return builder._build(level, theme, ground_y)
 
-func _build(level: GreyBoxLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D]:
+func _build(level: MatchLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D]:
 	_level = level
 	_theme = theme
 	_ground = ground_y

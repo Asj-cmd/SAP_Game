@@ -224,7 +224,7 @@ func _make_chip(font_size: int) -> Array:
 ## `input` may be null (no local player); it supplies the rescue prompt. `body`
 ## is your own body in the predicted world (null = use `mine`), so the stance
 ## mark answers the crouch key the frame it changes.
-func refresh(world: SimWorld, level: GreyBoxLevel, mine: SimEntity, input: LocalPlayerInput,
+func refresh(world: SimWorld, level: MatchLevel, mine: SimEntity, input: LocalPlayerInput,
 		body: SimEntity = null) -> void:
 	var first: TeamDef = level.teams[0]
 	var second: TeamDef = level.teams[1]

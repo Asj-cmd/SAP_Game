@@ -14,7 +14,7 @@ const NEAR: Vector3 = Vector3(4120.0, 60.0, 1210.0)
 const SPAN: float = 400.0
 
 func _initialize() -> void:
-	var level: GreyBoxLevel = GreyBoxLevel.new()
+	var level: MatchLevel = MatchLevel.new()
 	if not level.is_loaded():
 		print("no baked level")
 		quit(1)
@@ -86,13 +86,13 @@ func _edges_among(surface: WalkableSurface, nodes: Array[int]) -> int:
 				total += 1
 	return total
 
-func _vault_for(level: GreyBoxLevel, team: StringName) -> ZoneDef:
+func _vault_for(level: MatchLevel, team: StringName) -> ZoneDef:
 	for zone: ZoneDef in level.zones:
 		if zone.role == ZoneDef.Role.CASH_ROOM and zone.owner_team == team:
 			return zone
 	return null
 
-func _standable(level: GreyBoxLevel, surface: WalkableSurface, point: Vector3) -> String:
+func _standable(level: MatchLevel, surface: WalkableSurface, point: Vector3) -> String:
 	var radius: float = level.tuning.actor_radius
 	if not level.collision.contains(point, radius):
 		return "no - outside the shell"

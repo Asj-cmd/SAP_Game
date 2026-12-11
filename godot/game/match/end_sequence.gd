@@ -14,7 +14,7 @@ extends Node
 ## Space (or a pad's A button) after SKIP_AFTER ends it early (PT10-11).
 ##
 ## Presentation only. The sim's MATCH_END already holds everyone; the bodies in
-## the shots are drawn-only figures GreyBoxMain stands there (the real bodies are
+## the shots are drawn-only figures GameMain stands there (the real bodies are
 ## hidden while it runs), and nothing here writes to a world or the network.
 ##
 ## Captions live in ONE file, `content/end_captions.cfg`: four groups (close_win,
@@ -101,7 +101,7 @@ const CAPTION_TOP: float = 22.0
 const CAPTION_SIDE: float = 160.0
 
 var running: bool = false
-## True once the sequence has run its length or been skipped; GreyBoxMain then
+## True once the sequence has run its length or been skipped; GameMain then
 ## opens the results panel.
 var finished: bool = false
 var elapsed: float = 0.0
@@ -307,7 +307,7 @@ static func jingle_between(prev_at: float, at: float) -> StringName:
 	return &""
 
 ## The family a shot shows: shot 0 the losers (squalor), shot 1 the winners
-## (luxury), as GreyBoxMain builds the sets.
+## (luxury), as GameMain builds the sets.
 static func family_for_shot(shot: int, winner: StringName, loser: StringName) -> StringName:
 	return loser if shot == 0 else winner
 

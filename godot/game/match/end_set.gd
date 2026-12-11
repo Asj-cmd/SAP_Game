@@ -56,7 +56,7 @@ const SLOT_HEIGHTS: Array[float] = [180.0, 176.0, 160.0, 145.0]
 ## starts on the road (his board, SLEDGE_*).
 const SQUALOR_SPOTS: Array[Vector2] = [Vector2(60, 0), Vector2(-225, 30), Vector2(250, 0), Vector2(430, 150)]
 const SQUALOR_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(-0.8, 0.6), Vector2(-1, 0.25), Vector2(-1, 0)]
-## Where the street is in the SQUALOR frame (GreyBoxMain places the frame from
+## Where the street is in the SQUALOR frame (GameMain places the frame from
 ## ExteriorBuilder's street): the railings' line, the kerb's inner edge, the
 ## hydrant and the mailbox (x, z). Props keep clear of them.
 const SQUALOR_RAILING: float = -140.0

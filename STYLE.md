@@ -493,7 +493,7 @@ cheap parts, each measured (P1-1's rule: run `render_stats.mjs --views=room_` be
 
 ### 5.1 Interface (PT2-6)
 
-- One Theme for every screen, built in code: `UiTheme` (`godot/game/greybox/ui_theme.gd`); its
+- One Theme for every screen, built in code: `UiTheme` (`godot/game/match/ui_theme.gd`); its
   consts are the look. A plain painted sign, like an estate agent's board: cream cards with a 3 px
   charcoal border and 6 px corners, charcoal text, charcoal buttons with cream lettering, mustard for
   hover and focus. Flat colours only; no gradients, glow or glass.

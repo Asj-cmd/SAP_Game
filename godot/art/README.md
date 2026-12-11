@@ -94,7 +94,7 @@ primitive (below).
 ## Art is optional, and stays that way
 
 Every model is loaded through a `ResourceLoader.exists` check with a primitive
-fallback - see `greybox_main._cash_model`. A clean checkout with no `.glb` files
+fallback - see `game_main._cash_model`. A clean checkout with no `.glb` files
 plays and screenshots exactly as it did before, because the game has to stay
 runnable for people who have not run Blender.
 

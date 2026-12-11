@@ -13,7 +13,7 @@ extends RefCounted
 ## later-raid shot of the family's row was a dark blank screen in playtest 10.
 ##
 ## Presentation only. The sim's countdown already holds everyone still; the
-## figures shown are drawn-only stand-ins (greybox_main). Nothing here writes to
+## figures shown are drawn-only stand-ins (game_main). Nothing here writes to
 ## a world.
 
 ## The camera stands this far out from the row's middle, this high above the

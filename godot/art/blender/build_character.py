@@ -7,7 +7,7 @@ ceiling cap measures against, how close two bodies can stand. A character that
 looks right but measures wrong would make all of that read as broken.
 
 ORIGIN AT THE FEET. The simulation's position is a body centre one radius above
-the floor, and greybox_main lifts the mesh to match; a model whose origin is its
+the floor, and game_main lifts the mesh to match; a model whose origin is its
 middle would sink, exactly as the cash bundle did.
 
 STYLE: chunky and readable at distance. This is a chase game seen from a
@@ -38,7 +38,7 @@ WIDTH = 40.0     # actor_radius * 2
 TEAMS = {
     "a": {
         "skin": (0.88, 0.71, 0.57),
-        "shirt": (0.78, 0.22, 0.20),   # the team tint greybox_main already uses
+        "shirt": (0.78, 0.22, 0.20),   # the team tint game_main already uses
         "cuff": (0.62, 0.16, 0.15),
         "trouser": (0.25, 0.28, 0.38),
         "hair": (0.28, 0.18, 0.11),

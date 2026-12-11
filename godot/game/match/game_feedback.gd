@@ -2,7 +2,7 @@ class_name GameFeedback
 extends Control
 ## Deadpan feedback (P5-4, D2): a plain event line, a flat puff where a body
 ## vanishes or reappears, and a black cut when the local body is seized or freed.
-## Presentation only: GreyBoxMain spots the events from the confirmed world and
+## Presentation only: GameMain spots the events from the confirmed world and
 ## calls in here; nothing here reads or writes the simulation.
 ##
 ## Every number is a const so tuning is one place. No confetti, no shake, no

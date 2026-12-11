@@ -230,7 +230,7 @@ polish can be iterated freely without any risk to correctness.
 
 The host is always the authority: it owns the real `SimWorld`, runs the bot
 crew (`BotCrew`) and the lobby, and guests only predict. Two ways to run one,
-both the same game scene (`game/greybox/greybox_main.gd`) and the same
+both the same game scene (`game/match/game_main.gd`) and the same
 `MatchLink.host(...)`:
 
 - **Listen host (default).** `--host` or the menu's Host. `link.seat_local(<typed name>)`
@@ -431,4 +431,4 @@ reason for the §3 bans on wall clock, engine RNG, and scene state.
 
 ### Steam invites (P6-4)
 
-The backend of a join comes from the `SessionHandle` (`MatchLink.guest` decodes the code first, then builds that backend's transport). Steam adds "Host on Steam" (menu), an overlay invite button (lobby panel, `SteamTransport.invite_dialog`), the `+connect_lobby <id>` launch argument and the `join_requested` signal, all in `greybox_main.gd`. With no Steam add-on none of it is shown. Live test waits on the GodotSteam entry in BLOCKED.md.
+The backend of a join comes from the `SessionHandle` (`MatchLink.guest` decodes the code first, then builds that backend's transport). Steam adds "Host on Steam" (menu), an overlay invite button (lobby panel, `SteamTransport.invite_dialog`), the `+connect_lobby <id>` launch argument and the `join_requested` signal, all in `game_main.gd`. With no Steam add-on none of it is shown. Live test waits on the GodotSteam entry in BLOCKED.md.

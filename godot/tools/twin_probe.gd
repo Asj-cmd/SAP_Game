@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tools/twin_probe.gd -- --team-size=2 --seed=1
 ##
-## Swapping the houses (GreyBoxLevel.swap_houses) keeps every entity id, every
+## Swapping the houses (MatchLevel.swap_houses) keeps every entity id, every
 ## bot's random stream and the seating order, and moves each team to the other
 ## house. If every rule and every bot treated a turned situation as the same
 ## situation, the swapped match would be the baked one turned half a circle,
@@ -88,7 +88,7 @@ func _initialize() -> void:
 	quit(0)
 
 func _build(team_size: int, match_seed: int, swap: bool) -> Dictionary:
-	var level: GreyBoxLevel = GreyBoxLevel.new(GreyBoxLevel.SafeVariant.B, GreyBoxLevel.LEVEL_PATH, team_size)
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, team_size)
 	if not level.is_loaded() or (swap and not level.swap_houses()):
 		print("no two-team baked level")
 		return {}

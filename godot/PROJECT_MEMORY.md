@@ -428,7 +428,7 @@ A long route (12-19 ms) is now the biggest single cost on a bad tick.
 
 Superseded in part by DECISIONS.md D8 (target 2v2 to 4v4). **Since P0-2c each team
 size has its own mode file, `content/modes/house_NvN.tres`** (round length, jail time,
-escalation; the cash count still comes from the level's markers), `GreyBoxLevel` loads
+escalation; the cash count still comes from the level's markers), `MatchLevel` loads
 the one for its size, and `verify.mjs` gates the bot match at 3v3 with 1v1 kept as a
 second check. What the sweep found is in PROGRESS.md (2026-11-12, P0-2c).
 
