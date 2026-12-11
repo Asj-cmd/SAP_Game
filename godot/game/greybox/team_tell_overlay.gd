@@ -44,7 +44,7 @@ const MAP_SHOWS_ENEMIES: bool = true
 ## map (times the map's body scale), with a facing tick TICK_LENGTH long. REVIEW.
 const HEAD_RADIUS: float = 6.0
 const HEAD_MINE_RADIUS: float = 7.5
-const TICK_LENGTH: float = 5.0
+const TICK_LENGTH: float = 7.0
 
 const MARK_LIFT: float = 30.0  # above the head, world units
 const MARK_SIZE: float = 9.0  # half-width of the mark, pixels, up close
@@ -418,8 +418,16 @@ func _draw_pointer(at: Vector2, head: Dictionary, member: StringName, fill: Colo
 	MatchHud.draw_head(self, at, radius, member, Color(fill, alpha), alpha, mine)
 	var tick: PackedVector2Array = head[&"tick"]
 	if tick.size() == 2:
+		# Two-tone, so it is not lost in the dark hair (a girl's pigtail faced
+		# sideways swallowed a plain charcoal tick in the first frames).
 		var tone: Color = Color(UiTheme.CREAM if mine else UiTheme.CHARCOAL, alpha)
-		draw_line(at + tick[0] * grow, at + tick[1] * grow, tone, (2.2 if mine else 1.8) * grow, true)
+		var rim: Color = Color(UiTheme.CHARCOAL if mine else UiTheme.CREAM, alpha)
+		var width: float = (2.2 if mine else 1.8) * grow
+		var start: Vector2 = at + tick[0] * grow
+		var end: Vector2 = at + tick[1] * grow
+		var along: Vector2 = (end - start).normalized()
+		draw_line(start, end + along * grow, rim, width + 2.0 * grow, true)
+		draw_line(start, end, tone, width, true)
 
 ## The map icon for one figure (PT14-7; shapes since PT4-5): the member's HUD
 ## head (MatchHud.HEAD_SHAPES) and, since a head has no facing of its own, a

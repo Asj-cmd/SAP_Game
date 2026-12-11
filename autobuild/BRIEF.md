@@ -2,58 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT14-7 — Tab map icons
-
-**Approach**
-1. In `team_tell_overlay.gd`, replace the shape pointers (square / diamond / triangle / circle) with the
-   HUD's head icons: call `MatchHud.draw_head(self, at, radius, body.member, family_colour, alpha, mine)`
-   (it is already `static` and takes any canvas and size; the menu and lobby cards use it the same way).
-2. Rewrite the static `pointer(member, mine, heading, up)` so it returns the head data instead of a polygon:
-   `{kind (MatchHud.head_kind_of(member)), radius, mine, facing, tick ([from, to]), tip}`. Drop `points`,
-   `notch` and the `shape` names; `turn()` and the facing maths stay as they are.
-3. Facing tick: a short charcoal line (cream on your own) from just outside the head's egg out along
-   `facing`, about `NOTCH_LENGTH` long, drawn after the head so it sits on top. Heads have no facing of
-   their own, so the tick is the only facing cue.
-4. Size: the head radius on the small map about 6 px (your own about 7.5 px), times `body_scale` as today
-   (so the big held map is bigger), times `OTHER_FLOOR_SCALE` and `OTHER_FLOOR_ALPHA` for a body on the
-   other floor, exactly as `_draw_pointer` does now.
-5. Your own: keep the dark halo behind it, pass `mine = true` to `draw_head` (cream edge), drawn last.
-6. Update `_test_map_pointers` in `tests/match_status_test.gd`: per member the kind (`dad`, `mom`, `girl`,
-   `boy`), the radius (mine / not), and for headings 0 and 90 degrees the tip points the expected way and
-   the tick is non-empty. Ratchet the count in `autobuild/test_baseline.json` if it changes.
-7. Shoot the frames (below), then run the full verify once, commit.
-
-**Already decided**
-- Same heads, same hair tone, family colour as the egg fill, younger members drawn smaller by
-  `draw_head` itself (`YOUNGER_SCALE`). No new icon art, no textures.
-- Enemies stay on the map when `MAP_SHOWS_ENEMIES` and the minimap tell rule allow it, as today.
-- Vault, jail and loose-cash icons are not touched.
-- Log in DECISIONS.md (REVIEW): "Tab map shows the HUD head icons with a facing tick, sizes ~6 / 7.5 px".
-
-**Files likely touched**
-- `godot/game/greybox/team_tell_overlay.gd` (exists: `pointer()` ~line 444, `_draw_pointer` ~408, the body loop ~371-385)
-- `godot/game/greybox/match_hud.gd` (exists; only if a small public helper is needed, e.g. the egg radius for the tick start)
-- `godot/tests/match_status_test.gd` (exists, `_test_map_pointers` ~line 81)
-- `autobuild/test_baseline.json` (exists, if the match_status count changes)
-- `autobuild/frames/pt14_7/shoot.mjs` (new, copy the pattern of `autobuild/frames/pt14_6/shoot.mjs`)
-
-**Done means**
-- `match_status_test` passes at its new pinned count; the old shape names are gone from the code and test.
-- Full `node autobuild/verify.mjs`, ONCE at the end just before committing: healthy (bot match identical
-  to before, this is presentation only; symmetry 190/190; tick budget 3v3 at most 5 of 600).
-- **Capture set (one set, at the end):** `autobuild/frames/pt14_7/`, 1600x900, `--team-size=3`, in a
-  match ~20-30 s in (`--capture-delay`), with `--capture-map` (the held, big map) and `--capture-hud`.
-  Views: (1) `map_big`: the whole frame; (2) `map_big_crop`: a zoom on the map card (`tools/crop_frame.gd`).
-  Each must show: six heads on the lots, each with its hair shape, in its family colour, readable at the
-  map's size; your own head with a cream edge and a dark halo, on top; a facing tick on every head pointing
-  where that body walks; bodies on the other floor faded and smaller; no squares, diamonds or triangles left.
-  **One redo at most.** Describe in PROGRESS.md what the frames actually show.
-
-**Do NOT**
-- Do not change the HUD family strip, the teammate marks over heads (`mark_points`), the edge arrows or
-  the map layout / card size.
-- No new test files, no sweeps, no other capture sets, no bot or sim changes.
-
 ## PT14-8 — Bot strategies and difficulty
 
 **Approach**

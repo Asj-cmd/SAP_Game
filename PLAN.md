@@ -618,7 +618,7 @@ lifts the Playtest 13 receipt freeze.
   bedroom_a/b, study_a/b...) and name the rooms in `words.cfg`. The same on every machine (random picks from
   the match seed); fits at 1600x900. Table test of the lines and the picks. **Frames allowed: the finished
   receipt plus one mid-print frame at the end, at most one redo.**
-- [ ] **PT14-7 Tab map icons.** The big map (`team_tell_overlay.gd`) still draws members as squares,
+- [x] **PT14-7 Tab map icons.** *(Done 2026-12-11: `pointer()` returns the head kind, radius 6 / 7.5 px and a facing tick from the egg's edge; `_draw_pointer` draws `MatchHud.draw_head` in the family colour, then the tick, two-tone (charcoal on cream, your own cream on charcoal), 7 px. Frames: one set and one redo (the plain tick was lost in the hair). `match_status` 796 unchanged. See PROGRESS.md.)* The big map (`team_tell_overlay.gd`) still draws members as squares,
   diamonds, circles and triangles. Use the same head icons as the HUD family strip (`MatchHud.HEAD_SHAPES` /
   `draw_head`), in family colours, your own icon outlined, scaled for the map, with a small facing tick (the
   heads have no facing of their own). Update the pointer tests (`match_status_test.gd`). **Frames allowed:
