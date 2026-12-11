@@ -88,7 +88,7 @@ func _update_hud() -> void:
 	# The end sequence (PT2-7) has the screen to itself: no HUD, no headline.
 	var sequence: bool = main._end.running
 	# PT8-4: nothing of the match behind the title, a menu card or the lobby.
-	var behind: bool = main._menu_or_lobby_open()
+	var behind: bool = main.menus._menu_or_lobby_open()
 	main._status.visible = main.link.is_ready() and main._debug_hud_visible and not sequence and not behind
 	main._match_hud.visible = main.link.is_ready() and not main._debug_hud_visible and not sequence and not behind
 	main._headline.visible = main.link.is_ready() and not sequence and not behind
