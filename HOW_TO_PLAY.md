@@ -324,18 +324,28 @@ from the lobby boxes (see above), not from this file, and the rules page from
 ## The results bill
 
 When a feud ends, the results screen prints like a till receipt. **On the right is the receipt**:
-the shop header **CASH GRAB** with a small line of the date and time and how many raids were played
-("06 Dec 2026 · 18:42 · 3 raids"; each player's own computer clock, so it is the only thing that can
-differ between machines), then one line per raid with the family that won it and the bundles it had
-stashed when the raid ended ("Raid 1 · Patel Family · 5 bundles"). A drawn raid shows both families'
-bundles ("Raid 2 · Drawn · 4–4"); a draw is played again under the same number. Then, in bold, one
-**TOTAL** line per family: the bundles it had stashed at the end of each raid, added up over the
-feud (drawn raids included). Last, a red **WINNER** stamp with the winning family's name ("DRAWN"
-if the feud ends level), and the barcode.
+the shop header **CASH GRAB** with a small line of the date and time, how many raids were played and
+a receipt number ("06 Dec 2026 · 18:42 · 3 raids · No. 482113"; the date and time are each player's
+own computer clock, so they are the only thing that can differ between machines). Then one block per
+family: its name; where its players lifted the other family's bundles ("Bundle lifted · master
+bedroom ×5", one line per room, the busiest first, at most four rooms and the rest on one "the
+hallway" line; each bundle counts once per raid, the first time it is picked up); "Bail paid
+(rescues) ×3"; "Fines (times busted) ×4" (a line with nothing to count is left out); and
+**SUBTOTAL**: the bundles it had stashed at the end of each raid, added up over the feud (drawn raids
+included). Then one silly charge ×1; in bold one **TOTAL** line per family (the same number as its
+SUBTOTAL); "Change due: 0"; "Cashier:" and the winners' MVP ("Self-checkout" if nobody scored).
+Last, a red **WINNER** stamp with the winning family's name ("DRAWN" if the feud ends level), a
+sign-off joke and the barcode.
 
-It prints in order: the paper slides up, each raid line appears with its number counting up and a
-small till bell, the TOTAL lines count up, then the stamp thumps down. **On the left**, one card per
-family fades in after the stamp:
+The receipt number, the silly charge and the sign-off are drawn from the match's seed, so they change
+every match and every machine prints the same. Both lists are in `godot/content/receipt_lines.cfg`:
+one charge per line under `[charges]`, one sign-off per line under `[lines]`, where `{winner}` and
+`{loser}` are the families' names (in a drawn feud the first family is `{winner}`). The room names
+are in `words.cfg` under the `room_` keys.
+
+It prints in order: the paper slides up, each line appears with its number counting up (a small till
+bell on the SUBTOTAL and TOTAL lines), the TOTAL lines count up, then the stamp thumps down. **On the
+left**, one card per family fades in after the stamp, with the sign-off line:
 
 - **Busts made**: how often its players busted (seized) a player of the other family.
 - **Times busted**: how often its own players got busted.
@@ -356,9 +366,9 @@ once it has finished printing, so a skip can never press **Another raid** by acc
 before. Apart from the date and time, every machine prints the same. The words are in
 `words.cfg` under the `receipt_`, `bill_`, `card_`, `stamp_` and `mvp_` keys.
 
-The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) and the PT7-3
-closing lines (`godot/content/receipt_lines.cfg`) still exist. None of them is shown on the bill now;
-the files are kept in case they come back. For the record, the awards file works like this:
+The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) still exist but
+are not shown on the bill now; the file is kept in case they come back. For the record, it works
+like this:
 
 - One `[section]` per award, tried top to bottom: the order is the priority, and nobody gets two.
 - `name` is printed in capitals; `line` is a dry description (no longer printed on the receipt).

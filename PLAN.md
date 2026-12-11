@@ -609,7 +609,7 @@ lifts the Playtest 13 receipt freeze.
   short, sarcastic, cocky **winning** jingle (CC0, logged in `ASSETS.md` and `CREDITS.md`); listen-check
   it against the losers' jingle by their musical features (major key, rising, bright) and say in
   `PROGRESS.md` why it reads as a win. No frames.
-- [ ] **PT14-6 Receipt like a real one, different every match.** Itemised lines from what actually happened,
+- [x] **PT14-6 Receipt like a real one, different every match.** *(Done 2026-12-11: `MatchTally.lifts_by_room` (first lift of a rival bundle per raid, by the lifter's room); per-family blocks (rooms, bail, fines, SUBTOTAL), one silly charge (`receipt_lines.cfg` [charges], 14), TOTALs, Change due: 0, Cashier: the winners' MVP, WINNER stamp, sign-off; number/charge/sign-off from the match seed. Print <= 7 s. `match_status_test` 778 -> 796. Frames: finished and mid-print, no redo. Layout REVIEW. See PROGRESS.md.)* Itemised lines from what actually happened,
   e.g. "Bundle lifted · master bedroom ×5", "Bail paid (rescues) ×3", "Fines (times busted) ×4"; one random
   silly charge from a content file ("Dad's sunglasses tax"); SUBTOTAL; TOTAL; "Change due: 0"; "Cashier:
   <MVP>"; a receipt number; then the WINNER stamp and a random sign-off line (content file). Keep the
