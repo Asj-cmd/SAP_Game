@@ -9,7 +9,7 @@
     "video_mem_mb": 512
   },
   "gate": {
-    "approach_from_south": { "draw_calls": 445, "triangles": 257000 },
+    "approach_from_south": { "draw_calls": 445, "triangles": 262000 },
     "cam_railing_backed": { "draw_calls": 436, "triangles": 252000 },
     "room_b_gf_kitchen": { "draw_calls": 371, "triangles": 194000 }
   }

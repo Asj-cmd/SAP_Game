@@ -2,53 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT14-4 — Characters
-
-REDO (from PT14-3):
-REDO: The dad's legs stick straight out past the bed pile's left end into mid-air (`pool_dive_land`, `pool_lap_a`): only his chest and belly are on the 4x4 pile, his thighs and shins float over the lawn like a plank. Make the bed long enough to carry him from chest to knees (more bundles along his length in `LUXURY_PILES` / the bed spec in `EndSet`, same layers, same 1 cm / 0.5 cm gaps), or shift his landing spot so pelvis to knees lie on it; only the shins may pass the end. Keep the belly 0-3 cm over the top layer and the existing pile/dive clearance checks green.
-REDO: The son on the SOLD board does not read as sledging (`kerb_sledge_1`, `kerb_sledge_3`): his torso pitches forward head-down past the board's front edge, one foot on the edge and one behind, as if falling off it. Put his pelvis over the board's middle, torso upright enough that the head stays over the board (offset/turn the `sledge` crouch hold, or hold an earlier moment of the clip), facing the way the board travels. The board moves only ~2.5 m in 2 s and reads parked: double its distance over the scene if the existing clearance checks (props, family, kerb) stay green; otherwise keep the speed.
-REDO: The mom still crosses in front of the lying dad on screen (`pool_lap_a`, `pool_lap_b`; logged REVIEW in PT14-3). Do PT14-3's own named fix: move the bed pile and the dad's run/dive lane beside the pool, past x 480 (to the pool's right, clear of the daughter and cannon), so her lap round the pool never passes between the camera and him. Camera unchanged. Re-place the second pile and rain keep-outs with it; the PT14-3 lap / dive / rain checks in `match_status_test.gd` must stay green with the new spots (update their constants, not their thresholds).
-
-**Approach**
-1. REDO items first (presentation only: `end_set.gd` / `end_sequence.gd` numbers and holds).
-2. Collars (a): open `godot/tools/rerig_character.gd` `_round_neckline` / `_neck_ring_y` (about lines 477 and 1207-1330). Find where the peaks come from: run `godot/tools/neck_probe.gd` once on dad and the elder boy (probes are allowed for this task) and list any clothing vertex above the ring.
-3. Fix it in the tool: the ring is one smooth closed curve (cosine blend from front to back, no corner at the sides), and every triangle that crosses the ring is split along it, so no clothing vertex is ever above the ring and no skin vertex below it in the cut zone. Re-bake all six with `node autobuild/rerig_family.mjs` (packs in `autobuild/Incoming`), then a headless `--import` before any frame (memory: rebake needs --import).
-4. Mom's arms (b): in `godot/art/theme/default_theme.tres` (mom block, about line 428) `spine_03` is (1.2, 1, 1.04) and `upperarm_l/r` (1.1, 1, 1.22): non-uniform scales on bones with rotating children, so the arms shear when they turn. Move that shape into her mesh at bake time: a bone-weighted vertex scale in `rerig_character.gd` (new option, e.g. `--shape=spine_03:1.2,1,1.04;upperarm:1.1,1,1.22`, passed for her body only by `rerig_family.mjs`), and set those bones to Vector3.ONE in the theme.
-5. Same rule for every member: a bone that has children and whose x/y/z scales differ by more than 5 % goes into the mesh the same way; near-uniform ones (<= 5 %) stay. Leaf/near-leaf bones (hands, head) may stay as they are.
-6. Check the carry with `godot/tools/arm_probe.gd` (all six) and run `godot/tests/carry_pose_test.gd`. If the mom's palms move, the CarryIK arm-length note (`godot/game/art/carry_ik.gd`) should now hold a constant length: confirm, don't retune IK.
-7. Triangles per body, frames, one verify, commit.
-
-**Already decided**
-- The neckline stays round, the same ring heights as PT13-4 (front 4.5 cm under the neck joint, back level with the jaw), only made smooth and split-exact. Log in DECISIONS (plain).
-- Mom's silhouette and bob stay as they look today; only where the scale lives changes (mesh, not bones). Log as **REVIEW** (character looks).
-- REDO decisions to log as **REVIEW**: the longer bed / landing shift; the son's sledge hold and speed; the bed moved beside the pool past x 480.
-- No new clips, no anim rebake (`build_figure_anims.gd` untouched).
-
-**Files likely touched**
-- `godot/tools/rerig_character.gd`, `autobuild/rerig_family.mjs`
-- `godot/art/characters/*.gltf` (re-baked; mom = `figure_lp_dress.gltf`) and their imports
-- `godot/art/theme/default_theme.tres`
-- `godot/game/greybox/end_set.gd` (`LUXURY_PILES` about line 292), `godot/game/greybox/end_sequence.gd` (REDO)
-- `godot/tests/match_status_test.gd` (constants of the REDO checks only)
-- `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`, `STYLE.md` (one line if mom's arm numbers are described there)
-
-**Done means**
-- Every body <= 5,000 triangles (PT13-4: 4,005-4,775); hair inside 400.
-- `arm_probe`: palms 0.9-2.2 cm under the bundle base and palms up >= 0.99 on all six, as PT13-4; `carry_pose_test` passes at its count.
-- `match_status_test` passes at its count (778, or more if a REDO check gains a row).
-- Full `node autobuild/verify.mjs` once, at the end, just before the final commit: every suite at its count, symmetry 190/190, bot match identical, network ok. (Tick budget 3v3: see the memory note; rerun perf_probe once if over and the sim diff is empty.)
-- **Frames: ONE capture set at the end, at most one redo.** Into `autobuild/frames/pt14_4/`:
-  - `turnaround.mjs --clip=idle@0.5` (all six), cropped with `tools/crop_frame.gd` to the neck: every collar a smooth round edge, no peak, no stray skin/cloth triangle.
-  - `turnaround.mjs --members=mom --clip=idle@0.5` and `--clip=carry_idle@0.5`, front and side: shoulders and upper arms smooth, no twisted or sheared arm, bundle on both palms.
-  - The REDO shots with `autobuild/frames/pt14_3/shoot.mjs` (copy it to `pt14_4/`): `pool_dive_land` (dad on the bed chest to knees), `pool_lap_a` (mom not in front of the dad), `kerb_sledge_3` (son seated over the board's middle).
-  Describe in PROGRESS.md what each actually shows.
-
-**Do NOT**
-- Retune `CarryIK` or the carry clips; change the rig, skeleton or bone names; add clips.
-- Change collision, sim, `content/` numbers, or the camera of the end shots.
-- Shoot 20 m / 40 m lineups, sweeps or extra sets; more than one redo.
-- Write a new test file; bot work.
-
 ## PT14-5 — Winners' jingle
 
 **Approach**

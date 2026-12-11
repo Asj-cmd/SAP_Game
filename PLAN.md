@@ -597,7 +597,7 @@ lifts the Playtest 13 receipt freeze.
   air path and pile contact, bundle-to-bundle overlap, and the mom's lap against everything in the placed
   scene. Presentation only. **Frames allowed: one set at the end (both scenes, a few moments each), at most
   one redo.**
-- [ ] **PT14-4 Characters.** (a) The shirt collars still show sharp peaks instead of a rounded neckline
+- [x] **PT14-4 Characters.** *(Done 2026-12-10: the neckline's crossing triangles are refined and cut exactly on the ring, plus `--ring-grow=2` on the three shirts for the flecks under the collar; non-uniform theme nudges on bones with bones below them move into the mesh at load (`ArtTheme`, 5 % limit), so mom's arms no longer shear; REDOs: bed 5x4 right of the pool by the house corner, the son sits tipped back on the board, the daughter out of the camera's line to the dad. Bodies 4,315-4,971 triangles. See PROGRESS.md.)* (a) The shirt collars still show sharp peaks instead of a rounded neckline
   (after PT13-4). The neckline is baked into the bodies by the rerig tool, so fix it there and re-run it (the
   packs are in `autobuild/Incoming`). (b) The mom's arms and shoulders still look odd, in carry and idle. A
   likely cause found in the code: her theme gives `spine_03` and her upper arms non-uniform scales, which turn
