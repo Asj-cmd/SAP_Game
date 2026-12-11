@@ -695,10 +695,11 @@ func shape_figure(art: Node3D, who: FamilyMember = null) -> void:
 	var lifted: float = 0.0  # feet raised by the nudges (shorter legs)
 	for skeleton: Node in art.find_children("*", "Skeleton3D", true, false):
 		var bones: Skeleton3D = skeleton as Skeleton3D
+		var kept: Dictionary[StringName, Vector3] = _reshape(art, bones, scales)
 		for bone_name: StringName in scales:
 			var bone: int = bones.find_bone(bone_name)
 			if bone >= 0:
-				bones.set_bone_pose_scale(bone, scales[bone_name])
+				bones.set_bone_pose_scale(bone, kept[bone_name] if kept.has(bone_name) else bones.get_bone_rest(bone).basis.get_scale())
 		var to_art: Transform3D = _chain(art, bones)
 		var head: int = bones.find_bone(&"Head")
 		if head >= 0:
@@ -721,6 +722,136 @@ func shape_figure(art: Node3D, who: FamilyMember = null) -> void:
 		factor = figure_height / drawn
 	art.scale = Vector3.ONE * factor
 	art.position = Vector3(0.0, -lifted * factor, 0.0)
+## PT14-4: a nudge whose x / y / z differ by more than SHEAR_LIMIT, on a bone
+## with bones below it, sheared everything below it whenever one of them turned
+## (a scale is in the parent's axes): mom's arms twisted and stretched in carry
+## (her spine_03 and upper arms), the legs of every pelvis nudge in a stride.
+## Such a nudge moves into the MESH instead: the vertices are put where the
+## nudged rig drew them at rest, the bone keeps scale one, and every joint below
+## it keeps the place the nudge gave it (a pose position: the clips key only the
+## pelvis's), so the rest pose looks exactly as before and nothing shears when it
+## moves. Head and hands keep theirs as bone scales (nothing turns below them).
+const SHEAR_LIMIT: float = 0.05
+## (The pelvis too: moved, the younger girl's carry fell 0.1 cm short of its
+## 0.5 cm margin over her crown, and CarryIK is not retuned; its nudges are x / z
+## only. The forearms are near-leaf: only the hand and fingers below them.)
+const KEEP_AS_BONE: Array[StringName] = [&"Head", &"hand_l", &"hand_r", &"pelvis", &"lowerarm_l", &"lowerarm_r"]
+## Reshaped meshes, by source mesh and nudges (each member's body is built once).
+static var _reshaped: Dictionary[String, ArrayMesh] = {}
+
+## Whether nudge `s` moves into the mesh on a bone named `bone_name` with
+## `children` bones below it.
+static func moves_into_mesh(bone_name: StringName, s: Vector3, children: int) -> bool:
+	if KEEP_AS_BONE.has(bone_name) or children == 0:
+		return false
+	return maxf(s.x, maxf(s.y, s.z)) - minf(s.x, minf(s.y, s.z)) > SHEAR_LIMIT + 1e-6
+
+## Applies the mesh half of `scales` to `bones`' skinned meshes under `art` and
+## the joint positions it needs; returns the nudges left as bone scales.
+func _reshape(art: Node3D, bones: Skeleton3D, scales: Dictionary[StringName, Vector3]) -> Dictionary[StringName, Vector3]:
+	var kept: Dictionary[StringName, Vector3] = {}
+	var moved: bool = false
+	for bone_name: StringName in scales:
+		var bone: int = bones.find_bone(bone_name)
+		if bone >= 0 and moves_into_mesh(bone_name, scales[bone_name], bones.get_bone_children(bone).size()):
+			moved = true
+		else:
+			kept[bone_name] = scales[bone_name]
+	if not moved:
+		return kept
+	var count: int = bones.get_bone_count()
+	var old_g: Array[Transform3D] = []
+	var new_g: Array[Transform3D] = []
+	old_g.resize(count)
+	new_g.resize(count)
+	var done: PackedByteArray = []
+	done.resize(count)
+	var order: Array[int] = []
+	# Parents first.
+	while order.size() < count:
+		for b: int in count:
+			var parent: int = bones.get_bone_parent(b)
+			if done[b] == 0 and (parent < 0 or done[parent] == 1):
+				done[b] = 1
+				order.append(b)
+	for b: int in order:
+		var bone_name: StringName = StringName(bones.get_bone_name(b))
+		var rest: Transform3D = bones.get_bone_rest(b)
+		var parent: int = bones.get_bone_parent(b)
+		var old_p: Transform3D = old_g[parent] if parent >= 0 else Transform3D.IDENTITY
+		var new_p: Transform3D = new_g[parent] if parent >= 0 else Transform3D.IDENTITY
+		# As Skeleton3D builds a pose: the rest's turn, then the pose scale (a
+		# nudge replaces the rest's own scale).
+		var rot: Basis = Basis(rest.basis.get_rotation_quaternion())
+		var own: Vector3 = rest.basis.get_scale()
+		old_g[b] = old_p * Transform3D(rot.scaled_local(scales.get(bone_name, own)), rest.origin)
+		var at: Vector3 = new_p.affine_inverse() * old_g[b].origin if parent >= 0 else rest.origin
+		new_g[b] = new_p * Transform3D(rot.scaled_local(kept.get(bone_name, own)), at)
+		bones.set_bone_pose_position(b, at)
+	for found: Node in art.find_children("*", "MeshInstance3D", true, false):
+		var view: MeshInstance3D = found as MeshInstance3D
+		if view.mesh == null or view.skin == null or view.mesh.has_meta(&"reshaped"):
+			continue
+		var key: String = "%d|%s" % [view.mesh.get_instance_id(), str(scales)]
+		if not _reshaped.has(key):
+			_reshaped[key] = _reshaped_mesh(view.mesh, view.skin, bones, old_g, new_g)
+		view.mesh = _reshaped[key]
+	return kept
+
+## `mesh` with every vertex (and normal) moved from where the rig `old_g` draws
+## it at rest to the bind position that the rig `new_g` draws at the same place.
+static func _reshaped_mesh(mesh: Mesh, skin: Skin, bones: Skeleton3D, old_g: Array[Transform3D],
+		new_g: Array[Transform3D]) -> ArrayMesh:
+	var old_m: Array[Transform3D] = []
+	var new_m: Array[Transform3D] = []
+	for i: int in skin.get_bind_count():
+		var b: int = skin.get_bind_bone(i)
+		if b < 0:
+			b = bones.find_bone(skin.get_bind_name(i))
+		var bind: Transform3D = skin.get_bind_pose(i)
+		old_m.append(old_g[maxi(b, 0)] * bind)
+		new_m.append(new_g[maxi(b, 0)] * bind)
+	var made: ArrayMesh = ArrayMesh.new()
+	for s: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var ix: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per: int = ix.size() / maxi(verts.size(), 1)
+		for v: int in verts.size():
+			# The blended skinning transforms, column by column.
+			var ac: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+			var mc: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+			for k: int in per:
+				var weight: float = w[v * per + k]
+				if weight <= 0.0:
+					continue
+				var o: Transform3D = old_m[ix[v * per + k]]
+				var n: Transform3D = new_m[ix[v * per + k]]
+				ac[0] += o.basis.x * weight; ac[1] += o.basis.y * weight; ac[2] += o.basis.z * weight
+				ac[3] += o.origin * weight
+				mc[0] += n.basis.x * weight; mc[1] += n.basis.y * weight; mc[2] += n.basis.z * weight
+				mc[3] += n.origin * weight
+			var a: Transform3D = Transform3D(Basis(ac[0], ac[1], ac[2]), ac[3])
+			var m: Transform3D = Transform3D(Basis(mc[0], mc[1], mc[2]), mc[3])
+			if absf(m.basis.determinant()) < 1e-12:
+				continue
+			var to: Transform3D = m.affine_inverse() * a
+			verts[v] = to * verts[v]
+			if v < normals.size():
+				normals[v] = (to.basis.inverse().transposed() * normals[v]).normalized()
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		if not normals.is_empty():
+			arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TANGENT] = null
+		var flags: int = mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		made.surface_set_material(s, mesh.surface_get_material(s))
+		made.surface_set_name(s, mesh.surface_get_name(s))
+	made.set_meta(&"reshaped", true)
+	return made
+
 ## The transform from `node`'s space into `top`'s (top's own transform excluded).
 static func _chain(top: Node3D, node: Node3D) -> Transform3D:
 	var at: Transform3D = Transform3D.IDENTITY
