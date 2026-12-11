@@ -28,10 +28,6 @@ const ACTOR_HEIGHT: float = 180.0
 ## Where the modelled bundle lives. Absent until Blender has been run, which is
 ## a supported state - see _cash_model.
 const CASH_MODEL: String = "res://art/models/cash.glb"
-## The round headline's top edge (PT6-2): this share of the screen's height, but
-## never higher than HEADLINE_GAP pixels under the cash bar's block.
-const HEADLINE_TOP_SHARE: float = 0.06
-const HEADLINE_GAP: float = 8.0
 ## How proud of the floor a team's floor tint sits. Enough to win the depth
 ## test against the floor it is laid on, little enough not to be a step.
 const PATCH_THICKNESS: float = 0.6
@@ -89,7 +85,6 @@ var _cameras: Array[ChaseCamera] = []
 var _split_screen: bool = false
 ## Holds every on-screen text label, so a clean capture can hide them in one go.
 var _text_layer: CanvasLayer = null
-var _hud: Label = null
 ## One line shown while the debug HUD is hidden: how to get it back, plus the
 ## network status a host or guest cannot do without (the join code, connecting).
 var _hud_hint: Label = null
@@ -200,6 +195,9 @@ var drawing: MatchRender = MatchRender.new(self)
 ## The match end: end sequence, its cast and sets, the receipt seed (PA-4 split).
 var ending: EndFlow = EndFlow.new(self)
 
+## Builds and refreshes the match HUD and its text lines (PA-4 split).
+var hud_driver: MatchHudDriver = MatchHudDriver.new(self)
+
 func _ready() -> void:
 	# PA-2: the log's header (version, OS, GPU, renderer...) before anything is built,
 	# so a player's godot.log says what machine it came from.
@@ -208,11 +206,11 @@ func _ready() -> void:
 	# 2D layer is scaled by the screen's scale and text keeps its size there (Windows
 	# reports 1; `--ui-scale=N` forces it, the Retina stand-in); a window smaller than
 	# the 1600x900 the screens are laid out for is fitted down to it.
-	_apply_ui_scale()
-	get_window().size_changed.connect(_apply_ui_scale)
+	hud_driver._apply_ui_scale()
+	get_window().size_changed.connect(hud_driver._apply_ui_scale)
 	add_child(audio)
 	_build_lighting()
-	_build_hud()
+	hud_driver._build_hud()
 	# The debug split can be asked for at startup as well as with F2, so an
 	# unattended run can capture a frame of it. A mode nobody can screenshot is
 	# a mode that quietly rots.
@@ -981,7 +979,7 @@ func _process(delta: float) -> void:
 	_warm_during_lineup(delta)
 	FrameLog.add("warm", stamp)
 	stamp = FrameLog.now()
-	_update_hud()
+	hud_driver._update_hud()
 	FrameLog.add("hud", stamp)
 
 ## The round-start lineup (PT4-2, FamilyLineup): while the confirmed world counts
@@ -994,16 +992,6 @@ var _capture_requested: bool = false
 ## `--frame-log=N` (PT6-3), else null.
 var _frame_log: FrameLog = null
 
-## PT13-6: the 2D layer's scale for this window (PlayerSettings.ui_scale / ui_fit),
-## again on every resize or fullscreen switch; the 3D render scale follows the fit.
-func _apply_ui_scale() -> void:
-	var window: Window = get_window()
-	var screen: float = PlayerSettings.ui_scale(OS.get_cmdline_user_args(), DisplayServer.screen_get_scale())
-	var fit: float = PlayerSettings.ui_fit(Vector2(window.size), screen)
-	window.content_scale_factor = screen * fit
-	if not is_equal_approx(PlayerSettings.render_fit, fit):
-		PlayerSettings.render_fit = fit
-		PlayerSettings.current().apply_render_scale()
 ## Start-of-match warm-up (PT6-3): seconds the lineup has been up, and the
 ## off-screen draw of the chase view.
 var _lineup_seconds: float = 0.0
@@ -1621,235 +1609,10 @@ func _blockout_solid(blocker: AABB, theme: ArtTheme, lot_ground: AABB, roof_top:
 		solid.layers = WorldBackdrop.OUTDOOR_LAYER
 	_geometry.add_child(solid)
 
-func _build_hud() -> void:
-	_text_layer = CanvasLayer.new()
-	add_child(_text_layer)
-	_debug_hud_visible = OS.get_cmdline_user_args().has("--debug-hud")
-	# Every text here is in the shared UI theme (PT2-6): cream on a charcoal outline.
-	var ui: Theme = UiTheme.current()
-	_hud = Label.new()
-	_hud.position = Vector2(16, 12)
-	_hud.theme = ui
-	_hud.theme_type_variation = UiTheme.HUD
-	_hud.add_theme_font_size_override("font_size", 15)
-	_text_layer.add_child(_hud)
-	_hud_hint = Label.new()
-	_hud_hint.position = Vector2(16, 12)
-	_hud_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
-	_hud_hint.theme = ui
-	_hud_hint.theme_type_variation = UiTheme.HUD
-	_hud_hint.add_theme_font_size_override("font_size", 13)
-	_text_layer.add_child(_hud_hint)
-	_banner = Label.new()
-	_banner.position = Vector2(16, 300)
-	_banner.theme = ui
-	_banner.theme_type_variation = UiTheme.HUD
-	_text_layer.add_child(_banner)
-	_status = Label.new()
-	_status.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_status.offset_top = 36.0
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.theme = ui
-	_status.theme_type_variation = UiTheme.HUD
-	_text_layer.add_child(_status)
-	_status.visible = false  # the line stays for the debug HUD only
-	_match_hud = MatchHud.new()
-	_text_layer.add_child(_match_hud)
-	_text_layer.add_child(_guide)
-	_text_layer.add_child(feedback)
-	_headline = Label.new()
-	_headline.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_headline.offset_top = MatchHud.top_block_bottom() + HEADLINE_GAP
-	_headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_headline.theme = ui
-	_headline.theme_type_variation = UiTheme.HUD_BIG
-	UiTheme.word_art(_headline)  # PT7-6: raid countdown and win headlines
-	_text_layer.add_child(_headline)
-	_lineup.attach(_text_layer)
-	_tell_layer = CanvasLayer.new()
-	add_child(_tell_layer)
-	_tell_overlay = TeamTellOverlay.new()
-	_tell_overlay.tell = TeamTell.current()
-	_tell_overlay.colours = ArtTheme.current().family_colours
-	_tell_layer.add_child(_tell_overlay)
 
 # ---- HUD ----
 
-## Every tuned number here is READ from content (WORLD_AUTHORING.md §9).
-## Nothing states how long shelter lasts, or that a grab ends it.
-func _update_hud() -> void:
-	var truth: SimWorld = link.outcome_world()
-	# The debug HUD carries the same numbers, on the same rows of screen.
-	# The end sequence (PT2-7) has the screen to itself: no HUD, no headline.
-	var sequence: bool = _end.running
-	# PT8-4: nothing of the match behind the title, a menu card or the lobby.
-	var behind: bool = _menu_or_lobby_open()
-	_status.visible = link.is_ready() and _debug_hud_visible and not sequence and not behind
-	_match_hud.visible = link.is_ready() and not _debug_hud_visible and not sequence and not behind
-	_headline.visible = link.is_ready() and not sequence and not behind
-	_banner.visible = not behind
-	# PT6-2: in the top band, just under the cash bar's block, not a fixed 180 px
-	# down (that put a two-line round result over the lineup's heads on a 720p
-	# window). 6 % of the screen's height on a tall screen, never over the bar.
-	_headline.offset_top = maxf(get_viewport().get_visible_rect().size.y * HEADLINE_TOP_SHARE,
-		MatchHud.top_block_bottom() + HEADLINE_GAP)
-	var ended: bool = link.is_ready() and truth.match_phase == SimWorld.MatchPhase.MATCH_END and not _split_screen
-	if sequence:
-		ended = false
-		if _pause.is_open():
-			_set_paused(false)
-	elif ended and not _end_done:
-		ended = false
-	if ended:
-		_results.show_for(truth, level, link.role != MatchLink.Role.GUEST, &"", _rosters(), _tally,
-			ending._receipt_seed())
-		if _pause.is_open():
-			_set_paused(false)
-		_headline.visible = false  # the panel says it; the text stays for the pilot
-		_capture_mouse(false)
-	elif _results.visible and not _screen_hold:
-		_results.hide_panel()
-		if not _pause.is_open():
-			_capture_mouse(not _split_screen)
-	# PT6-11 REDO: the receipt has the screen below the bar; no clock, strips or event lines over it.
-	_match_hud.compact = _results.visible
-	# PT7-1 (c): nor over the lineup, whose labels sit at the bottom left too.
-	feedback.show_lines(not _results.visible and not _lineup.active and not behind)
-	if link.is_ready():
-		var mine: SimEntity = truth.get_entity(_local_actor())
-		_status.text = MatchStatus.line(truth, level, mine)
-		if _match_hud.visible:
-			_match_hud.refresh(truth, level, mine, players[0] if not players.is_empty() else null,
-				link.predicted_world().get_entity(_local_actor()))
-		_guide.visible = not _debug_hud_visible and not behind and not sequence
-		if _guide.visible:
-			_guide.refresh(truth, mine, get_process_delta_time())
-		_headline.text = MatchStatus.headline(truth, level, link.role != MatchLink.Role.GUEST)
-	# The minimap is match HUD: not under the lobby, the results or a match that ended.
-	_tell_overlay.in_match = link.is_ready() and not ended and not _results.visible \
-		and not behind and not sequence \
-		and truth.match_phase != SimWorld.MatchPhase.MATCH_END
-	_hud.visible = _debug_hud_visible and not behind
-	_hud_hint.visible = not _debug_hud_visible and not behind
-	if not _debug_hud_visible:
-		# PT8-5: no debug text unless F1 is on, in every build; only a guest still
-		# connecting sees its line (MatchStatus.hint_text).
-		_hud_hint.text = MatchStatus.hint_text(false, link.role, link.is_ready(), _network_line())
-		return
-	var zone: ZoneDef = level.sheltered_zone()
-	var lines: PackedStringArray = PackedStringArray()
 
-	lines.append(_network_line())
-	lines.append("SAFE ROOM: %s     [1]/[2] restart with the other configuration" % _describe_shelter(zone))
-	# PT14-1: the match seed, so a match can be replayed with --seed=N.
-	lines.append("%s   round %d   %s   seed %d" % [
-		_phase_name(world.match_phase),
-		world.round_number,
-		"%.1fs" % SimWorld.ticks_to_seconds(world.phase_ticks_remaining),
-		link.shown_seed(),
-	])
-	for team: TeamDef in level.teams:
-		lines.append("%s  cash %d  rounds %d" % [
-			FamilyNames.name_of(team.id), world.score_for(team.id), world.round_wins_for(team.id),
-		])
-		# PT5-1: who plays whom, as the lobby has it.
-		lines.append("    " + ", ".join(PackedStringArray(_roster_of(team.id))))
-
-	lines.append("")
-	for seat: int in players.size():
-		var actor: SimEntity = world.get_entity(players[seat].actor_id)
-		if actor == null:
-			continue
-		lines.append("P%d %s  %s%s%s" % [
-			seat + 1,
-			players[seat].device_name(),
-			"HELD %.1fs" % SimWorld.ticks_to_seconds(actor.capture_ticks_remaining) if actor.is_captured else "free",
-			"  carrying" if actor.is_carrying() else "",
-			"  sheltered%s" % _shelter_remaining(actor) if actor.is_protected() else "",
-		])
-
-	# What each bot thinks it is doing. Behaviour that cannot be read off the
-	# screen gets debugged by staring at capsules and guessing.
-	if link.crew != null:
-		for actor_id: int in link.crew.actor_ids():
-			var bot: SimEntity = world.get_entity(actor_id)
-			var task: BotTask = link.crew.director_for(actor_id).current_task()
-			if bot == null:
-				continue
-			lines.append("BOT %s  %s  %s%s" % [
-				FamilyNames.name_of(bot.team),
-				BotCrew.Seat.keys()[link.crew.seat_of(actor_id)],
-				BotTask.Kind.keys()[task.kind],
-				"  carrying" if bot.is_carrying() else "",
-			])
-
-	# Where the camera IS, not where it should be. A blank window has several
-	# causes that look identical from the outside - no camera in the viewport, a
-	# rig stranded at the origin, a near plane swallowing the level - and this
-	# line separates the ones about position from the ones that are not.
-	lines.append("")
-	for seat: int in _cameras.size():
-		lines.append("cam%d %s  near %.0f far %.0f" % [
-			seat + 1,
-			_cameras[seat].world_position().round(),
-			_cameras[seat].camera.near,
-			_cameras[seat].camera.far,
-		])
-
-	lines.append("")
-	lines.append("move WASD / left stick    look mouse / right stick")
-	lines.append("jump SPACE or A    crouch SHIFT or LS (hold)")
-	lines.append("seize / free ally E or B    grab-drop LMB / X    throw RMB / RB")
-	lines.append("[F1] hide this    [F4] bot paths %s" % ("on" if _show_paths else "off"))
-	lines.append("team tell: %s    [F5] marker  [F6] minimap  [F7] wristband  [F8] kid swap"
-		% TeamTell.current().describe())
-	lines.append("[F10] leave to menu    [F2] split-screen debug    [F3] bots %s    [F12] save a frame    [Esc] release mouse"
-		% ("on" if _bots_enabled else "off"))
-	if _split_screen and Input.get_connected_joypads().size() < 2:
-		lines.append("!! split-screen wants two pads - both seats are on one")
-	_hud.text = "\n".join(lines)
-
-## Which end of the match this window is, and what a second machine needs.
-##
-## The code is on screen because that is where somebody reads it from. Anything
-## that makes a player go and find it is friction the invite path exists to
-## remove, and the fallback should not be worse than it has to be.
-func _network_line() -> String:
-	match link.role:
-		MatchLink.Role.HOST:
-			return "HOSTING   code %s   %d connected   tick %d   late inputs %d   repeats %d" % [
-				link.session_code(), link.transport.peers().size(), world.tick,
-				link.net_stats.late_inputs, link.net_stats.duplicate_inputs,
-			]
-		MatchLink.Role.GUEST:
-			if not link.is_ready():
-				return "CONNECTING to the host...   [F10] cancel"
-			var waiting: String = "  REACHING..." if not link.awaiting().is_empty() else ""
-			return "JOINED   confirmed %d   predicting %+d   remote -%d ticks%s\n  net %s" % [
-				link.outcome_world().tick,
-				link.predicted_world().tick - link.outcome_world().tick,
-				level.tuning.interpolation_delay_ticks,
-				waiting,
-				link.net_stats.describe(),
-			]
-	return "LOCAL   one machine, no network"
-
-func _describe_shelter(zone: ZoneDef) -> String:
-	if zone == null or not zone.grants_safety():
-		return "none"
-	var parts: PackedStringArray = PackedStringArray()
-	parts.append("%.1fs" % zone.safe_duration_seconds if zone.safety_is_timed() else "no timer")
-	if zone.safe_ends_on_pickup:
-		parts.append("ends on pickup")
-	return " + ".join(parts)
-
-func _shelter_remaining(actor: SimEntity) -> String:
-	if actor.safe_ticks_remaining == SimEntity.SAFE_UNLIMITED:
-		return ""
-	return " %.1fs" % SimWorld.ticks_to_seconds(actor.safe_ticks_remaining)
-
-func _phase_name(phase: SimWorld.MatchPhase) -> String:
-	return SimWorld.MatchPhase.keys()[phase]
 
 # ---- input that is not a player's ----
 
