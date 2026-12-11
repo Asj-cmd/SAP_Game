@@ -188,9 +188,10 @@ func set_colour_palette(name: String) -> void:
 	apply_palette()
 	save()
 
-## Pushes the chosen palette to the art theme (`--colour-palette=` wins).
+## Pushes the chosen palette to the art theme (`--colour-palette=` wins; an
+## unattended run, like the team tell's, ignores the saved choice).
 func apply_palette() -> void:
-	var chosen: String = colour_palette
+	var chosen: String = "standard" if TeamTell._transient() else colour_palette
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--colour-palette="):
 			chosen = palette_named(arg.trim_prefix("--colour-palette="))

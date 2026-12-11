@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 150 # +5 PT14-8 bot difficulty
+const EXPECTED_CHECKS: int = 173 # +5 PT14-8 bot difficulty, +23 PA-1 palette
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_light_moods()
 	_test_retired_free_key()
 	_test_bindings()
+	_test_palette()
 	_remove()
 
 	var ran: int = _passed + _failed
