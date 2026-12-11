@@ -10,6 +10,7 @@ extends SceneTree
 ##        [--normal-smooth=4] [--egg=1] [--egg-depth-max=1.45] [--kinds=Jacket:trim,Shirt:shirt]
 ##        [--hair=combover|beehive|bob|mohawk|pigtails_long|pigtails_short] [--hair-height=8]
 ##        [--belly=9] [--accessory=glasses_mustache|apron|headband|backpack]
+##        [--ring-edge=1.2] [--ring-grow=0]
 ##
 ## --hair (P2-6) adds plain solid hair shapes on the blank head, painted `hair`
 ## and rigid on the Head bone; --belly pushes the front of the lower torso out
@@ -1390,6 +1391,29 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 		var ok: int = 1 if zone.call(mid) else 0
 		for k: int in 3:
 			near_ok[t * 3 + k] = ok
+	# PT14-4 REDO: the shirts' packs leave skin triangles just past the zone's
+	# floor at the sides of the V, seen as a fleck under the collar. `--ring-grow=N`
+	# adds, N times over, every bare triangle wholly under the ring that shares a
+	# corner with one already in (only on the bodies that need it: the tank top's
+	# bare shoulders must stay bare).
+	var grown: int = 0
+	for pass_i: int in int(_opts.get("ring-grow", "0")):
+		var held: Dictionary = {}
+		for t: int in points.size() / 3:
+			if near_ok[t * 3] == 1:
+				for k: int in 3:
+					held[points[t * 3 + k]] = true
+		var add: Array[int] = []
+		for t: int in points.size() / 3:
+			var a: int = t * 3
+			if near_ok[a] == 1 or colours[a] != bare or f[a] >= 0.0 or f[a + 1] >= 0.0 or f[a + 2] >= 0.0:
+				continue
+			if held.has(points[a]) or held.has(points[a + 1]) or held.has(points[a + 2]):
+				add.append(a)
+		for a: int in add:
+			for k: int in 3:
+				near_ok[a + k] = 1
+		grown += add.size()
 	var p_out: PackedVector3Array = []
 	var c_out: PackedColorArray = []
 	var w_out: Array[Dictionary] = []
@@ -1449,9 +1473,9 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 			var off: float = float(_ring_f.call(p_out[a + k]))
 			if (c_out[a + k] == bare and off < -0.05 * cm) or (c_out[a + k] != bare and off > 0.05 * cm):
 				wrong += 1
-	print("neckline: centre (%.1f, %.1f) from the neck joint, ring y front %.1f sides %.1f back %.1f; %d triangles added at the front, %d cut, %d pieces to skin, %d to cloth, %d corners on the wrong side" % [
+	print("neckline: centre (%.1f, %.1f) from the neck joint, ring y front %.1f sides %.1f back %.1f; %d triangles added at the front, %d cut, %d pieces to skin, %d to cloth, %d corners on the wrong side, %d grown" % [
 		centre.x - neck.x, centre.y - neck.z, _neck_ring_y(neck.y, 0.0, cm), _neck_ring_y(neck.y, PI * 0.5, cm),
-		_neck_ring_y(neck.y, PI, cm), refined, cut_n, to_skin, to_cloth, wrong])
+		_neck_ring_y(neck.y, PI, cm), refined, cut_n, to_skin, to_cloth, wrong, grown])
 	return {"points": p_out, "colours": c_out, "weights": w_out, "egg_normal": n_out, "egg_w": e_out}
 
 ## Where the ring crosses the edge between two soup corners [point, colour,

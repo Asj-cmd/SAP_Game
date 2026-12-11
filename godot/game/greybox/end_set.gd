@@ -81,7 +81,11 @@ const SOLD_BOARD_BOTTOM: float = 250.0
 ## PT14-4 (REVIEW): the dad's lane and bed moved to the pool's right, past x 480
 ## and back by the house's corner (z -350); he runs in from the right (-x), so
 ## the mom's lap (LAP_START) never passes between the camera and him.
-const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(347, 412), Vector2(390, -40), Vector2(-220, 178)]
+## PT14-4 redo (REVIEW): the daughter 390,-40 -> 190,-80 (in front of plant_r):
+## at 390 she stood on the camera's line to the lying dad and hid his middle; at
+## 190 she is ~15 degrees right of the shot's middle and he starts at ~22
+## (camera 580-700 out).
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(347, 412), Vector2(190, -80), Vector2(-220, 178)]
 const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0.35)]
 
 ## PT13-5: the losers' street. The road's top in the set frame (the set's origin

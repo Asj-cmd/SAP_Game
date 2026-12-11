@@ -27,7 +27,9 @@ const BODIES = {
     // nape, wider base). Lower than the brief's 8 cm (see DECISIONS PT9-4).
     // PT14-4: the neckline's refinement stops at 1.6 cm triangles (not 1.2) to
     // stay inside 5,000 triangles with the sweatband and tufts.
-    args: ["--hair=mohawk", "--hair-height=5", "--hair-width=0.42", "--accessory=headband", "--ring-edge=1.6"] },
+    // PT14-4 REDO: --ring-grow=2 paints the skin flecks left under the collar's
+    // sides on the three shirts (not the girls: the tank top's shoulders are bare).
+    args: ["--hair=mohawk", "--hair-height=5", "--hair-width=0.42", "--accessory=headband", "--ring-edge=1.6", "--ring-grow=2"] },
   female: { src: join(WOMEN, "Female_Casual.fbx"), rig: "figure_female", out: "figure_lp_female" },
   dress: { src: join(WOMEN, "Female_Dress.fbx"), rig: "figure_female", out: "figure_lp_dress",
     // Her bun makes the head box 1.77 deep for 1 wide; the other women are 1.27.
@@ -40,11 +42,11 @@ const BODIES = {
   tank: { src: join(WOMEN, "Female_TankTop.fbx"), rig: "figure_female", out: "figure_lp_tank",
     args: ["--hair=pigtails_short", "--accessory=backpack"] },
   shirt: { src: join(MEN, "Male_Shirt.fbx"), rig: "figure_male", out: "figure_lp_shirt",
-    args: ["--hair=combover", "--belly=13", "--accessory=glasses_mustache"] },
+    args: ["--hair=combover", "--belly=13", "--accessory=glasses_mustache", "--ring-grow=2"] },
   casual: { src: join(MEN, "Male_Casual.fbx"), rig: "figure_male", out: "figure_lp_casual",
     // PT4-8 REDO: a narrow ridge (half the elder boy's base width); 0.32 read as a dome.
     // PT9-4: 4 cm, half-width 0.30.
-    args: ["--hair=mohawk", "--hair-height=4", "--hair-width=0.30", "--accessory=headband"] },
+    args: ["--hair=mohawk", "--hair-height=4", "--hair-width=0.30", "--accessory=headband", "--ring-grow=2"] },
 };
 // PT13-4: every body gets the rounded neckline (the tool default) and the mitten
 // tapered to a rounded tip (--hands=round, REVIEW). --hands=fingers builds the
