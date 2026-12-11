@@ -59,7 +59,7 @@ func _arm_capture() -> void:
 		await main.get_tree().process_frame
 	if request.paths:
 		main._show_paths = true
-		main._draw_paths()
+		main.drawing._draw_paths()
 		await main.get_tree().process_frame
 	var stage: String = main._argument("--capture-stage=", "")
 	if stage != "":
@@ -98,7 +98,7 @@ func _arm_capture() -> void:
 			who = ArtTheme.current().member(StringName(named))
 			if who == null:
 				push_error("frame capture: no family member %s" % named)
-		var posed: Node3D = main._figure_instance(team, model, slot, who)
+		var posed: Node3D = main.drawing._figure_instance(team, model, slot, who)
 		if posed == null:
 			push_error("frame capture: no figure model to stand at %s" % spot)
 			break
@@ -124,7 +124,7 @@ func _arm_capture() -> void:
 			if not FigureAnimation.pose(art, StringName(clip_name), seconds):
 				push_error("frame capture: no figure clip %s" % clip_name)
 			elif clip_name.begins_with("carry_"):
-				main._capture_carry(posed, art)
+				main.drawing._capture_carry(posed, art)
 	for i: int in request.props.size():
 		var spot: Vector4 = request.props[i]
 		var prop: Node3D = ArtTheme.current().prop_instance(request.prop_models[i])
@@ -351,7 +351,7 @@ func _capture_chase(request: FrameCapture) -> void:
 		for settle: int in 3:
 			await main.get_tree().physics_frame
 		# The same fade play applies to the seat's own body.
-		GameMain._set_opacity(stand_in, chase.body_opacity())
+		MatchRender._set_opacity(stand_in, chase.body_opacity())
 		await main.get_tree().process_frame
 		await main.get_tree().process_frame
 		await _capture_frame(request.path_for(request.eyes.size() + i))
@@ -548,7 +548,7 @@ func _click_later(button: MouseButton, at: float) -> void:
 func _stand_in(member_id: String = "") -> Node3D:
 	var root: Node3D = Node3D.new()
 	var who: FamilyMember = ArtTheme.current().member(StringName(member_id)) if member_id != "" else null
-	var art: Node3D = main._figure_instance(&"team_a", null, 0, who)
+	var art: Node3D = main.drawing._figure_instance(&"team_a", null, 0, who)
 	if art != null:
 		root.add_child(art)
 		return root

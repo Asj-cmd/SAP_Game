@@ -25,52 +25,13 @@ const CAMERA_COLLISION_LAYER: int = 2
 ## simplification, called out because it is why the mesh needs a vertical
 ## offset to stand ON the floor rather than half-sunk into it.
 const ACTOR_HEIGHT: float = 180.0
-## Edge of the cube a carriable is drawn as.
-##
-## Named because _view_offset needs it: the simulation treats a carriable as a
-## POINT, so a mesh centred on that point buries half of itself in whatever the
-## point is resting on.
-const CASH_SIZE: float = 50.0
 ## Where the modelled bundle lives. Absent until Blender has been run, which is
 ## a supported state - see _cash_model.
 const CASH_MODEL: String = "res://art/models/cash.glb"
-## A held bundle is drawn this far above the top of its carrier's head (see
-## _hold_carried).
-const CARRY_GAP: float = 12.0
 ## The round headline's top edge (PT6-2): this share of the screen's height, but
 ## never higher than HEADLINE_GAP pixels under the cash bar's block.
 const HEADLINE_TOP_SHARE: float = 0.06
 const HEADLINE_GAP: float = 8.0
-## Per-team character models, absent until Blender has been run.
-const ACTOR_MODEL: String = "res://art/models/character_%s.glb"
-## How tall a crouched actor is drawn, as a fraction of standing.
-##
-## PRESENTATION ONLY. The simulation's crouch is a smaller collision sphere
-## (MovementSystem._crouch_radius_scale); this is the mesh agreeing with it, so
-## a crouched body LOOKS like it fits under the counter it actually fits under.
-## Nothing here feeds back into the rules, and a Blender character with a real
-## crouch pose replaces this by reading the same SimEntity.stance.
-##
-## 0.72, not the collider's 0.5. A person who ducks loses about a quarter of
-## their height - they bend, they do not halve. Squashing a whole figure to the
-## collider's ratio put the head at knee level and read as a body sunk into the
-## floor rather than a crouch, which is the complaint this number answers. The
-## two do not have to agree: the collider is a sphere and the drawing is a
-## person, and only the collider decides what fits.
-const CROUCH_VIEW_SCALE: float = 0.72
-## How fast the capsule resizes toward its target height, per second.
-##
-## Smoothed rather than snapped because the stance flips in ONE tick and a mesh
-## that halves instantly reads as a glitch rather than as ducking. Fast enough
-## to stay honest about what the collider is doing - a body is only ever a few
-## frames out of step with its own hitbox.
-const CROUCH_VIEW_SPEED: float = 8.0
-## How fast a drawn body turns to face its travel, per second. Fast enough that
-## a change of direction does not look like drifting, slow enough that the
-## turn is visible rather than instant.
-const FACE_RATE: float = 12.0
-## Drawn speed (units/s) under which a body keeps its facing (`_face`).
-const FACE_MIN_SPEED: float = 40.0
 ## How proud of the floor a team's floor tint sits. Enough to win the depth
 ## test against the floor it is laid on, little enough not to be a step.
 const PATCH_THICKNESS: float = 0.6
@@ -83,8 +44,6 @@ const LOT_TOP_DROP: float = 3.0
 const CEILING_LAMP_DROP: float = 60.0
 
 const SNAP_DISTANCE: float = 400.0
-## How long a released bundle takes to go from the hands onto its sim arc (P4-2).
-const RELEASE_BLEND: float = 0.25
 ## Confirmed states kept for interpolating remote bodies. A second or so: enough
 ## to ride out a late packet, short enough that nothing stale is ever drawn.
 const CONFIRMED_HISTORY: int = 32
@@ -110,50 +69,14 @@ var _previous: Dictionary[int, SimEntity] = {}
 var _accumulator: float = 0.0
 
 var _actor_views: Dictionary[int, MeshInstance3D] = {}
-## Released-bundle blend (`_release_blend`): held last frame, gap, time left.
-var _bundle_was_held: Dictionary[int, bool] = {}
-var _release_gap: Dictionary[int, Vector3] = {}
-var _release_left: Dictionary[int, float] = {}
-## Loose-bundle tumble and bounce (P4-5): the spin/hop state, each bundle's drawn
-## box in its own view space (the spin is about its middle), and where a
-## tumbling bundle's resting point is drawn this frame (its contact shadow).
-var _tumble: BundleTumble = BundleTumble.new()
-var _bundle_boxes: Dictionary[int, AABB] = {}
 var _bundle_base: Dictionary[int, Vector3] = {}
 ## Per drawn figure: its animation driver (P2-3), absent when the figure has no
 ## animation set (fallback models, capsules), and the confirmed state it was
 ## last driven from, to spot one-shots (_animate).
 var _animators: Dictionary[int, FigureAnimator] = {}
-var _anim_carrying: Dictionary[int, int] = {}
-## Bundle id -> in flight last frame, from the confirmed world (PT3-2 landing thud).
-var _bundle_flying: Dictionary[int, bool] = {}
-var _bundle_held: Dictionary[int, bool] = {}
-## Bundles let go from a hand and not yet landed (the ones that thud).
-var _bundle_let_go: Dictionary[int, bool] = {}
-var _anim_captured: Dictionary[int, bool] = {}
-var _anim_sentence: Dictionary[int, int] = {}
-## Spotted startle (PT2-2), presentation only: per carrier, the bundle it held
-## when last spotted and the tick that happened. Re-arms after SPOTTED_COOLDOWN,
-## or at once when the carrier holds a different bundle (or none).
-var _spotted_bundle: Dictionary[int, int] = {}
-var _spotted_tick: Dictionary[int, int] = {}
-## A defender of the cash's family this close (horizontal, units) and within
-## SPOTTED_HEIGHT vertically spots the carrier. No line of sight test (REVIEW).
-const SPOTTED_DISTANCE: float = 600.0
-const SPOTTED_HEIGHT: float = 200.0
-const SPOTTED_COOLDOWN: float = 8.0
-var _anim_last_seen: Dictionary[int, Vector3] = {}
-## `--anim-log`: print every one-shot as it fires (who, which, sim time), to find
-## the moment a follow sheet should catch.
-var _anim_log: bool = OS.get_cmdline_user_args().has("--anim-log")
-## `--tumble-log`: print a tumbling bundle's sim point and drawn base every frame (P4-5).
-var _tumble_log: bool = OS.get_cmdline_user_args().has("--tumble-log")
 ## The last figure each one-shot fired on (`throw`, `grab`, `seize`, `free`), for
 ## `--capture-follow=on:<one-shot>`.
 var _anim_fired: Dictionary[StringName, int] = {}
-## How far from a seized or freed body the actor who did it may be, to be
-## animated reaching for it. Generous: the victim's last confirmed spot lags.
-const INTERACT_REACH: float = 400.0
 ## Capsule height currently being drawn per actor, eased toward the stance's
 ## target. Presentation state, never read by a rule.
 var _view_heights: Dictionary[int, float] = {}
@@ -196,8 +119,6 @@ var _tell_extras: Array[TeamTellOverlay.Body] = []
 ## origin; meta `shadow_radius`).
 var _contact_shadows: ContactShadows = null
 var _shadow_extras: Array[Node3D] = []
-## Drawn height per actor's figure (its family member's), for the marker.
-var _figure_heights: Dictionary[int, float] = {}
 ## Enter was pressed on the result screen; sent with the next tick.
 var _rematch_asked: bool = false
 ## Start was pressed (PT14-1): the start command goes out with the next tick.
@@ -217,14 +138,6 @@ var _confirmed_frames: Array[Dictionary] = []
 var _remote_clock: float = 0.0
 var _seat_shown: int = SimEntity.NO_ENTITY
 
-## Bot routes, drawn on request.
-##
-## Behaviour that cannot be seen gets diagnosed by staring at capsules and
-## guessing - "the bot is stuck" becomes an argument about pathfinding when it
-## is really about following. One marker per waypoint, and the one currently
-## being steered towards is picked out, so the difference between a bad route
-## and a bad follow is visible at a glance.
-var _path_markers: Array[MeshInstance3D] = []
 var _show_paths: bool = false
 
 ## How this window takes part in a match, and with what. Filled from the command
@@ -282,13 +195,12 @@ var audio: GameAudio = GameAudio.new()
 
 ## Deadpan feedback (P5-4): event line, vanish puff, cut, camera nudge. Presentation only.
 var feedback: GameFeedback = GameFeedback.new()
-const NUDGE_LANDING: float = 6.0
-const NUDGE_SEIZED: float = 12.0
-var _fb_scores: Dictionary[StringName, int] = {}
-var _fb_air: int = 0
 
 ## Debug frame captures: staging, posing screens, chase / follow shots (PA-4 split).
 var posing: CapturePosing = CapturePosing.new(self)
+
+## Draws the match: bodies, bundles, animation, facings, fades (PA-4 split).
+var drawing: MatchRender = MatchRender.new(self)
 
 func _ready() -> void:
 	# PA-2: the log's header (version, OS, GPU, renderer...) before anything is built,
@@ -592,7 +504,7 @@ func _tear_down() -> void:
 	for view: MeshInstance3D in _actor_views.values():
 		view.queue_free()
 	_actor_views.clear()
-	_clear_animators()
+	drawing._clear_animators()
 	_view_heights.clear()
 	_facings.clear()
 	_body_opacity.clear()
@@ -702,7 +614,7 @@ func _show_menu_backdrop(on: bool) -> void:
 	if _menu_backdrop == null:
 		_menu_backdrop = MenuBackdrop.new()
 		add_child(_menu_backdrop)
-		_menu_backdrop.build(level, _figure_instance)
+		_menu_backdrop.build(level, drawing._figure_instance)
 	_set_menu_haze(true)
 	_orbit_menu_camera(0.0)
 
@@ -796,7 +708,7 @@ func _start(variant: MatchLevel.SafeVariant) -> void:
 	_build_seats()
 	if link.role != MatchLink.Role.GUEST:
 		_seat_shown = link.actor_id
-	_rebuild_views()
+	drawing._rebuild_views()
 	_previous = _snapshot()
 	_accumulator = 0.0
 
@@ -1042,9 +954,9 @@ func _process(delta: float) -> void:
 		_accumulator = 0.0
 
 	_advance_remote_clock(delta)
-	_draw_paths()
+	drawing._draw_paths()
 	stamp = FrameLog.now()
-	_render(_accumulator / SimWorld.SECONDS_PER_TICK, delta)
+	drawing._render(_accumulator / SimWorld.SECONDS_PER_TICK, delta)
 	FrameLog.add("render", stamp)
 	stamp = FrameLog.now()
 	_jump_to_raid()
@@ -1322,7 +1234,7 @@ var _lineup_key: String = ""
 ## One drawn-only lineup figure (PT6-9), held in the idle pose, facing `face`;
 ## the real bodies are hidden while any stand.
 func _cast_lineup_figure(team: StringName, slot: int, foot: Vector3, face: Vector3) -> void:
-	var holder: Node3D = _figure_instance(team, null, slot)
+	var holder: Node3D = drawing._figure_instance(team, null, slot)
 	if holder == null:
 		return
 	holder.position = foot
@@ -1586,9 +1498,9 @@ func _end_frame(team: TeamDef, kind: EndSet.Kind = EndSet.Kind.LUXURY) -> Dictio
 ## The cash bundle as one mesh (its parts' transforms and dressed materials baked
 ## in) for the end sets' piles and rain; null without the model.
 func _end_bundle_mesh() -> Mesh:
-	if _cash_model() == null:
+	if drawing._cash_model() == null:
 		return null
-	var prop: Node3D = _cash_model().instantiate() as Node3D
+	var prop: Node3D = drawing._cash_model().instantiate() as Node3D
 	ArtTheme.current().dress(prop, ArtTheme.current().cash)
 	var baked: ArrayMesh = ArrayMesh.new()
 	for found: Node in prop.find_children("*", "MeshInstance3D", true, false):
@@ -1617,7 +1529,7 @@ func _end_bundle_mesh() -> Mesh:
 ## son's next skim). A moving role is placed at its pose for the scene's start.
 func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSet, shot: int,
 		bundle: Mesh = null) -> void:
-	var holder: Node3D = _figure_instance(team, null, slot)
+	var holder: Node3D = drawing._figure_instance(team, null, slot)
 	if holder == null:
 		return
 	var face: Vector3 = spot["face"]
@@ -1926,61 +1838,13 @@ func _track_cameras(delta: float) -> void:
 		# follow sheet) shoots the body as everyone else sees it.
 		var own: SimEntity = link.predicted_world().entities.get(players[seat].actor_id, null)
 		var jailed: bool = own != null and own.is_captured
-		_fade_body(players[seat].actor_id, view,
+		drawing._fade_body(players[seat].actor_id, view,
 			1.0 if _capture_camera != null or _lineup.active
 				else _cameras[seat].body_opacity(jailed))
 
 ## Last opacity drawn per actor, so a body is only re-walked when it changes.
 var _body_opacity: Dictionary[int, float] = {}
 
-## Draws a seat's own body see-through when the camera is pressed up against
-## it (ChaseCamera.FADE_FROM). Presentation only.
-func _fade_body(actor_id: int, view: Node3D, opacity: float) -> void:
-	if absf(_body_opacity.get(actor_id, 1.0) - opacity) < 0.01:
-		return
-	_body_opacity[actor_id] = opacity
-	_set_opacity(view, opacity)
-
-## Through MATERIALS, not GeometryInstance3D.transparency: the Compatibility
-## renderer ignores that property (P0-6: a body set to 0.25 drew fully solid).
-## Each surface gets an alpha copy of its own material while faded and its
-## original back at full opacity, so colours and the model's look are kept.
-## Blended with a depth pre-pass. ALPHA_HASH (a dither) was tried and drew the
-## body solid on the Compatibility renderer. The pre-pass works per mesh, so the
-## current box-built placeholder shows its inner box faces when faded; a
-## character that is one closed mesh will not.
-static func _set_opacity(node: Node, opacity: float) -> void:
-	var mesh_view: MeshInstance3D = node as MeshInstance3D
-	if mesh_view != null and mesh_view.mesh != null:
-		var flat: StandardMaterial3D = mesh_view.material_override as StandardMaterial3D
-		if flat != null:
-			# A primitive's own flat colour. A dressed body's scaffold capsule is
-			# already fully see-through and stays that way.
-			if flat.albedo_color.a > 0.0:
-				_fade_material(flat, opacity)
-		else:
-			_fade_surfaces(mesh_view, opacity)
-	for child: Node in node.get_children():
-		_set_opacity(child, opacity)
-
-static func _fade_surfaces(mesh_view: MeshInstance3D, opacity: float) -> void:
-	var copies: Array = mesh_view.get_meta(&"fade_copies", [])
-	if copies.is_empty():
-		for surface: int in mesh_view.mesh.get_surface_count():
-			var own: StandardMaterial3D = mesh_view.mesh.surface_get_material(surface) as StandardMaterial3D
-			copies.append(own.duplicate() if own != null else null)
-		mesh_view.set_meta(&"fade_copies", copies)
-	for surface: int in copies.size():
-		var copy: StandardMaterial3D = copies[surface] as StandardMaterial3D
-		if copy == null:
-			continue
-		_fade_material(copy, opacity)
-		mesh_view.set_surface_override_material(surface, copy if opacity < 1.0 else null)
-
-static func _fade_material(material: StandardMaterial3D, opacity: float) -> void:
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS \
-		if opacity < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
-	material.albedo_color.a = opacity
 
 # ---- what the network changes about drawing ----
 
@@ -2006,7 +1870,7 @@ func _follow_seat() -> void:
 			link.request_member(_wanted_member)
 	elif not players.is_empty():
 		players[0].actor_id = link.actor_id
-	_rebuild_views()
+	drawing._rebuild_views()
 	_previous = _snapshot()
 
 ## Keeps the last few confirmed states, so remote bodies have something to be
@@ -2073,952 +1937,6 @@ func _local_actor() -> int:
 
 # ---- rendering ----
 
-## Two sources, deliberately kept apart (MatchLink, PredictionPolicy).
-##
-##   WHERE a body is drawn comes from the predicted world for your own body,
-##   and from interpolated confirmed states for everyone else.
-##   WHAT IS TRUE about it - carrying, held, visible at all - always comes from
-##   the confirmed world.
-##
-## Collapsing those into one lookup is one line shorter and puts a capture on
-## screen that the host may not have agreed to.
-func _render(alpha: float, delta: float) -> void:
-	var drawn: SimWorld = link.predicted_world()
-	var truth: SimWorld = link.outcome_world()
-	var mine: int = _local_actor()
-	var remote: bool = link.role == MatchLink.Role.GUEST
-
-	for entity_id: int in truth.sorted_entity_ids():
-		var entity: SimEntity = truth.entities[entity_id]
-		var view: MeshInstance3D = _actor_views.get(entity_id, null)
-		if view == null:
-			continue
-
-		var target: Vector3
-		if remote and entity_id != mine:
-			target = _remote_position(entity_id, entity.position)
-		else:
-			var local: SimEntity = drawn.get_entity(entity_id)
-			target = local.position if local != null else entity.position
-			var earlier: SimEntity = _previous.get(entity_id, null)
-			if earlier != null and earlier.position.distance_to(target) < SNAP_DISTANCE:
-				target = earlier.position.lerp(target, clampf(alpha, 0.0, 1.0))
-
-		var height: float = _drawn_height(entity_id, entity, view, delta)
-		var placed: Vector3 = target + _view_offset(entity, height)
-		if entity.is_carriable():
-			placed += _release_blend(entity_id, entity, view.position, placed, delta)
-		# Facing follows the body's own travel, not the wall nudge easing in.
-		var pushed_before: Vector3 = _wall_push.get(entity_id, Vector3.ZERO)
-		var travelled: Vector3 = placed - (view.position - pushed_before)
-		if entity.is_actor():
-			placed += _wall_nudge(entity_id, entity, target, height, truth.collision, delta)
-		view.position = placed
-		if entity.is_carriable():
-			_tumble_bundle(entity_id, entity, view, placed, delta)
-		if entity.is_actor() and entity.is_captured:
-			# Jailed (P4-3): it runs in place, so it turns to the way its keys
-			# point, from the world its motion is drawn from; no keys, it holds.
-			var keys: SimEntity = entity
-			if not remote or entity_id == mine:
-				var own: SimEntity = drawn.get_entity(entity_id)
-				if own != null:
-					keys = own
-			travelled = _held_heading(keys, delta)
-		_face(entity_id, entity, view, travelled, delta)
-		# Held, carrying and captured are read from the CONFIRMED world on every
-		# role. A guest never guesses at an outcome. The end sequence (PT2-7)
-		# draws its own figures and hides the real bodies.
-		view.visible = not _end.running and _lineup_cast.is_empty()
-
-	if not _cameras.is_empty():
-		audio.set_listener(_cameras[0].world_position())
-	var own_body: SimEntity = truth.get_entity(mine) if mine != SimEntity.NO_ENTITY else null
-	audio.match_state(truth, own_body.team if own_body != null else &"")
-	_feedback_scores(truth)
-	# PT10-8: the tally sees every confirmed tick through the link (a frame can run
-	# several), so every machine credits the same busts and rescues; this look
-	# catches a snapshot jump and the first tick after a new link.
-	if link != null and not link.on_confirmed_tick.is_valid():
-		link.on_confirmed_tick = _tally.observe
-	_tally.observe(truth)
-	_animate(drawn, truth, mine, remote, delta)
-	_hold_carried(truth)
-	_show_reach(mine)
-	_update_tell(truth, mine)
-	_place_contact_shadows(truth)
-
-## The drawn body's offset off nearby walls this frame (PT9-2): the figure is
-## wider than the sim's 20-radius sphere, so flush against a wall its shoulder
-## or elbow showed through. `ContactShadows.wall_nudge` at chest height (60 % of
-## the drawn height above the feet), eased so it never pops. Drawn only: the sim
-## body, the camera's target rules and every check are untouched. A jailed body
-## is not nudged (the pen spot is the sim's). Drawn-only stand-ins (lineup, end
-## sequence) never come through here.
-const WALL_NUDGE_RATE: float = 12.0
-var _wall_push: Dictionary[int, Vector3] = {}
-
-func _wall_nudge(entity_id: int, entity: SimEntity, centre: Vector3, height: float,
-		collision: WorldCollisionDef, delta: float) -> Vector3:
-	var wanted: Vector3 = Vector3.ZERO
-	var sim_radius: float = level.tuning.actor_radius
-	if entity.stance == SimEntity.Stance.CROUCHED:
-		sim_radius *= MovementSystem.CROUCH_RADIUS_SCALE
-	if not entity.is_captured:
-		var feet: float = centre.y - sim_radius
-		var chest: Vector3 = Vector3(centre.x, feet + height * 0.6, centre.z)
-		wanted = ContactShadows.wall_nudge(collision, chest, level.tuning.actor_radius,
-			ArtTheme.current().figure_wall_clearance)
-	var now: Vector3 = _wall_push.get(entity_id, Vector3.ZERO)
-	now = now.lerp(wanted, clampf(delta * WALL_NUDGE_RATE, 0.0, 1.0))
-	_wall_push[entity_id] = now
-	return now
-
-## A bundle let go (thrown, dropped, or shaken loose by a seizure) starts where the
-## sim puts it: the carrier's CENTRE, about a body's half-height below the hands
-## it was drawn on. Drawn straight there, it dropped that far in one frame. So
-## the gap between where it was last drawn (the hands) and where it is now is
-## carried and eased out over RELEASE_BLEND (P4-2), smoothstep, so it leaves the
-## hands moving with its arc and arrives on it without a kink. Drawn only; the
-## sim's bundle is untouched. Returns the offset to add this frame.
-func _release_blend(entity_id: int, entity: SimEntity, drawn_before: Vector3,
-		placed: Vector3, delta: float) -> Vector3:
-	var held: bool = entity.is_held()
-	var was_held: bool = _bundle_was_held.get(entity_id, held)
-	_bundle_was_held[entity_id] = held
-	if held:
-		_release_left.erase(entity_id)
-		return Vector3.ZERO
-	if was_held:
-		var gap: Vector3 = drawn_before - placed
-		if gap.length() < SNAP_DISTANCE:
-			_release_gap[entity_id] = gap
-			_release_left[entity_id] = RELEASE_BLEND
-	if not _release_left.has(entity_id):
-		return Vector3.ZERO
-	var left: float = _release_left[entity_id] - delta
-	if left <= 0.0:
-		_release_left.erase(entity_id)
-		return Vector3.ZERO
-	_release_left[entity_id] = left
-	var k: float = left / RELEASE_BLEND
-	return _release_gap[entity_id] * (k * k * (3.0 - 2.0 * k))
-
-## A loose bundle in flight spins end over end, and on landing hops twice while
-## the spin eases to the nearest flat pose (P4-5, `BundleTumble`). The spin is
-## about the bundle's middle, so its drawn origin moves by the difference; it is
-## lifted (never sunk) so no corner goes under the floor beneath the sim's point.
-## x and z are the sim's (plus the P4-2 release blend); at rest it lies exactly
-## on the sim's point. A bundle with no tumble state is left as it was drawn.
-func _tumble_bundle(entity_id: int, entity: SimEntity, view: MeshInstance3D,
-		placed: Vector3, delta: float) -> void:
-	var tumble: Dictionary = _tumble.update(entity_id, entity, view.rotation.y, delta,
-		_release_left.has(entity_id))
-	if not tumble[&"active"]:
-		_bundle_base.erase(entity_id)
-		return
-	var spun: Basis = tumble[&"basis"]
-	var rest: Basis = Basis(Vector3.UP, _tumble.yaw_of(entity_id))
-	var box: AABB = _bundle_boxes.get(entity_id, AABB(Vector3(-CASH_SIZE, 0.0, -CASH_SIZE) * 0.5,
-		Vector3(CASH_SIZE, CASH_SIZE * 0.5, CASH_SIZE)))
-	var centre: Vector3 = box.get_center()
-	var base: Vector3 = placed + Vector3(0.0, tumble[&"lift"], 0.0)
-	var origin: Vector3 = base + rest * centre - spun * centre
-	if not tumble[&"resting"] and _contact_shadows != null:
-		var ground: float = _contact_shadows.floor_below(placed - _view_offset(entity, 0.0))
-		if ground > -INF:
-			var lowest: float = INF
-			for corner: int in 8:
-				lowest = minf(lowest, (origin + spun * box.get_endpoint(corner)).y)
-			if lowest < ground:
-				origin.y += ground - lowest
-				base.y += ground - lowest
-	view.position = origin
-	view.basis = spun
-	_bundle_base[entity_id] = base - _view_offset(entity, 0.0)
-	if _tumble_log:
-		print("tumble id=%d sim=(%.1f,%.1f,%.1f) drawn_base=(%.1f,%.1f,%.1f) lift=%.2f flight=%s resting=%s" % [
-			entity_id, placed.x, placed.y, placed.z, base.x, base.y, base.z,
-			base.y - placed.y, entity.in_flight, tumble[&"resting"]])
-
-## A disc on the floor under every drawn body and every loose bundle, and under
-## the capture's stand-ins. Read from where things are DRAWN this frame; a held
-## bundle has none (its carrier's covers it).
-func _place_contact_shadows(truth: SimWorld) -> void:
-	if _contact_shadows == null:
-		return
-	var theme: ArtTheme = ArtTheme.current()
-	_contact_shadows.begin()
-	for entity_id: int in _actor_views:
-		var entity: SimEntity = truth.get_entity(entity_id)
-		var view: MeshInstance3D = _actor_views[entity_id]
-		if entity == null or not view.visible:
-			continue
-		if entity.is_actor():
-			var tall: float = _figure_heights.get(entity_id, ACTOR_HEIGHT)
-			var feet: Vector3 = view.position - Vector3(0.0, _view_heights.get(entity_id, ACTOR_HEIGHT) * 0.5, 0.0)
-			_contact_shadows.add(feet, theme.contact_shadow_radius * tall / ACTOR_HEIGHT)
-		elif entity.is_carriable() and not entity.is_held():
-			_contact_shadows.add(_bundle_base.get(entity_id, view.position - _view_offset(entity, 0.0)),
-				theme.contact_shadow_bundle_radius)
-	for extra: Node3D in _shadow_extras:
-		if is_instance_valid(extra) and extra.is_inside_tree() and extra.visible:
-			_contact_shadows.add(extra.global_position, float(extra.get_meta(&"shadow_radius",
-				theme.contact_shadow_radius)))
-	_contact_shadows.finish()
-
-## Hands the team tell's overlay (marker, minimap) the bodies as drawn this
-## frame, and turns its map for this machine's team. Your team is read from the
-## confirmed world, like every other outcome.
-func _update_tell(truth: SimWorld, mine: int) -> void:
-	if _tell_overlay == null:
-		return
-	var me: SimEntity = truth.get_entity(mine)
-	var team: StringName = me.team if me != null else &""
-	if team != _tell_team and team != &"":
-		_tell_team = team
-		_tell_overlay.set_level(MinimapOutline.build(level))
-	_tell_overlay.own_team = team
-	# PT5-2: loose cash from the confirmed world, the family names, and the big
-	# map while the map key is held (never while a menu has the keyboard).
-	var loose: Array[Vector3] = []
-	for entity: SimEntity in truth.entities.values():
-		if entity.is_carriable() and not entity.is_held():
-			loose.append(entity.position)
-	_tell_overlay.loose_cash = loose
-	for each: TeamDef in level.teams:
-		_tell_overlay.names[each.id] = FamilyNames.name_of(each.id)
-	_tell_overlay.big = (Input.is_physical_key_pressed(PlayerSettings.current().key_for(&"map") as Key) or _capture_map) \
-		and (_pause == null or not _pause.is_open())
-	_tell_overlay.camera = _active_camera()
-	# PT6-2: the lineup and the end sequence show their own camera, but the marks
-	# would be placed through the chase camera (still turning with the mouse).
-	_tell_overlay.marks_hidden = _lineup.active or (_end != null and _end.running)
-	# PT6-8: edge arrows toward a jailed teammate or a thief with our cash.
-	_tell_overlay.arrow_ids = TeamTellOverlay.arrow_targets(truth, mine)
-	var bodies: Array[TeamTellOverlay.Body] = []
-	var theme: ArtTheme = ArtTheme.current()
-	var kid_swap: bool = TeamTell.current().kid_swap
-	for entity_id: int in _actor_views:
-		var entity: SimEntity = truth.get_entity(entity_id)
-		if entity == null or not entity.is_actor():
-			continue
-		var view: MeshInstance3D = _actor_views[entity_id]
-		var body: TeamTellOverlay.Body = TeamTellOverlay.Body.new()
-		body.id = entity_id
-		body.feet = view.position - Vector3(0.0, _view_heights.get(entity_id, ACTOR_HEIGHT) * 0.5, 0.0)
-		body.height = _figure_heights.get(entity_id, ACTOR_HEIGHT)
-		body.team = entity.team
-		body.mine = entity_id == mine
-		# The member as drawn (kid swap honoured, like the figures) and the drawn
-		# facing, for the minimap pointer (PT4-5).
-		var member: FamilyMember = theme.member_for(entity.team, entity.slot, kid_swap)
-		body.member = member.id if member != null else &""
-		body.heading = _facings.get(entity_id, view.rotation.y)
-		if _posing_chase and body.mine:
-			# A chase capture: the map follows the stand-in, as play would.
-			body.feet = _posing_feet
-			body.heading = _posing_yaw
-		bodies.append(body)
-	bodies.append_array(_tell_extras)
-	_tell_overlay.bodies = bodies
-
-## Flips one team-tell option (F5-F8, the menu) and redraws whatever it changes:
-## the wristband and the kid swap are on the figures, so those rebuild them.
-func _toggle_tell(option: StringName) -> void:
-	var tell: TeamTell = TeamTell.current()
-	tell.toggle(option)
-	if option == &"wristband" or option == &"kid_swap":
-		_rebuild_views()
-		_previous = _snapshot()
-	# PT8-5: the F5-F8 line is debug text, shown only with the debug HUD on.
-	if not _debug_hud_visible:
-		return
-	_banner.text = "Team tell: %s" % tell.describe()
-	get_tree().create_timer(3.0).timeout.connect(func() -> void:
-		if _banner.text.begins_with("Team tell:"):
-			_banner.text = "")
-
-## Drives every figure's animation (FigureAnimator, P2-3) after the bodies have
-## been placed. Motion (stance, airborne, speed) comes from the world the body is
-## DRAWN from: the predicted one for your own body, the confirmed one for every
-## other (a guest's remote bodies have no prediction). Carrying and captured are
-## outcomes and always come from the confirmed world.
-##
-## One-shots are spotted from changes in that confirmed state between frames,
-## never from drawn positions: a bundle let go and flying sideways is a throw; an
-## actor that becomes captured was seized by the nearest enemy, one released
-## before its sentence ran out was freed by the nearest teammate.
-func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: float) -> void:
-	if _animators.is_empty():
-		return
-	var move_speed: float = level.tuning.move_speed
-	var seized: Array[int] = []
-	var freed: Array[int] = []
-	for entity_id: int in _animators:
-		var entity: SimEntity = truth.get_entity(entity_id)
-		if entity == null:
-			continue
-		var motion: SimEntity = entity
-		if not remote or entity_id == mine:
-			var local: SimEntity = drawn.get_entity(entity_id)
-			if local != null:
-				motion = local
-		var animator: FigureAnimator = _animators[entity_id]
-		var was_carrying: int = _anim_carrying.get(entity_id, SimEntity.NO_ENTITY)
-		if was_carrying != SimEntity.NO_ENTITY and entity.carrying_id != was_carrying:
-			var bundle: SimEntity = truth.get_entity(was_carrying)
-			# A drop (or a seized carrier's bundle) also goes in_flight, but falls
-			# straight down: only a throw leaves the hand moving sideways.
-			if bundle != null and bundle.in_flight \
-					and Vector2(bundle.velocity.x, bundle.velocity.z).length() > 1.0:
-				_act(truth, entity_id, &"throw")
-			elif bundle != null and bundle.in_flight:
-				# Let go straight down (PT3-2): a soft paper thud at the carrier.
-				audio.play(&"drop", entity.position, entity_id == mine)
-				if _anim_log:
-					print("anim drop  %s:%d  t=%.1f" % [entity.team, entity.slot,
-						truth.tick * SimWorld.SECONDS_PER_TICK])
-		if was_carrying == SimEntity.NO_ENTITY and entity.is_carrying():
-			_anim_fired[&"grab"] = entity_id
-			audio.play(&"grab", entity.position, entity_id == mine)
-			var ground: ZoneDef = truth.zone_at(entity.position)
-			if ground != null and ground.owner_team != &"" and ground.owner_team != entity.team:
-				feedback.add_line(Words.fill(&"took", "%s took cash", [_who_text(entity, mine)]))
-			if _anim_log:
-				print("anim grab  %s:%d  t=%.1f" % [entity.team, entity.slot,
-					truth.tick * SimWorld.SECONDS_PER_TICK])
-		_anim_carrying[entity_id] = entity.carrying_id
-		var was_captured: bool = _anim_captured.get(entity_id, entity.is_captured)
-		if entity.is_captured and not was_captured:
-			seized.append(entity_id)
-			# `--capture-follow=on:jailed` follows the one seized, not the seizer.
-			_anim_fired[&"jailed"] = entity_id
-		elif was_captured and not entity.is_captured and _anim_sentence.get(entity_id, 0) > 1:
-			freed.append(entity_id)
-		_anim_captured[entity_id] = entity.is_captured
-		_anim_sentence[entity_id] = entity.capture_ticks_remaining
-		if entity_id == mine:
-			if motion.is_grounded:
-				if _fb_air > 8 and not entity.is_captured and not _cameras.is_empty():
-					_cameras[0].nudge(NUDGE_LANDING)
-				_fb_air = 0
-			else:
-				_fb_air += 1
-		# Sneaking (PT6-5): a crouched body's footsteps are silent.
-		var silent: bool = motion.stance == SimEntity.Stance.CROUCHED \
-			and GameModeDef.rule_of(truth.mode) == GameModeDef.CrouchRule.SNEAK
-		audio.body(entity_id, motion.position, motion.is_grounded,
-			not entity.is_captured and motion.velocity.length() > 1.0, entity_id == mine, silent)
-		animator.update(motion, entity.is_carrying(), entity.is_captured, move_speed, delta,
-			level.tuning.crouch_speed_scale)
-	for victim: int in seized:
-		# PT2-4: the jail "boink", where the victim was caught (it is already in jail
-		# in `truth`), so the captor hears it too; full level for the local victim.
-		var caught_at: Vector3 = _anim_last_seen.get(victim, truth.get_entity(victim).position)
-		audio.play(&"jailed", caught_at, victim == mine)
-		_act_nearest(truth, victim, false)
-		_feedback_body(truth, victim, mine, true)
-	for victim: int in freed:
-		_act_nearest(truth, victim, true)
-		_feedback_body(truth, victim, mine, false)
-	_spot_carriers(truth, mine)
-	_bundle_landings(truth)
-	for entity_id: int in _animators:
-		var seen: SimEntity = truth.get_entity(entity_id)
-		if seen != null:
-			_anim_last_seen[entity_id] = seen.position
-
-## A thrown or dropped bundle that comes to rest makes a soft thud where it lies
-## (PT3-2). Read from the CONFIRMED world: a bundle that left somebody's hands
-## (`_bundle_let_go`) and then stops being in flight, unless someone caught it.
-## Only let-go bundles: a round start also settles every bundle on its marker,
-## which would be eight thuds at once. Presentation only.
-func _bundle_landings(truth: SimWorld) -> void:
-	for bundle_id: int in truth.entities:
-		var bundle: SimEntity = truth.entities[bundle_id]
-		if not bundle.is_carriable():
-			continue
-		if _bundle_held.get(bundle_id, false) and not bundle.is_held() and bundle.in_flight:
-			_bundle_let_go[bundle_id] = true
-		elif bundle.is_held():
-			_bundle_let_go.erase(bundle_id)
-		_bundle_held[bundle_id] = bundle.is_held()
-		var was_flying: bool = _bundle_flying.get(bundle_id, bundle.in_flight)
-		if was_flying and not bundle.in_flight and _bundle_let_go.has(bundle_id):
-			_bundle_let_go.erase(bundle_id)
-			audio.play(&"bundle_land", bundle.position)
-			if _anim_log:
-				print("anim bundle_land  %d  t=%.1f" % [bundle_id, truth.tick * SimWorld.SECONDS_PER_TICK])
-		_bundle_flying[bundle_id] = bundle.in_flight
-
-## The spotted startle (PT2-2). From the CONFIRMED world, each frame: a body
-## carrying another family's cash, with a free member of that family within
-## SPOTTED_DISTANCE (and SPOTTED_HEIGHT), is spotted - once per carry, then not
-## again for SPOTTED_COOLDOWN while it holds the same bundle. The carrier's figure
-## jolts and both of them hear the sting. Presentation only: nothing here reaches
-## the sim, the bots or the network; every machine works it out for itself.
-func _spot_carriers(truth: SimWorld, mine: int) -> void:
-	var cooldown: int = SimWorld.seconds_to_ticks(SPOTTED_COOLDOWN)
-	var actors: Array[int] = truth.actor_ids()
-	for carrier_id: int in actors:
-		var carrier: SimEntity = truth.get_entity(carrier_id)
-		if carrier == null or not carrier.is_carrying() or carrier.is_captured:
-			_spotted_bundle.erase(carrier_id)
-			continue
-		var bundle: SimEntity = truth.get_entity(carrier.carrying_id)
-		if bundle == null or bundle.team == &"" or bundle.team == carrier.team:
-			continue
-		if _spotted_bundle.get(carrier_id, SimEntity.NO_ENTITY) == bundle.id:
-			var since: int = truth.tick - _spotted_tick.get(carrier_id, truth.tick)
-			if since >= 0 and since < cooldown:
-				continue
-		var spotter: int = SimEntity.NO_ENTITY
-		# Sneaking (PT6-5): a crouched carrier is noticed only within the
-		# notice distance, the same number the bots use.
-		var noticed_within: float = SPOTTED_DISTANCE
-		if carrier.stance == SimEntity.Stance.CROUCHED \
-				and GameModeDef.rule_of(truth.mode) == GameModeDef.CrouchRule.SNEAK:
-			noticed_within = minf(SPOTTED_DISTANCE, level.tuning.sneak_notice_distance)
-		for other_id: int in actors:
-			var other: SimEntity = truth.get_entity(other_id)
-			if other == null or other.team != bundle.team or other.is_captured:
-				continue
-			var gap: Vector3 = other.position - carrier.position
-			if absf(gap.y) < SPOTTED_HEIGHT and Vector2(gap.x, gap.z).length() <= noticed_within:
-				spotter = other_id
-				break
-		if spotter == SimEntity.NO_ENTITY:
-			continue
-		_spotted_bundle[carrier_id] = bundle.id
-		_spotted_tick[carrier_id] = truth.tick
-		if _animators.has(carrier_id):
-			_animators[carrier_id].startle()
-		if carrier_id == mine and not _cameras.is_empty():
-			_cameras[0].nudge(NUDGE_LANDING)
-		if carrier_id == mine or spotter == mine:
-			audio.play_flat(&"spotted")
-		if _anim_log:
-			print("anim spotted  %s:%d by %d  t=%.1f" % [carrier.team, carrier.slot, spotter,
-				truth.tick * SimWorld.SECONDS_PER_TICK])
-
-## "You", or "<family> <member>" (for example "<family> dad").
-func _who_text(entity: SimEntity, mine: int) -> String:
-	if entity.id == mine:
-		return "You"
-	var member: FamilyMember = ArtTheme.current().member_for(entity.team, entity.slot,
-		TeamTell.current().kid_swap)
-	var word: String = GameFeedback.member_words(member.id) if member != null else "player"
-	return "%s %s" % [FamilyNames.name_of(entity.team), word]
-
-## Event line, puff, and for your own body the cut and the camera nudge (P5-4).
-func _feedback_body(truth: SimWorld, victim: int, mine: int, caught: bool) -> void:
-	var entity: SimEntity = truth.get_entity(victim)
-	if entity == null:
-		return
-	var own: bool = victim == mine
-	var who: String = _who_text(entity, mine)
-	# Words from words.cfg (PT6-7): "You got busted" / "<who> busted out".
-	if own:
-		feedback.add_line(Words.say(&"busted_you", "You were caught") if caught
-			else Words.say(&"freed_you", "You were freed"))
-	else:
-		feedback.add_line(Words.fill(&"busted", "%s was caught", [who]) if caught
-			else Words.fill(&"freed", "%s was freed", [who]))
-	var at: Vector3 = _anim_last_seen.get(victim, entity.position) if caught else entity.position
-	feedback.puff(self, at, GameFeedback.PUFF_COUNT if caught else GameFeedback.PUFF_COUNT_SMALL)
-	if own:
-		feedback.cut(GameFeedback.CUT_SECONDS_SEIZED if caught else GameFeedback.CUT_SECONDS_FREED)
-		if caught and not _cameras.is_empty():
-			_cameras[0].nudge(NUDGE_SEIZED)
-
-## "<family> stashed cash" (words.cfg) when a team's score rises.
-func _feedback_scores(truth: SimWorld) -> void:
-	for team_id: StringName in truth.teams:
-		var score: int = truth.score_for(team_id)
-		if _fb_scores.has(team_id) and score > _fb_scores[team_id]:
-			feedback.add_line(Words.fill(&"stashed", "%s banked cash", [FamilyNames.name_of(team_id)]))
-		_fb_scores[team_id] = score
-
-## Plays `interact` on the actor nearest `victim` (where it was last drawn) on
-## its own team (`ally`, a free) or the other (a seize), within reach.
-func _act_nearest(truth: SimWorld, victim: int, ally: bool) -> void:
-	var who: SimEntity = truth.get_entity(victim)
-	var at: Vector3 = _anim_last_seen.get(victim, who.position if who != null else Vector3.ZERO)
-	var best: int = SimEntity.NO_ENTITY
-	var best_distance: float = INTERACT_REACH
-	for entity_id: int in _animators:
-		var other: SimEntity = truth.get_entity(entity_id)
-		if other == null or entity_id == victim or other.is_captured or who == null:
-			continue
-		if (other.team == who.team) != ally:
-			continue
-		var gap: float = other.position.distance_to(at)
-		if gap < best_distance:
-			best_distance = gap
-			best = entity_id
-	if best != SimEntity.NO_ENTITY:
-		_act(truth, best, &"free" if ally else &"seize")
-
-## Fires a one-shot on `entity_id`'s figure: `throw`, or `seize` / `free` (both
-## play `interact`). Logged under --anim-log.
-func _act(truth: SimWorld, entity_id: int, what: StringName) -> void:
-	_animators[entity_id].act(&"throw" if what == &"throw" else &"interact")
-	_anim_fired[what] = entity_id
-	var actor: SimEntity = truth.get_entity(entity_id)
-	if actor != null:
-		audio.play(what, actor.position, entity_id == _local_actor())
-	if _anim_log:
-		var who: SimEntity = truth.get_entity(entity_id)
-		print("anim %s  %s:%d  t=%.1f" % [what, who.team, who.slot,
-			truth.tick * SimWorld.SECONDS_PER_TICK])
-
-## A held bundle is drawn over its carrier's head.
-##
-## It used to be hidden while held (the simulation puts it at the carrier's
-## centre, inside the mesh), so from the chair nobody could see who had the cash
-## - including the player carrying it (P0-8 walkthrough). In front of the chest
-## was tried first: the chase camera sits behind, so the body hid it. Overhead
-## reads from every side. Placed after every body has been, so it follows the
-## carrier drawn THIS frame. An animated figure (P2-3) holds it on its hands in
-## the carry pose; the fixed gap over the head is for the fallback bodies.
-func _hold_carried(truth: SimWorld) -> void:
-	for entity_id: int in truth.sorted_entity_ids():
-		var entity: SimEntity = truth.entities[entity_id]
-		if not entity.is_carriable() or not entity.is_held():
-			continue
-		var view: MeshInstance3D = _actor_views.get(entity_id, null)
-		var carrier: MeshInstance3D = _actor_views.get(entity.carried_by, null)
-		if view == null or carrier == null:
-			continue
-		view.rotation = Vector3(0.0, _facings.get(entity.carried_by, 0.0), 0.0)
-		# An animated figure holds it up on its palms (PT11-1, CarryIK): the
-		# bundle's bottom (its origin) sits where this frame's solve put it.
-		var animator: FigureAnimator = _animators.get(entity.carried_by, null)
-		if animator != null:
-			var on_palms: Vector3 = animator.bundle_point()
-			if on_palms != Vector3.INF:
-				view.position = on_palms
-				continue
-		# The carrier's view sits at the middle of the height drawn for it, so
-		# half that height up is the top of its head, crouched or not.
-		var drawn: float = _view_heights.get(entity.carried_by, ACTOR_HEIGHT)
-		view.position = carrier.position + Vector3(0.0, drawn * 0.5 + CARRY_GAP, 0.0)
-
-## The animation-on-input half of the split.
-##
-## The reach starts the instant the button is pressed and stops when the host
-## answers - which is what covers the latency on an outcome without ever
-## predicting one. The player sees an immediate response to their input, and
-## never sees a consequence undone.
-func _show_reach(mine: int) -> void:
-	if _reach_marker == null:
-		return
-	var view: MeshInstance3D = _actor_views.get(mine, null)
-	var waiting: bool = not link.awaiting().is_empty()
-	_reach_marker.visible = waiting and view != null
-	if _reach_marker.visible:
-		_reach_marker.position = view.position + Vector3(0.0, ACTOR_HEIGHT * 0.75, 0.0)
-
-## Turns a drawn body to face the way it is travelling.
-##
-## PRESENTATION ONLY, and it has to be: the simulation has no notion of facing
-## at all - an actor is a sphere with a velocity, and every rule that could care
-## about direction (capture range, pickup range) is a distance instead. So this
-## is the mesh being polite about which way it points, and nothing reads it.
-##
-## Needed once the camera sits behind the body. A character that runs forward
-## while pointing north looks like it is sliding, and that reads as a bug rather
-## than as a simplification.
-##
-## Falls back to holding the last facing when stopped, rather than snapping to
-## a default: a body that has come to rest is still facing wherever it arrived.
-##
-## Faces the way the body was DRAWN moving this frame (`travelled`), not its
-## velocity (P4-2). The sim's velocity is the intent times the speed, kept while
-## a wall turns the move into a slide along it, so a body run diagonally into a
-## wall faced into it and was drawn with its face and arm inside the brick.
-## Tiny drawn moves (under FACE_MIN_SPEED) and jumps of a teleport (a round reset,
-## a snap) keep the facing.
-func _face(entity_id: int, entity: SimEntity, view: Node3D, travelled: Vector3,
-		delta: float) -> void:
-	if not entity.is_actor() or delta <= 0.0:
-		return
-	var travel: Vector3 = Vector3(travelled.x, 0.0, travelled.z)
-	if travel.length() < FACE_MIN_SPEED * delta or travel.length() > SNAP_DISTANCE:
-		return
-	var wanted: float = atan2(travel.x, travel.z)
-	var now: float = _facings.get(entity_id, wanted)
-	# Shortest way round, so crossing the -PI seam does not spin the long way.
-	var gap: float = wrapf(wanted - now, -PI, PI)
-	var turned: float = wrapf(now + gap * minf(1.0, FACE_RATE * delta), -PI, PI)
-	_facings[entity_id] = turned
-	view.rotation = Vector3(0.0, turned, 0.0)
-
-## The "travel" a jailed body faces: its intent's direction, as a drawn step
-## just over `_face`'s minimum, or zero (facing held) below the deadzone.
-func _held_heading(entity: SimEntity, delta: float) -> Vector3:
-	var intent: Vector3 = Vector3(entity.move_intent.x, 0.0, entity.move_intent.z)
-	if intent.length() < MovementSystem.INTENT_DEADZONE:
-		return Vector3.ZERO
-	return intent.normalized() * FACE_MIN_SPEED * 2.0 * delta
-
-## Lifts an actor's mesh so it stands ON the floor. The simulation's position
-## is the centre of a body one radius tall; the capsule is taller than that.
-##
-## Takes the height being DRAWN rather than ACTOR_HEIGHT, so a crouched capsule
-## keeps its feet on the ground while its head comes down. Offsetting a
-## shortened mesh by the standing half-height would sink it into the floor,
-## which is the same bug this function exists to prevent for the standing case.
-func _view_offset(entity: SimEntity, drawn_height: float) -> Vector3:
-	if entity.is_carriable():
-		# A carriable is a POINT to the simulation, and CarrySystem rests it
-		# exactly ON the surface it lands on - so a cube centred there has half
-		# its depth below the floor. Reported from a playtest as the cash
-		# sinking into the ground; it was never sinking, it was being drawn
-		# through its own resting point.
-		#
-		# Only while it is loose. A held bundle takes the carrier's position,
-		# which is a body centre rather than a point on the ground, and lifting
-		# it there would float it above the hand.
-		if entity.is_held():
-			return Vector3.ZERO
-		# THE MODEL NEEDS NO LIFT. It is authored with its origin at its bottom
-		# face, so it already rests on the point the simulation put it at. Only
-		# the fallback CUBE is centred on its own middle and needs raising -
-		# lifting both by half a cube floated the bundle 8 units off the floor,
-		# because the model is 17 tall and the cube is 50.
-		if _cash_model() != null:
-			return Vector3.ZERO
-		return Vector3(0.0, CASH_SIZE * 0.5, 0.0)
-	if not entity.is_actor():
-		return Vector3.ZERO
-	var radius: float = level.tuning.actor_radius
-	if entity.stance == SimEntity.Stance.CROUCHED:
-		# The simulation drops the body's centre when it crouches, so the feet
-		# are already where they should be - the mesh only has to stop being
-		# offset for a body it is no longer the size of.
-		radius *= MovementSystem.CROUCH_RADIUS_SCALE
-	return Vector3(0.0, drawn_height * 0.5 - radius, 0.0)
-
-## Eases an actor's capsule toward the height its stance calls for, and returns
-## the height actually drawn this frame.
-func _drawn_height(entity_id: int, entity: SimEntity, view: MeshInstance3D,
-		delta: float) -> float:
-	var body: CapsuleMesh = view.mesh as CapsuleMesh
-	if body == null:
-		return ACTOR_HEIGHT
-	var wanted: float = ACTOR_HEIGHT
-	if entity.is_actor() and entity.stance == SimEntity.Stance.CROUCHED:
-		wanted = ACTOR_HEIGHT * CROUCH_VIEW_SCALE
-	var current: float = _view_heights.get(entity_id, wanted)
-	# Exponential ease, framerate-independent: the same motion at 30 fps and
-	# 144, rather than a per-frame fraction that is faster on a better machine.
-	var eased: float = current + (wanted - current) * minf(
-		1.0, CROUCH_VIEW_SPEED * delta)
-	if absf(wanted - eased) < 0.5:
-		eased = wanted
-	_view_heights[entity_id] = eased
-	body.height = eased
-	# A capsule's height includes its two hemispherical caps, so the radius has
-	# to come down with it or Godot clamps the height and the crouch stops
-	# short of what was asked for.
-	body.radius = minf(level.tuning.actor_radius, eased * 0.5)
-
-	# A MODEL PARENTED TO THIS VIEW DOES NOT FOLLOW THE MESH. Resizing a
-	# CapsuleMesh changes the shape this node draws and nothing about its
-	# children, so a character model kept its full height while the offset
-	# below dropped it - which read as the body sinking knee-deep into the
-	# floor rather than ducking. Scaling the NODE squashes the model with it.
-	#
-	# Vertical only. A crouching body gets shorter, not narrower; scaling all
-	# three axes would pinch it inward and make it read as shrinking.
-	var squash: float = eased / ACTOR_HEIGHT
-	if _animators.has(entity_id):
-		# An animated figure crouches by its own pose (crouch_* clips), so it is
-		# not squashed; it stands with its feet on the sim's feet, which are half
-		# the drawn height below the view (_view_offset), crouched or not. The
-		# landing settle (P4-2) dips it a few units for a moment after a landing;
-		# the view itself, its contact shadow and the camera do not move.
-		# A jail hop (P4-3) lifts it the same way: drawn only, the sim's body
-		# stays on the holding spot, and so do its shadow and the camera.
-		# The spotted startle (PT2-2) lifts it and leans it back about the feet
-		# (forward is local +z, so back is a negative x turn); drawn only too.
-		var figure_anim: FigureAnimator = _animators[entity_id]
-		var dip: float = figure_anim.settle_dip() - figure_anim.hop_lift() - figure_anim.startle_lift()
-		var lean: float = -figure_anim.startle_lean()
-		for child: Node in view.get_children():
-			var held: Node3D = child as Node3D
-			if held != null:
-				held.scale = Vector3.ONE
-				held.position = Vector3(0.0, -eased * 0.5 - dip, 0.0)
-				held.rotation.x = lean
-		return eased
-	for child: Node in view.get_children():
-		var figure: Node3D = child as Node3D
-		if figure != null:
-			figure.scale = Vector3(1.0, squash, 1.0)
-	return eased
-
-## The cash bundle model, or null when it has not been built.
-##
-## Cached rather than loaded per entity: eight bundles in a match, one model.
-static var _cash_scene: PackedScene = null
-static var _cash_looked: bool = false
-
-## Per-team character models, cached. Null until Blender has been run, which is
-## a supported state - the capsule shows through and the game still plays.
-static var _actor_scenes: Dictionary[StringName, PackedScene] = {}
-static var _actor_looked: Dictionary[StringName, bool] = {}
-
-## A drawn figure for one body of `team`, origin at its feet, in the theme's
-## figure material (a copy per body, for the fade) and sized/nudged by the
-## theme; null when no model exists (the capsule shows instead). Wrapped in a
-## holder so the crouch squash (_drawn_height) does not undo the theme's scale.
-## `slot` picks the family member (ArtTheme.member_for, P2-1); `who` names one
-## outright (the capture tool's stand-ins).
-func _figure_instance(team: StringName, model: PackedScene = null, slot: int = 0,
-		who: FamilyMember = null) -> Node3D:
-	var theme: ArtTheme = ArtTheme.current()
-	var tell: TeamTell = TeamTell.current()
-	# A model given outright is drawn as itself unless a member is named too.
-	var member: FamilyMember = who
-	if member == null and model == null:
-		member = theme.member_for(team, slot, tell.kid_swap)
-	var figure: PackedScene = model
-	if figure == null and member != null:
-		figure = theme.member_scene(member)
-	if figure == null:
-		figure = _actor_model(team)
-	if figure == null:
-		return null
-	var art: Node3D = figure.instantiate() as Node3D
-	ArtTheme.dress_whole(art, theme.figure_material(team))
-	# D3 default: the member's outfit in its family's colours (P2-1b). Option
-	# (c) puts everyone back in the same plain clothes, told apart by the band.
-	# The member's hair colour goes on with or without a team (P2-6).
-	theme.outfit_figure(art, team, member, tell.wristband)
-	if model != null or member != null or theme.figure_scene() != null:
-		theme.shape_figure(art, member)
-	# D3 (c): the one coloured thing on a figure (TeamTell, P2-4).
-	if tell.wristband and team != &"":
-		theme.add_wristband(art, team)
-	var holder: Node3D = Node3D.new()
-	holder.add_child(art)
-	holder.set_meta(&"drawn_height", minf(member.height, theme.figure_height)
-		if member != null else ACTOR_HEIGHT)
-	return holder
-
-func _actor_model(team: StringName) -> PackedScene:
-	if team == &"":
-		return null
-	var themed: PackedScene = ArtTheme.current().figure_scene()
-	if themed != null:
-		return themed
-	if not _actor_looked.get(team, false):
-		_actor_looked[team] = true
-		# team_a -> "a", so one model serves whatever the team is called.
-		var suffix: String = String(team).replace("team_", "")
-		var path: String = ACTOR_MODEL % suffix
-		if ResourceLoader.exists(path):
-			_actor_scenes[team] = load(path) as PackedScene
-	return _actor_scenes.get(team, null)
-
-## A material that draws nothing, for the crouch scaffold under a real model.
-func _invisible() -> StandardMaterial3D:
-	var hide: StandardMaterial3D = StandardMaterial3D.new()
-	hide.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hide.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
-	hide.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return hide
-
-## PT11-1: a capture stand-in held in a carry clip holds a bundle on its palms,
-## solved as in play (CarryIK). Debug capture path only.
-func _capture_carry(posed: Node3D, art: Node3D) -> void:
-	var found: Array[Node] = art.find_children("*", "Skeleton3D", true, false)
-	if found.is_empty() or _cash_model() == null:
-		return
-	var carry: CarryIK = CarryIK.make(art, found[0] as Skeleton3D,
-		float(posed.get_meta(&"drawn_height", ACTOR_HEIGHT)))
-	if carry == null:
-		return
-	carry.apply(1.0)
-	var at: Vector3 = carry.base_point()
-	if at == Vector3.INF:
-		return
-	var prop: Node3D = _cash_model().instantiate() as Node3D
-	ArtTheme.current().dress(prop, ArtTheme.current().cash)
-	add_child(prop)
-	prop.position = at
-	prop.rotation = Vector3(0.0, posed.rotation.y, 0.0)
-
-func _cash_model() -> PackedScene:
-	if not _cash_looked:
-		_cash_looked = true
-		if ResourceLoader.exists(CASH_MODEL):
-			_cash_scene = load(CASH_MODEL) as PackedScene
-	return _cash_scene
-
-func _clear_animators() -> void:
-	_animators.clear()
-	_anim_carrying.clear()
-	_bundle_flying.clear()
-	_bundle_held.clear()
-	_bundle_let_go.clear()
-	_anim_captured.clear()
-	_anim_sentence.clear()
-	_anim_last_seen.clear()
-	_spotted_bundle.clear()
-	_spotted_tick.clear()
-	_fb_scores.clear()
-	_fb_air = 0
-	feedback.clear_lines()
-	# The loose-bundle tumble state goes with the views it drew (P4-5).
-	_tumble = BundleTumble.new()
-	_bundle_boxes.clear()
-	_bundle_base.clear()
-
-func _rebuild_views() -> void:
-	for view: MeshInstance3D in _actor_views.values():
-		view.queue_free()
-	_actor_views.clear()
-	_clear_animators()
-	_view_heights.clear()
-	_facings.clear()
-	_body_opacity.clear()
-	_figure_heights.clear()
-
-	if _reach_marker == null:
-		_reach_marker = MeshInstance3D.new()
-		var pip: SphereMesh = SphereMesh.new()
-		pip.radius = 22.0
-		pip.height = 44.0
-		_reach_marker.mesh = pip
-		_reach_marker.material_override = _flat(Color(1.0, 0.85, 0.2))
-		_reach_marker.visible = false
-		add_child(_reach_marker)
-
-	var theme: ArtTheme = ArtTheme.current()
-	for entity_id: int in world.sorted_entity_ids():
-		var entity: SimEntity = world.entities[entity_id]
-		var view: MeshInstance3D = MeshInstance3D.new()
-		## Whether a model was parented onto this view, in which case the
-		## primitive under it must not be painted over the top of it.
-		var dressed: bool = false
-		if entity.is_actor():
-			# A capsule always, model on top of it when one exists. The capsule
-			# stays because _drawn_height resizes it for the crouch and the rest
-			# of presentation measures against it; the model is parented so it
-			# inherits that squash rather than needing its own crouch pose.
-			var body: CapsuleMesh = CapsuleMesh.new()
-			body.radius = level.tuning.actor_radius
-			body.height = ACTOR_HEIGHT
-			view.mesh = body
-			# Whatever the model came with, it is drawn in the theme's one
-			# figure material (STYLE.md §2.3), a copy per body for the fade.
-			var art: Node3D = _figure_instance(entity.team, null, entity.slot)
-			if art != null:
-				_figure_heights[entity_id] = float(art.get_meta(&"drawn_height", ACTOR_HEIGHT))
-				# The model's origin is its FEET and the capsule's is its
-				# middle, so the figure drops half a body to stand in it.
-				art.position = Vector3(0.0, -ACTOR_HEIGHT * 0.5, 0.0)
-				view.add_child(art)
-				# The holder's one child is the shaped model (_figure_instance).
-				var animator: FigureAnimator = FigureAnimator.attach(art.get_child(0) as Node3D)
-				if animator != null:
-					_animators[entity_id] = animator
-				# The capsule becomes the crouch scaffold rather than the thing
-				# seen - see the material choice below.
-				dressed = true
-		else:
-			# The modelled bundle if it has been built, the placeholder cube if
-			# not. Art is optional by design: the game has to stay playable and
-			# screenshot-able from a clean checkout before anything is modelled,
-			# and a missing .glb is a cosmetic gap rather than a broken build.
-			var art: PackedScene = _cash_model()
-			if art != null:
-				var bundle: Node = art.instantiate()
-				theme.dress(bundle, theme.cash)
-				# The bundle model is several boxes: one mesh, a surface per
-				# material, so it is two draws and not seven (P3-6).
-				var merged: ArrayMesh = MeshMerge.of_tree(bundle as Node3D) if bundle is Node3D else null
-				if merged != null:
-					var one: MeshInstance3D = MeshInstance3D.new()
-					one.name = "cash"
-					one.mesh = merged
-					one.transform = (bundle as Node3D).transform
-					bundle.free()
-					bundle = one
-					_bundle_boxes[entity_id] = one.transform * merged.get_aabb()
-				view.add_child(bundle)
-				dressed = true
-			else:
-				var box: BoxMesh = BoxMesh.new()
-				box.size = Vector3(CASH_SIZE, CASH_SIZE, CASH_SIZE)
-				view.mesh = box
-				_bundle_boxes[entity_id] = box.get_aabb()
-		# A dressed view keeps its model's own materials and hides the primitive
-		# it was built around; an undressed one is the flat team-coloured shape
-		# the game has always drawn. Hidden by a transparent material rather
-		# than by `visible`, because _drawn_height still resizes the capsule to
-		# carry the crouch and a hidden node would stop being measured.
-		if dressed:
-			view.material_override = _invisible()
-			# Still a transparent draw per body and per bundle if it stays on a
-			# render layer; on none, it is measured but never drawn (P3-6).
-			view.layers = 0
-			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif entity.is_actor():
-			view.material_override = theme.figure_material(entity.team)
-		else:
-			view.material_override = theme.cash
-		add_child(view)
-		_actor_views[entity_id] = view
-
-## Draws every bot's current route as a line of pips.
-##
-## Only the authority has directors to ask - a guest sees bots as ordinary
-## remote players and has no idea what they intend, which is the point.
-func _draw_paths() -> void:
-	var wanted: int = 0
-	if _show_paths and link != null and link.crew != null:
-		for actor_id: int in link.crew.actor_ids():
-			var director: BotDirector = link.crew.director_for(actor_id)
-			if director == null:
-				continue
-			var route: PackedVector3Array = director.route()
-			for i: int in route.size():
-				var pip: MeshInstance3D = _path_pip(wanted)
-				pip.position = route[i] + Vector3(0.0, 40.0, 0.0)
-				# The waypoint being steered towards, picked out: a route that
-				# threads the doorway while the aim point sits on the frame is a
-				# following problem, and looks nothing like a routing problem.
-				var aiming: bool = i == director.leg()
-				pip.scale = Vector3.ONE * (2.0 if aiming else 1.0)
-				pip.material_override = _flat(
-					Color(1.0, 0.4, 0.1) if aiming else Color(0.2, 1.0, 0.4)
-				)
-				pip.visible = true
-				wanted += 1
-	for i: int in range(wanted, _path_markers.size()):
-		_path_markers[i].visible = false
-
-func _path_pip(index: int) -> MeshInstance3D:
-	while _path_markers.size() <= index:
-		var pip: MeshInstance3D = MeshInstance3D.new()
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = 10.0
-		ball.height = 20.0
-		pip.mesh = ball
-		add_child(pip)
-		_path_markers.append(pip)
-	return _path_markers[index]
-
-func _flat(colour: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.roughness = 0.9
-	return material
 
 func _build_lighting() -> void:
 	for node: Node in WorldBackdrop.environment(ChaseCamera.FAR_PLANE, ArtTheme.current()):
@@ -3419,7 +2337,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F5, KEY_F6, KEY_F7, KEY_F8:
 			# The D3 team tell, one option a key, combinable (TeamTell.OPTIONS order:
 			# marker, minimap, wristband, kid swap). Saved for next time.
-			_toggle_tell(TeamTell.OPTIONS[key.keycode - KEY_F5])
+			drawing._toggle_tell(TeamTell.OPTIONS[key.keycode - KEY_F5])
 		KEY_1:
 			# Switching variant rebuilds the session. Only a local match can do
 			# that - a host would be re-opening a port it already holds, and a
@@ -3447,7 +2365,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			posing._capture_frame(FrameCapture.DEFAULT_PATH)
 		KEY_F4:
 			_show_paths = not _show_paths
-			_draw_paths()
+			drawing._draw_paths()
 		KEY_F3:
 			# Proving the claim as much as offering the option: with bots off,
 			# every seat they held goes back to being an actor nobody is
@@ -3495,7 +2413,7 @@ func _reset(variant: MatchLevel.SafeVariant) -> void:
 	for view: MeshInstance3D in _actor_views.values():
 		view.queue_free()
 	_actor_views.clear()
-	_clear_animators()
+	drawing._clear_animators()
 	_view_heights.clear()
 	_facings.clear()
 	_body_opacity.clear()
