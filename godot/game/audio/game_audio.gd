@@ -59,8 +59,9 @@ const EVENTS: Dictionary = {
 	# on the Music bus so the Music slider sets them), and the jail "boink" (REVIEW).
 	&"win": {"files": ["jingle_win"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_win.ogg"},
 	&"lose": {"files": ["jingle_lose"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_lose.ogg"},
-	# PT13-2: the winners' scene of the end sequence (Kenney Music Jingles SAX07,
-	# 1.74 s, unheard: REVIEW). The losers' scene plays `lose`; both follow the
+	# PT13-2: the winners' scene of the end sequence. PT14-5: Kenney Music Jingles
+	# SAX10, 0.64 s, D-E-F#-G rising to the tonic (SAX07 was the losers' falling
+	# melody on sax; REVIEW). The losers' scene plays `lose`; both follow the
 	# SCENE for every viewer (`EndSequence.jingle_between`).
 	&"win_scene": {"files": ["jingle_winners"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg"},
 	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH},
