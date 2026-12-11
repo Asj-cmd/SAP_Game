@@ -623,7 +623,7 @@ lifts the Playtest 13 receipt freeze.
   `draw_head`), in family colours, your own icon outlined, scaled for the map, with a small facing tick (the
   heads have no facing of their own). Update the pointer tests (`match_status_test.gd`). **Frames allowed:
   one set at the end, at most one redo.**
-- [ ] **PT14-8 Bot strategies and difficulty.** Today bots have no roles and no team plan: each
+- [x] **PT14-8 Bot strategies and difficulty.** *(Done 2026-12-11: `TeamPlan` (rush, split, turtle, decoy, gate ambush) per bot family of 2+ bots, picked from a stream hashed from the match seed and team, roles as multipliers on the scorer's values plus posts; switches when behind by 2 or under 40 % of the raid left; a new steal route may go by another room up to 25 % longer (weighted random, no extra searches). Easy / Medium / Hard profiles (thinking only: reaction, mistakes, perception, coordination; Hard adds vault cover, rescue first, longer lead, memory of a human's ways in). Settings "Bots" row, lobby dropdown, `LobbyState` v10, default Medium. Table tests: bot_director 96 -> 122, lobby 263 -> 269, player_settings 145 -> 150. See PROGRESS.md.)* Today bots have no roles and no team plan: each
   `BotDirector` scores tasks with one shared `BotProfileDef`, always takes the shortest path, and sees every
   standing enemy. (a) Each match the bot family picks a **team plan** at random (rush; split, two raid two
   defend; turtle and counter; decoy; gate ambush) and **switches plan** when behind or late; varied routes
