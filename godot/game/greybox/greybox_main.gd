@@ -331,6 +331,11 @@ func _ready() -> void:
 	_lobby.lock_toggled.connect(func(on: bool) -> void:
 		if link != null and link.in_lobby():
 			link.set_locked(on))
+	# PT14-8: the host's bot difficulty, saved as this player's setting too.
+	_lobby.difficulty_chosen.connect(func(index: int) -> void:
+		PlayerSettings.current().set_bot_difficulty(index)
+		if link != null and link.in_lobby():
+			link.set_bot_difficulty(index))
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_pause.resumed.connect(func() -> void: _set_paused(false))
@@ -1311,6 +1316,12 @@ func _start(variant: GreyBoxLevel.SafeVariant) -> void:
 		var rule_arg: String = _argument("--crouch-rule=", "")
 		level.mode.crouch_rule = PlayerSettings.crouch_rule_named(rule_arg) if rule_arg != "" \
 			else PlayerSettings.current().crouch_rule
+		# PT14-8: the bots' difficulty likewise (`--bot-difficulty=easy|medium|hard`
+		# wins); a guest runs no bots and shows the host's from the lobby state.
+		var bots_arg: String = _argument("--bot-difficulty=", "")
+		level.bot_difficulty = PlayerSettings.bot_difficulty_named(bots_arg) if bots_arg != "" \
+			else PlayerSettings.current().bot_difficulty
+		level.bot_profile = GreyBoxLevel.load_bot_profile(level.bot_difficulty)
 
 	# A guest needs three worlds: what the host confirmed, what it is guessing,
 	# and somewhere to decode snapshots into before trusting them.

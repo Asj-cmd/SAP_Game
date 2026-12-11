@@ -52,6 +52,9 @@ var _bot_overrides: Dictionary[String, String] = {}
 ## `--seed=N` plays a different match. One seed is one match: tuning against it
 ## alone fits the numbers to that match, so a sweep runs several.
 var _seed: int = 20260802
+## `--bot-difficulty=easy|medium|hard` (PT14-8), for manual checks; the gate
+## plays the default, Medium. -1 = the level's default.
+var _bot_difficulty: int = -1
 ## `--once` skips the second, determinism-checking run. For sweeps only; the
 ## gate in verify.mjs always plays twice.
 var _once: bool = false
@@ -93,6 +96,8 @@ func _initialize() -> void:
 			_bot_overrides[pair[0]] = pair[1]
 		if arg.begins_with("--seed="):
 			_seed = int(arg.trim_prefix("--seed="))
+		if arg.begins_with("--bot-difficulty="):
+			_bot_difficulty = GreyBoxLevel.bot_difficulty_named(arg.trim_prefix("--bot-difficulty="))
 	_once = OS.get_cmdline_user_args().has("--once")
 	_stall_log = OS.get_cmdline_user_args().has("--stall-log")
 	_why_idle = OS.get_cmdline_user_args().has("--why-idle")
@@ -196,6 +201,9 @@ func _play(stop_at: int = -1) -> Dictionary:
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)
 		return {}
+	if _bot_difficulty >= 0:
+		level.bot_difficulty = _bot_difficulty
+		level.bot_profile = GreyBoxLevel.load_bot_profile(_bot_difficulty)
 	if _swap_houses and not level.swap_houses():
 		print("--swap-houses needs exactly two teams")
 		quit(1)

@@ -34,6 +34,8 @@ signal seats_swapped(team_a: StringName, slot_a: int, team_b: StringName, slot_b
 signal kick_pressed(team_id: StringName, slot: int)
 ## ... and "Lock teams" flipped.
 signal lock_toggled(on: bool)
+## PT14-8, host only: the bot difficulty picked (GreyBoxLevel.BOT_DIFFICULTIES).
+signal difficulty_chosen(index: int)
 
 ## The largest family (4v4).
 const MAX_MEMBERS: int = 4
@@ -74,6 +76,8 @@ var _kick: Button = null
 var _lock: CheckBox = null
 var _locked_note: Label = null
 var _arrange_note: Label = null
+var _difficulty: OptionButton = null
+var _difficulty_note: Label = null
 
 func _ready() -> void:
 	layer = 9
@@ -206,6 +210,18 @@ func _ready() -> void:
 	_bots.button_pressed = true
 	_bots.toggled.connect(func(on: bool) -> void: bots_toggled.emit(on))
 	options.add_child(_bots)
+	# PT14-8: the bots' difficulty, the host's choice (a guest reads it).
+	_difficulty = OptionButton.new()
+	_difficulty.name = "BotDifficulty"
+	for label: String in Words.bot_difficulty_names():
+		_difficulty.add_item(Words.fill(&"bots_line", "Bots: %s", [label]))
+	_difficulty.select(PlayerSettings.current().bot_difficulty)
+	_difficulty.item_selected.connect(func(i: int) -> void: difficulty_chosen.emit(i))
+	options.add_child(_difficulty)
+	_difficulty_note = Label.new()
+	_difficulty_note.theme_type_variation = UiTheme.NOTE
+	_difficulty_note.visible = false
+	options.add_child(_difficulty_note)
 
 	_start = Button.new()
 	_start.name = "StartFeud"
@@ -291,6 +307,8 @@ func _set_guest(guest: bool) -> void:
 	_start.visible = not guest
 	_waiting.visible = guest
 	_lock.visible = not guest
+	_difficulty.visible = not guest
+	_difficulty_note.visible = guest
 	_arrange_note.visible = not guest
 	_locked_note.visible = false
 	_deselect()
@@ -374,6 +392,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 	var key: String = "%s|%d|%s|%s|%s|%s|%s:%d" % [own_team, my_slot, notice, own_name, _guest,
 		locked, _sel_team, _sel_slot]
 	if view != null:
+		key += "|bots%d" % view.bot_difficulty
 		for seat: LobbyState.Seat in view.seats:
 			key += "|%s:%d:%d:%d:%s" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name]
 	if key == _members_shown:
@@ -385,6 +404,10 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 	_member_note.visible = notice != ""
 	_locked_note.visible = locked
 	_lock.set_pressed_no_signal(locked)
+	if view != null:
+		var level: int = clampi(view.bot_difficulty, 0, GreyBoxLevel.BOT_DIFFICULTIES.size() - 1)
+		_difficulty.select(level)
+		_difficulty_note.text = _difficulty.get_item_text(level)
 	_random.disabled = locked
 	var selected: bool = _sel_slot >= 0
 	_kick.visible = selected and not _guest

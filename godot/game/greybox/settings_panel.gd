@@ -150,6 +150,15 @@ func _init() -> void:
 	crouch_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	crouch_note.custom_minimum_size = Vector2(320.0, 0.0)
 	right.add_child(crouch_note)
+	# PT14-8: how the bots think in solo and hosted games (a guest plays the
+	# host's); also on the lobby. Applies from the next match.
+	var bots_box: OptionButton = OptionButton.new()
+	for label: String in Words.bot_difficulty_names():
+		bots_box.add_item(label)
+	bots_box.select(settings.bot_difficulty)
+	bots_box.item_selected.connect(func(i: int) -> void:
+		PlayerSettings.current().set_bot_difficulty(i))
+	_row(right, "Bots", bots_box)
 
 	add_child(HSeparator.new())
 	var back: Button = Button.new()

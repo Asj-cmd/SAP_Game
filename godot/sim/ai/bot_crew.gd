@@ -216,6 +216,18 @@ func reseed(seed_value: int) -> void:
 	for actor_id: int in actor_ids():
 		_directors[actor_id] = BotDirector.for_actor(actor_id, profile, nav, match_seed)
 
+## Another profile (PT14-8: the host changed the difficulty in the lobby): every
+## bot starts again from a fresh director on it, keeping its seat; plans are
+## picked again (a profile may have none).
+func use_profile(bot_profile: BotProfileDef) -> void:
+	if bot_profile == null:
+		return
+	profile = bot_profile
+	_plans.clear()
+	_next_review_tick = 0
+	for actor_id: int in actor_ids():
+		_directors[actor_id] = BotDirector.for_actor(actor_id, profile, nav, match_seed)
+
 # ---- the tick ----
 
 ## Every bot's commands for this tick, in ascending actor order.

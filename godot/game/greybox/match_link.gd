@@ -907,7 +907,32 @@ func publish_lobby(notice_for: int = 0, notice: String = "") -> void:
 func lobby_view() -> LobbyState:
 	if role == Role.GUEST:
 		return _lobby_heard
-	return LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(), title_seed, match_seed)
+	var state: LobbyState = LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(),
+		title_seed, match_seed)
+	state.bot_difficulty = bot_difficulty()
+	return state
+
+## The bots' difficulty (PT14-8): on the host and solo the player's choice; on a
+## guest the host's, from the lobby state.
+func bot_difficulty() -> int:
+	if role == Role.GUEST:
+		return _lobby_heard.bot_difficulty if _lobby_heard != null else GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
+	return _level.bot_difficulty if _level != null else GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
+
+## The host (or solo) picks the bots' difficulty in the lobby (PT14-8): every bot
+## starts again from a fresh director on the new profile, and guests are told.
+func set_bot_difficulty(index: int) -> void:
+	if role == Role.GUEST or _level == null or crew == null:
+		return
+	var level: int = clampi(index, 0, GreyBoxLevel.BOT_DIFFICULTIES.size() - 1)
+	var loaded: BotProfileDef = GreyBoxLevel.load_bot_profile(level)
+	if loaded == null or level == _level.bot_difficulty:
+		return
+	settle_bots()
+	_level.bot_difficulty = level
+	_level.bot_profile = loaded
+	crew.use_profile(loaded)
+	publish_lobby()
 
 ## The lineup title seed (PT6-9) every machine picks the lineup titles from: on
 ## the host and solo drawn at Start and before every rematch (the members'

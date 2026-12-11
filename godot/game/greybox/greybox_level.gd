@@ -60,6 +60,8 @@ var surface: WalkableSurfaceDef = null
 var tuning: TuningDef = null
 var mode: GameModeDef = null
 var bot_profile: BotProfileDef = null
+## Which of BOT_DIFFICULTIES `bot_profile` is (PT14-8).
+var bot_difficulty: int = DEFAULT_BOT_DIFFICULTY
 
 ## `level_path` is overridable so one layout can be measured against another
 ## without editing anything. Comparing two maps on the same harness is the only

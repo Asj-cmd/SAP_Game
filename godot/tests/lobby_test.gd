@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 263 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused
+const EXPECTED_CHECKS: int = 269 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10)
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -274,6 +274,20 @@ func _test_lobby_state() -> void:
 		_check("lobby state/match seed %d round trip" % seed, [both.match_seed, both.title_seed], [seed, 7])
 	_check("lobby state/a guest frame carries no match seed",
 		LobbyState.decode(LobbyState.request(1, "Sam").encode()).match_seed, 0)
+	# PT14-8 (version 10): the host's bot difficulty; clamped on the way out and
+	# on the way in (a newer build's level reads as the hardest).
+	for level: int in [0, 1, 2, 9]:
+		var host_copy: LobbyState = LobbyState.of_lobby(lobby, names)
+		host_copy.bot_difficulty = level
+		_check("lobby state/bot difficulty %d round trip" % level,
+			LobbyState.decode(host_copy.encode()).bot_difficulty, mini(level, 2))
+	var too_hard: PackedByteArray = LobbyState.of_names(names).encode()
+	too_hard[too_hard.size() - 2] = 200 # the difficulty byte, just before a seat count of 0
+	var read_back: LobbyState = LobbyState.decode(too_hard)
+	_check("lobby state/an out-of-range difficulty reads as Hard",
+		read_back.bot_difficulty if read_back != null else -1, 2)
+	_check("lobby state/a guest frame says Medium",
+		LobbyState.decode(LobbyState.request(1, "Sam").encode()).bot_difficulty, 1)
 
 	# A hand-built body with dirty names: the decoder cleans what a peer sent.
 	var dirty: PackedByteArray = PackedByteArray([LobbyState.VERSION])
@@ -281,7 +295,9 @@ func _test_lobby_state() -> void:
 		var raw: PackedByteArray = text.to_utf8_buffer()
 		dirty.append(raw.size())
 		dirty.append_array(raw)
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+	# ... request, family, notice, player, rule, title seed, locked, match seed,
+	# difficulty (v10), seat count.
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
 	# Version 7 bodies below carry the request's family byte (0) after the request

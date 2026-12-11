@@ -87,6 +87,10 @@ static func crouch_rule_line(rule: int) -> String:
 			"Low catch: only a crouched defender can catch a crouched player; no crouching with cash.")
 	return say(&"rule_sneak", "Sneak: crouched, you are noticed only up close and your steps are silent.")
 
+## The bot difficulties as shown (PT14-8), in GreyBoxLevel.BOT_DIFFICULTIES order.
+static func bot_difficulty_names() -> Array[String]:
+	return [say(&"bots_easy", "Easy"), say(&"bots_medium", "Medium"), say(&"bots_hard", "Hard")]
+
 ## The HUD's stance mark for a crouched body under `rule` (PT7-2).
 static func stance_mark(rule: int) -> String:
 	if rule == GameModeDef.CrouchRule.LOW_CATCH:

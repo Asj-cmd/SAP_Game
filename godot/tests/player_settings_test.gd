@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 145
+const EXPECTED_CHECKS: int = 150 # +5 PT14-8 bot difficulty
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -272,6 +272,30 @@ func _test_crouch_rule() -> void:
 	var read: PlayerSettings = PlayerSettings.new()
 	read.load_from(TEST_PATH)
 	_check("crouch rule round trip", int(read.crouch_rule), low)
+
+	# PT14-8: Settings "Bots", saved by name under [match]; missing or unknown is Medium.
+	var difficulties: Array[Array] = [
+		["no file", null, 1],
+		["easy saved", "[match]\nbot_difficulty=\"easy\"\n", 0],
+		["hard saved", "[match]\nbot_difficulty=\"hard\"\n", 2],
+		["an unknown name", "[match]\nbot_difficulty=\"brutal\"\n", 1],
+	]
+	for case: Array in difficulties:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("bot difficulty, %s" % case[0], settings.bot_difficulty, case[2])
+	_remove()
+	var hard: PlayerSettings = PlayerSettings.new()
+	hard.bot_difficulty = 2
+	hard.save_to(TEST_PATH)
+	var hard_read: PlayerSettings = PlayerSettings.new()
+	hard_read.load_from(TEST_PATH)
+	_check("bot difficulty round trip", hard_read.bot_difficulty, 2)
 
 # PT8-2: the world's light walked through the screens a player goes through. After
 # every MATCH step each lit value must be the theme's (the neutral daylight), never

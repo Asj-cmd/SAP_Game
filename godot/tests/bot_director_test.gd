@@ -13,7 +13,7 @@ extends SceneTree
 ##   3. Filling a lobby is FAIR. A bot may never be the reason one side is
 ##      bigger, and declining to add one is a legitimate outcome.
 
-const EXPECTED_CHECKS: int = 96 # 87 + 9 PT14-1 match seed
+const EXPECTED_CHECKS: int = 122 # 87 + 9 PT14-1 match seed + 14 PT14-8 plans + 12 difficulty
 
 const RADIUS: float = 10.0
 const FLOOR_TOP: float = 10.0
@@ -33,6 +33,8 @@ func _initialize() -> void:
 	_test_intent_survives_a_countdown()
 	_test_pursuit()
 	_test_match_seed()
+	_test_team_plans()
+	_test_difficulty()
 
 	# Counted BEFORE the guard's own failure is added, or a suite that skipped a
 	# case reports the total it was supposed to reach and reads as a paradox.
@@ -508,6 +510,171 @@ func _seeded_run(seed_value: int) -> Dictionary:
 	for actor_id: int in crew.actor_ids():
 		seats.append(crew.seat_of(actor_id))
 	return {"rng": rng_after, "crew_seed": crew.match_seed, "seats": seats, "said": ";".join(said)}
+
+# ---- 5b. family plans and difficulty (PT14-8) ----
+
+func _test_team_plans() -> void:
+	# The pick: the same for one seed and family, spread over seeds and families.
+	var same: bool = true
+	var seen: Dictionary = {}
+	var families_differ: bool = false
+	for seed_value: int in 40:
+		var a: TeamPlan = TeamPlan.for_team(seed_value * 7919 + 1, &"team_a")
+		var b: TeamPlan = TeamPlan.for_team(seed_value * 7919 + 1, &"team_b")
+		same = same and a.plan == TeamPlan.for_team(seed_value * 7919 + 1, &"team_a").plan
+		seen[a.plan] = true
+		families_differ = families_differ or a.plan != b.plan
+	_check("plan/one seed, one plan", same, true)
+	_check("plan/four or more plans over 40 seeds", seen.size() >= 4, true)
+	_check("plan/the two families pick apart", families_differ, true)
+	_check("plan/split raids two, defends two", TeamPlan.roles_of(TeamPlan.Plan.SPLIT),
+		[TeamPlan.Role.RAIDER, TeamPlan.Role.DEFENDER, TeamPlan.Role.RAIDER, TeamPlan.Role.DEFENDER])
+
+	# The switch rule: [mine, theirs, ticks left, round ticks, reason].
+	var cases: Array = [
+		[0, 2, 5000, 5400, TeamPlan.Reason.BEHIND],
+		[1, 2, 5000, 5400, TeamPlan.Reason.NONE],
+		[3, 3, 2000, 5400, TeamPlan.Reason.LATE],
+		[3, 3, 2200, 5400, TeamPlan.Reason.NONE],
+		[0, 3, 100, 5400, TeamPlan.Reason.BEHIND],
+		[5, 1, 100, 5400, TeamPlan.Reason.LATE],
+		[0, 0, 100, 0, TeamPlan.Reason.NONE],
+	]
+	for case: Array in cases:
+		_check("plan/reason %d-%d, %d of %d left" % [case[0], case[1], case[2], case[3]],
+			TeamPlan.reason_for(case[0], case[1], case[2], case[3]), case[4])
+
+	# Ahead: a defensive plan; behind: an aggressive one; never the same plan.
+	var rng: SimRandom = SimRandom.new(42)
+	var sound: bool = true
+	for current: int in TeamPlan.PLAN_NAMES.size():
+		for ahead: bool in [true, false]:
+			var next: int = TeamPlan.next_plan(current, ahead, rng)
+			var pool: Array[int] = TeamPlan.DEFENSIVE if ahead else TeamPlan.AGGRESSIVE
+			sound = sound and next != current and pool.has(next)
+	_check("plan/switches to the right kind of plan", sound, true)
+
+	# Behind by two: one switch this raid, another in the next.
+	var world: SimWorld = _world(2)
+	world.phase_ticks_remaining = 100000
+	world.scores[&"team_b"] = 2
+	var plan: TeamPlan = TeamPlan.for_team(5, &"team_a")
+	var first: bool = plan.review(world)
+	var again: bool = plan.review(world)
+	world.round_number += 1
+	var next_raid: bool = plan.review(world)
+	_check("plan/behind switches once a raid", [first, again, next_raid, plan.switches], [true, false, true, 2])
+
+	# The crew hands each bot its role by its place in the family.
+	var crewed: SimWorld = _world(2)
+	var planned: BotProfileDef = _profile()
+	planned.team_plans = true
+	var crew: BotCrew = BotCrew.create(planned, NavGraph.of(crewed.surface), 77)
+	crew.fill_lobby(crewed, [], 4)
+	crew.drain(crewed, crewed.tick)
+	var family: TeamPlan = crew.plan_of(&"team_a")
+	var roles: Array = []
+	var expected: Array = []
+	for actor_id: int in crew.actor_ids():
+		if crewed.get_entity(actor_id).team == &"team_a":
+			expected.append(TeamPlan.role_for(family.plan, expected.size()))
+			roles.append(crew.director_for(actor_id).role)
+	_check("plan/the crew hands out the family's roles", roles, expected)
+
+func _test_difficulty() -> void:
+	# Perception: everyone with no radius, only within it with one.
+	var world: SimWorld = _world()
+	var me: SimEntity = _actor_of(world, &"team_a", 0)
+	me.position = Vector3(0, FLOOR_TOP + RADIUS, 0)
+	var looking: BotProfileDef = _profile()
+	var eyes: BotDirector = BotDirector.for_actor(me.id, looking, NavGraph.of(world.surface), 5)
+	_check("difficulty/no radius sees everyone", eyes.perceives(me, Vector3(5000, 0, 0)), true)
+	looking.perception_radius = 1200.0
+	_check("difficulty/sees inside its radius", eyes.perceives(me, Vector3(1100, 0, 0)), true)
+	_check("difficulty/never past it", eyes.perceives(me, Vector3(0, 0, 1300)), false)
+
+	# An intruder 170 away on our ground: defended, unless past the radius.
+	for radius: float in [0.0, 100.0]:
+		var hall: SimWorld = _world()
+		var guard: SimEntity = _actor_of(hall, &"team_a", 0)
+		guard.position = Vector3(120, FLOOR_TOP + RADIUS, 100)
+		_actor_of(hall, &"team_b", 0).position = Vector3(290, FLOOR_TOP + RADIUS, 100)
+		var profile: BotProfileDef = _profile()
+		profile.perception_radius = radius
+		var bot: BotDirector = BotDirector.for_actor(guard.id, profile, NavGraph.of(hall.surface), 5)
+		bot.drain(hall, hall.tick, {})
+		_check("difficulty/radius %d, intruder at 170" % int(radius),
+			bot.current_task().kind == BotTask.Kind.DEFEND, radius == 0.0)
+
+	# Vault cover: with cash banked, the last bot of the family stays by it.
+	for banked: bool in [true, false]:
+		var home: SimWorld = _world(2)
+		home.phase_ticks_remaining = 100000
+		var covering: BotProfileDef = _profile()
+		covering.vault_guard_bonus = 6000.0
+		var crew: BotCrew = BotCrew.create(covering, NavGraph.of(home.surface), 31)
+		crew.fill_lobby(home, [], 4)
+		_loot(home, &"team_b", Vector3(350, FLOOR_TOP + RADIUS, 180))
+		if banked:
+			_loot(home, &"team_b", Vector3(50, FLOOR_TOP + RADIUS, 180)).scored_for_team = &"team_a"
+		crew.drain(home, home.tick)
+		var first: BotDirector = crew.director_for(_actor_of(home, &"team_a", 0).id)
+		var last: BotDirector = crew.director_for(_actor_of(home, &"team_a", 1).id)
+		if banked:
+			_check("difficulty/the guard stays in the vault",
+				[last.guard, last.current_task().kind, last.current_task().zone_id],
+				[true, BotTask.Kind.PATROL, &"vault_a"])
+			_check("difficulty/the other one raids", first.current_task().kind, BotTask.Kind.STEAL)
+		else:
+			_check("difficulty/nothing banked, nobody guards", [first.guard, last.guard], [false, false])
+
+	# Roles: a defender keeps to its own cash room where a flex bot raids; a
+	# mistake takes the second best instead of the raid.
+	for case: Array in [[TeamPlan.Role.DEFENDER, 0.0, BotTask.Kind.PATROL],
+			[TeamPlan.Role.FLEX, 0.0, BotTask.Kind.STEAL], [TeamPlan.Role.FLEX, 1.0, -1]]:
+		var room: SimWorld = _world()
+		var mine: SimEntity = _actor_of(room, &"team_a", 0)
+		mine.position = Vector3(120, FLOOR_TOP + RADIUS, 100)
+		_loot(room, &"team_b", Vector3(350, FLOOR_TOP + RADIUS, 180))
+		var profile: BotProfileDef = _profile()
+		profile.mistake_rate = case[1]
+		var bot: BotDirector = BotDirector.for_actor(mine.id, profile, NavGraph.of(room.surface), 5)
+		bot.role = case[0]
+		bot.drain(room, room.tick, {})
+		var kind: int = bot.current_task().kind
+		if case[2] < 0:
+			_check("difficulty/a mistake skips the best errand", kind != BotTask.Kind.STEAL, true)
+		else:
+			_check("difficulty/role %s" % TeamPlan.ROLE_NAMES[case[0]], kind, case[2])
+
+	# Memory: the room a human raider stepped into from outdoors.
+	var house: SimWorld = _world()
+	house.zones[&"yard"].outdoor = true
+	var remembering: BotProfileDef = _profile()
+	remembering.route_memory_bonus = 1000.0
+	var crew: BotCrew = BotCrew.create(remembering, NavGraph.of(house.surface), 3)
+	var raider: SimEntity = _actor_of(house, &"team_b", 0)
+	crew.fill_lobby(house, [raider.id], 1)
+	raider.position = Vector3(200, FLOOR_TOP + RADIUS, 100)
+	crew.drain(house, house.tick)
+	raider.position = Vector3(50, FLOOR_TOP + RADIUS, 100)
+	crew.drain(house, house.tick)
+	_check("difficulty/remembers the way in", str(crew.entries_of(&"team_a")), str([&"vault_a"]))
+
+## The `index`-th actor of `team_id`, in actor order.
+func _actor_of(world: SimWorld, team_id: StringName, index: int) -> SimEntity:
+	var found: Array[SimEntity] = []
+	for actor_id: int in world.actor_ids():
+		if world.get_entity(actor_id).team == team_id:
+			found.append(world.get_entity(actor_id))
+	return found[index]
+
+func _loot(world: SimWorld, team_id: StringName, at: Vector3) -> SimEntity:
+	var loot: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.CARRIABLE)
+	loot.team = team_id
+	loot.position = at
+	world.add_entity(loot)
+	return loot
 
 # ---- 6. catching thieves (PT4-8) ----
 

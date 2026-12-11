@@ -57,7 +57,16 @@ extends RefCounted
 ## changed underneath it (the tick stream and guest input are now multi-tick
 ## and unreliable, MatchChannel.TAG_TICKS / TAG_INPUTS), so a version-8 build
 ## is refused in the lobby instead of joining and never seeing a tick.
-const VERSION: int = 9
+##
+## Version 10 (PT14-8): the host's bot difficulty (`bot_difficulty`, an index in
+## GreyBoxLevel's easy / medium / hard) as one byte after the match seed, clamped
+## on read (a larger number reads as the hardest). Shown on a guest's lobby; the
+## bots run on the host only. A guest's own frames carry the default, ignored.
+const VERSION: int = 10
+## The largest bot difficulty on the wire (Hard).
+const MAX_BOT_DIFFICULTY: int = 2
+## What a frame says when nobody chose (Medium).
+const DEFAULT_BOT_DIFFICULTY: int = 1
 ## The largest crouch rule on the wire (GameModeDef.CrouchRule.LOW_CATCH).
 const MAX_CROUCH_RULE: int = 1
 const TEAMS: Array[StringName] = [&"team_a", &"team_b"]
@@ -126,6 +135,8 @@ var title_seed: int = 0
 var locked: bool = false
 ## The host's match seed (PT14-1), 0 to 2^32 - 1; 0 on a guest's frames.
 var match_seed: int = 0
+## The host's bot difficulty (PT14-8), 0 easy to MAX_BOT_DIFFICULTY hard.
+var bot_difficulty: int = DEFAULT_BOT_DIFFICULTY
 var seats: Array[Seat] = []
 
 static func of_names(typed: Dictionary[StringName, String], typed_player: String = "") -> LobbyState:
@@ -195,6 +206,7 @@ func encode() -> PackedByteArray:
 	body.append(1 if locked else 0)
 	for shift: int in [0, 8, 16, 24]:
 		body.append((match_seed >> shift) & 0xFF)
+	body.append(clampi(bot_difficulty, 0, MAX_BOT_DIFFICULTY))
 	var count: int = mini(seats.size(), MAX_SEATS)
 	body.append(count)
 	for i: int in count:
@@ -261,6 +273,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	state.match_seed = body[at[0]] | (body[at[0] + 1] << 8) | (body[at[0] + 2] << 16) \
 		| (body[at[0] + 3] << 24)
 	at[0] += 4
+	if at[0] >= body.size():
+		return null
+	state.bot_difficulty = mini(body[at[0]], MAX_BOT_DIFFICULTY)
+	at[0] += 1
 	if at[0] >= body.size():
 		return null
 	var count: int = body[at[0]]

@@ -66,6 +66,11 @@ var player_name: String = ""
 ## `[match] crouch_rule`, one of CROUCH_RULE_NAMES; anything else reads as Sneak.
 const CROUCH_RULE_NAMES: Array[String] = ["sneak", "low_catch"]
 var crouch_rule: GameModeDef.CrouchRule = GameModeDef.CrouchRule.SNEAK
+## Settings / lobby "Bots" (PT14-8): the difficulty of the bots in this player's
+## solo and hosted games, an index in GreyBoxLevel.BOT_DIFFICULTIES. A guest
+## plays the host's. Saved by name as `[match] bot_difficulty`; anything else
+## reads as Medium.
+var bot_difficulty: int = GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
 
 ## Graphics presets (P7-2). `shadow_size` -1 = the theme's own size, 0 = sun shadow
 ## off; `scale` is the 3D render scale; `msaa` the seat viewports' 3D multisample
@@ -157,6 +162,15 @@ func set_hints(on: bool) -> void:
 func set_crouch_rule(rule: GameModeDef.CrouchRule) -> void:
 	crouch_rule = rule
 	save()
+
+func set_bot_difficulty(index: int) -> void:
+	bot_difficulty = clampi(index, 0, GreyBoxLevel.BOT_DIFFICULTIES.size() - 1)
+	save()
+
+## The saved name read back as a difficulty; an unknown or missing name is Medium.
+static func bot_difficulty_named(text: String) -> int:
+	var index: int = GreyBoxLevel.bot_difficulty_named(text)
+	return index if index >= 0 else GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
 
 ## The saved name read back as a rule; an unknown or missing name is Sneak.
 static func crouch_rule_named(text: String) -> GameModeDef.CrouchRule:
@@ -317,6 +331,8 @@ func load_from(path: String) -> bool:
 	player_name = LobbyState.clean_player(str(file.get_value("player", "name", player_name)))
 	crouch_rule = crouch_rule_named(str(file.get_value("match", "crouch_rule",
 		CROUCH_RULE_NAMES[crouch_rule])))
+	bot_difficulty = bot_difficulty_named(str(file.get_value("match", "bot_difficulty",
+		GreyBoxLevel.BOT_DIFFICULTIES[bot_difficulty])))
 	var q: String = str(file.get_value("video", "quality", quality))
 	quality = q if QUALITY.has(q) else "high"
 	fullscreen = bool(file.get_value("video", "fullscreen", fullscreen))
@@ -345,6 +361,7 @@ func save_to(path: String) -> void:
 	file.set_value("firstrun", "first_round_done", first_round_done)
 	file.set_value("player", "name", player_name)
 	file.set_value("match", "crouch_rule", CROUCH_RULE_NAMES[crouch_rule])
+	file.set_value("match", "bot_difficulty", GreyBoxLevel.BOT_DIFFICULTIES[bot_difficulty])
 	file.set_value("video", "quality", quality)
 	file.set_value("video", "fullscreen", fullscreen)
 	file.set_value("video", "vsync", vsync)
