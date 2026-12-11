@@ -2,7 +2,7 @@
 // pilot, then the guest pilot once the host has written its join code, waits for
 // both, prints both reports and copies their frames to
 // autobuild/slice/mp_walkthrough/{host,guest}/.
-//   node autobuild/mp_walkthrough.mjs [--speed=2] [--team-size=3] [--timeout=1500]
+//   node autobuild/mp_walkthrough.mjs [--speed=2] [--team-size=3] [--timeout=1500] [--host-leaves]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -44,11 +44,15 @@ function launch(role, extra) {
   return { child, done, lines };
 }
 
-const host = launch("host", []);
+// PA-3: --host-leaves = the host leaves first and the guest times its way back to
+// the title ("The host left.", within 2 s).
+const hostLeaves = process.argv.includes("--host-leaves") ? ["--pilot-host-leaves"] : [];
+fs.rmSync(path.join(userDir, "pilot_host_left.txt"), { force: true });
+const host = launch("host", [...hostLeaves]);
 const started = Date.now();
 while (!fs.existsSync(codeFile) && Date.now() - started < 90_000) await new Promise((r) => setTimeout(r, 500));
 if (!fs.existsSync(codeFile)) console.log("mp_walkthrough: the host never wrote a code");
-const guest = launch("guest", ["--identity=pilot-guest-window"]);
+const guest = launch("guest", ["--identity=pilot-guest-window", ...hostLeaves]);
 const [hostExit, guestExit] = await Promise.all([host.done, guest.done]);
 
 for (const role of ["host", "guest"]) {

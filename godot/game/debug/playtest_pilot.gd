@@ -28,6 +28,8 @@ extends Node
 
 const CODE_FILE: String = "user://pilot_code.txt"
 const GUEST_DONE_FILE: String = "user://pilot_guest_done.txt"
+## PA-3: when the host left (unix seconds), for the guest to time its notice.
+const HOST_LEFT_FILE: String = "user://pilot_host_left.txt"
 ## How close a route waypoint must get before the next one is steered for.
 const WAYPOINT_REACHED: float = 45.0
 ## Re-route when a moving goal has drifted this far from the routed one.
@@ -277,6 +279,13 @@ func _run_network() -> void:
 	await _step_walk()
 	await _wait(1.0)
 	await _shot("raid")
+	# PA-3: `--pilot-host-leaves`: the host leaves mid-raid, and the guest must be
+	# back on the title saying so within 2 s (not ENet's ~30 s timeout).
+	if OS.get_cmdline_user_args().has("--pilot-host-leaves"):
+		await _host_leaves_first(host)
+		_restore_name(saved_name)
+		_finish()
+		return
 	await _play_out_network()
 	await _results_and_rematch(host)
 	# The guest leaves first, so it sees its own leave rather than "host left".
@@ -292,6 +301,29 @@ func _run_network() -> void:
 		FamilyNames.name_of(&"team_a"), FamilyNames.name_of(&"team_b")])))
 	_restore_name(saved_name)
 	_finish()
+
+## PA-3: the host leaves by the pause menu; the guest times its way back to the
+## title and reads what it says.
+func _host_leaves_first(host: bool) -> void:
+	if host:
+		await _wait(1.0)
+		await _leave_by_pause()
+		# The session is closed by now (the Leave click tears it down at once).
+		var stamp: FileAccess = FileAccess.open(HOST_LEFT_FILE, FileAccess.WRITE)
+		stamp.store_string(str(Time.get_unix_time_from_system()))
+		stamp.close()
+		return
+	var back: bool = await _until(func() -> bool: return _game.link == null, 20.0)
+	var back_at: float = Time.get_unix_time_from_system()
+	await _until(func() -> bool: return FileAccess.file_exists(HOST_LEFT_FILE), 10.0)
+	var left_at: float = float(FileAccess.get_file_as_string(HOST_LEFT_FILE)) \
+		if FileAccess.file_exists(HOST_LEFT_FILE) else 0.0
+	var delay_ms: int = roundi((back_at - left_at) * 1000.0) if left_at > 0.0 else -1
+	var said: String = _game._menu._error.text
+	_note("host left", back and said == MainMenu.join_problem(MatchLink.HOST_LEFT) and delay_ms <= 2000,
+		"back on the title %s, %d ms after the host left (limit 2000), it says '%s'" % [
+			"yes" if back else "NO", delay_ms, said])
+	FileAccess.open(GUEST_DONE_FILE, FileAccess.WRITE).close()
 
 ## The member each walkthrough window asks for (host: the mom; guest: slot 2).
 func _wanted_slot(host: bool) -> int:
