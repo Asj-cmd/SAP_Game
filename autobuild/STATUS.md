@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** waiting for limit until Fri, Dec 11, 3:33 AM New York time
+**State:** running
 
-- Doing: paused at 76% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
+- Doing: worker session
 - Task: PT14-5
 - Model: opus
-- Session: 8
-- Usage: 5-hour 76%, weekly 6%
+- Session: 9
+- Usage: weekly 6%
 - Last commit: PT14-5 (part): usage wrap-up before any code; findings noted in PROGRESS.md
-- Updated: 2026-12-11T04:18:15.565Z (Thu, Dec 10, 11:18 PM, New York)
+- Updated: 2026-12-11T08:33:00.544Z (Fri, Dec 11, 3:33 AM, New York)
