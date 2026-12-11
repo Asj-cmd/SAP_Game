@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 778
+const EXPECTED_CHECKS: int = 796
 
 var _passed: int = 0
 var _failed: int = 0
@@ -500,17 +500,40 @@ func _test_tally() -> void:
 		step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
 		step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.PLAYING)
 	end_raid.call(1, &"team_a", 5, 2)
+	# PT14-6: in the next raid the son lifts the same bundle again outside any zone
+	# (counted again: a new raid), and lifts it once more (not counted).
+	for again: int in 2:
+		step.call(func() -> void:
+			son.position = Vector3(0, 0, 500)
+			son.carrying_id = bundle.id
+			bundle.carried_by = son.id)
+		step.call(func() -> void:
+			son.carrying_id = SimEntity.NO_ENTITY
+			bundle.carried_by = SimEntity.NO_ENTITY)
 	end_raid.call(2, &"", 3, 3)
 	end_raid.call(2, &"team_b", 3, 4)
 	var raids: Array = tally.raids().map(func(r: Dictionary) -> Array: return [r[&"raid"], r[&"winner"], r[&"margin"]])
 	_count(str(raids) == str([[1, &"team_a", 3], [2, &"", 0], [2, &"team_b", 1]]), "raids: %s" % [raids])
+	# The mom's lift in the jail (the dad's after hers is the same bundle, same raid).
+	var lifts: Dictionary = tally.lifts_by_room(&"team_a")
+	_count(str(lifts) == str({&"jail": 1, &"elsewhere": 1}) and tally.lifts_by_room(&"team_b").is_empty(),
+		"lifts by room: %s / %s" % [lifts, tally.lifts_by_room(&"team_b")])
+	# Room keys: the zone id without its house side, once; no zone `elsewhere`.
+	for case: Array in [["bedroom_a", &"bedroom"], ["landing_a_b", &"landing_a"], ["yard_b", &"yard"],
+			["street", &"street"], ["", &"elsewhere"]]:
+		var zone: ZoneDef = ZoneDef.new()
+		zone.id = StringName(case[0])
+		_count(MatchTally.room_key(zone) == case[1], "room key of '%s': %s" % [case[0], MatchTally.room_key(zone)])
+	_count(MatchTally.room_key(null) == &"elsewhere", "room key of no zone")
 	# A rematch (MATCH_END -> COUNTDOWN) starts the tally again.
 	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.MATCH_END)
 	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
 	_count(tally.stats_of(dad.id)[&"caught"] == 0 and tally.stats_of(dad.id)[&"metres"] == 0,
 		"tally after a rematch: %s" % [tally.stats_of(dad.id)])
-	_count(tally.raids().is_empty() and tally.stats_of(rival.id)[&"busts"] == 0,
-		"raids or busts after a rematch: %s %s" % [tally.raids(), tally.stats_of(rival.id)])
+	_count(tally.raids().is_empty() and tally.stats_of(rival.id)[&"busts"] == 0
+		and tally.lifts_by_room(&"team_a").is_empty(),
+		"raids, busts or lifts after a rematch: %s %s %s" % [tally.raids(), tally.stats_of(rival.id),
+			tally.lifts_by_room(&"team_a")])
 
 ## PT10-8: the MVP pick (weights from awards.cfg's [mvp]: bust 2, rescue 2, bundle
 ## stashed 1), the note under it, and the raid lines.
@@ -761,6 +784,31 @@ func _test_closing_line() -> void:
 		seen[ResultsPanel.closing_line(built, seed_value, "A", "B")] = true
 	_count(seen.size() >= 4, "20 seeds picked only %d different closing lines" % seen.size())
 	_count(ResultsPanel.RECEIPT_MIX != EndSequence.SEED_MIX, "the receipt's seed mix equals the end sequence's")
+	# PT14-6: the silly charges ([charges]) and the picks from the match seed.
+	var charges: PackedStringArray = PackedStringArray(ResultsPanel.BUILT_IN_CHARGES)
+	var shipped_charges: PackedStringArray = ResultsPanel.parse_charges(
+		FileAccess.get_file_as_string(ResultsPanel.LINES_PATH))
+	_count(shipped_charges == charges and charges.size() >= 12,
+		"shipped [charges] differs from BUILT_IN_CHARGES or has under 12 (%d)" % shipped_charges.size())
+	_count(ResultsPanel.parse_charges("") == charges, "a missing [charges] is not the built-in set")
+	var odd_charges: PackedStringArray = ResultsPanel.parse_charges("[lines]\nX\n[charges]\n  Tax  \n# no\n")
+	_count(odd_charges == PackedStringArray(["Tax"]), "odd charges parsed to %s" % [odd_charges])
+	var picks: Dictionary = ResultsPanel.receipt_picks(42)
+	_count(str(picks) == str(ResultsPanel.receipt_picks(42)) and str(picks) != str(ResultsPanel.receipt_picks(43)),
+		"picks: seed 42 %s, again %s, seed 43 %s" % [picks, ResultsPanel.receipt_picks(42), ResultsPanel.receipt_picks(43)])
+	var numbers: Dictionary = {}
+	var charged: Dictionary = {}
+	var in_range: bool = true
+	for seed_value: int in 20:
+		var number: int = int(ResultsPanel.receipt_picks(seed_value)[&"number"])
+		in_range = in_range and number >= 1 and number <= 999999
+		numbers[number] = true
+		charged[ResultsPanel.charge_line(charges, seed_value, "A", "B")] = true
+	_count(in_range and numbers.size() >= 18 and charged.size() >= 4,
+		"20 seeds: numbers in range %s, %d different numbers, %d different charges" % [in_range, numbers.size(), charged.size()])
+	_count(ResultsPanel.charge_line(charges, 7, "A", "B") == ResultsPanel.charge_line(charges, 7, "A", "B")
+		and ResultsPanel.charge_line(PackedStringArray(), 7, "A", "B") == ResultsPanel.charge_line(charges, 7, "A", "B"),
+		"a charge pick is not fixed by its seed, or an empty pool is not the built-in charges")
 
 ## PT12-3: the results screen as a printing bill. The receipt's rows: the shop
 ## header (CASH GRAB, the date line), a rule and one line per raid when any ended
@@ -786,53 +834,84 @@ func _test_results_print() -> void:
 	var d_a: String = FamilyNames.default_of(&"team_a")
 	var d_b: String = FamilyNames.default_of(&"team_b")
 	var short := func(row: Dictionary) -> String:
+		var value: String = ResultsPanel.value_text(row, 1.0) if not (row[&"values"] as Array).is_empty() else ""
 		match row[&"kind"]:
 			ResultsPanel.ROW_SHOP:
 				return "S:%s|%s" % [row[&"label"], row[&"note"]]
 			ResultsPanel.ROW_RULE:
 				return "R"
-			ResultsPanel.ROW_RAID:
-				return "D:%s|%s" % [row[&"label"], ResultsPanel.value_text(row, 1.0)]
+			ResultsPanel.ROW_FAMILY:
+				return "F:%s" % row[&"label"]
+			ResultsPanel.ROW_ITEM:
+				return "I:%s|%s" % [row[&"label"], value]
+			ResultsPanel.ROW_SUBTOTAL:
+				return "U:%s|%s" % [row[&"label"], value]
 			ResultsPanel.ROW_TOTAL:
-				return "T:%s|%s" % [row[&"label"], ResultsPanel.value_text(row, 1.0)]
+				return "T:%s|%s" % [row[&"label"], value]
+			ResultsPanel.ROW_NOTE:
+				return "N:%s" % row[&"label"]
 			ResultsPanel.ROW_STAMP:
 				return "X:%s" % row[&"label"]
+			ResultsPanel.ROW_SIGNOFF:
+				return "O:%s" % row[&"label"]
 		return "?%s" % row[&"kind"]
-	# typed a, typed b, raid list, winner, expected rows in short.
+	# PT14-6: the itemised receipt. typed a, typed b, raid list, winner, facts,
+	# expected rows in short. Rooms: the most first (ties by key), at most 4 named,
+	# the rest with `elsewhere` on one line; 0 lines left out; SUBTOTAL = TOTAL =
+	# the family's banked bundles over every raid.
 	var cases: Array[Array] = [
 		["patel", "McKumar",
 			[{&"raid": 1, &"winner": &"team_b", &"margin": 2, &"banked": {&"team_a": 3, &"team_b": 5}},
 				{&"raid": 2, &"winner": &"", &"margin": 0, &"banked": {&"team_a": 2, &"team_b": 2}},
 				{&"raid": 2, &"winner": &"team_b", &"margin": 5, &"banked": {&"team_a": 1, &"team_b": 6}}],
 			&"team_b",
-			[shop, "R", "D:Raid 1 · McKumar Family|5 bundles", "D:Raid 2 · Drawn|2–2",
-				"D:Raid 2 · McKumar Family|6 bundles", "R", "T:TOTAL · Patel Family|6 bundles",
-				"T:TOTAL · McKumar Family|13 bundles", "X:WINNER · MCKUMAR FAMILY"]],
-		# Two raids, default names; an old entry without `banked` counts 0.
+			{&"lifts": {&"team_a": {&"study": 2, &"bedroom": 2, &"kitchen": 1, &"yard": 1, &"jail": 1, &"elsewhere": 1,
+					&"back_hall": 0}, &"team_b": {&"bedroom": 5}},
+				&"rescues": {&"team_a": 0, &"team_b": 3}, &"busted": {&"team_a": 4, &"team_b": 0},
+				&"charge": "Dad's sunglasses tax", &"cashier": "Mom - Ana", &"signoff": "Too late."},
+			[shop, "R", "F:Patel Family", "I:Bundle lifted · master bedroom|×2", "I:Bundle lifted · study|×2",
+				"I:Bundle lifted · jail|×1", "I:Bundle lifted · kitchen|×1", "I:Bundle lifted · the hallway|×2",
+				"I:Fines (times busted)|×4", "U:SUBTOTAL|6 bundles",
+				"F:McKumar Family", "I:Bundle lifted · master bedroom|×5", "I:Bail paid (rescues)|×3",
+				"U:SUBTOTAL|13 bundles", "R", "I:Dad's sunglasses tax|×1", "R",
+				"T:TOTAL · Patel Family|6 bundles", "T:TOTAL · McKumar Family|13 bundles",
+				"N:Change due: 0", "N:Cashier: Mom - Ana", "X:WINNER · MCKUMAR FAMILY", "O:Too late."]],
+		# Default names; an old entry without `banked` counts 0; nobody lifted, freed
+		# or was busted; no charge or sign-off; nobody scored: self-checkout.
 		["", "",
 			[{&"raid": 1, &"winner": &"team_a", &"margin": 1},
 				{&"raid": 2, &"winner": &"team_a", &"margin": 1, &"banked": {&"team_a": 1, &"team_b": 0}}],
-			&"team_a",
-			[shop, "R", "D:Raid 1 · %s|0 bundles" % d_a, "D:Raid 2 · %s|1 bundle" % d_a, "R",
-				"T:TOTAL · %s|1 bundle" % d_a, "T:TOTAL · %s|0 bundles" % d_b, "X:WINNER · " + d_a.to_upper()]],
-		# No raid ended, a level feud: no raid lines, the DRAWN stamp.
-		["A", "b", [], &"", [shop, "R", "T:TOTAL · A Family|0 bundles", "T:TOTAL · B Family|0 bundles", "X:DRAWN"]],
+			&"team_a", {},
+			[shop, "R", "F:" + d_a, "U:SUBTOTAL|1 bundle", "F:" + d_b, "U:SUBTOTAL|0 bundles", "R",
+				"T:TOTAL · %s|1 bundle" % d_a, "T:TOTAL · %s|0 bundles" % d_b, "N:Change due: 0",
+				"N:Cashier: Self-checkout", "X:WINNER · " + d_a.to_upper()]],
+		# No raid ended, a level feud: the DRAWN stamp.
+		["A", "b", [], &"", {&"signoff": "Bye."},
+			[shop, "R", "F:A Family", "U:SUBTOTAL|0 bundles", "F:B Family", "U:SUBTOTAL|0 bundles", "R",
+				"T:TOTAL · A Family|0 bundles", "T:TOTAL · B Family|0 bundles", "N:Change due: 0",
+				"N:Cashier: Self-checkout", "X:DRAWN", "O:Bye."]],
 	]
 	var stray: Array[String] = []
+	var built: Array = []
 	for case: Array in cases:
 		FamilyNames.clear_typed()
 		FamilyNames.set_typed(&"team_a", case[0])
 		FamilyNames.set_typed(&"team_b", case[1])
-		var rows: Array[Dictionary] = ResultsPanel.receipt_rows(order, case[2], meta, case[3])
+		var rows: Array[Dictionary] = ResultsPanel.receipt_rows(order, case[2], meta, case[3], case[4])
+		built.append(rows)
 		var got: Array = rows.map(short)
-		_count(str(got) == str(case[4]), "receipt %s v %s: expected %s, got %s" % [case[0], case[1], case[4], got])
+		_count(str(got) == str(case[5]), "receipt %s v %s: expected %s, got %s" % [case[0], case[1], case[5], got])
 		for row: Dictionary in rows:
-			var text: String = str(row[&"label"]).to_upper()
-			for word: String in ["BUST", "RESCUE", "MVP", "PRESENT", "STICKY", "JAILBIRD", "{"]:
-				if text.contains(word):
-					stray.append(str(row[&"label"]))
+			if str(row[&"label"]).contains("{") or str(row[&"label"]).contains("%"):
+				stray.append(str(row[&"label"]))
 	FamilyNames.clear_typed()
-	_count(stray.is_empty(), "stats or awards on the receipt: %s" % [stray])
+	_count(stray.is_empty(), "placeholders left on the receipt: %s" % [stray])
+	# Room lines alone: 0s out, the cap, `elsewhere` last even when it is the most.
+	for case: Array in [[{}, []], [{&"elsewhere": 3, &"study": 1}, [[&"study", 1], [&"elsewhere", 3]]],
+			[{&"a": 1, &"b": 1, &"c": 1, &"d": 1, &"e": 1}, [[&"a", 1], [&"b", 1], [&"c", 1], [&"d", 1], [&"elsewhere", 1]]],
+			[{&"study": 0}, []]]:
+		var lines: Array[Array] = ResultsPanel.room_lines(case[0])
+		_count(str(lines) == str(case[1]), "room lines of %s: expected %s, got %s" % [case[0], case[1], lines])
 
 	# The stats cards. MVP points (bust 2, rescue 2, stashed 1): 1 -> 3, 2 -> 0,
 	# 3 -> 7, 4 -> 3, 5 -> 4, 6 -> 0.
@@ -860,38 +939,65 @@ func _test_results_print() -> void:
 	_count(str(quiet[0][&"rows"][3]) == str(["MVP", "—", ""]) and str(quiet[1][&"rows"][1]) == str(["Times busted", "0", ""]),
 		"nobody scored / nobody seated: %s" % [quiet])
 
-	# The timeline: 3 raid lines, 2 TOTALs.
-	var steps: Array[Dictionary] = ResultsPanel.print_steps(3, 2)
+	# The timeline, for the first case's rows: 11 item lines (both blocks and the
+	# charge), the 2 TOTALs, the 2 notes, the stamp, the cards.
+	var rows_one: Array[Dictionary] = built[0]
+	var steps: Array[Dictionary] = ResultsPanel.print_steps(rows_one)
 	var kinds: Array = steps.map(func(step: Dictionary) -> String: return "%s%d" % [step[&"kind"], step[&"index"]])
-	_count(str(kinds) == str(["paper0", "raid0", "raid1", "raid2", "total0", "total1", "stamp0", "cards0", "done0"]),
-		"print steps: %s" % [kinds])
+	var want: Array = ["paper0"]
+	for i: int in 11:
+		want.append("line%d" % i)
+	want.append_array(["total0", "total1", "line11", "line12", "stamp0", "cards0", "done0"])
+	_count(str(kinds) == str(want), "print steps: %s" % [kinds])
 	var rising: bool = true
 	for i: int in range(1, steps.size()):
 		rising = rising and float(steps[i][&"at"]) > float(steps[i - 1][&"at"])
 	_count(rising, "print step times do not rise: %s" % [steps.map(func(step: Dictionary) -> float: return step[&"at"])])
-	var bare: Array = ResultsPanel.print_steps(0, 2).map(func(step: Dictionary) -> StringName: return step[&"kind"])
-	_count(str(bare) == str([&"paper", &"total", &"total", &"stamp", &"cards", &"done"]), "no-raid steps: %s" % [bare])
+	# The till bell on the SUBTOTALs (lines 6 and 9) and the TOTALs only.
+	var bells: Array = steps.filter(func(step: Dictionary) -> bool: return step[&"bell"]).map(
+		func(step: Dictionary) -> String: return "%s%d" % [step[&"kind"], step[&"index"]])
+	_count(str(bells) == str(["line6", "line9", "total0", "total1"]), "bells on %s" % [bells])
+	# Whole print within 7 s: this case (13 lines, gaps shrunk), the worst case (two
+	# full blocks: 4 rooms + elsewhere + bail + fines each), and a short one at full gaps.
+	var full: Dictionary = {&"a": 1, &"b": 1, &"c": 1, &"d": 1, &"e": 1}
+	var worst: Array[Dictionary] = ResultsPanel.receipt_rows(order, [], "m", &"team_a",
+		{&"lifts": {&"team_a": full, &"team_b": full}, &"rescues": {&"team_a": 1, &"team_b": 1},
+			&"busted": {&"team_a": 1, &"team_b": 1}, &"charge": "c", &"signoff": "s"})
+	var short_steps: Array[Dictionary] = ResultsPanel.print_steps(built[1])
+	var gap: float = float(short_steps[2][&"at"]) - float(short_steps[1][&"at"])
+	_count(ResultsPanel.finish_time(steps) <= 7.0 + 0.0001
+		and ResultsPanel.finish_time(ResultsPanel.print_steps(worst)) <= 7.0 + 0.0001
+		and is_equal_approx(gap, ResultsPanel.LINE_GAP_SECONDS),
+		"print lengths: %.2f s, worst %.2f s, short case gap %.2f" % [ResultsPanel.finish_time(steps),
+			ResultsPanel.finish_time(ResultsPanel.print_steps(worst)), gap])
 	var end: float = ResultsPanel.finish_time(steps)
-	var stamp_at: float = float(steps[6][&"at"])
+	var stamp_at: float = float(steps[16][&"at"])
 	var second_at: float = float(steps[2][&"at"])
+	var second_len: float = float(steps[2][&"length"])
 	var start: Dictionary = ResultsPanel.state_at(0.0, steps)
-	_count(start[&"paper"] == 0.0 and str(start[&"raids"]) == str([-1.0, -1.0, -1.0])
+	var none_lines: Array = []
+	for i: int in 13:
+		none_lines.append(-1.0)
+	_count(start[&"paper"] == 0.0 and str(start[&"lines"]) == str(none_lines)
 		and str(start[&"totals"]) == str([-1.0, -1.0]) and start[&"stamp"] < 0.0 and start[&"cards"] == 0.0
 		and not start[&"done"], "state at 0: %s" % [start])
-	# Mid second raid line: the paper up, the first line done, the second counting, nothing after.
-	var mid: Dictionary = ResultsPanel.state_at(second_at + ResultsPanel.RAID_COUNT_SECONDS * 0.5, steps)
-	var counting: int = ResultsPanel.shown(6, float(mid[&"raids"][1]))
-	_count(mid[&"paper"] == 1.0 and mid[&"raids"][0] == 1.0 and counting > 0 and counting < 6
-		and mid[&"raids"][2] < 0.0 and str(mid[&"totals"]) == str([-1.0, -1.0]) and mid[&"stamp"] < 0.0
-		and mid[&"cards"] == 0.0, "state mid raid 2: %s (6 shows %d)" % [mid, counting])
+	# Mid second line: the paper up, the first line done, the second counting, nothing after.
+	var mid: Dictionary = ResultsPanel.state_at(second_at + second_len * 0.5, steps)
+	var counting: int = ResultsPanel.shown(6, float(mid[&"lines"][1]))
+	_count(mid[&"paper"] == 1.0 and mid[&"lines"][0] == 1.0 and counting > 0 and counting < 6
+		and mid[&"lines"][2] < 0.0 and str(mid[&"totals"]) == str([-1.0, -1.0]) and mid[&"stamp"] < 0.0
+		and mid[&"cards"] == 0.0, "state mid line 2: %s (6 shows %d)" % [mid, counting])
 	var before: Dictionary = ResultsPanel.state_at(stamp_at - 0.01, steps)
 	var after: Dictionary = ResultsPanel.state_at(stamp_at + ResultsPanel.STAMP_SECONDS * 0.5, steps)
 	_count(before[&"stamp"] < 0.0 and str(before[&"totals"]) == str([1.0, 1.0]) and before[&"cards"] == 0.0
 		and after[&"stamp"] > 0.0 and after[&"stamp"] < 1.0 and after[&"cards"] == 0.0,
 		"around the stamp: before %s, after %s" % [before, after])
 	var finished: Dictionary = ResultsPanel.state_at(end, steps)
+	var all_lines: Array = []
+	for i: int in 13:
+		all_lines.append(1.0)
 	_count(finished[&"done"] and finished[&"cards"] == 1.0 and finished[&"stamp"] == 1.0
-		and str(finished[&"raids"]) == str([1.0, 1.0, 1.0]) and str(finished[&"totals"]) == str([1.0, 1.0]),
+		and str(finished[&"lines"]) == str(all_lines) and str(finished[&"totals"]) == str([1.0, 1.0]),
 		"state at the end: %s" % [finished])
 	# Space at any moment lands on the finished state; past the end it stays put.
 	var later: String = str(ResultsPanel.state_at(end + 5.0, steps))
@@ -900,21 +1006,21 @@ func _test_results_print() -> void:
 		_count(str(ResultsPanel.state_at(skipped, steps)) == later and skipped == end,
 			"Space at %.2f s lands at %.2f: %s" % [elapsed, skipped, ResultsPanel.state_at(skipped, steps)])
 	_count(ResultsPanel.after_skip(end + 3.0, steps) == end + 3.0, "Space after the end moved the time")
-	# PT12-0 REDO: each rule shows with the row under it; the buttons hide until the
-	# stamp has landed and show at the end and after Space; only the name is coloured.
-	FamilyNames.clear_typed()
-	var three: Array[Dictionary] = []
-	for n: int in 3:
-		three.append({&"raid": n + 1, &"winner": &"team_a", &"banked": {&"team_a": 2, &"team_b": 1}})
-	var bill: Array[Dictionary] = ResultsPanel.receipt_rows(order, three, "meta", &"team_a")
+	# PT12-0 REDO / PT14-6: a rule or family heading shows with the line under it;
+	# the sign-off with the cards; the buttons hide until the stamp has landed.
+	var bill: Array[Dictionary] = built[2]
+	var bill_steps: Array[Dictionary] = ResultsPanel.print_steps(bill)
+	var bill_end: float = ResultsPanel.finish_time(bill_steps)
+	var line1_at: float = float(bill_steps[2][&"at"])
 	var rule_cases: Array = [
-		# [time, expected alpha per row: shop, rule, raid x3, rule, total x2, stamp]
-		[second_at + ResultsPanel.RAID_COUNT_SECONDS * 0.5, [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
-		[0.0, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
-		[end, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]],
+		# [time, expected alpha per row: shop, rule, family, subtotal, family, subtotal,
+		#  rule, total x2, note x2, stamp, sign-off]
+		[line1_at, [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
+		[0.0, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
+		[bill_end, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]],
 	]
 	for case: Array in rule_cases:
-		var alphas: Array[float] = ResultsPanel.row_alphas(bill, ResultsPanel.state_at(case[0], steps))
+		var alphas: Array[float] = ResultsPanel.row_alphas(bill, ResultsPanel.state_at(case[0], bill_steps))
 		_count(str(alphas) == str(case[1]), "row alphas at %.2f s: expected %s, got %s" % [case[0], case[1], alphas])
 	var button_cases: Array = [
 		[0.0, 0.0], [second_at + 0.1, 0.0], [stamp_at + ResultsPanel.STAMP_SECONDS * 0.5, 0.0], [end, 1.0],
@@ -924,21 +1030,24 @@ func _test_results_print() -> void:
 		var shown_a: float = ResultsPanel.button_alpha(ResultsPanel.state_at(case[0], steps))
 		_count(shown_a == case[1], "buttons at %.2f s: expected alpha %s, got %s" % [case[0], case[1], shown_a])
 	var part_cases: Array = [
-		["Raid 1 · Patel Family", "Patel Family", ["Raid 1 · ", "Patel Family", ""]],
+		["TOTAL · Patel Family", "Patel Family", ["TOTAL · ", "Patel Family", ""]],
 		["TOTAL · Green Family", "Green Family", ["TOTAL · ", "Green Family", ""]],
-		["Raid 2 · Drawn", "", ["Raid 2 · Drawn", "", ""]],
-		["Raid 3 · X", "Y Family", ["Raid 3 · X", "", ""]],
+		["SUBTOTAL", "", ["SUBTOTAL", "", ""]],
+		["TOTAL · X", "Y Family", ["TOTAL · X", "", ""]],
 	]
 	for case: Array in part_cases:
 		var parts: PackedStringArray = ResultsPanel.label_parts(case[0], case[1])
 		_count(str(parts) == str(PackedStringArray(case[2])), "label parts of %s: %s" % [case[0], parts])
-	# Numbers counting up: a drawn raid both sides, singular for 1, 0 before printing.
-	var tie: Dictionary = {&"kind": ResultsPanel.ROW_RAID, &"values": [4, 4]}
+	# Numbers counting up: an item "×N", several values both sides, singular for 1,
+	# 0 before printing.
+	var tie: Dictionary = {&"kind": ResultsPanel.ROW_TOTAL, &"values": [4, 4]}
 	var one: Dictionary = {&"kind": ResultsPanel.ROW_TOTAL, &"values": [1]}
-	var five: Dictionary = {&"kind": ResultsPanel.ROW_RAID, &"values": [5]}
+	var five: Dictionary = {&"kind": ResultsPanel.ROW_SUBTOTAL, &"values": [5]}
+	var item: Dictionary = {&"kind": ResultsPanel.ROW_ITEM, &"values": [3], &"times": true}
 	var texts: Array = [ResultsPanel.value_text(tie, 0.5), ResultsPanel.value_text(one, 1.0),
-		ResultsPanel.value_text(five, -1.0), ResultsPanel.value_text(five, 0.0)]
-	_count(str(texts) == str(["2–2", "1 bundle", "0 bundles", "0 bundles"]), "counting texts: %s" % [texts])
+		ResultsPanel.value_text(five, -1.0), ResultsPanel.value_text(five, 0.0), ResultsPanel.value_text(item, 1.0),
+		ResultsPanel.value_text(item, -1.0)]
+	_count(str(texts) == str(["2–2", "1 bundle", "0 bundles", "0 bundles", "×3", "×0"]), "counting texts: %s" % [texts])
 
 ## PT7-2: the HUD's stance mark and the pause Rules page's first line. The mark
 ## shows only for a free, crouched body in a live raid; its words follow the

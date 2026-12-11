@@ -30,6 +30,11 @@ extends RefCounted
 ## Per raid (PT10-8, `raids()`): when a look first sees ROUND_END, the raid's
 ## number, its winner ("" drawn) and the winner's lead in banked bundles.
 ##
+## Per family (PT14-6, `lifts_by_room()`): where its members lifted the other
+## families' bundles, counted once per bundle per raid at its first pickup, by the
+## room the lifter stood in (`room_key`: the zone id without its _a / _b side; no
+## zone `elsewhere`). Summed over the feud.
+##
 ## Reset when a feud starts: the first observation, a world whose tick went back,
 ## or leaving WAITING or MATCH_END (a rematch). Kept through MATCH_END.
 
@@ -85,9 +90,30 @@ var _rests_for: Dictionary[int, StringName] = {}
 var _round_of_last: int = 0
 ## One per raid ended, in order: {raid, winner, margin}.
 var _raids: Array[Dictionary] = []
+## PT14-6: team -> {room key: bundles lifted there}; the bundles lifted this raid.
+var _lifts: Dictionary[StringName, Dictionary] = {}
+var _lifted: Dictionary[int, bool] = {}
+
+## The room key for a lift (PT14-6): the zone's id with a trailing `_a` / `_b`
+## (the house side) taken off once, `bedroom_a` -> `bedroom`, `landing_a_b` ->
+## `landing_a`; no zone gives `elsewhere`.
+static func room_key(zone: ZoneDef) -> StringName:
+	if zone == null or String(zone.id) == "":
+		return &"elsewhere"
+	var id: String = String(zone.id)
+	if id.ends_with("_a") or id.ends_with("_b"):
+		id = id.substr(0, id.length() - 2)
+	return StringName(id)
+
+## Where `team`'s members lifted the other families' bundles over the feud:
+## room key -> count (each bundle once per raid, at its first pickup).
+func lifts_by_room(team: StringName) -> Dictionary:
+	return (_lifts.get(team, {}) as Dictionary).duplicate()
 
 func reset() -> void:
 	_raids.clear()
+	_lifts.clear()
+	_lifted.clear()
 	_counts.clear()
 	_metres.clear()
 	_carrying.clear()
@@ -158,6 +184,11 @@ func observe(world: SimWorld) -> void:
 	var actors: Array[int] = world.actor_ids()
 	var freed: Array[int] = []
 	var seized: Array[int] = []
+	# A new raid (a new number, or a countdown starting: a drawn raid is replayed at
+	# its number): every bundle can be lifted (counted) again.
+	if world.round_number != _round_of_last or (phase == SimWorld.MatchPhase.COUNTDOWN
+			and _last_phase != SimWorld.MatchPhase.COUNTDOWN):
+		_lifted.clear()
 	for actor_id: int in actors:
 		var actor: SimEntity = world.get_entity(actor_id)
 		# Picked up: another family's bundle it was not the last to hold.
@@ -169,6 +200,14 @@ func observe(world: SimWorld) -> void:
 					and _last_holder.get(bundle.id, SimEntity.NO_ENTITY) != actor_id \
 					and _rests_for.get(bundle.id, &"") != actor.team:
 				_add(actor_id, &"stolen")
+			# PT14-6: the first lift of another family's bundle this raid, by room.
+			if bundle != null and bundle.team != &"" and bundle.team != actor.team \
+					and not _lifted.has(bundle.id):
+				_lifted[bundle.id] = true
+				var rooms: Dictionary = _lifts.get(actor.team, {})
+				var room: StringName = room_key(world.zone_at(actor.position))
+				rooms[room] = int(rooms.get(room, 0)) + 1
+				_lifts[actor.team] = rooms
 		if actor.carrying_id != SimEntity.NO_ENTITY:
 			_last_holder[actor.carrying_id] = actor_id
 		# Seized, or let out early.

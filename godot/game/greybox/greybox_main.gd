@@ -869,8 +869,13 @@ func _pose_screen(screen: String) -> void:
 					{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}},
 					{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}},
 				]
-				_results.show_for(world, level, true, a, _rosters(), _tally,
-					link.lineup_seed() if link != null else 0)
+				# PT14-6: sample lifts / rescues / busts so the family blocks are full.
+				_results.capture_facts = {
+					&"lifts": {a: {&"bedroom": 9, &"study": 7, &"kitchen": 2, &"yard": 1},
+						b: {&"study": 8, &"bedroom": 6, &"elsewhere": 1}},
+					&"rescues": {a: 3, b: 1}, &"busted": {a: 4, b: 6},
+				}
+				_results.show_for(world, level, true, a, _rosters(), _tally, _receipt_seed())
 				var at: float = float(_argument("--capture-results-at=", "-1"))
 				if at >= 0.0:
 					_results.freeze_at(at)
@@ -2084,6 +2089,14 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 func _play_end_jingle(event: StringName) -> void:
 	if event != &"":
 		audio.play_flat(event)
+
+## The receipt's seed (PT14-6): the match seed (the host's, which a guest has from
+## the lobby state), or the lineup's title seed while there is none.
+func _receipt_seed() -> int:
+	if link == null:
+		return 0
+	var played: int = link.shown_seed()
+	return played if played != 0 else link.lineup_seed()
 
 ## Where a family's end set goes: {centre (feet), out (toward the camera)}, from
 ## all four spawn markers so the set sits the same at any team size.
@@ -3772,7 +3785,7 @@ func _update_hud() -> void:
 		ended = false
 	if ended:
 		_results.show_for(truth, level, link.role != MatchLink.Role.GUEST, &"", _rosters(), _tally,
-			link.lineup_seed())
+			_receipt_seed())
 		if _pause.is_open():
 			_set_paused(false)
 		_headline.visible = false  # the panel says it; the text stays for the pilot

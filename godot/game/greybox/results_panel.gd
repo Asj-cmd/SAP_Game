@@ -3,22 +3,25 @@ extends CanvasLayer
 ## Shown at MATCH_END in place of the headline. Reads the confirmed world only.
 ##
 ## PT6-10: a till receipt. PT7-3: a simpler one. PT8-3: a plain bill. PT11-6: in a
-## real bill's order. PT12-3: a printing bill, split in two.
+## real bill's order. PT12-3: a printing bill, split in two. PT14-6: itemised, and
+## different every match.
 ##   Right, the receipt (`receipt_rows`): a narrow strip of cream paper with torn
-##   edges, charcoal ink: CASH GRAB and this machine's date line, a dashed rule,
-##   one line per raid ("Raid 1 · Patel Family", the winner's banked bundles at
-##   that raid's end; a drawn raid both families' "3–3"), a dashed rule, a bold
-##   TOTAL line per family (bundles banked across the feud), the red WINNER stamp
-##   at an angle ("DRAWN" for a level feud), then a barcode. The Another raid /
-##   Back to the street buttons sit below the paper.
+##   edges, charcoal ink: CASH GRAB, this machine's date line and the receipt
+##   number; per family a block (its name in its colour; "Bundle lifted · <room>
+##   ×N" for where it lifted the other family's bundles, "Bail paid (rescues) ×R",
+##   "Fines (times busted) ×B", SUBTOTAL its banked bundles); one silly charge
+##   ×1 (`content/receipt_lines.cfg` [charges]); a bold TOTAL per family;
+##   "Change due: 0"; "Cashier: <the winners' MVP>"; the red WINNER stamp at an
+##   angle ("DRAWN" for a level feud); a sign-off line ([lines]); a barcode. The
+##   number, charge and sign-off are drawn from the match seed, so every machine
+##   prints the same. The Another raid / Back to the street buttons sit below.
 ##   Left, one stats card per family (`stat_cards`): its name in its colour, busts
 ##   made, times busted, rescues and its MVP.
-## It prints (`print_steps`, `state_at`): the paper slides up, each raid line prints
-## in turn with its number counting up and a till bell, the TOTALs count up, the
-## stamp thumps down, the cards fade in. Space skips to the finished state; the
-## buttons take no focus until then, so that Space can never press one.
-## No awards, no player lines, no closing joke: `title_for`, the PT7-3 closing-line
-## functions and `content/receipt_lines.cfg` stay, unused by the card. No confetti (D2).
+## It prints (`print_steps`, `state_at`): the paper slides up, each item line prints
+## in turn with its number counting up (a till bell on SUBTOTALs and TOTALs), the
+## TOTALs count up, the stamp thumps down, the cards and the sign-off fade in.
+## Space skips to the finished state; the buttons take no focus until then, so
+## that Space can never press one. No awards on it. No confetti (D2).
 
 signal play_again
 signal main_menu
@@ -35,6 +38,10 @@ const PAPER: Color = Color(0.96, 0.94, 0.87)
 const INK: Color = Color(0.16, 0.15, 0.14)
 const INK_SOFT: Color = Color(0.16, 0.15, 0.14, 0.66)
 const ROW_SIZE: int = 18
+## PT14-6: the item lines' print, and one step smaller when the receipt would not
+## fit the screen's height.
+const ITEM_SIZE: int = 16
+const ITEM_SIZE_SMALL: int = 14
 const HEAD_SIZE: int = 24
 const TOOTH: float = 9.0
 const SHOP_SIZE: int = 30
@@ -44,8 +51,11 @@ const STAMP_TILT_DEG: float = -10.0
 
 ## The timeline (PT12-3, presentation constants). Seconds.
 const PAPER_SECONDS: float = 0.5
-const RAID_GAP_SECONDS: float = 0.6
-const RAID_COUNT_SECONDS: float = 0.4
+## PT14-6: item lines print this far apart, each counting up over LINE_COUNT_SECONDS;
+## with many lines both shrink so the whole print stays within PRINT_LIMIT_SECONDS.
+const LINE_GAP_SECONDS: float = 0.3
+const LINE_COUNT_SECONDS: float = 0.25
+const PRINT_LIMIT_SECONDS: float = 7.0
 const TOTAL_SECONDS: float = 0.8
 const STAMP_PAUSE_SECONDS: float = 0.3
 const STAMP_SECONDS: float = 0.2
@@ -56,7 +66,7 @@ const STAMP_FROM_SCALE: float = 1.6
 
 ## Step kinds `print_steps` returns, in this order.
 const STEP_PAPER: StringName = &"paper"
-const STEP_RAID: StringName = &"raid"
+const STEP_LINE: StringName = &"line"
 const STEP_TOTAL: StringName = &"total"
 const STEP_STAMP: StringName = &"stamp"
 const STEP_CARDS: StringName = &"cards"
@@ -65,9 +75,21 @@ const STEP_DONE: StringName = &"done"
 ## Row kinds `receipt_rows` returns.
 const ROW_SHOP: StringName = &"shop"
 const ROW_RULE: StringName = &"rule"
-const ROW_RAID: StringName = &"raid"
+## A family block's heading (its name in its colour); shows with its first line.
+const ROW_FAMILY: StringName = &"family"
+## A counted line: a room's lifts, bail, fines, the silly charge ("×N").
+const ROW_ITEM: StringName = &"item"
+const ROW_SUBTOTAL: StringName = &"subtotal"
 const ROW_TOTAL: StringName = &"total"
+## A plain centred line: Change due, Cashier.
+const ROW_NOTE: StringName = &"note"
 const ROW_STAMP: StringName = &"stamp"
+## The sign-off joke under the stamp; fades in with the cards.
+const ROW_SIGNOFF: StringName = &"signoff"
+## Rows that print as an item line (STEP_LINE), in order.
+const LINE_ROWS: Array[StringName] = [ROW_ITEM, ROW_SUBTOTAL, ROW_NOTE]
+## A family block names at most this many rooms; the rest go on the `elsewhere` line.
+const MAX_ROOM_LINES: int = 4
 
 ## A stats card's rows (PT12-3, from PT9-3's bill items), in order: the row id,
 ## the words.cfg key and its fallback. Then the MVP row.
@@ -77,12 +99,29 @@ const CARD_ITEMS: Array[Array] = [
 	[&"rescues", &"bill_rescues", "Rescues"],
 ]
 
-## The closing lines (PT7-3): `[lines]`, one per line, `{winner}` / `{loser}`
-## the families' display names. A missing or empty file uses BUILT_IN_LINES.
+## The sign-off lines (PT7-3, shown again since PT14-6): `[lines]`, one per line,
+## `{winner}` / `{loser}` the families' display names; the silly charges:
+## `[charges]`. A missing or empty section uses BUILT_IN_LINES / BUILT_IN_CHARGES.
 const LINES_PATH: String = "res://content/receipt_lines.cfg"
-## Mixed into the host's title seed so the receipt's pick is not tied to the end
+## Mixed into the match seed so the receipt's picks are not tied to the end
 ## sequence's (EndSequence.SEED_MIX) or the lineup's.
 const RECEIPT_MIX: int = 0x2EC317
+const BUILT_IN_CHARGES: Array[String] = [
+	"Dad's sunglasses tax",
+	"Ladder rental (unreturned)",
+	"Mom's emergency snack fund",
+	"Lawn trampling surcharge",
+	"Doorbell wear and tear",
+	"Garden gnome witness protection",
+	"Window screen, slightly bent",
+	"Getaway driver tip",
+	"Kids' allowance (advance)",
+	"Neighbourhood watch hush money",
+	"Hose borrowed, never asked",
+	"Second-hand sneakers, one pair",
+	"Cat-flap service fee",
+	"Late-night pizza (shared)",
+]
 const BUILT_IN_LINES: Array[String] = [
 	"The {loser} have asked for an itemised breakdown. This is it.",
 	"The {winner} have put this receipt on the fridge.",
@@ -101,11 +140,15 @@ const BUILT_IN_LINES: Array[String] = [
 ]
 
 static var _lines: PackedStringArray = PackedStringArray()
+static var _charges: PackedStringArray = PackedStringArray()
 static var _lines_loaded: bool = false
 
 ## Debug only (`--capture-screen=results`): raids to print when the tally has none,
-## so a capture over a mid-match world still shows raid lines.
+## so a capture over a mid-match world still shows TOTALs...
 var capture_raids: Array[Dictionary] = []
+## ...and (PT14-6) the lifts, rescues and busts for the family blocks:
+## {lifts: {team: {room: n}}, rescues: {team: n}, busted: {team: n}}.
+var capture_facts: Dictionary = {}
 
 var _root: Control = null
 var _receipt: VBoxContainer = null
@@ -118,17 +161,14 @@ var _menu: Button = null
 var _wait: Label = null
 ## What the screen was last built from (show_for runs every frame).
 var _shown_key: String = ""
-## The built rows, for the timeline: raid / total row nodes and their values.
-var _raid_nodes: Array[Control] = []
-var _raid_values: Array[Label] = []
-var _raid_rows: Array[Dictionary] = []
-var _total_nodes: Array[Control] = []
-var _total_values: Array[Label] = []
-var _total_rows: Array[Dictionary] = []
 var _stamp_holder: Control = null
-## Every receipt row as built and its node (null for the shop header), for `row_alphas`.
+## Every receipt row as built and its node (null for the shop header), for
+## `row_alphas`, and its counting number's label (null for rows without one).
 var _rows: Array[Dictionary] = []
 var _row_nodes: Array[Control] = []
+var _row_values: Array[Label] = []
+## The item lines' print size (ITEM_SIZE, or ITEM_SIZE_SMALL when it would not fit).
+var _item_size: int = ITEM_SIZE
 var _card_nodes: Array[Control] = []
 ## The timeline: its steps, the time into it, and a frozen time (capture only, -1 none).
 var _steps: Array[Dictionary] = []
@@ -274,19 +314,38 @@ static func title_for(winner: StringName) -> String:
 		return Words.say(&"results_drawn", "THE MATCH IS DRAWN")
 	return Words.fill(&"results_won", "%s WIN THE MATCH", [FamilyNames.name_of(winner).to_upper()])
 
-## The closing lines read once from LINES_PATH (BUILT_IN_LINES if missing or empty).
+## The sign-off lines read once from LINES_PATH (BUILT_IN_LINES if none).
 static func closing_lines() -> PackedStringArray:
-	if not _lines_loaded:
-		_lines_loaded = true
-		var text: String = ""
-		if FileAccess.file_exists(LINES_PATH):
-			text = FileAccess.get_file_as_string(LINES_PATH)
-		_lines = parse_lines(text)
+	_load_lines()
 	return _lines
 
-## Parses the closing-lines file: the lines under `[lines]`, trimmed; `#` comments,
-## blank lines and other sections skipped. None found gives BUILT_IN_LINES.
+## The silly charges read once from LINES_PATH (BUILT_IN_CHARGES if none).
+static func charges() -> PackedStringArray:
+	_load_lines()
+	return _charges
+
+static func _load_lines() -> void:
+	if _lines_loaded:
+		return
+	_lines_loaded = true
+	var text: String = ""
+	if FileAccess.file_exists(LINES_PATH):
+		text = FileAccess.get_file_as_string(LINES_PATH)
+	_lines = parse_lines(text)
+	_charges = parse_charges(text)
+
+## The lines under `[lines]`, trimmed; `#` comments, blank lines and other
+## sections skipped. None found gives BUILT_IN_LINES.
 static func parse_lines(text: String) -> PackedStringArray:
+	var found: PackedStringArray = _section(text, "lines")
+	return PackedStringArray(BUILT_IN_LINES) if found.is_empty() else found
+
+## The lines under `[charges]`, the same way. None found gives BUILT_IN_CHARGES.
+static func parse_charges(text: String) -> PackedStringArray:
+	var found: PackedStringArray = _section(text, "charges")
+	return PackedStringArray(BUILT_IN_CHARGES) if found.is_empty() else found
+
+static func _section(text: String, wanted: String) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var section: String = ""
 	for raw: String in text.split("\n"):
@@ -296,55 +355,117 @@ static func parse_lines(text: String) -> PackedStringArray:
 		if line.begins_with("[") and line.ends_with("]"):
 			section = line.substr(1, line.length() - 2).strip_edges()
 			continue
-		if section == "lines":
+		if section == wanted:
 			found.append(line)
-	return PackedStringArray(BUILT_IN_LINES) if found.is_empty() else found
+	return found
 
-## The receipt's closing line: one of `lines` drawn by `seed_value` (the host's
-## title seed, so every machine prints the same), the names filled in as given.
-static func closing_line(lines: PackedStringArray, seed_value: int, winner_name: String,
-		loser_name: String) -> String:
-	var pool: PackedStringArray = lines if not lines.is_empty() else PackedStringArray(BUILT_IN_LINES)
+## The receipt's random picks (PT14-6) from `seed_value` (the match seed, the same
+## on every machine): one generator seeded `seed_value ^ RECEIPT_MIX`, drawn in this
+## fixed order, one draw each: {number: 1..999999, charge: a raw draw, signoff: a
+## raw draw}; a pool's pick is `draw % size`.
+static func receipt_picks(seed_value: int) -> Dictionary:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value ^ RECEIPT_MIX
-	var picked: String = pool[rng.randi_range(0, pool.size() - 1)]
-	return picked.replace("{winner}", winner_name).replace("{loser}", loser_name)
+	var number: int = int(rng.randi() % 999999) + 1
+	var charge: int = int(rng.randi())
+	var signoff: int = int(rng.randi())
+	return {&"number": number, &"charge": charge, &"signoff": signoff}
 
-## The receipt's rows (PT12-3), a pure function so the test needs no UI:
-##   the shop row (label the shop name, note `meta`: the date line, `meta_text`);
-##   if any raid ended (`raid_list`, MatchTally.raids()), a rule and one row per
-##   raid: "Raid 1 · <family>" with `values` [the winner's banked bundles at its
-##   end], or "Raid 2 · Drawn" with `values` [each family's banked, in `order`];
-##   a rule and one TOTAL row per family in `order` ("TOTAL · <family>", `values`
-##   [its banked bundles summed over every raid, MatchTally.total_banked]);
-##   the stamp row ("WINNER · <FAMILY>" naming `winner`, "DRAWN" for "").
-## Each row is {kind, label, values: Array[int], note, team}. No stats, no awards.
+## One of `pool` (or `fallback` when empty) by a raw draw, names filled in as given.
+static func _pick(pool: PackedStringArray, fallback: Array[String], draw: int, winner_name: String,
+		loser_name: String) -> String:
+	var lines: PackedStringArray = pool if not pool.is_empty() else PackedStringArray(fallback)
+	return lines[absi(draw) % lines.size()].replace("{winner}", winner_name).replace("{loser}", loser_name)
+
+## The receipt's sign-off line for `seed_value` (`receipt_picks`).
+static func closing_line(lines: PackedStringArray, seed_value: int, winner_name: String,
+		loser_name: String) -> String:
+	return _pick(lines, BUILT_IN_LINES, int(receipt_picks(seed_value)[&"signoff"]), winner_name, loser_name)
+
+## The receipt's silly charge for `seed_value` (`receipt_picks`).
+static func charge_line(pool: PackedStringArray, seed_value: int, winner_name: String,
+		loser_name: String) -> String:
+	return _pick(pool, BUILT_IN_CHARGES, int(receipt_picks(seed_value)[&"charge"]), winner_name, loser_name)
+
+## A family's room lines from its lifts (room key -> count, MatchTally.lifts_by_room):
+## [[room key, count]], the most first (ties by key), at most MAX_ROOM_LINES named
+## rooms; the rest and `elsewhere` summed on one `elsewhere` line last; 0s left out.
+static func room_lines(lifts: Dictionary) -> Array[Array]:
+	var keys: Array[StringName] = []
+	for key: Variant in lifts:
+		if StringName(key) != &"elsewhere" and int(lifts[key]) > 0:
+			keys.append(StringName(key))
+	keys.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var na: int = int(lifts[a])
+		var nb: int = int(lifts[b])
+		return na > nb if na != nb else String(a) < String(b))
+	var lines: Array[Array] = []
+	var rest: int = int(lifts.get(&"elsewhere", 0))
+	for i: int in keys.size():
+		if i < MAX_ROOM_LINES:
+			lines.append([keys[i], int(lifts[keys[i]])])
+		else:
+			rest += int(lifts[keys[i]])
+	if rest > 0:
+		lines.append([&"elsewhere", rest])
+	return lines
+
+## A room key's name on the receipt (words.cfg `room_<key>`; unknown: the key's words).
+static func room_name(key: StringName) -> String:
+	return Words.say(StringName("room_%s" % key), String(key).replace("_", " "))
+
+## The receipt's rows (PT14-6), a pure function so the test needs no UI:
+##   the shop row (label the shop name, note `meta`: the date line and number);
+##   a rule; per family in `order`: its heading (ROW_FAMILY), its room lines
+##   ("Bundle lifted · <room>", ×N, `room_lines` of facts.lifts[team]), "Bail paid
+##   (rescues)" ×facts.rescues[team], "Fines (times busted)" ×facts.busted[team]
+##   (lines at 0 left out), SUBTOTAL [its banked bundles over every raid,
+##   MatchTally.total_banked]; a rule; the silly charge ×1 (facts.charge, none if
+##   ""); a rule; one TOTAL per family ("TOTAL · <family>", the same number); the
+##   notes "Change due: 0" and "Cashier: <facts.cashier>"; the stamp ("WINNER ·
+##   <FAMILY>" naming `winner`, "DRAWN" for ""); the sign-off (facts.signoff, none
+##   if ""). Each row is {kind, label, values: Array[int], note, team, times:
+##   bool (the value prints "×N", else "N bundles")}.
 static func receipt_rows(order: Array[StringName], raid_list: Array = [], meta: String = "",
-		winner: StringName = &"") -> Array[Dictionary]:
+		winner: StringName = &"", facts: Dictionary = {}) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
+	var lifts: Dictionary = facts.get(&"lifts", {})
+	var rescues: Dictionary = facts.get(&"rescues", {})
+	var busted: Dictionary = facts.get(&"busted", {})
 	rows.append(_row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), [], meta, &""))
-	if not raid_list.is_empty():
+	rows.append(_row(ROW_RULE, "", [], "", &""))
+	for team: StringName in order:
+		rows.append(_row(ROW_FAMILY, FamilyNames.name_of(team), [], "", team))
+		for line: Array in room_lines(lifts.get(team, {})):
+			rows.append(_row(ROW_ITEM, Words.fill(&"receipt_lift", "Bundle lifted · %s", [room_name(line[0])]),
+				[int(line[1])], "", team, true))
+		var bail: int = int(rescues.get(team, 0))
+		if bail > 0:
+			rows.append(_row(ROW_ITEM, Words.say(&"receipt_bail", "Bail paid (rescues)"), [bail], "", team, true))
+		var fines: int = int(busted.get(team, 0))
+		if fines > 0:
+			rows.append(_row(ROW_ITEM, Words.say(&"receipt_fines", "Fines (times busted)"), [fines], "", team, true))
+		rows.append(_row(ROW_SUBTOTAL, Words.say(&"receipt_subtotal", "SUBTOTAL"),
+			[MatchTally.total_banked(raid_list, team)], "", team))
+	var charge: String = str(facts.get(&"charge", ""))
+	if charge != "":
 		rows.append(_row(ROW_RULE, "", [], "", &""))
-		for entry: Dictionary in raid_list:
-			var number: int = int(entry.get(&"raid", 0))
-			var won: StringName = entry.get(&"winner", &"")
-			var banked: Dictionary = entry.get(&"banked", {})
-			if won == &"":
-				var each: Array[int] = []
-				for team: StringName in order:
-					each.append(int(banked.get(team, 0)))
-				rows.append(_row(ROW_RAID, Words.fill(&"bill_raid_draw", "Raid %d · Drawn", [number]),
-					each, "", &""))
-			else:
-				rows.append(_row(ROW_RAID, Words.fill(&"bill_raid", "Raid %d · %s",
-					[number, FamilyNames.name_of(won)]), [int(banked.get(won, 0))], "", won))
+		rows.append(_row(ROW_ITEM, charge, [1], "", &"", true))
 	rows.append(_row(ROW_RULE, "", [], "", &""))
 	for team: StringName in order:
 		rows.append(_row(ROW_TOTAL, "%s · %s" % [Words.say(&"bill_total", "TOTAL"), FamilyNames.name_of(team)],
 			[MatchTally.total_banked(raid_list, team)], "", team))
+	rows.append(_row(ROW_NOTE, Words.say(&"receipt_change", "Change due: 0"), [], "", &""))
+	var cashier: String = str(facts.get(&"cashier", ""))
+	if cashier == "":
+		cashier = Words.say(&"receipt_cashier_none", "Self-checkout")
+	rows.append(_row(ROW_NOTE, Words.fill(&"receipt_cashier", "Cashier: %s", [cashier]), [], "", &""))
 	var last: String = Words.say(&"bill_drawn", "DRAWN") if winner == &"" \
 		else Words.fill(&"stamp_winner", "WINNER · %s", [FamilyNames.name_of(winner).to_upper()])
 	rows.append(_row(ROW_STAMP, last, [], "", winner))
+	var signoff: String = str(facts.get(&"signoff", ""))
+	if signoff != "":
+		rows.append(_row(ROW_SIGNOFF, signoff, [], "", &""))
 	return rows
 
 ## One stats card per family in `order` (PT12-3): {team, title (its display
@@ -382,22 +503,43 @@ static func stat_cards(order: Array[StringName], members: Dictionary, stats: Dic
 		cards.append({&"team": team, &"title": FamilyNames.name_of(team), &"rows": rows})
 	return cards
 
-## The printing timeline for `raid_count` raid rows and `family_count` TOTALs:
-## [{at, kind, index, length}] in order, times strictly rising. The paper slides
-## up; each raid row prints RAID_GAP_SECONDS after the last, counting up over
-## RAID_COUNT_SECONDS; each TOTAL counts up over TOTAL_SECONDS, one after another;
-## a pause, the stamp lands over STAMP_SECONDS; a pause, the cards fade in; done.
-static func print_steps(raid_count: int, family_count: int) -> Array[Dictionary]:
+## The printing timeline for `rows` (as `receipt_rows` gives them): [{at, kind,
+## index, length, bell}] in row order, times strictly rising. The paper slides up;
+## each item line (LINE_ROWS) prints a gap after the last, counting up; each TOTAL
+## counts up over TOTAL_SECONDS; a pause, the stamp lands over STAMP_SECONDS; a
+## pause, the cards (and the sign-off) fade in; done. The gap is LINE_GAP_SECONDS
+## (counting LINE_COUNT_SECONDS) unless the lines would push the whole print past
+## PRINT_LIMIT_SECONDS: then both shrink to fit. `bell` (the till) on SUBTOTALs
+## and TOTALs.
+static func print_steps(rows: Array[Dictionary]) -> Array[Dictionary]:
+	var lines: int = 0
+	var totals: int = 0
+	for row: Dictionary in rows:
+		if LINE_ROWS.has(row[&"kind"]):
+			lines += 1
+		elif row[&"kind"] == ROW_TOTAL:
+			totals += 1
+	var fixed: float = PAPER_SECONDS + TOTAL_SECONDS * totals + STAMP_PAUSE_SECONDS + STAMP_SECONDS \
+		+ CARDS_PAUSE_SECONDS + CARDS_SECONDS
+	var gap: float = LINE_GAP_SECONDS
+	if lines > 0:
+		gap = minf(LINE_GAP_SECONDS, maxf(PRINT_LIMIT_SECONDS - fixed, 0.5) / lines)
+	var count: float = LINE_COUNT_SECONDS * gap / LINE_GAP_SECONDS
 	var steps: Array[Dictionary] = []
 	var t: float = 0.0
 	steps.append(_step(t, STEP_PAPER, 0, PAPER_SECONDS))
 	t += PAPER_SECONDS
-	for i: int in raid_count:
-		steps.append(_step(t, STEP_RAID, i, RAID_COUNT_SECONDS))
-		t += RAID_GAP_SECONDS
-	for j: int in family_count:
-		steps.append(_step(t, STEP_TOTAL, j, TOTAL_SECONDS))
-		t += TOTAL_SECONDS
+	var line_i: int = 0
+	var total_i: int = 0
+	for row: Dictionary in rows:
+		if LINE_ROWS.has(row[&"kind"]):
+			steps.append(_step(t, STEP_LINE, line_i, count, row[&"kind"] == ROW_SUBTOTAL))
+			line_i += 1
+			t += gap
+		elif row[&"kind"] == ROW_TOTAL:
+			steps.append(_step(t, STEP_TOTAL, total_i, TOTAL_SECONDS, true))
+			total_i += 1
+			t += TOTAL_SECONDS
 	t += STAMP_PAUSE_SECONDS
 	steps.append(_step(t, STEP_STAMP, 0, STAMP_SECONDS))
 	t += STAMP_SECONDS + CARDS_PAUSE_SECONDS
@@ -406,8 +548,8 @@ static func print_steps(raid_count: int, family_count: int) -> Array[Dictionary]
 	steps.append(_step(t, STEP_DONE, 0, 0.0))
 	return steps
 
-static func _step(at: float, kind: StringName, index: int, length: float) -> Dictionary:
-	return {&"at": at, &"kind": kind, &"index": index, &"length": length}
+static func _step(at: float, kind: StringName, index: int, length: float, bell: bool = false) -> Dictionary:
+	return {&"at": at, &"kind": kind, &"index": index, &"length": length, &"bell": bell}
 
 ## When the timeline is finished: the done step's time.
 static func finish_time(steps: Array[Dictionary]) -> float:
@@ -417,12 +559,12 @@ static func finish_time(steps: Array[Dictionary]) -> float:
 static func after_skip(elapsed: float, steps: Array[Dictionary]) -> float:
 	return maxf(elapsed, finish_time(steps))
 
-## What the screen shows `t` seconds in: {paper: 0..1 (slid up), raids: [per raid
-## row, -1 not printed yet, else 0..1 how far its number has counted], totals: [the
+## What the screen shows `t` seconds in: {paper: 0..1 (slid up), lines: [per item
+## line, -1 not printed yet, else 0..1 how far its number has counted], totals: [the
 ## same per TOTAL], stamp: -1 not yet, else 0..1 how far it has landed, cards: 0..1
 ## their alpha, done: bool}.
 static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
-	var state: Dictionary = {&"paper": 0.0, &"raids": [], &"totals": [], &"stamp": -1.0, &"cards": 0.0,
+	var state: Dictionary = {&"paper": 0.0, &"lines": [], &"totals": [], &"stamp": -1.0, &"cards": 0.0,
 		&"done": false}
 	for step: Dictionary in steps:
 		var at: float = float(step[&"at"])
@@ -433,8 +575,8 @@ static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
 		match step[&"kind"]:
 			STEP_PAPER:
 				state[&"paper"] = maxf(p, 0.0)
-			STEP_RAID:
-				(state[&"raids"] as Array).append(p)
+			STEP_LINE:
+				(state[&"lines"] as Array).append(p)
 			STEP_TOTAL:
 				(state[&"totals"] as Array).append(p)
 			STEP_STAMP:
@@ -445,28 +587,47 @@ static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
 				state[&"done"] = p >= 0.0
 	return state
 
-## Each receipt row's alpha in `state` (PT12-0 REDO), `rows` as `receipt_rows`
-## gives them: the shop 1; a raid / TOTAL row its print fill × 4 (0 before it
-## prints); the stamp its landing × 3; a rule the alpha of the first printing row
-## after it, so a rule appears with the line under it (1 if none follows).
-static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
-	var own: Array[float] = []
-	var raid_i: int = 0
+## Each receipt row's print fill in `state`: an item line / TOTAL how far its
+## number has counted (-1 before it prints; 1 past the state's list); every other
+## row 1. For counting the numbers up.
+static func row_fills(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
+	var fills: Array[float] = []
+	var line_i: int = 0
 	var total_i: int = 0
 	for row: Dictionary in rows:
-		match row[&"kind"]:
-			ROW_RAID:
-				own.append(_fill_alpha(state[&"raids"], raid_i, 4.0))
-				raid_i += 1
-			ROW_TOTAL:
-				own.append(_fill_alpha(state[&"totals"], total_i, 4.0))
-				total_i += 1
-			ROW_STAMP:
-				own.append(_fill_alpha([state[&"stamp"]], 0, 3.0))
-			ROW_RULE:
-				own.append(-1.0)
-			_:
-				own.append(1.0)
+		if LINE_ROWS.has(row[&"kind"]):
+			fills.append(_fill(state[&"lines"], line_i))
+			line_i += 1
+		elif row[&"kind"] == ROW_TOTAL:
+			fills.append(_fill(state[&"totals"], total_i))
+			total_i += 1
+		else:
+			fills.append(1.0)
+	return fills
+
+static func _fill(fills: Array, index: int) -> float:
+	return float(fills[index]) if index < fills.size() else 1.0
+
+## Each receipt row's alpha in `state` (PT12-0 REDO), `rows` as `receipt_rows`
+## gives them: the shop 1; an item line / TOTAL its print fill × 4 (0 before it
+## prints); the stamp its landing × 3; the sign-off the cards' alpha; a rule or a
+## family heading the alpha of the first row after it that is neither, so it
+## appears with the line under it (1 if none follows).
+static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
+	var fills: Array[float] = row_fills(rows, state)
+	var own: Array[float] = []
+	for r: int in rows.size():
+		var kind: StringName = rows[r][&"kind"]
+		if LINE_ROWS.has(kind) or kind == ROW_TOTAL:
+			own.append(clampf(fills[r] * 4.0, 0.0, 1.0) if fills[r] >= 0.0 else 0.0)
+		elif kind == ROW_STAMP:
+			own.append(_fill_alpha([state[&"stamp"]], 0, 3.0))
+		elif kind == ROW_SIGNOFF:
+			own.append(float(state[&"cards"]))
+		elif kind == ROW_RULE or kind == ROW_FAMILY:
+			own.append(-1.0)
+		else:
+			own.append(1.0)
 	for i: int in range(own.size() - 1, -1, -1):
 		if own[i] < 0.0:
 			own[i] = own[i + 1] if i + 1 < own.size() else 1.0
@@ -494,10 +655,12 @@ static func label_parts(label: String, family: String) -> PackedStringArray:
 static func shown(value: int, fill: float) -> int:
 	return roundi(value * clampf(fill, 0.0, 1.0))
 
-## A raid or TOTAL row's right-hand text with its numbers `fill` of the way up:
-## a raid won "5 bundles", a drawn raid "3–3", a TOTAL "12 bundles".
+## A counted row's right-hand text with its numbers `fill` of the way up: an item
+## line (`times`) "×3", a SUBTOTAL / TOTAL "12 bundles"; several values "3–3".
 static func value_text(row: Dictionary, fill: float) -> String:
 	var values: Array = row[&"values"]
+	if values.size() == 1 and bool(row.get(&"times", false)):
+		return Words.fill(&"receipt_times", "×%d", [shown(int(values[0]), fill)])
 	if values.size() != 1:
 		var parts: PackedStringArray = PackedStringArray()
 		for value: int in values:
@@ -519,8 +682,9 @@ static func meta_text(when: Dictionary, raid_count: int) -> String:
 		return Words.fill(&"receipt_meta_one", "%s · 1 raid", [stamp])
 	return Words.fill(&"receipt_meta", "%s · %d raids", [stamp, raid_count])
 
-static func _row(kind: StringName, label: String, values: Array, note: String, team: StringName) -> Dictionary:
-	return {&"kind": kind, &"label": label, &"values": values, &"note": note, &"team": team}
+static func _row(kind: StringName, label: String, values: Array, note: String, team: StringName,
+		times: bool = false) -> Dictionary:
+	return {&"kind": kind, &"label": label, &"values": values, &"note": note, &"team": team, &"times": times}
 
 ## The MVP's counts that score under `weights`, in its order, those above 0:
 ## "2 busts · 1 rescue · 3 bundles moved" (words.cfg `mvp_<stat>` / `_one`).
@@ -541,15 +705,57 @@ static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) ->
 		total += int((stats.get(entity_id, {}) as Dictionary).get(stat, 0))
 	return total
 
+## The family blocks' facts for `receipt_rows` (PT14-6): each family's lifts by room
+## (`counted`), rescues and times busted (`caught`) summed over its `members`; the
+## charge and sign-off from `picks` with the winner / loser names (a drawn feud:
+## the first family is the winner); the cashier: the winners' MVP by name (a drawn
+## feud: the best of everyone; nobody scored: none). With no lift at all, the
+## capture's sample facts are used when set.
+func receipt_facts(order: Array[StringName], won: StringName, members: Dictionary, stats: Dictionary,
+		names: Dictionary, counted: MatchTally, picks: Dictionary) -> Dictionary:
+	var lifts: Dictionary = {}
+	var rescues: Dictionary = {}
+	var busted: Dictionary = {}
+	var any_lift: bool = false
+	for team: StringName in order:
+		lifts[team] = counted.lifts_by_room(team)
+		any_lift = any_lift or not (lifts[team] as Dictionary).is_empty()
+		rescues[team] = _sum_stat(members.get(team, []), stats, &"rescues")
+		busted[team] = _sum_stat(members.get(team, []), stats, &"caught")
+	if not any_lift and not capture_facts.is_empty():
+		lifts = capture_facts.get(&"lifts", {})
+		rescues = capture_facts.get(&"rescues", {})
+		busted = capture_facts.get(&"busted", {})
+	var first: StringName = won if won != &"" else (order[0] if not order.is_empty() else &"")
+	var other: StringName = first
+	for team: StringName in order:
+		if team != first:
+			other = team
+			break
+	var winner_name: String = FamilyNames.name_of(first)
+	var loser_name: String = FamilyNames.name_of(other)
+	var pool: Array = members.get(won, []) if won != &"" else []
+	if won == &"":
+		for team: StringName in order:
+			pool.append_array(members.get(team, []))
+	var mvp: int = MatchTally.pick_mvp(MatchTally.mvp_weights(), pool, stats)
+	return {
+		&"lifts": lifts, &"rescues": rescues, &"busted": busted,
+		&"charge": _pick(charges(), BUILT_IN_CHARGES, int(picks[&"charge"]), winner_name, loser_name),
+		&"signoff": _pick(closing_lines(), BUILT_IN_LINES, int(picks[&"signoff"]), winner_name, loser_name),
+		&"cashier": str(names.get(mvp, "")) if mvp != SimEntity.NO_ENTITY else "",
+	}
+
 ## Fills and shows the screen from the confirmed world. `winner` overrides the
 ## world's winner (only the screen capture uses it, to show a result mid-match).
 ## `tally` the per-player counts (PT6-10; none prints zeros) and the raids.
 ## `rosters` (team id -> the lineup's player lines in slot order) name the MVPs
-## (PT10-8). `_seed_value` fed the PT7-3 closing line; the screen does not use it.
+## (PT10-8). `seed_value` (PT14-6: the match seed) draws the receipt number, the
+## silly charge and the sign-off (`receipt_picks`).
 ## Called every frame while the feud is over: rebuilds only when something shown
 ## changed, and the timeline restarts only when the panel opens.
 func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: StringName = &"",
-		rosters: Dictionary = {}, tally: MatchTally = null, _seed_value: int = 0) -> void:
+		rosters: Dictionary = {}, tally: MatchTally = null, seed_value: int = 0) -> void:
 	var won: StringName = winner if winner != &"" else world.match_winner
 	var colours: Dictionary[StringName, Color] = ArtTheme.current().family_colours
 	var order: Array[StringName] = []
@@ -576,15 +782,22 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 	var raid_list: Array[Dictionary] = counted.raids()
 	if raid_list.is_empty() and not capture_raids.is_empty():
 		raid_list = capture_raids
-	var meta: String = meta_text(Time.get_datetime_dict_from_system(), raid_list.size())
-	var rows: Array[Dictionary] = receipt_rows(order, raid_list, meta, won)
+	var picks: Dictionary = receipt_picks(seed_value)
+	var meta: String = "%s · %s" % [meta_text(Time.get_datetime_dict_from_system(), raid_list.size()),
+		Words.fill(&"receipt_number", "No. %06d", [int(picks[&"number"])])]
+	var rows: Array[Dictionary] = receipt_rows(order, raid_list, meta, won,
+		receipt_facts(order, won, members, stats, names, counted, picks))
 	var cards: Array[Dictionary] = stat_cards(order, members, stats, names)
 	var key: String = str(rows) + str(cards)
 	if visible and key == _shown_key:
 		return
 	_shown_key = key
+	_item_size = ITEM_SIZE
 	_build(rows, cards, colours)
-	_steps = print_steps(_raid_rows.size(), _total_rows.size())
+	if is_inside_tree() and _receipt.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y:
+		_item_size = ITEM_SIZE_SMALL
+		_build(rows, cards, colours)
+	_steps = print_steps(rows)
 	if not visible:
 		visible = true
 		_elapsed = 0.0
@@ -596,15 +809,10 @@ func _build(rows: Array[Dictionary], cards: Array[Dictionary], colours: Dictiona
 		for child: Node in holder.get_children():
 			holder.remove_child(child)
 			child.queue_free()
-	_raid_nodes.clear()
-	_raid_values.clear()
-	_raid_rows.clear()
-	_total_nodes.clear()
-	_total_values.clear()
-	_total_rows.clear()
 	_card_nodes.clear()
 	_rows.clear()
 	_row_nodes.clear()
+	_row_values.clear()
 	_stamp_holder = null
 	for row: Dictionary in rows:
 		_add_row(row, colours)
@@ -612,14 +820,19 @@ func _build(rows: Array[Dictionary], cards: Array[Dictionary], colours: Dictiona
 		_add_card(card, colours)
 
 ## One receipt row on the paper. The shop header: the name centred in the display
-## font, the date line small under it, a dashed rule. A raid line: label left in
-## charcoal ink with only the winner's name in its colour (PT12-0 REDO; a drawn raid
-## all ink), its number right. A TOTAL the same, in bold. A rule: a dashed line. The stamp: UiTheme.stamp, tilted.
+## font, the date line and number small under it. A family heading: its name in
+## its colour, bold. An item / SUBTOTAL line: label left in charcoal ink at the item
+## size (indented under its family), its number right. A TOTAL: label in ink with
+## only the family's name in its colour (PT12-0 REDO), its number right, bold. A
+## note: centred ink. A rule: a dashed line. The stamp: UiTheme.stamp, tilted. The
+## sign-off: small soft ink, centred, wrapped.
 func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 	var kind: StringName = row[&"kind"]
 	var label: String = str(row[&"label"])
 	_rows.append(row)
 	_row_nodes.append(null)
+	_row_values.append(null)
+	var at: int = _row_nodes.size() - 1
 	if kind == ROW_SHOP:
 		var shop: Label = _text(label, SHOP_SIZE, true, INK)
 		shop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -627,7 +840,32 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		var meta: Label = _text(str(row[&"note"]), ROW_SIZE - 3, false, INK_SOFT)
 		meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_blocks.add_child(meta)
-	elif kind == ROW_RAID or kind == ROW_TOTAL:
+	elif kind == ROW_FAMILY:
+		var team_name: Label = _text(label, ROW_SIZE, false, _ink(colours.get(row[&"team"], INK)))
+		team_name.add_theme_font_override("font", UiTheme.body_bold())
+		team_name.clip_text = true
+		team_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_blocks.add_child(team_name)
+		_row_nodes[at] = team_name
+	elif kind == ROW_ITEM or kind == ROW_SUBTOTAL:
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
+		var indent: Control = Control.new()
+		indent.custom_minimum_size = Vector2(14.0 if row[&"team"] != &"" else 0.0, 0.0)
+		line.add_child(indent)
+		var named: Label = _text(label, _item_size, false, INK)
+		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		named.clip_text = true
+		named.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.add_child(named)
+		var value: Label = _text(value_text(row, 1.0), _item_size, false, INK)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.custom_minimum_size = Vector2(110.0, 0.0)
+		line.add_child(value)
+		_row_nodes[at] = line
+		_row_values[at] = value
+		_blocks.add_child(line)
+	elif kind == ROW_TOTAL:
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 0)
 		# PT12-0 REDO: the row in charcoal ink, only the family name in its colour.
@@ -651,18 +889,25 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		value.custom_minimum_size = Vector2(124.0, 0.0)
 		line.add_child(value)
 		pieces.append(value)
-		_row_nodes[_row_nodes.size() - 1] = line
-		if kind == ROW_TOTAL:
-			for piece: Label in pieces:
-				piece.add_theme_font_override("font", UiTheme.body_bold())
-			_total_nodes.append(line)
-			_total_values.append(value)
-			_total_rows.append(row)
-		else:
-			_raid_nodes.append(line)
-			_raid_values.append(value)
-			_raid_rows.append(row)
+		for piece: Label in pieces:
+			piece.add_theme_font_override("font", UiTheme.body_bold())
+		_row_nodes[at] = line
+		_row_values[at] = value
 		_blocks.add_child(line)
+	elif kind == ROW_NOTE:
+		var note: Label = _text(label, _item_size, false, INK)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.clip_text = true
+		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_blocks.add_child(note)
+		_row_nodes[at] = note
+	elif kind == ROW_SIGNOFF:
+		var line_off: Label = _text(label, ROW_SIZE - 3, false, INK_SOFT)
+		line_off.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line_off.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line_off.custom_minimum_size = Vector2(CARD_WIDTH - 60.0, 0.0)
+		_blocks.add_child(line_off)
+		_row_nodes[at] = line_off
 	elif kind == ROW_STAMP:
 		var words: Label = _text(label, STAMP_SIZE, true, UiTheme.STAMP_INK)
 		_stamp_holder = UiTheme.stamp(words, STAMP_WIDTH, STAMP_TILT_DEG)
@@ -724,7 +969,7 @@ func _process(delta: float) -> void:
 		for step: Dictionary in _steps:
 			var at: float = float(step[&"at"])
 			if at > before and at <= _elapsed:
-				if step[&"kind"] == STEP_RAID:
+				if bool(step.get(&"bell", false)):
 					sound.emit(&"till")
 				elif step[&"kind"] == STEP_STAMP:
 					sound.emit(&"stamp")
@@ -767,14 +1012,10 @@ func _apply(state: Dictionary) -> void:
 	for r: int in _row_nodes.size():
 		if _row_nodes[r] != null:
 			_row_nodes[r].modulate.a = alphas[r]
-	var raids: Array = state[&"raids"]
-	for i: int in _raid_nodes.size():
-		var fill: float = float(raids[i]) if i < raids.size() else 1.0
-		_raid_values[i].text = value_text(_raid_rows[i], fill)
-	var totals: Array = state[&"totals"]
-	for j: int in _total_nodes.size():
-		var fill: float = float(totals[j]) if j < totals.size() else 1.0
-		_total_values[j].text = value_text(_total_rows[j], fill)
+	var fills: Array[float] = row_fills(_rows, state)
+	for r: int in _row_values.size():
+		if _row_values[r] != null:
+			_row_values[r].text = value_text(_rows[r], fills[r])
 	if _stamp_holder != null:
 		var land: float = float(state[&"stamp"])
 		var inner: Control = _stamp_holder.get_child(0) as Control
