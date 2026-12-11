@@ -1204,6 +1204,94 @@ func _plan_fingers(points: PackedVector3Array, finger_side: PackedByteArray, sid
 		cap, block.size(), length / cm, width / cm, 2.0 * hv / cm, gap / cm])
 	return true
 
+## PT14-4: how many times the front edges crossing the ring are halved before
+## the cut, and how far round from the front (cos of the angle) that is done.
+const RING_PASSES: int = 3
+const RING_FRONT_COS: float = 0.4
+## (cm) A front triangle the ring crosses is split while its longest edge is this long.
+const RING_EDGE: float = 1.2
+## The ring offset of a point (set by `_round_neckline` for `_neck_cut`).
+var _ring_f: Callable = func(_p: Vector3) -> float: return 0.0
+
+## An edge's key, the same from both of its triangles.
+func _edge_key(p: Vector3, q: Vector3) -> Array:
+	return [p, q] if p < q else [q, p]
+
+## PT14-4: every soup triangle with an edge in `split` (keys `_edge_key`) is cut
+## at those edges' middles: one edge into 2 triangles, two into 3, three into 4,
+## winding kept. A middle is the same from both triangles on the edge (position,
+## weights, egg normal and weight halfway), so the surface stays closed; it
+## takes its own triangle's paint.
+func _split_edges(soup: Dictionary, split: Dictionary) -> Dictionary:
+	var points: PackedVector3Array = soup["points"]
+	var colours: PackedColorArray = soup["colours"]
+	var weights: Array[Dictionary] = soup["weights"]
+	var en: PackedVector3Array = soup["egg_normal"]
+	var ew: PackedFloat32Array = soup["egg_w"]
+	var p_out: PackedVector3Array = []
+	var c_out: PackedColorArray = []
+	var w_out: Array[Dictionary] = []
+	var n_out: PackedVector3Array = []
+	var e_out: PackedFloat32Array = []
+	for t: int in points.size() / 3:
+		var a: int = t * 3
+		var c: Array = []
+		for k: int in 3:
+			c.append([points[a + k], colours[a + k], weights[a + k], en[a + k], ew[a + k]])
+		var cuts: Array[bool] = []
+		var mids: Array = []
+		for k: int in 3:
+			var x: Array = c[k]
+			var y: Array = c[(k + 1) % 3]
+			var cut: bool = split.has(_edge_key(x[0], y[0]))
+			cuts.append(cut)
+			mids.append(_edge_mid(x, y, colours[a]) if cut else [])
+		var n: int = int(cuts[0]) + int(cuts[1]) + int(cuts[2])
+		var tris: Array = []
+		if n == 0:
+			tris.append([c[0], c[1], c[2]])
+		elif n == 3:
+			tris.append_array([[c[0], mids[0], mids[2]], [mids[0], c[1], mids[1]], [mids[2], mids[1], c[2]],
+				[mids[0], mids[1], mids[2]]])
+		else:
+			# Turn the corners so the cut edges start at corner r.
+			var r: int = 0
+			for k: int in 3:
+				if n == 1 and cuts[k]:
+					r = k
+				if n == 2 and cuts[k] and cuts[(k + 1) % 3]:
+					r = k
+			var ca: Array = c[r]
+			var cb: Array = c[(r + 1) % 3]
+			var cc: Array = c[(r + 2) % 3]
+			var mab: Array = mids[r]
+			if n == 1:
+				tris.append_array([[ca, mab, cc], [mab, cb, cc]])
+			else:
+				var mbc: Array = mids[(r + 1) % 3]
+				tris.append_array([[mab, cb, mbc], [ca, mab, mbc], [ca, mbc, cc]])
+		for tri: Array in tris:
+			for corner: Array in tri:
+				p_out.append(corner[0]); c_out.append(corner[1]); w_out.append(corner[2])
+				n_out.append(corner[3]); e_out.append(corner[4])
+	return {"points": p_out, "colours": c_out, "weights": w_out, "egg_normal": n_out, "egg_w": e_out}
+
+## The middle of the edge between soup corners [point, colour, weights, egg
+## normal, egg weight], canonical in its two ends.
+func _edge_mid(x: Array, y: Array, paint: Color) -> Array:
+	if (y[0] as Vector3) < (x[0] as Vector3):
+		var swap: Array = x
+		x = y
+		y = swap
+	var mixed: Dictionary = {}
+	for rb: int in x[2]:
+		mixed[rb] = float(x[2][rb]) * 0.5
+	for rb: int in y[2]:
+		mixed[rb] = float(mixed.get(rb, 0.0)) + float(y[2][rb]) * 0.5
+	var n: Vector3 = (x[3] as Vector3).lerp(y[3], 0.5)
+	return [(x[0] as Vector3).lerp(y[0], 0.5), paint, mixed, n.normalized() if n.length() > 1e-6 else Vector3.ZERO,
+		lerpf(float(x[4]), float(y[4]), 0.5)]
+
 ## PT13-4: the neckline cut. Ring height round the neck's centre, at angle `th`
 ## from the front: low in front, level with the jaw's underside at the sides and
 ## back (cm above or below the neck joint: front -4.5, sides +0.5, back +0.8).
@@ -1227,10 +1315,10 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 			lo = lo.min(Vector2(p.x, p.z))
 			hi = hi.max(Vector2(p.x, p.z))
 	var centre: Vector2 = (lo + hi) * 0.5
-	var f: PackedFloat32Array = []
-	for p: Vector3 in points:
+	# How far a point is above the ring (negative: below it).
+	_ring_f = func(p: Vector3) -> float:
 		var off: Vector2 = Vector2(p.x, p.z) - centre
-		f.append(p.y - _neck_ring_y(neck.y, atan2(off.x, off.y * fwd), cm))
+		return p.y - _neck_ring_y(neck.y, atan2(off.x, off.y * fwd), cm)
 	# The zone a triangle is repainted in, judged by its centre (a test on all
 	# three corners left the packs' V-necks bare under a band of cloth, read as a
 	# ragged collar): within `reach` of the neck, under the head joint, and down
@@ -1240,6 +1328,45 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 		var th: float = atan2(off.x, off.y * fwd)
 		var depth: float = cm * (4.0 + 12.0 * pow(maxf(0.0, cos(th)), 2.0))
 		return off.length() < reach and q.y > _neck_ring_y(neck.y, th, cm) - depth and q.y < head_y
+	# PT14-4: the ring's front is a U, but the packs' triangles there are big,
+	# so the cut (straight inside each triangle) drew it as a V: the collar's
+	# peak. Every edge in the zone's front that crosses the ring is halved first
+	# (both triangles on it, so no T-junction), RING_PASSES times; the sides and
+	# back of the ring are nearly level, where a straight cut already follows it.
+	var refined: int = 0
+	for pass_n: int in RING_PASSES:
+		var split: Dictionary = {}
+		for t: int in points.size() / 3:
+			var a: int = t * 3
+			var mid: Vector3 = (points[a] + points[a + 1] + points[a + 2]) / 3.0
+			if not zone.call(mid):
+				continue
+			var above: int = 0
+			var longest: float = 0.0
+			for k: int in 3:
+				above += 1 if float(_ring_f.call(points[a + k])) >= 0.0 else 0
+				longest = maxf(longest, points[a + k].distance_to(points[a + (k + 1) % 3]))
+			var off: Vector2 = Vector2(mid.x, mid.z) - centre
+			if above == 0 or above == 3 or longest < RING_EDGE * cm or cos(atan2(off.x, off.y * fwd)) <= RING_FRONT_COS:
+				continue
+			# All three edges: halving only the two the ring crosses never helps
+			# when it clips a corner (the cut stays in the corner's piece).
+			for k: int in 3:
+				split[_edge_key(points[a + k], points[a + (k + 1) % 3])] = true
+		if split.is_empty():
+			break
+		var before: int = points.size() / 3
+		var out: Dictionary = _split_edges({"points": points, "colours": colours, "weights": weights,
+			"egg_normal": en, "egg_w": ew}, split)
+		points = out["points"]
+		colours = out["colours"]
+		weights = out["weights"]
+		en = out["egg_normal"]
+		ew = out["egg_w"]
+		refined += points.size() / 3 - before
+	var f: PackedFloat32Array = []
+	for p: Vector3 in points:
+		f.append(float(_ring_f.call(p)))
 	var bare: Color = PAINT["bare"]
 	# Skin under the ring takes the clothing paint most corners in the zone under
 	# the ring have (one colour, not each triangle's nearest, which made patches).
@@ -1308,9 +1435,21 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 					to_cloth += 1
 			for c: Array in piece[0]:
 				p_out.append(c[0]); c_out.append(colour); w_out.append(c[2]); n_out.append(c[3]); e_out.append(c[4])
-	print("neckline: centre (%.1f, %.1f) from the neck joint, ring y front %.1f sides %.1f back %.1f; %d triangles cut, %d pieces to skin, %d to cloth" % [
+	# PT14-4: the check the cut must pass: in the zone, no clothing corner above
+	# the ring and no skin corner below it (by more than 0.05 cm).
+	var wrong: int = 0
+	for t: int in p_out.size() / 3:
+		var a: int = t * 3
+		if not zone.call((p_out[a] + p_out[a + 1] + p_out[a + 2]) / 3.0) or c_out[a] == PAINT["shoes"] \
+				or c_out[a] == PAINT["hair"]:
+			continue
+		for k: int in 3:
+			var off: float = float(_ring_f.call(p_out[a + k]))
+			if (c_out[a + k] == bare and off < -0.05 * cm) or (c_out[a + k] != bare and off > 0.05 * cm):
+				wrong += 1
+	print("neckline: centre (%.1f, %.1f) from the neck joint, ring y front %.1f sides %.1f back %.1f; %d triangles added at the front, %d cut, %d pieces to skin, %d to cloth, %d corners on the wrong side" % [
 		centre.x - neck.x, centre.y - neck.z, _neck_ring_y(neck.y, 0.0, cm), _neck_ring_y(neck.y, PI * 0.5, cm),
-		_neck_ring_y(neck.y, PI, cm), cut_n, to_skin, to_cloth])
+		_neck_ring_y(neck.y, PI, cm), refined, cut_n, to_skin, to_cloth, wrong])
 	return {"points": p_out, "colours": c_out, "weights": w_out, "egg_normal": n_out, "egg_w": e_out}
 
 ## Where the ring crosses the edge between two soup corners [point, colour,
@@ -1324,6 +1463,19 @@ func _neck_cut(x: Array, y: Array) -> Array:
 	var fx: float = x[5]
 	var fy: float = y[5]
 	var t: float = clampf(fx / (fx - fy), 0.0, 1.0) if fx != fy else 0.5
+	# PT14-4: exactly on the ring (it is not straight along an edge: its height
+	# turns with the angle round the neck), by bisection between the two ends.
+	if fx != fy and (fx >= 0.0) != (fy >= 0.0):
+		var lo_t: float = 0.0
+		var hi_t: float = 1.0
+		for _i: int in 16:
+			var mid_t: float = (lo_t + hi_t) * 0.5
+			var fm: float = float(_ring_f.call((x[0] as Vector3).lerp(y[0], mid_t)))
+			if (fm >= 0.0) == (fx >= 0.0):
+				lo_t = mid_t
+			else:
+				hi_t = mid_t
+		t = (lo_t + hi_t) * 0.5
 	var mixed: Dictionary = {}
 	for rb: int in x[2]:
 		mixed[rb] = float(x[2][rb]) * (1.0 - t)
