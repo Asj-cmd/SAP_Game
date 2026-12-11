@@ -292,15 +292,19 @@ func _organise(world: SimWorld, tick: int) -> void:
 	for team_id: StringName in world.sorted_team_ids():
 		if not by_team.has(team_id):
 			continue
+		var bots: Array = by_team[team_id]
+		# A plan shares a family's work out; a lone bot (1v1, or one bot beside
+		# humans) has nobody to share with and plays FLEX. Given a role alone it
+		# played lopsided (a lone decoy ignores all danger): 1v1 drew its first
+		# raid and was not decided in regulation.
 		var plan: TeamPlan = null
-		if profile.team_plans:
+		if profile.team_plans and bots.size() >= 2:
 			plan = _plans.get(team_id, null)
 			if plan == null:
 				plan = TeamPlan.for_team(match_seed, team_id)
 				_plans[team_id] = plan
 			elif review:
 				plan.review(world)
-		var bots: Array = by_team[team_id]
 		var guard: int = _guard_of(world, team_id, bots, plan)
 		var remembered: Array[StringName] = entries_of(team_id)
 		for index: int in bots.size():

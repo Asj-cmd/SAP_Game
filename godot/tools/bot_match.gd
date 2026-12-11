@@ -228,7 +228,10 @@ func _play(stop_at: int = -1) -> Dictionary:
 			print("no bot profile field %s" % field)
 			quit(1)
 			return {}
-		level.bot_profile.set(field, type_convert(_bot_overrides[field], typeof(current)))
+		# type_convert reads any non-empty text as true; "false" / "0" mean off.
+		var given: Variant = _bot_overrides[field] in ["true", "1"] if typeof(current) == TYPE_BOOL \
+			else type_convert(_bot_overrides[field], typeof(current))
+		level.bot_profile.set(field, given)
 	var tick_limit: int = _regulation_ticks(level.mode)
 
 	var started: int = Time.get_ticks_msec()
