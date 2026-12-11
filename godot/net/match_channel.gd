@@ -150,16 +150,68 @@ static func seat_of(body: PackedByteArray) -> int:
 ## again.
 const TAG_KICK: int = 7
 
+## Host to guest (PA-3): you were not seated because your game is another version.
+## Body: the host's version as UTF-8. The guest closes its own session and says so.
+const TAG_REFUSE: int = 10
+
+## PA-3: the wire protocol's number, sent in every HELLO next to the game version.
+## Bump it when the bytes change in a way the version string alone would not say
+## (it always changes with the version too: both must match exactly).
+const PROTOCOL: int = 1
+## The longest version string a HELLO or a refusal carries.
+const MAX_VERSION_BYTES: int = 32
+
 ## A player's identity and (PT11-7) the name they typed, so the host can show it
 ## on their seat the moment they are seated. Layout: one length byte, the token
-## as UTF-8, then the name as UTF-8 (the rest of the body, may be empty).
+## as UTF-8, the name as UTF-8 (may be empty), then (PA-3) a 0 byte, PROTOCOL,
+## and the game version as UTF-8. A name never holds a 0 byte, so a HELLO from an
+## older build (no trailer) reads as having no version, which never matches.
 ## Length-checked on the way back in like everything else off the wire.
-static func frame_hello(token: String, player: String = "") -> PackedByteArray:
+static func frame_hello(token: String, player: String = "", version: String = game_version(),
+		protocol: int = PROTOCOL) -> PackedByteArray:
 	var raw: PackedByteArray = token.to_utf8_buffer()
 	var body: PackedByteArray = PackedByteArray([raw.size()])
 	body.append_array(raw)
 	body.append_array(LobbyState.clean_player(player).to_utf8_buffer())
+	body.append(0)
+	body.append(protocol & 0xFF)
+	body.append_array(version.to_utf8_buffer().slice(0, MAX_VERSION_BYTES))
 	return frame(TAG_HELLO, body)
+
+## This build's version (project.godot `application/config/version`).
+static func game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+## The game version in a TAG_HELLO body, "" when it has none (an older build).
+static func version_of(body: PackedByteArray) -> String:
+	var trailer: int = _trailer_at(body)
+	if trailer < 0 or trailer + 2 > body.size():
+		return ""
+	return body.slice(trailer + 2).get_string_from_utf8()
+
+## The protocol number in a TAG_HELLO body, 0 when it has none.
+static func protocol_of(body: PackedByteArray) -> int:
+	var trailer: int = _trailer_at(body)
+	return body[trailer + 1] if trailer >= 0 and trailer + 1 < body.size() else 0
+
+## Does a HELLO come from a build that can play with this one? The same protocol
+## and exactly the same version; a HELLO without them never does.
+static func hello_matches(body: PackedByteArray, version: String = game_version()) -> bool:
+	return protocol_of(body) == PROTOCOL and version != "" and version_of(body) == version
+
+static func frame_refuse(version: String = game_version()) -> PackedByteArray:
+	return frame(TAG_REFUSE, version.to_utf8_buffer().slice(0, MAX_VERSION_BYTES))
+
+## The host's version in a TAG_REFUSE body.
+static func refused_version_of(body: PackedByteArray) -> String:
+	return body.slice(0, MAX_VERSION_BYTES).get_string_from_utf8()
+
+## Where the 0 byte after the name is, or -1 (no trailer, or not a HELLO).
+static func _trailer_at(body: PackedByteArray) -> int:
+	if body.is_empty() or body[0] == 0 or 1 + body[0] > body.size():
+		return -1
+	var at: int = body.find(0, 1 + body[0])
+	return at
 
 static func frame_kick() -> PackedByteArray:
 	return frame(TAG_KICK, PackedByteArray())
@@ -181,9 +233,18 @@ static func token_of(body: PackedByteArray) -> String:
 static func player_of(body: PackedByteArray) -> String:
 	if not _hello_fits(body):
 		return ""
-	return LobbyState.clean_player(body.slice(1 + body[0]).get_string_from_utf8())
+	var trailer: int = _trailer_at(body)
+	var name_end: int = trailer if trailer >= 0 else body.size()
+	return LobbyState.clean_player(body.slice(1 + body[0], name_end).get_string_from_utf8())
 
 static func _hello_fits(body: PackedByteArray) -> bool:
 	if body.is_empty() or body[0] == 0 or body[0] > PlayerIdentity.MAX_LENGTH:
 		return false
-	return 1 + body[0] <= body.size() and body.size() <= 1 + body[0] + LobbyState.MAX_PLAYER_BYTES
+	if 1 + body[0] > body.size():
+		return false
+	# The name and (PA-3) the version trailer each within their own limit.
+	var trailer: int = _trailer_at(body)
+	var name_end: int = trailer if trailer >= 0 else body.size()
+	if name_end - (1 + body[0]) > LobbyState.MAX_PLAYER_BYTES:
+		return false
+	return trailer < 0 or body.size() - trailer <= 2 + MAX_VERSION_BYTES

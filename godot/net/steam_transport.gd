@@ -167,7 +167,17 @@ func poll() -> Array[NetEvent]:
 	_inbox.clear()
 	return drained
 
+## PA-3: leaving the lobby is what tells the others (their chat update); the
+## message sessions are closed too, so nothing waits on Steam's own timeout.
 func close() -> void:
+	if steam != null and steam.has_method("closeSessionWithUser"):
+		var others: Array[int] = []
+		if is_host():
+			others.assign(_steam_of.values())
+		elif _owner != 0 and _owner != _me:
+			others.append(_owner)
+		for other: int in others:
+			steam.call("closeSessionWithUser", other)
 	if steam != null and _lobby != 0:
 		steam.call("leaveLobby", _lobby)
 	_peer_of.clear()

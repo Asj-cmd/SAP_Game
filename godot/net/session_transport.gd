@@ -102,5 +102,8 @@ func broadcast(payload: PackedByteArray, delivery: Delivery = Delivery.RELIABLE)
 func poll() -> Array[NetEvent]:
 	return []
 
+## Leaves the session. PA-3: the other end must hear it at once (a PEER_LEFT on
+## its next poll, HOST_PEER for a guest whose host closed), not after a timeout:
+## a backend tells its peers before it lets go.
 func close() -> void:
 	pass

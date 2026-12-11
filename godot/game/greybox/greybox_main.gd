@@ -1562,6 +1562,10 @@ func _process(delta: float) -> void:
 	# Drained every FRAME, not every tick. Packets arrive when they arrive, and
 	# holding one until the next simulation step adds latency nobody asked for.
 	link.poll_network()
+	# PA-3: a player dropping, a bot taking their seat, a player coming back.
+	for item: Array in link.seat_news:
+		feedback.add_line(MatchLink.news_line(item, roundi(level.tuning.reconnect_grace_seconds)))
+	link.seat_news.clear()
 	if link.rejoin_team_size > 0:
 		_rejoin_at(link.rejoin_team_size)
 		return
@@ -1575,9 +1579,15 @@ func _process(delta: float) -> void:
 		# can see where it ended.
 		# PT11-7: back on the Join card, with the code kept and clear words; a
 		# guest the host removed from the lobby goes there too.
+		# PA-3: another version is said on the Join card too, seated or not.
 		if _from_menu and link.role == MatchLink.Role.GUEST and (link.actor_id == SimEntity.NO_ENTITY
-				or link.failure == MatchLink.KICKED):
+				or link.failure == MatchLink.KICKED or link.failure.begins_with(MatchLink.WRONG_VERSION)):
 			_return_to_join(link.failure)
+			return
+		# PA-3: the host left (lobby or match): everyone back to the title, which
+		# says so, rather than a frozen last frame.
+		if _from_menu and link.role == MatchLink.Role.GUEST and link.failure == MatchLink.HOST_LEFT:
+			_return_to_menu(MainMenu.join_problem(link.failure))
 			return
 		_banner.text = "NETWORK   %s\n[F10] back to the menu" % link.failure
 		return

@@ -229,8 +229,15 @@ func _peer_id_of(peer: ENetPacketPeer) -> int:
 			return peer_id
 	return 0
 
+## PA-3: tells every peer first (a guest: its host) and flushes, so the other end
+## sees the disconnect at once instead of after ENet's ~30 s timeout.
 func close() -> void:
 	if _host != null:
+		for peer: ENetPacketPeer in _peers.values():
+			peer.peer_disconnect()
+		if _server != null:
+			_server.peer_disconnect()
+		_host.flush()
 		_host.destroy()
 		_host = null
 	_peers.clear()

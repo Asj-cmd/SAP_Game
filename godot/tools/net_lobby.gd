@@ -21,6 +21,9 @@ extends SceneTree
 const TICKS: int = 30 * 40
 const DROP_AT: int = 300
 const RETURN_AT: int = 700
+## PA-3: a guest must hear that the host left within this (not ENet's ~30 s).
+const HOST_LEFT_LIMIT_MS: int = 2000
+const HOST_LEFT_WAIT_MS: int = 10000
 
 func _initialize() -> void:
 	var backend: String = "loopback"
@@ -57,6 +60,13 @@ func _initialize() -> void:
 
 	var report: Dictionary = _run(host, guest, lobby, crew, backend)
 	var seat: LobbySeat = report["seat"]
+	# PA-3, over ENet's real sockets whatever the backend above: how long a guest
+	# waits to hear that the host closed, and a guest of another version refused.
+	var left_ms: int = _host_leaves()
+	var refusal: String = _version_refused()
+	var left_ok: bool = left_ms >= 0 and left_ms <= HOST_LEFT_LIMIT_MS
+	var refused_ok: bool = refusal == "0.0.0-older|%s" % MatchChannel.game_version()
+	report["ok"] = report["ok"] and left_ok and refused_ok
 
 	print("")
 	print("--- %s over %s ---" % ["SEAT KEPT" if report["ok"] else "SEAT LOST", backend])
@@ -70,7 +80,62 @@ func _initialize() -> void:
 	])
 	print("bots now      %d" % crew.count())
 	print("final         %s" % ("host and guest agree" if report["consistent"] else "DIVERGED"))
+	print("host left     guest told in %d ms over enet (limit %d)%s" % [left_ms, HOST_LEFT_LIMIT_MS,
+		"" if left_ok else "  FAILED"])
+	print("old version   %s%s" % [refusal, "" if refused_ok else "  FAILED"])
 	quit(0 if report["ok"] else 1)
+
+## PA-3 (a): ms from the host closing to its seated guest's PEER_LEFT; -1 = never
+## within the wait (ENet's own timeout would take ~30 s).
+func _host_leaves() -> int:
+	var server: ENetTransport = ENetTransport.new()
+	var client: ENetTransport = ENetTransport.new()
+	client.join_session(server.host_session())
+	_settle(server, client)
+	if client.state() != SessionTransport.State.READY:
+		server.close()
+		client.close()
+		return -1
+	var closed_at: int = Time.get_ticks_msec()
+	server.close()
+	var told: int = -1
+	while told < 0 and Time.get_ticks_msec() - closed_at < HOST_LEFT_WAIT_MS:
+		for event: NetEvent in client.poll():
+			if event.kind == NetEvent.Kind.PEER_LEFT and event.peer == SessionTransport.HOST_PEER:
+				told = Time.get_ticks_msec() - closed_at
+		OS.delay_msec(1)
+	client.close()
+	return told
+
+## PA-3 (c): a guest says HELLO as version "0.0.0-older"; the host checks it as
+## MatchLink does and refuses. Returns "<guest's version>|<version the refusal
+## names>", or what went wrong.
+func _version_refused() -> String:
+	var server: ENetTransport = ENetTransport.new()
+	var client: ENetTransport = ENetTransport.new()
+	client.join_session(server.host_session())
+	_settle(server, client)
+	client.send(SessionTransport.HOST_PEER, MatchChannel.frame_hello("player:old", "Old", "0.0.0-older"))
+	var result: String = "no refusal heard"
+	var deadline: int = Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < deadline and result == "no refusal heard":
+		for event: NetEvent in server.poll():
+			if event.kind != NetEvent.Kind.PAYLOAD \
+					or MatchChannel.tag_of(event.payload) != MatchChannel.TAG_HELLO:
+				continue
+			var hello: PackedByteArray = MatchChannel.body_of(event.payload)
+			if MatchChannel.hello_matches(hello):
+				result = "accepted (wrong)"
+			else:
+				server.send(event.peer, MatchChannel.frame_refuse())
+		for event: NetEvent in client.poll():
+			if event.kind == NetEvent.Kind.PAYLOAD \
+					and MatchChannel.tag_of(event.payload) == MatchChannel.TAG_REFUSE:
+				result = "0.0.0-older|%s" % MatchChannel.refused_version_of(MatchChannel.body_of(event.payload))
+		OS.delay_msec(1)
+	server.close()
+	client.close()
+	return result
 
 func _run(
 	host: SimWorld,

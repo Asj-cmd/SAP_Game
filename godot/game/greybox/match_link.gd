@@ -53,6 +53,26 @@ const UNREACHABLE: String = "could not reach the host - check the code, and that
 const NOT_A_CODE: String = "that is not a session code"
 ## The host removed this guest from the lobby (PT11-7, TAG_KICK).
 const KICKED: String = "the host removed you from the lobby"
+## PA-3: the host closed its session (it left) after this guest was seated.
+const HOST_LEFT: String = "the host left"
+## PA-3: the host runs another version of the game. The failure is this, then
+## "|" and the host's version ("" when only the lobby frame said so).
+const WRONG_VERSION: String = "different version"
+
+## PA-3: one `seat_news` item as the HUD's event line (words.cfg).
+static func news_line(item: Array, grace_seconds: int) -> String:
+	var who: String = String(item[1]) if String(item[1]) != "" else LobbyState.DEFAULT_PLAYER
+	match item[0]:
+		&"dropped":
+			return Words.fill(&"seat_dropped", "%s dropped. A bot takes over in %d s", [who, grace_seconds])
+		&"bot_took":
+			return Words.fill(&"seat_bot_took", "A bot took %s's place", [who])
+		_:
+			return Words.fill(&"seat_back", "%s is back", [who])
+
+## The failure for a host on another version (`host_version` "" = not known).
+static func version_failure(host_version: String) -> String:
+	return "%s|%s" % [WRONG_VERSION, host_version]
 ## Added to the stored token by a window joining a host on this same computer
 ## (PT10-7, `joins_this_computer`).
 const SAME_PC_SUFFIX: String = "-same-pc"
@@ -83,6 +103,10 @@ var _lobby_heard: LobbyState = null
 ## Why this machine's last member request was refused ("" = none). Set by the
 ## host for itself, or from the notice on the copy the host sent back.
 var member_notice: String = ""
+## PA-3: players dropping and coming back, as [kind, name] pairs not yet shown
+## (`LobbyState.seat_news`); the game takes them for the HUD's event lines.
+var seat_news: Array[Array] = []
+var _seats_seen: LobbyState = null
 ## The name this machine's player typed (PT5-1, PlayerSettings), "" for none.
 ## A guest sends it to the host with every lobby frame; the host's copy decides
 ## what it is shown as (cleaned, numbered if taken).
@@ -467,9 +491,14 @@ func _advance_host(local_commands: Array[SimCommand]) -> void:
 	FrameLog.add("step", stamp)
 	_confirmed_ticked()
 
+	var taken_over: bool = false
 	for event: LobbyEvent in lobby.advance(_authoritative.tick):
 		if event.kind == LobbyEvent.Kind.TAKEOVER_DUE:
 			crew.take_over(_authoritative, event.seat.actor_id)
+			taken_over = true
+	# PA-3: the seat now reads as a bot everywhere.
+	if taken_over:
+		publish_lobby()
 
 	# PT14-2: unreliable, with the previous ticks repeated (see REDUNDANCY). On the
 	# reliable channel one lost packet held up every tick behind it for a round
@@ -723,15 +752,42 @@ func _depart(peer: int) -> void:
 		if peer == SessionTransport.HOST_PEER:
 			# Never seated means never really there: the session closed while
 			# still knocking, which is an unreachable host, not a departed one.
-			failure = UNREACHABLE if actor_id == SimEntity.NO_ENTITY else "the host left"
+			# A refusal (another version) already said why; the close that follows it
+			# must not overwrite that.
+			if failure == "":
+				failure = UNREACHABLE if actor_id == SimEntity.NO_ENTITY else HOST_LEFT
 		return
+	var gone_quiet: bool = false
 	for event: LobbyEvent in lobby.note_absence(peer, _authoritative.tick):
 		if event.kind == LobbyEvent.Kind.ENDED:
 			failure = event.reason
+		elif event.seat != null:
+			_stop_absent(event.seat.actor_id)
+			gone_quiet = true
 	_seat_of_peer.erase(peer)
+	# PA-3: everyone sees the seat go away (and says who dropped).
+	if gone_quiet:
+		publish_lobby()
 	_input_seen.erase(peer)
 	_input_newest.erase(peer)
 	_input_timing.erase(peer)
+
+## PA-3: a dropped guest's body stops where it is for the grace, instead of
+## walking on with the last intent it sent (intent persists between ticks). Its
+## input still waiting for a later tick is dropped; the stop travels to every
+## guest in the next tick's batch like any command, so the worlds stay identical.
+func _stop_absent(actor: int) -> void:
+	if actor != SimEntity.NO_ENTITY:
+		_held = stopped_for_absence(_held, actor, _authoritative.tick)
+
+## The waiting commands with `actor`'s taken out and a stop for it at `tick`.
+static func stopped_for_absence(held: Array[SimCommand], actor: int, tick: int) -> Array[SimCommand]:
+	var kept: Array[SimCommand] = []
+	for command: SimCommand in held:
+		if command.actor_id != actor:
+			kept.append(command)
+	kept.append(MoveCommand.stop(actor, tick))
+	return kept
 
 func _confirmed_ticked() -> void:
 	if on_confirmed_tick.is_valid():
@@ -855,6 +911,10 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 				_accept_input(peer, body)
 		MatchChannel.TAG_HELLO:
 			if role == Role.HOST:
+				# PA-3: another version of the game is told so and never seated.
+				if not MatchChannel.hello_matches(body):
+					transport.send(peer, MatchChannel.frame_refuse())
+					return
 				_admit(peer, MatchChannel.token_of(body), MatchChannel.player_of(body))
 		MatchChannel.TAG_LOBBY:
 			_receive_lobby(peer, body)
@@ -862,6 +922,10 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 			# The guest closes its own session; the game returns it to the menu.
 			if role == Role.GUEST and peer == SessionTransport.HOST_PEER:
 				failure = KICKED
+		MatchChannel.TAG_REFUSE:
+			# PA-3: as a kick, the guest closes its own session.
+			if role == Role.GUEST and peer == SessionTransport.HOST_PEER:
+				failure = version_failure(MatchChannel.refused_version_of(body))
 
 # ---- the lobby state (PT3-3) ----
 
@@ -897,10 +961,17 @@ func publish_lobby(notice_for: int = 0, notice: String = "") -> void:
 	if role != Role.HOST or transport == null:
 		return
 	var state: LobbyState = lobby_view()
+	_hear_seats(state)
 	transport.broadcast(MatchChannel.frame_lobby(state))
 	if notice_for != 0 and notice != "":
 		state.notice = notice
 		transport.send(notice_for, MatchChannel.frame_lobby(state))
+
+## PA-3: compares the seats with the last copy this machine saw and queues the
+## news (`LobbyState.seat_news`) for the HUD.
+func _hear_seats(state: LobbyState) -> void:
+	seat_news.append_array(LobbyState.seat_news(_seats_seen, state))
+	_seats_seen = state
 
 ## The lobby as this machine knows it: built from the lobby on the host or in a
 ## solo game, the host's last copy on a guest (null before it arrives).
@@ -1128,6 +1199,11 @@ func _refill() -> void:
 func _receive_lobby(peer: int, body: PackedByteArray) -> void:
 	var state: LobbyState = MatchChannel.lobby_state_of(body)
 	if state == null:
+		# PA-3: the host's lobby frame in another layout = another version of the
+		# game (an older host that does not check the HELLO's version).
+		if role == Role.GUEST and peer == SessionTransport.HOST_PEER and failure == "" \
+				and LobbyState.other_version(body):
+			failure = version_failure("")
 		return
 	match role:
 		Role.HOST:
@@ -1164,6 +1240,7 @@ func _receive_lobby(peer: int, body: PackedByteArray) -> void:
 			# join and on reconnect, before this guest's first live tick.
 			if _level != null and _level.mode != null:
 				_level.mode.crouch_rule = state.crouch_rule as GameModeDef.CrouchRule
+			_hear_seats(state)
 			_lobby_heard = state
 			# Only the copy sent back to this player carries a notice; the
 			# plain broadcasts that follow do not clear it (a new request does).

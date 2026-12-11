@@ -18,7 +18,7 @@ extends SceneTree
 ## implementation honours is not a contract, and the loopback reference in
 ## particular must not be easier than reality or it teaches habits that break.
 
-const EXPECTED_CHECKS: int = 50
+const EXPECTED_CHECKS: int = 52 # +2 PA-3 the host closing tells the guest (loopback, enet)
 
 ## Time for the link-conditions rows, driven by hand.
 var _fake_ms: int = 0
@@ -108,7 +108,17 @@ func _test_contract(backend: String) -> void:
 	_check("%s/and travels back the other way" % backend,
 		_await_payload(server, client), sent)
 
+	# PA-3: the host closing is heard by the guest at once (within 2 s), not after
+	# a transport timeout. The fake Steam has no lobby to leave, so not there.
 	server.close()
+	if backend != "steam":
+		var told: bool = false
+		var deadline: int = Time.get_ticks_msec() + 2000
+		while not told and Time.get_ticks_msec() < deadline:
+			for event: NetEvent in client.poll():
+				told = told or (event.kind == NetEvent.Kind.PEER_LEFT and event.peer == SessionTransport.HOST_PEER)
+			OS.delay_msec(1)
+		_check("%s/the host closing tells the guest" % backend, told, true)
 	client.close()
 
 	# An invalid handle is a normal outcome, reported through the same channel

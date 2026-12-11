@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 269 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10)
+const EXPECTED_CHECKS: int = 297 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -36,6 +36,7 @@ func _initialize() -> void:
 	_test_seat_taking()
 	_test_host_arranging()
 	_test_build_versions()
+	_test_drops_and_versions()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -622,6 +623,101 @@ func _test_build_versions() -> void:
 	_check("versions: Windows product version", seen.get("win product", "missing"), version + ".0")
 	_check("versions: Mac short version", seen.get("mac short", "missing"), version)
 	_check("versions: Mac version", seen.get("mac version", "missing"), version)
+
+# PA-3: the HELLO's version, a lobby frame of another version, the seat flags of
+# a dropped player, the news lines, and a dropped body's stop.
+func _test_drops_and_versions() -> void:
+	var mine: String = MatchChannel.game_version()
+	var old_layout: PackedByteArray = PackedByteArray([7])
+	old_layout.append_array("tok-123Sam".to_utf8_buffer())
+	var hellos: Array[Array] = [
+		["same version", MatchChannel.frame_hello("tok-123", "Sam"), true],
+		["another version", MatchChannel.frame_hello("tok-123", "Sam", "0.0.0-older"), false],
+		["another protocol", MatchChannel.frame_hello("tok-123", "Sam", mine, MatchChannel.PROTOCOL + 1), false],
+	]
+	for case: Array in hellos:
+		_check("version/hello %s" % case[0], MatchChannel.hello_matches(MatchChannel.body_of(case[1])), case[2])
+	_check("version/hello without a version (older build)", MatchChannel.hello_matches(old_layout), false)
+	_check("version/the old layout still reads its token", MatchChannel.token_of(old_layout), "tok-123")
+	var older: PackedByteArray = MatchChannel.body_of(MatchChannel.frame_hello("tok-123", "Sam", "0.0.0-older"))
+	_check("version/hello carries it", [MatchChannel.version_of(older), MatchChannel.player_of(older)],
+		["0.0.0-older", "Sam"])
+	var refuse: PackedByteArray = MatchChannel.frame_refuse("9.9.9")
+	_check("version/refusal is its own tag", MatchChannel.tag_of(refuse), MatchChannel.TAG_REFUSE)
+	_check("version/refusal names the host's", MatchChannel.refused_version_of(MatchChannel.body_of(refuse)), "9.9.9")
+	var other: PackedByteArray = LobbyState.new().encode()
+	other[0] = LobbyState.VERSION - 1
+	_check("version/a lobby frame of another version", [LobbyState.other_version(other), LobbyState.decode(other)],
+		[true, null])
+	_check("version/our own lobby frame", LobbyState.other_version(LobbyState.new().encode()), false)
+	var problems: Array[Array] = [
+		["host's version known", MatchLink.version_failure("0.2.0"),
+			"Different version: you have %s, the host has 0.2.0. Both players need the same version." % mine],
+		["host's version unknown", MatchLink.version_failure(""),
+			"Different version: you have %s, the host has another. Both players need the same version." % mine],
+		["the host left", MatchLink.HOST_LEFT, "The host left."],
+	]
+	for case: Array in problems:
+		_check("version/words: %s" % case[0], MainMenu.join_problem(case[1]), case[2])
+
+	# A dropped player: away inside the grace, a held bot with no name after it.
+	var lobby: Lobby = _lobby()
+	lobby.admit("ana", 5, "Ana", 0)
+	var seat: LobbySeat = lobby.seat_of("ana")
+	var playing: LobbyState = LobbyState.of_lobby(lobby, {})
+	lobby.note_absence(5, 10)
+	var away: LobbyState = LobbyState.of_lobby(lobby, {})
+	var shown: LobbyState.Seat = away.seat_at(seat.team, seat.slot)
+	_check("drop/inside the grace: a player, away", [shown.occupant, shown.away, shown.name],
+		[LobbyState.Occupant.HUMAN, true, "Ana"])
+	lobby.advance(10 + GRACE)
+	var held: LobbyState = LobbyState.of_lobby(lobby, {})
+	shown = held.seat_at(seat.team, seat.slot)
+	_check("drop/past the grace: a bot keeping it", [shown.occupant, shown.held, shown.name],
+		[LobbyState.Occupant.BOT, true, ""])
+	var wire: LobbyState = LobbyState.decode(away.encode())
+	_check("drop/away survives the wire", wire.seat_at(seat.team, seat.slot).away, true)
+	wire = LobbyState.decode(held.encode())
+	_check("drop/held survives the wire", wire.seat_at(seat.team, seat.slot).held, true)
+	lobby.admit("ana", 9, "Ana", 200)
+	var back: LobbyState = LobbyState.of_lobby(lobby, {})
+
+	# Each case: name, before, after, the news.
+	var filler: Lobby = _lobby(true)
+	_fill_bots(filler)
+	var filled: LobbyState = LobbyState.of_lobby(filler, {})
+	filler.admit("bo", 6, "Bo", 0)
+	var news_cases: Array[Array] = [
+		["playing -> away", playing, away, [[&"dropped", "Ana"]]],
+		["away -> a bot took it", away, held, [[&"bot_took", "Ana"]]],
+		["away -> back in time", away, playing, [[&"back", "Ana"]]],
+		["held -> back", held, back, [[&"back", "Ana"]]],
+		["a filler bot -> a new player", filled, LobbyState.of_lobby(filler, {}), []],
+		["nothing changed", playing, playing, []],
+		["the first state heard", null, playing, []],
+	]
+	for case: Array in news_cases:
+		_check("news/%s" % case[0], LobbyState.seat_news(case[1], case[2]), case[3])
+	var lines: Array[Array] = [
+		[[&"dropped", "Ana"], "Ana dropped. A bot takes over in 8 s"],
+		[[&"bot_took", "Ana"], "A bot took Ana's place"],
+		[[&"back", "Ana"], "Ana is back"],
+	]
+	for case: Array in lines:
+		_check("news/line %s" % case[0][0], MatchLink.news_line(case[0], 8), case[1])
+
+	# The dropped body's waiting input is replaced by a stop at the next tick.
+	var waiting: Array[SimCommand] = [
+		MoveCommand.move(3, Vector3(1.0, 0.0, 0.0), 41), MoveCommand.move(4, Vector3(0.0, 0.0, 1.0), 41),
+		JumpCommand.jump(3, 42),
+	]
+	var stopped: Array[SimCommand] = MatchLink.stopped_for_absence(waiting, 3, 40)
+	var described: Array[String] = []
+	for command: SimCommand in stopped:
+		var move: MoveCommand = command as MoveCommand
+		described.append("%d %s %d" % [command.actor_id, move.intent if move != null else "jump", command.issued_tick])
+	_check("drop/the absent body stops; others untouched", described,
+		["4 (0.0, 0.0, 1.0) 41", "3 (0.0, 0.0, 0.0) 40"] as Array[String])
 
 func _test_host_arranging() -> void:
 	var locked_refusal: String = Lobby.LOCKED_REFUSAL

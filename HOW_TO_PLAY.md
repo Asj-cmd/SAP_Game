@@ -98,10 +98,13 @@ networks are enough for Tailscale and home networks). Without that, the friend's
 and 3 count down in the live view under "RAID 2" / "RAID 3". After the last raid comes the end
 sequence and the results bill. On the bill the host has **Another raid** (Enter), which starts a
 fresh feud for everyone with the same seats; the friend sees "Waiting for the host" and follows
-automatically. **Back to the street** (or F10) returns to the title screen. If the host leaves,
-the feud ends: the friend's screen stops on its last frame with "the host left" and F10 takes them
-back to the title. If a friend drops out, a bot plays their
-member until they join again with the same code.
+automatically. **Back to the street** (or F10) returns to the title screen. If the host leaves
+(in the lobby or in a match), the feud ends: every friend is taken back to the title screen, which
+says "The host left." If a friend drops out mid-match, their member stands still and everyone sees
+"<name> dropped. A bot takes over in 8 s"; after 8 seconds a bot plays that member ("A bot took
+<name>'s place", and the lobby shows it as a bot) until they join again with the same code ("<name>
+is back"). Everyone needs the **same version** of the game: a friend on another version is told
+"Different version: you have X, the host has Y" when they try to join.
 
 ### Mac players
 

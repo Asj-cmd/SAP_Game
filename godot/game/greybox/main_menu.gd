@@ -142,6 +142,18 @@ static func join_problem(failure: String) -> String:
 			"Couldn't reach the host. Check the code, and that the host is still in the lobby.")
 	if failure == MatchLink.KICKED:
 		return Words.say(&"join_kicked", "The host removed you from the lobby.")
+	# PA-3
+	if failure == MatchLink.HOST_LEFT:
+		return Words.say(&"net_host_left", "The host left.")
+	if failure.begins_with(MatchLink.WRONG_VERSION + "|"):
+		var host_version: String = failure.trim_prefix(MatchLink.WRONG_VERSION + "|")
+		if host_version == "":
+			return Words.fill(&"join_version_unknown",
+				"Different version: you have %s, the host has another. Both players need the same version.",
+				[MatchChannel.game_version()])
+		return Words.fill(&"join_version",
+			"Different version: you have %s, the host has %s. Both players need the same version.",
+			[MatchChannel.game_version(), host_version])
 	return failure
 
 func show_howto() -> void:

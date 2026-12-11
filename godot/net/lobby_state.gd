@@ -62,7 +62,17 @@ extends RefCounted
 ## GreyBoxLevel's easy / medium / hard) as one byte after the match seed, clamped
 ## on read (a larger number reads as the hardest). Shown on a guest's lobby; the
 ## bots run on the host only. A guest's own frames carry the default, ignored.
-const VERSION: int = 10
+##
+## Version 11 (PA-3): each seat's "picked" byte is now flags: 1 chosen, 2 away
+## (a player whose connection dropped, inside the grace), 4 held (a bot keeping the
+## seat for a player who dropped). A held seat reads as a BOT with no name, where
+## version 10 showed it as its player. Every machine turns the changes into the
+## "dropped" / "back" lines (`seat_news`).
+const VERSION: int = 11
+## Seat flags on the wire (the byte after the occupant).
+const _SEAT_CHOSEN: int = 1
+const _SEAT_AWAY: int = 2
+const _SEAT_HELD: int = 4
 ## The largest bot difficulty on the wire (Hard).
 const MAX_BOT_DIFFICULTY: int = 2
 ## What a frame says when nobody chose (Medium).
@@ -109,15 +119,21 @@ class Seat:
 	var chosen: bool = false
 	## Who plays it: a player's shown name; "" for a bot or nobody.
 	var name: String = ""
+	## PA-3: a HUMAN seat whose player dropped and may still come back (grace).
+	var away: bool = false
+	## PA-3: a BOT seat kept for a player who dropped past the grace.
+	var held: bool = false
 
 	static func make(seat_team: StringName, seat_slot: int, who: Occupant,
-			picked: bool, shown: String) -> Seat:
+			picked: bool, shown: String, gone: bool = false, kept: bool = false) -> Seat:
 		var seat: Seat = Seat.new()
 		seat.team = seat_team
 		seat.slot = seat_slot
 		seat.occupant = who
 		seat.chosen = picked
 		seat.name = shown
+		seat.away = gone and who == Occupant.HUMAN
+		seat.held = kept and who == Occupant.BOT
 		return seat
 
 var names: Dictionary[StringName, String] = {}
@@ -170,13 +186,38 @@ static func of_lobby(lobby: Lobby, typed: Dictionary[StringName, String],
 	state.locked = lobby.locked
 	for seat: LobbySeat in lobby.seats:
 		var who: Occupant = Occupant.EMPTY
-		if seat.is_persons():
+		# PA-3: a bot holding a dropped player's seat reads as the bot it is.
+		if seat.occupancy == LobbySeat.Occupancy.HUMAN:
 			who = Occupant.HUMAN
 		elif seat.occupancy == LobbySeat.Occupancy.BOT:
 			who = Occupant.BOT
 		state.seats.append(Seat.make(seat.team, seat.slot, who, seat.chosen and who == Occupant.HUMAN,
-			seat.display_name if who == Occupant.HUMAN else ""))
+			seat.display_name if who == Occupant.HUMAN else "",
+			seat.presence == LobbySeat.Presence.HICCUP, seat.is_being_held()))
 	return state
+
+## PA-3: what happened to the players between two lobby states (the host's copy
+## before and after), as [kind, name] pairs in seat order: &"dropped" (connection
+## lost, inside the grace), &"bot_took" (the grace ran out, a bot plays it now),
+## &"back" (the same player again, from away or from a held seat). `before` null =
+## nothing to compare with (the first state heard): no news.
+static func seat_news(before: LobbyState, after: LobbyState) -> Array[Array]:
+	var news: Array[Array] = []
+	if before == null or after == null:
+		return news
+	for now: Seat in after.seats:
+		var was: Seat = before.seat_at(now.team, now.slot)
+		if was == null:
+			continue
+		var was_playing: bool = was.occupant == Occupant.HUMAN and not was.away
+		var was_waited_for: bool = (was.occupant == Occupant.HUMAN and was.away) or was.held
+		if now.occupant == Occupant.HUMAN and now.away and was_playing:
+			news.append([&"dropped", now.name])
+		elif now.held and was.occupant == Occupant.HUMAN and was.away:
+			news.append([&"bot_took", was.name])
+		elif now.occupant == Occupant.HUMAN and not now.away and was_waited_for:
+			news.append([&"back", now.name])
+	return news
 
 ## The seat of member `slot` in `team_id`, or null.
 func seat_at(team_id: StringName, slot: int) -> Seat:
@@ -214,9 +255,14 @@ func encode() -> PackedByteArray:
 		body.append(maxi(0, TEAMS.find(seat.team)))
 		body.append(clampi(seat.slot, 0, MAX_SLOT))
 		body.append(int(seat.occupant))
-		body.append(1 if seat.chosen else 0)
+		body.append((_SEAT_CHOSEN if seat.chosen else 0) | (_SEAT_AWAY if seat.away else 0)
+			| (_SEAT_HELD if seat.held else 0))
 		_put_text(body, clean_text(seat.name, MAX_PLAYER))
 	return body
+
+## PA-3: a lobby frame that says it is another VERSION (another build of the game).
+static func other_version(body: PackedByteArray) -> bool:
+	return body.size() >= 1 and body[0] != VERSION
 
 ## The state in `body`, cleaned, or null when it is not a valid one of this VERSION.
 static func decode(body: PackedByteArray) -> LobbyState:
@@ -291,13 +337,14 @@ static func decode(body: PackedByteArray) -> LobbyState:
 		var who: int = body[at[0] + 2]
 		var picked: int = body[at[0] + 3]
 		at[0] += 4
-		if team_index >= TEAMS.size() or slot > MAX_SLOT or who > Occupant.BOT or picked > 1:
+		if team_index >= TEAMS.size() or slot > MAX_SLOT or who > Occupant.BOT \
+				or picked > (_SEAT_CHOSEN | _SEAT_AWAY | _SEAT_HELD):
 			return null
 		var shown: Variant = _take_text(body, at, MAX_PLAYER_BYTES)
 		if shown == null:
 			return null
-		state.seats.append(Seat.make(TEAMS[team_index], slot, who as Occupant, picked == 1,
-			clean_text(String(shown), MAX_PLAYER)))
+		state.seats.append(Seat.make(TEAMS[team_index], slot, who as Occupant, (picked & _SEAT_CHOSEN) != 0,
+			clean_text(String(shown), MAX_PLAYER), (picked & _SEAT_AWAY) != 0, (picked & _SEAT_HELD) != 0))
 	if at[0] != body.size():
 		return null
 	return state
