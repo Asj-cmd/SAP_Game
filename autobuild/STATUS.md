@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 16 ended (exit 0, new commits)
 - Task: PA-3
 - Model: opus
 - Session: 16
-- Usage: weekly 23%
-- Last commit: PA-3 (part): verify healthy; pilot host-leaves case, decisions, baselines; tick and write-up left
-- Updated: 2026-12-11T23:33:00.438Z (Fri, Dec 11, 6:33 PM, New York)
+- Usage: 5-hour 33%, weekly 25%
+- Last commit: PA-4: split game_main into MatchRender, MenuFlow, EndFlow, MatchHudDriver, CapturePosing; rename greybox to match; verify healthy, bot match identical
+- Updated: 2026-12-11T23:58:42.140Z (Fri, Dec 11, 6:58 PM, New York)
