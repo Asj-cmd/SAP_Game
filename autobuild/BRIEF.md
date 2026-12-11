@@ -2,35 +2,6 @@
 
 Written by the planner from a quick read. If a fact here is wrong, the code and `DECISIONS.md` win.
 
-## PT14-5 — Winners' jingle
-
-**Approach**
-1. Listen-check the current pair by features first: `godot/art/audio/music/jingle_winners.ogg` (Kenney `jingles_SAX07`, PT13-2) and `jingle_lose.ogg` (`jingles_PIZZI07`, falling semitones). Use `godot/tools/decode_audio.gd` / `audio_probe.gd` (whichever gives pitch over time) once each.
-2. Shortlist at most 6 candidates from the Kenney Music Jingles pack already on disk (`autobuild/Incoming/kenney/music-jingles/`, CC0, sha256 in its SOURCE.txt): 1.2-3 s, brass/sax/steel, ending on a held major chord or a high "ta-da" stab. No download needed; only if none qualifies, fetch another CC0 jingle with `autobuild/fetch_url.mjs` and log its source.
-3. Measure each candidate the same way: overall pitch direction (first vs last third), final note vs the start (should end higher), major third present in the final chord, brightness (spectral centroid) vs the loser jingle.
-4. Pick the one that is clearly major, rising, bright, and short with a cocky final stab. Encode with `autobuild/encode_ogg.mjs` (if needed) over the same path `godot/art/audio/music/jingle_winners.ogg`, so `game_audio.gd`'s `win_scene` entry needs no code change. Keep -3 dB on the Music bus unless it is clearly louder than `lose`; then match their peak levels.
-5. Update `ASSETS.md` (the row at about line 137), `CREDITS.md`, and write in PROGRESS.md the features of both jingles side by side and why the new one reads as a win.
-
-**Already decided**
-- Event and timing unchanged: `lose` as the losers' scene starts, `win_scene` at the cut (EndSequence.jingle_between). `jingle_win.ogg` (viewer-based fallback, PIZZI02) stays.
-- Not a pizzicato jingle (same timbre as the loser one, no contrast). Log the pick as **REVIEW** (tone of sounds).
-
-**Files likely touched**
-- `godot/art/audio/music/jingle_winners.ogg` (+ `.import` refreshed by a headless --import)
-- `ASSETS.md`, `CREDITS.md`, `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`
-- `godot/game/audio/game_audio.gd` only if the dB must change.
-
-**Done means**
-- The new file is CC0, logged in ASSETS.md and CREDITS.md with source and sha256.
-- PROGRESS.md gives measured features for both (key/third, direction, start vs end pitch, centroid, length).
-- `match_status_test` jingle rows unchanged and passing.
-- Full `node autobuild/verify.mjs` once at the end, healthy. No frames.
-
-**Do NOT**
-- Compose music in code, use paid/AI tools, or anything not CC0.
-- Rename the file or change the end-sequence timeline; touch other sounds.
-- Run more than the shortlist's measurements; no frames.
-
 ## PT14-6 — Receipt like a real one, different every match
 
 **Approach**

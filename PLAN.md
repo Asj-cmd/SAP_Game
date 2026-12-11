@@ -605,7 +605,7 @@ lifts the Playtest 13 receipt freeze.
   Move her shape into the mesh or use uniform bone scales so the arms rotate cleanly; keep her silhouette and
   bob. All six bodies, inside the P1-1 budgets; the carry (PT11-1) still right. **Frames allowed: close-ups
   (collars on every body; the mom in idle and carry, front and side) at the end, at most one redo.**
-- [ ] **PT14-5 Winners' jingle.** The current one (PT13-2) sounds like a losing theme. Replace it with a
+- [x] **PT14-5 Winners' jingle.** *(Done 2026-12-11: the old SAX07 was the losers' own falling line (F-E-D#-D, D minor) on sax; the Kenney pack reuses its melodies by index. Now `jingles_SAX10`, 0.64 s: D-E-F#-G rising to the tonic, major, +5 semitones, centroid 1446 Hz vs the losers' 1189. Measured with the new `autobuild/jingle_features.mjs`; REVIEW. See PROGRESS.md.)* The current one (PT13-2) sounds like a losing theme. Replace it with a
   short, sarcastic, cocky **winning** jingle (CC0, logged in `ASSETS.md` and `CREDITS.md`); listen-check
   it against the losers' jingle by their musical features (major key, rising, bright) and say in
   `PROGRESS.md` why it reads as a win. No frames.
