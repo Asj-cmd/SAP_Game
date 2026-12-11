@@ -118,7 +118,7 @@ var press_hold: PackedFloat32Array = PackedFloat32Array()
 ## hud or results. Debug only: results are shown from a mid-match world with a
 ## winner picked for the picture; nothing reaches the simulation.
 var screen: String = ""
-## `end` (PT2-7): the match end sequence, see GameMain._pose_screen.
+## `end` (PT2-7): the match end sequence, see CapturePosing._pose_screen.
 const SCREENS: PackedStringArray = ["menu", "settings", "setup", "multi", "join", "howto", "credits",
 	"pause", "lobby", "hud", "results", "end"]
 

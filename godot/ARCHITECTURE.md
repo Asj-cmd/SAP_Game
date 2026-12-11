@@ -101,7 +101,12 @@ godot/
 │
 ├── net/                  Replication + prediction. Knows sim, not scenes.
 ├── game/                 Presentation. Knows sim state, never mutates it.
-│   ├── world/  actors/  camera/  fx/
+│   ├── match/            the game scene (game_main.tscn / GameMain) and its
+│   │                     helpers: MatchRender (bodies), MatchHudDriver (HUD),
+│   │                     MenuFlow (menus, lobby, leaving), EndFlow (end
+│   │                     sequence), plus HUD, menu and lobby widgets, MatchLink
+│   ├── art/  audio/  blockout/
+│   └── debug/            captures (CapturePosing), pilot, net smoke, frame log
 ├── ui/
 ├── tools/                headless_sim.gd, replay.gd, debug overlays
 └── addons/
@@ -431,4 +436,4 @@ reason for the §3 bans on wall clock, engine RNG, and scene state.
 
 ### Steam invites (P6-4)
 
-The backend of a join comes from the `SessionHandle` (`MatchLink.guest` decodes the code first, then builds that backend's transport). Steam adds "Host on Steam" (menu), an overlay invite button (lobby panel, `SteamTransport.invite_dialog`), the `+connect_lobby <id>` launch argument and the `join_requested` signal, all in `game_main.gd`. With no Steam add-on none of it is shown. Live test waits on the GodotSteam entry in BLOCKED.md.
+The backend of a join comes from the `SessionHandle` (`MatchLink.guest` decodes the code first, then builds that backend's transport). Steam adds "Host on Steam" (menu), an overlay invite button (lobby panel, `SteamTransport.invite_dialog`), the `+connect_lobby <id>` launch argument and the `join_requested` signal, all in `game_main.gd` and `menu_flow.gd`. With no Steam add-on none of it is shown. Live test waits on the GodotSteam entry in BLOCKED.md.

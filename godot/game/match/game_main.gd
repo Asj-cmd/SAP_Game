@@ -318,7 +318,6 @@ func _read_command_line() -> void:
 	var member: String = _argument("--member=", "0")
 	_wanted_member = Lobby.RANDOM if member == "random" else clampi(int(member), 0, _team_size - 1)
 
-
 # ---- looking at the screen ----
 
 ## For PlaytestPilot, which drives this window from outside.
@@ -356,7 +355,6 @@ func _active_camera() -> Camera3D:
 	return _cameras[0].camera if not _cameras.is_empty() else null
 
 # ---- setup ----
-
 
 func _start(variant: MatchLevel.SafeVariant) -> void:
 	menus._show_menu_backdrop(false)
@@ -1087,7 +1085,6 @@ func _track_cameras(delta: float) -> void:
 ## Last opacity drawn per actor, so a body is only re-walked when it changes.
 var _body_opacity: Dictionary[int, float] = {}
 
-
 # ---- what the network changes about drawing ----
 
 ## Picks up the seat the host assigned, once it arrives.
@@ -1177,8 +1174,7 @@ func _remote_position(entity_id: int, fallback: Vector3) -> Vector3:
 func _local_actor() -> int:
 	return players[0].actor_id if not players.is_empty() else SimEntity.NO_ENTITY
 
-# ---- rendering ----
-
+# ---- the level (the bodies are drawn by MatchRender) ----
 
 func _build_lighting() -> void:
 	for node: Node in WorldBackdrop.environment(ChaseCamera.FAR_PLANE, ArtTheme.current()):
@@ -1315,11 +1311,6 @@ func _blockout_solid(blocker: AABB, theme: ArtTheme, lot_ground: AABB, roof_top:
 		# Compatibility every lamp touching it draws it all again.
 		solid.layers = WorldBackdrop.OUTDOOR_LAYER
 	_geometry.add_child(solid)
-
-
-# ---- HUD ----
-
-
 
 # ---- input that is not a player's ----
 

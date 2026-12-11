@@ -68,7 +68,7 @@ var _car_to: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 ## Stands both families and builds the sky dressing for `level`. `make_figure`
-## is GameMain._figure_instance (team, model, slot) -> holder, or null.
+## is MatchRender._figure_instance (team, model, slot) -> holder, or null.
 func build(level: MatchLevel, make_figure: Callable) -> void:
 	_rng.seed = 614
 	var lift: float = level.tuning.actor_radius
@@ -121,7 +121,7 @@ func _stand(make_figure: Callable, team: StringName, slot: int, family: int, foo
 		"rig": FamilyLineup.rig_for(art, player) if art != null else {},
 	})
 
-## Places the menu camera for this frame (GameMain._orbit_menu_camera).
+## Places the menu camera for this frame (MenuFlow._orbit_menu_camera).
 func aim(camera: Camera3D, delta: float) -> void:
 	_sway = fmod(_sway + delta / SWAY_SECONDS, 1.0)
 	var angle: float = deg_to_rad(SWAY_FROM_DEG + SWAY_DEG * sin(TAU * _sway))

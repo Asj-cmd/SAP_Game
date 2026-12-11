@@ -1106,7 +1106,7 @@ func _wrist_fit(body: MeshInstance3D, width: float) -> Dictionary:
 
 ## Every mesh under `root` drawn in one material (a figure: STYLE §2.3 is a
 ## single material for the whole body). Through material_override, which the
-## body fade (GameMain._set_opacity) fades in place - hence one copy per body.
+## body fade (MatchRender._set_opacity) fades in place - hence one copy per body.
 static func dress_whole(root: Node, material: StandardMaterial3D) -> void:
 	var mesh_view: MeshInstance3D = root as MeshInstance3D
 	if mesh_view != null:

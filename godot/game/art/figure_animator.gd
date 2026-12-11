@@ -8,7 +8,7 @@ extends RefCounted
 ## flags; it never infers motion by differencing drawn positions (SimEntity's
 ## MotionState comment says why).
 ##
-## One AnimationTree per figure, advanced by hand from GameMain._render so the
+## One AnimationTree per figure, advanced by hand from MatchRender._render so the
 ## pose is current when the carried bundle is placed between the hands:
 ##
 ##   loco (Transition: every base clip, cross-faded)
@@ -159,7 +159,7 @@ static func attach(art_root: Node3D) -> FigureAnimator:
 	for name: StringName in BASE_CLIPS:
 		made._strides[name] = float(clips.get_animation(name).get_meta(&"stride_speed", 0.0))
 	made._build_tree(clips, skeleton_path)
-	# The holder (ArtTheme / GameMain._figure_instance) carries the drawn height.
+	# The holder (ArtTheme / MatchRender._figure_instance) carries the drawn height.
 	var holder: Node = art_root.get_parent()
 	var height: float = 180.0
 	if holder != null and holder.has_meta(&"drawn_height"):
@@ -255,7 +255,7 @@ static func base_clip(entity: SimEntity, carrying: bool, captured: bool, speed: 
 ## Advances the figure by `delta` seconds. `entity` gives the MOTION to draw
 ## (for your own body the predicted one, so a jump or crouch answers the key at
 ## once); `carrying` and `captured` are OUTCOMES and come from the confirmed
-## world (GameMain._render: a guest never guesses at an outcome).
+## world (MatchRender._render: a guest never guesses at an outcome).
 func update(entity: SimEntity, carrying: bool, captured: bool, move_speed: float,
 		delta: float, crouch_scale: float = 0.55) -> void:
 	if tree == null:

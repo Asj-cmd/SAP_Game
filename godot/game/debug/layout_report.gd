@@ -31,7 +31,7 @@ func _ready() -> void:
 		if arg.begins_with("--layout-size="):
 			var parts: PackedStringArray = arg.substr(14).split("x")
 			get_window().size = Vector2i(int(parts[0]), int(parts[1]))
-		# A menu screen opened as its button would (GameMain._pose_screen).
+		# A menu screen opened as its button would (CapturePosing._pose_screen).
 		if arg.begins_with("--layout-screen=") and get_parent().has_method(&"_pose_screen"):
 			get_parent().call_deferred(&"_pose_screen", arg.substr(16))
 	get_tree().create_timer(_wait, true, false, true).timeout.connect(_report)
