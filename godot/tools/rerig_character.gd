@@ -1334,6 +1334,8 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 	# (both triangles on it, so no T-junction), RING_PASSES times; the sides and
 	# back of the ring are nearly level, where a straight cut already follows it.
 	var refined: int = 0
+	# `--ring-edge=cm` per body (a busy body's triangle budget).
+	var edge_cm: float = float(_opts.get("ring-edge", str(RING_EDGE)))
 	for pass_n: int in RING_PASSES:
 		var split: Dictionary = {}
 		for t: int in points.size() / 3:
@@ -1347,7 +1349,7 @@ func _round_neckline(soup: Dictionary, joint: Dictionary[String, Vector3], fwd: 
 				above += 1 if float(_ring_f.call(points[a + k])) >= 0.0 else 0
 				longest = maxf(longest, points[a + k].distance_to(points[a + (k + 1) % 3]))
 			var off: Vector2 = Vector2(mid.x, mid.z) - centre
-			if above == 0 or above == 3 or longest < RING_EDGE * cm or cos(atan2(off.x, off.y * fwd)) <= RING_FRONT_COS:
+			if above == 0 or above == 3 or longest < edge_cm * cm or cos(atan2(off.x, off.y * fwd)) <= RING_FRONT_COS:
 				continue
 			# All three edges: halving only the two the ring crosses never helps
 			# when it clips a corner (the cut stays in the corner's piece).

@@ -25,7 +25,9 @@ const BODIES = {
   male: { src: join(MEN, "Male_LongSleeve.fbx"), rig: "figure_male", out: "figure_lp_male",
     // PT9-4: a short chunky strip, not a blade (5 cm at the front, lower at the
     // nape, wider base). Lower than the brief's 8 cm (see DECISIONS PT9-4).
-    args: ["--hair=mohawk", "--hair-height=5", "--hair-width=0.42", "--accessory=headband"] },
+    // PT14-4: the neckline's refinement stops at 1.6 cm triangles (not 1.2) to
+    // stay inside 5,000 triangles with the sweatband and tufts.
+    args: ["--hair=mohawk", "--hair-height=5", "--hair-width=0.42", "--accessory=headband", "--ring-edge=1.6"] },
   female: { src: join(WOMEN, "Female_Casual.fbx"), rig: "figure_female", out: "figure_lp_female" },
   dress: { src: join(WOMEN, "Female_Dress.fbx"), rig: "figure_female", out: "figure_lp_dress",
     // Her bun makes the head box 1.77 deep for 1 wide; the other women are 1.27.
