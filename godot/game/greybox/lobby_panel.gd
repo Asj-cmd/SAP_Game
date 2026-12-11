@@ -254,10 +254,8 @@ func _family_column(team_id: StringName) -> VBoxContainer:
 	box.cleared.connect(func(team: StringName) -> void: name_cleared.emit(team))
 	family.add_child(box)
 	_name_boxes[team_id] = box
-	var stripe: ColorRect = ColorRect.new()
-	stripe.color = ArtTheme.current().family_colours.get(team_id, UiTheme.GREY)
-	stripe.custom_minimum_size = Vector2(0.0, STRIPE_HEIGHT)
-	family.add_child(stripe)
+	# PA-1: the stripe follows the palette live, hatched for the second family.
+	family.add_child(UiTheme.Swatch.make(team_id, Vector2(0.0, STRIPE_HEIGHT)))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	family.add_child(row)
@@ -391,6 +389,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 			_deselect()
 	var key: String = "%s|%d|%s|%s|%s|%s|%s:%d" % [own_team, my_slot, notice, own_name, _guest,
 		locked, _sel_team, _sel_slot]
+	key += "|palette%d" % ArtTheme.palette_revision
 	if view != null:
 		key += "|bots%d" % view.bot_difficulty
 		for seat: LobbyState.Seat in view.seats:

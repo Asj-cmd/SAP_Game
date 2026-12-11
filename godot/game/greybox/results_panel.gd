@@ -788,7 +788,7 @@ func show_for(world: SimWorld, level: GreyBoxLevel, can_rematch: bool, winner: S
 	var rows: Array[Dictionary] = receipt_rows(order, raid_list, meta, won,
 		receipt_facts(order, won, members, stats, names, counted, picks))
 	var cards: Array[Dictionary] = stat_cards(order, members, stats, names)
-	var key: String = str(rows) + str(cards)
+	var key: String = str(rows) + str(cards) + str(ArtTheme.palette_revision)
 	if visible and key == _shown_key:
 		return
 	_shown_key = key
@@ -845,8 +845,17 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		team_name.add_theme_font_override("font", UiTheme.body_bold())
 		team_name.clip_text = true
 		team_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_blocks.add_child(team_name)
-		_row_nodes[at] = team_name
+		team_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# PA-1: a small chip in the family colour before the name (the second
+		# family's hatched), so the heading never relies on hue alone.
+		var heading: HBoxContainer = HBoxContainer.new()
+		heading.add_theme_constant_override("separation", 8)
+		var chip: UiTheme.Swatch = UiTheme.Swatch.make(row[&"team"], Vector2(14.0, 14.0))
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		heading.add_child(chip)
+		heading.add_child(team_name)
+		_blocks.add_child(heading)
+		_row_nodes[at] = heading
 	elif kind == ROW_ITEM or kind == ROW_SUBTOTAL:
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)

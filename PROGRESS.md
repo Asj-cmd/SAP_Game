@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**PA-1 unfinished (2026-12-11, cut by usage wrap-up):** code written but never run (ArtTheme.use_palette + SAFE_* sets, PlayerSettings.colour_palette / apply_palette, Settings "Colours" row, hatch on team_b in HUD bar / Tab map / lobby stripe / name box / receipt chip via UiTheme.Swatch); left: call `_test_palette()` from `_initialize` and raise EXPECTED_CHECKS (150 + 28), run player_settings_test, safe_* in default_theme.tres (optional), DECISIONS (REVIEW), frames, full verify.
+
 ## 2026-12-11 — PT14-8 Bot strategies and difficulty
 Done over two sessions: the first wrote `TeamPlan` and the profile fields and was cut off; this one wired them in, did the settings, tests and verify.
 - **Family layer** (`BotCrew._organise`, before the directors drain, in sorted team / actor order): each bot family of **2 or more bots** gets a `TeamPlan` (rush, split, turtle, decoy, gate ambush) from a stream hashed from `plan|match seed|team`; reviewed every `plan_review_seconds` while live (switch once per reason per raid: behind by 2+, or under 40 % of the raid left; defensive plan when ahead, aggressive when behind). Each bot gets its role by its place among the family's bots; an ambusher gets its post (250 back from the middle of the two cash rooms toward its own, snapped to a stance on its own ground); the vault guard flag; the family's remembered entry rooms. `reseed` and the new `use_profile` drop the plans.

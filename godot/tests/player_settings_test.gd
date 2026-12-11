@@ -297,6 +297,70 @@ func _test_crouch_rule() -> void:
 	hard_read.load_from(TEST_PATH)
 	_check("bot difficulty round trip", hard_read.bot_difficulty, 2)
 
+# PA-1: Settings "Colours", saved by name under [video]; missing or unknown is
+# standard. The pick puts the safe pair (Okabe-Ito blue #0072B2 / orange #E69F00,
+# contrast >= 2.0) into the theme in place and gives the standard set back exactly.
+func _test_palette() -> void:
+	var saved: Array[Array] = [
+		["no file", null, "standard"],
+		["safe saved", "[video]\ncolours=\"safe\"\n", "safe"],
+		["standard saved", "[video]\ncolours=\"standard\"\n", "standard"],
+		["an unknown name", "[video]\ncolours=\"rainbow\"\n", "standard"],
+	]
+	for case: Array in saved:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("palette, %s" % case[0], settings.colour_palette, case[2])
+	_remove()
+	var safe_one: PlayerSettings = PlayerSettings.new()
+	safe_one.colour_palette = "safe"
+	safe_one.save_to(TEST_PATH)
+	var safe_read: PlayerSettings = PlayerSettings.new()
+	safe_read.load_from(TEST_PATH)
+	_check("palette round trip", safe_read.colour_palette, "safe")
+
+	var theme: ArtTheme = ArtTheme.current()
+	var standard: Dictionary = theme.family_colours.duplicate()
+	var standard_main: Color = theme.family_palettes[&"team_a"][&"main"]
+	var standard_roof: Color = theme.family_roof_colours[&"team_b"]
+	var kept: Dictionary = theme.family_colours  # a reference, as the map keeps it
+	# Each case: settings name, team_a colour, team_b colour, contrast at least.
+	var picks: Array[Array] = [
+		["safe", Color.html("#0072B2"), Color.html("#E69F00"), 2.0],
+		["standard", standard[&"team_a"], standard[&"team_b"], 1.0],
+		["rainbow", standard[&"team_a"], standard[&"team_b"], 1.0],
+	]
+	for case: Array in picks:
+		var before: int = ArtTheme.palette_revision
+		var was_safe: bool = theme.safe_palette
+		theme.use_palette(PlayerSettings.palette_named(case[0]) == "safe")
+		var a: Color = theme.family_colour(&"team_a")
+		var b: Color = theme.family_colour(&"team_b")
+		var near: bool = _near(a, case[1]) and _near(b, case[2])
+		_check("pick %s: the two family colours" % case[0], near, true)
+		_check("pick %s: contrast >= %.1f" % [case[0], case[3]], ArtTheme.contrast(a, b) >= case[3], true)
+		_check("pick %s: a kept reference follows" % case[0], _near(kept[&"team_b"], case[2]), true)
+		_check("pick %s: revision bumped only on a switch" % case[0],
+			ArtTheme.palette_revision - before, 1 if was_safe != theme.safe_palette else 0)
+	_check("standard contrast under 2 (why PA-1 exists)",
+		ArtTheme.contrast(standard[&"team_a"], standard[&"team_b"]) < 2.0, true)
+	theme.use_palette(true)
+	var safe_main: Color = theme.family_palettes[&"team_a"][&"main"]
+	_check("safe outfit main is blue", safe_main.b > safe_main.r and safe_main.b > safe_main.g, true)
+	_check("safe roof differs", theme.family_roof_colours[&"team_b"] != standard_roof, true)
+	theme.use_palette(false)
+	_check("standard back: outfit main", theme.family_palettes[&"team_a"][&"main"], standard_main)
+	_check("standard back: roof", theme.family_roof_colours[&"team_b"], standard_roof)
+	_check("standard back: colours", theme.family_colours == standard, true)
+
+static func _near(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) < 0.004 and absf(a.g - b.g) < 0.004 and absf(a.b - b.b) < 0.004
+
 # PT8-2: the world's light walked through the screens a player goes through. After
 # every MATCH step each lit value must be the theme's (the neutral daylight), never
 # a leftover of the warm menu; after every MENU step the menu's sun and haze. The

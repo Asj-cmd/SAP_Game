@@ -25,10 +25,8 @@ static func make(team: StringName) -> FamilyNameBox:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	var swatch: ColorRect = ColorRect.new()
-	swatch.color = ArtTheme.current().family_colours.get(team_id, UiTheme.GREY)
-	swatch.custom_minimum_size = Vector2(14.0, 0.0)
-	add_child(swatch)
+	# PA-1: follows the palette live, hatched for the second family.
+	add_child(UiTheme.Swatch.make(team_id, Vector2(14.0, 0.0)))
 	_field = LineEdit.new()
 	_field.max_length = FamilyNames.MAX_TYPED
 	_field.placeholder_text = FamilyNames.default_of(team_id)

@@ -302,6 +302,8 @@ func _ready() -> void:
 	# a mode that quietly rots.
 	_split_screen = OS.get_cmdline_user_args().has("--split")
 	_read_command_line()
+	# PA-1: this machine's family colours, before anything is built or drawn.
+	PlayerSettings.current().apply_palette()
 	_menu = MainMenu.new()
 	add_child(_menu)
 	_menu.solo_chosen.connect(_on_solo)

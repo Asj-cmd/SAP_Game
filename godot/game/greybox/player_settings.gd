@@ -71,6 +71,13 @@ var crouch_rule: GameModeDef.CrouchRule = GameModeDef.CrouchRule.SNEAK
 ## plays the host's. Saved by name as `[match] bot_difficulty`; anything else
 ## reads as Medium.
 var bot_difficulty: int = GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
+## Settings "Colours" (PA-1): this machine's family colours, standard (sage and
+## terracotta) or colour-blind safe (blue and orange, ArtTheme.SAFE_*). Each
+## player's own view, never sent. Saved by name as `[video] colours`; anything
+## else reads as standard. The 2D marks switch at once, the 3D world (outfits,
+## doors, roofs) from the next match. `--colour-palette=` wins (capture runs).
+const PALETTE_NAMES: Array[String] = ["standard", "safe"]
+var colour_palette: String = "standard"
 
 ## Graphics presets (P7-2). `shadow_size` -1 = the theme's own size, 0 = sun shadow
 ## off; `scale` is the 3D render scale; `msaa` the seat viewports' 3D multisample
@@ -171,6 +178,23 @@ func set_bot_difficulty(index: int) -> void:
 static func bot_difficulty_named(text: String) -> int:
 	var index: int = GreyBoxLevel.bot_difficulty_named(text)
 	return index if index >= 0 else GreyBoxLevel.DEFAULT_BOT_DIFFICULTY
+
+## PA-1: a palette name read back; an unknown or missing name is "standard".
+static func palette_named(text: String) -> String:
+	return text if PALETTE_NAMES.has(text) else PALETTE_NAMES[0]
+
+func set_colour_palette(name: String) -> void:
+	colour_palette = palette_named(name)
+	apply_palette()
+	save()
+
+## Pushes the chosen palette to the art theme (`--colour-palette=` wins).
+func apply_palette() -> void:
+	var chosen: String = colour_palette
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--colour-palette="):
+			chosen = palette_named(arg.trim_prefix("--colour-palette="))
+	ArtTheme.current().use_palette(chosen == "safe")
 
 ## The saved name read back as a rule; an unknown or missing name is Sneak.
 static func crouch_rule_named(text: String) -> GameModeDef.CrouchRule:
@@ -333,6 +357,7 @@ func load_from(path: String) -> bool:
 		CROUCH_RULE_NAMES[crouch_rule])))
 	bot_difficulty = bot_difficulty_named(str(file.get_value("match", "bot_difficulty",
 		GreyBoxLevel.BOT_DIFFICULTIES[bot_difficulty])))
+	colour_palette = palette_named(str(file.get_value("video", "colours", colour_palette)))
 	var q: String = str(file.get_value("video", "quality", quality))
 	quality = q if QUALITY.has(q) else "high"
 	fullscreen = bool(file.get_value("video", "fullscreen", fullscreen))
@@ -362,6 +387,7 @@ func save_to(path: String) -> void:
 	file.set_value("player", "name", player_name)
 	file.set_value("match", "crouch_rule", CROUCH_RULE_NAMES[crouch_rule])
 	file.set_value("match", "bot_difficulty", GreyBoxLevel.BOT_DIFFICULTIES[bot_difficulty])
+	file.set_value("video", "colours", colour_palette)
 	file.set_value("video", "quality", quality)
 	file.set_value("video", "fullscreen", fullscreen)
 	file.set_value("video", "vsync", vsync)

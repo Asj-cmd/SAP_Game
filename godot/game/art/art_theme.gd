@@ -24,6 +24,13 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## toward its family colour. 0 is the target (identical families, D3); above 0
 ## only so a playtest before P2-4 can tell the sides apart.
 @export_range(0.0, 1.0) var figure_family_tint: float = 0.0
+## PA-1: the colour-blind safe set (Okabe-Ito blue for team_a, orange for
+## team_b), swapped in for `family_colours`, `family_palettes` and
+## `family_roof_colours` by `use_palette(true)` (Settings "Colours", per machine).
+## Empty = the built-in SAFE_* sets.
+@export var safe_family_colours: Dictionary[StringName, Color] = {}
+@export var safe_family_palettes: Dictionary[StringName, Dictionary] = {}
+@export var safe_family_roof_colours: Dictionary[StringName, Color] = {}
 ## The figure every body is drawn as (STYLE §2; `autobuild/figure_bake.mjs`
 ## makes them from the Quaternius bodies). Empty, or a path that does not exist,
 ## falls back to the old per-team `character_<team>.glb` and then the capsule.
@@ -448,6 +455,75 @@ func yard_kind(team: StringName, slot: StringName) -> StringName:
 func family_colour(team: StringName) -> Color:
 	return family_colours.get(team, wall_colour)
 
+## PA-1: the built-in colour-blind safe sets (used when the theme file has none).
+## Okabe-Ito blue #0072B2 and orange #E69F00: WCAG contrast about 2.3:1 and apart
+## for protan and deutan eyes (the standard sage / terracotta are about 1.3:1).
+## Outfit roles follow the standard ones: main the family colour, second a paler
+## partner, dark and light for trim.
+const SAFE_COLOURS: Dictionary[StringName, Color] = {
+	&"team_a": Color(0.0, 0.447, 0.698), &"team_b": Color(0.902, 0.624, 0.0),
+}
+const SAFE_PALETTES: Dictionary[StringName, Dictionary] = {
+	&"team_a": {&"main": Color(0.0, 0.42, 0.68), &"second": Color(0.62, 0.78, 0.9),
+		&"dark": Color(0.13, 0.18, 0.28), &"light": Color(0.84, 0.9, 0.96)},
+	&"team_b": {&"main": Color(0.9, 0.6, 0.0), &"second": Color(0.97, 0.84, 0.55),
+		&"dark": Color(0.34, 0.24, 0.1), &"light": Color(0.99, 0.91, 0.76)},
+}
+const SAFE_ROOF_COLOURS: Dictionary[StringName, Color] = {
+	&"team_a": Color(0.42, 0.58, 0.8), &"team_b": Color(0.95, 0.72, 0.3),
+}
+## PA-1: the family whose 2D marks carry a diagonal hatch (cash bar, map
+## footprint, lobby stripe, name box swatch, receipt chip), in both palettes, so
+## the two never rely on hue alone.
+const HATCHED_TEAM: StringName = &"team_b"
+
+## Bumped on every palette switch, so 2D marks that draw once can redraw.
+static var palette_revision: int = 0
+## Whether the colour-blind safe set is the one in `family_colours` now.
+var safe_palette: bool = false
+var _standard_sets: Array = []
+
+## The family colours of a palette, without switching to it.
+func colours_of(safe: bool) -> Dictionary[StringName, Color]:
+	if safe:
+		return safe_family_colours if not safe_family_colours.is_empty() else SAFE_COLOURS
+	return (_standard_sets[0] as Dictionary[StringName, Color]) if not _standard_sets.is_empty() \
+		else family_colours
+
+## PA-1: makes `safe` (or the standard set) the colours every reader sees. The
+## three dictionaries are changed IN PLACE, so places that kept a reference (the
+## team-tell overlay) follow at once. What is already built in 3D (outfits,
+## doors, roofs, wristbands) keeps its colours until it is built again: the next
+## match. Never in the sim, never sent.
+func use_palette(safe: bool) -> void:
+	if _standard_sets.is_empty():
+		_standard_sets = [family_colours.duplicate(), family_palettes.duplicate(true),
+			family_roof_colours.duplicate()]
+	if safe == safe_palette:
+		return
+	safe_palette = safe
+	palette_revision += 1
+	var colours: Dictionary = colours_of(safe)
+	var palettes: Dictionary = (safe_family_palettes if not safe_family_palettes.is_empty() \
+		else SAFE_PALETTES) if safe else _standard_sets[1]
+	var roofs: Dictionary = (safe_family_roof_colours if not safe_family_roof_colours.is_empty() \
+		else SAFE_ROOF_COLOURS) if safe else _standard_sets[2]
+	family_colours.clear()
+	for team: StringName in colours:
+		family_colours[team] = colours[team]
+	family_palettes.clear()
+	for team: StringName in palettes:
+		family_palettes[team] = (palettes[team] as Dictionary).duplicate()
+	family_roof_colours.clear()
+	for team: StringName in roofs:
+		family_roof_colours[team] = roofs[team]
+
+## WCAG contrast ratio of two colours (1 = the same brightness, 21 = black on white).
+static func contrast(a: Color, b: Color) -> float:
+	var la: float = a.srgb_to_linear().get_luminance()
+	var lb: float = b.srgb_to_linear().get_luminance()
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
 ## A fresh copy of the figure material for one body of `team`.
 func figure_material(team: StringName) -> StandardMaterial3D:
 	var copy: StandardMaterial3D = figure.duplicate() as StandardMaterial3D
@@ -554,7 +630,8 @@ func outfit_figure(art: Node3D, team: StringName, who: FamilyMember, plain: bool
 		var body: MeshInstance3D = found as MeshInstance3D
 		if body.mesh == null or body.skin == null:
 			continue
-		var key: String = "%d|%s|%s" % [body.mesh.get_instance_id(), wearing, who.id]
+		var key: String = "%d|%s|%s|%s" % [body.mesh.get_instance_id(), wearing, who.id,
+			"safe" if safe_palette and wearing != &"" else ""]
 		if not _outfit_meshes.has(key):
 			_outfit_meshes[key] = _outfit_mesh(body.mesh, outfit, palette, who.hair_colour)
 		if _outfit_meshes[key] != null:

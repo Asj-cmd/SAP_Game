@@ -72,6 +72,20 @@ func _init() -> void:
 	sync.button_pressed = settings.vsync
 	sync.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_vsync(on))
 	_row(left, "VSync", sync)
+	# PA-1: this machine's family colours (never sent to other players).
+	var palette_box: OptionButton = OptionButton.new()
+	palette_box.add_item("Standard")
+	palette_box.add_item("Colour-blind safe")
+	palette_box.select(maxi(PlayerSettings.PALETTE_NAMES.find(settings.colour_palette), 0))
+	palette_box.item_selected.connect(func(i: int) -> void:
+		PlayerSettings.current().set_colour_palette(PlayerSettings.PALETTE_NAMES[i]))
+	_row(left, "Colours", palette_box)
+	var palette_note: Label = Label.new()
+	palette_note.text = "Blue and orange. Screens change now, outfits and houses next match."
+	palette_note.theme_type_variation = UiTheme.NOTE
+	palette_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	palette_note.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
+	left.add_child(palette_note)
 
 	# PT4-7: the D3 team tell (an experiment; TeamTell, P2-4), moved here from the
 	# main menu. Any combination; saved on this machine, and F5-F8 flip the same

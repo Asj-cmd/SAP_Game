@@ -500,3 +500,58 @@ static func shade() -> ColorRect:
 	rect.color = Color(CHARCOAL, 0.55)
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	return rect
+
+## PA-1: the pattern tell, a diagonal hatch ("/") over `rect`. Lines sit at fixed
+## screen positions (multiples of `spacing` along x + y), so a growing bar does not
+## make them crawl.
+const HATCH_INK: Color = Color(0.0, 0.0, 0.0, 0.3)
+const HATCH_SPACING: float = 8.0
+const HATCH_WIDTH: float = 2.0
+
+static func draw_hatch(canvas: CanvasItem, rect: Rect2, ink: Color = HATCH_INK,
+		spacing: float = HATCH_SPACING, width: float = HATCH_WIDTH) -> void:
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0 or spacing <= 0.0:
+		return
+	for segment: PackedVector2Array in hatch_lines(rect, spacing):
+		canvas.draw_line(segment[0], segment[1], ink, width)
+
+## The hatch's line segments inside `rect` (each clipped to it).
+static func hatch_lines(rect: Rect2, spacing: float) -> Array[PackedVector2Array]:
+	var lines: Array[PackedVector2Array] = []
+	var x0: float = rect.position.x
+	var y0: float = rect.position.y
+	var x1: float = rect.end.x
+	var y1: float = rect.end.y
+	var k: float = ceilf((x0 + y0) / spacing) * spacing
+	while k <= x1 + y1:
+		var from_x: float = maxf(x0, k - y1)
+		var to_x: float = minf(x1, k - y0)
+		if to_x > from_x:
+			lines.append(PackedVector2Array([Vector2(from_x, k - from_x), Vector2(to_x, k - to_x)]))
+		k += spacing
+	return lines
+
+## PA-1: a block in a family's colour from the current palette (hatched for
+## ArtTheme.HATCHED_TEAM), redrawn when the palette switches: the lobby stripe,
+## the name box swatch, the receipt's family chip.
+class Swatch extends Control:
+	var team: StringName = &""
+	var _drawn_revision: int = -1
+
+	static func make(team_id: StringName, least: Vector2) -> Swatch:
+		var made: Swatch = Swatch.new()
+		made.team = team_id
+		made.custom_minimum_size = least
+		made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return made
+
+	func _process(_delta: float) -> void:
+		if _drawn_revision != ArtTheme.palette_revision:
+			queue_redraw()
+
+	func _draw() -> void:
+		_drawn_revision = ArtTheme.palette_revision
+		var rect: Rect2 = Rect2(Vector2.ZERO, size)
+		draw_rect(rect, ArtTheme.current().family_colours.get(team, UiTheme.GREY))
+		if team == ArtTheme.HATCHED_TEAM:
+			UiTheme.draw_hatch(self, rect, UiTheme.HATCH_INK, 6.0)
