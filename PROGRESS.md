@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-10 (usage wrap-up): PT14-5 not started** (read only). Findings: the Kenney jingles are unzipped in `autobuild/Incoming/kenney/music-jingles/Audio/` (Sax, Steel, Hit, 8-Bit, Pizzicato, 17 each); `node autobuild/ogg_info.mjs <dir>` gives lengths; `tools/audio_probe.gd` gives only a mono pitch contour (no chord/centroid), so a small FFT measuring tool is needed for the third and the brightness.
+
 ## 2026-12-10 — PT14-4 Characters
 Done over two sessions: session 6 did the code, the capture set and started the redo, then was cut off (exit 1) with the redo's re-bake uncommitted; session 7 finished the redo, recaptured, verified.
 - **(a) Collars.** `_round_neckline` (rerig_character.gd): the front triangles the ring crosses are refined by conforming edge splits (down to 1.2 cm, 1.6 on the elder boy to stay under 5,000 with the sweatband) and cut exactly on the ring; ring heights as PT13-4. Redo: `--ring-grow=2` on the three shirts (dad, elder boy, younger boy) paints the bare triangles left wholly under the ring next to the collar zone. All re-baked with `rerig_family.mjs`, imported headless before the frames.
