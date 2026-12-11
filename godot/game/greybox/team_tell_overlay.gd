@@ -3,8 +3,8 @@ extends Control
 ## The on-screen half of the D3 team tell (TeamTell, P2-4): (a) a small mark
 ## over each of YOUR OWN teammates (never over enemies), and (b) a corner
 ## minimap. Since PT4-5 the minimap shows every figure of both families
-## (MAP_SHOWS_ENEMIES), each as its member's shape in its family colour,
-## pointing the way it faces (`pointer`).
+## (MAP_SHOWS_ENEMIES), each as its member's HUD head in its family colour
+## with a tick the way it faces (`pointer`, PT14-7).
 ##
 ## Presentation only. GreyBoxMain hands it the drawn bodies each frame; it reads
 ## nothing from the simulation itself. The minimap draws the level's outline
@@ -40,9 +40,11 @@ class Body:
 ## REVIEW (PT4-5): both families on the minimap, bots and players alike. False
 ## goes back to P2-4's "own family only".
 const MAP_SHOWS_ENEMIES: bool = true
-const POINTER_RADIUS: float = 5.0
-const POINTER_MINE_RADIUS: float = 6.5
-const NOTCH_LENGTH: float = 4.0
+## PT14-7: map icons are the HUD strip's heads, unit radius in px on the small
+## map (times the map's body scale), with a facing tick TICK_LENGTH long. REVIEW.
+const HEAD_RADIUS: float = 6.0
+const HEAD_MINE_RADIUS: float = 7.5
+const TICK_LENGTH: float = 5.0
 
 const MARK_LIFT: float = 30.0  # above the head, world units
 const MARK_SIZE: float = 9.0  # half-width of the mark, pixels, up close
@@ -379,7 +381,7 @@ func _draw_map() -> void:
 				continue
 			var other: bool = MinimapOutline.floor_of(body.feet.y, _outline.upper_floor_y) != storey
 			var at: Vector2 = _to_map(Vector2(body.feet.x, body.feet.z), centre, middle, fit)
-			_draw_pointer(at, pointer(body.member, body.mine, body.heading, _up),
+			_draw_pointer(at, pointer(body.member, body.mine, body.heading, _up), body.member,
 				colours.get(body.team, Color.WHITE),
 				body_scale * (OTHER_FLOOR_SCALE if other else 1.0),
 				OTHER_FLOOR_ALPHA if other else 1.0)
@@ -403,77 +405,42 @@ func _draw_icon(at: Vector2, kind: StringName, half: float, stocked: bool = fals
 			var x: float = at.x - half * 0.5 + half * 0.5 * step
 			draw_line(Vector2(x, at.y - half), Vector2(x, at.y + half), UiTheme.CHARCOAL, 1.5)
 
-## One figure's pointer on the map, `at` its map position, drawn `grow` times
-## its size and `alpha` opaque.
-func _draw_pointer(at: Vector2, shape: Dictionary, fill: Color, grow: float = 1.0,
-		alpha: float = 1.0) -> void:
-	var rim: Color = Color(0.05, 0.05, 0.05, 0.9 * alpha)
-	var mine: bool = shape[&"mine"]
-	var edge: Color = Color(UiTheme.CREAM, alpha) if mine else rim
-	var edge_width: float = 2.0 if mine else 1.5
-	fill = Color(fill, alpha)
-	var points: PackedVector2Array = shape[&"points"]
-	var radius: float = shape[&"radius"] * grow
+## One figure's head on the map, `at` its map position, drawn `grow` times its
+## size and `alpha` opaque: the HUD strip's head (MatchHud.draw_head) in the
+## family colour, then the facing tick on top.
+func _draw_pointer(at: Vector2, head: Dictionary, member: StringName, fill: Color,
+		grow: float = 1.0, alpha: float = 1.0) -> void:
+	var mine: bool = head[&"mine"]
+	var radius: float = head[&"radius"] * grow
 	if mine:
 		# Your own: a dark halo behind it, so it shows on lawn and floor alike.
-		draw_circle(at, radius * 1.9, Color(UiTheme.CHARCOAL, 0.8 * alpha))
-	if points.is_empty():
-		draw_circle(at, radius + edge_width, edge)
-		draw_circle(at, radius, fill)
-	else:
-		var placed: PackedVector2Array = PackedVector2Array()
-		for point: Vector2 in points:
-			placed.append(at + point * grow)
-		draw_colored_polygon(placed, fill)
-		placed.append(placed[0])
-		draw_polyline(placed, edge, edge_width, true)
-	var notch: PackedVector2Array = shape[&"notch"]
-	if notch.size() == 2:
-		draw_line(at + notch[0] * grow, at + notch[1] * grow, edge, 2.5 if mine else 2.0)
+		draw_circle(at, radius * 1.6, Color(UiTheme.CHARCOAL, 0.8 * alpha))
+	MatchHud.draw_head(self, at, radius, member, Color(fill, alpha), alpha, mine)
+	var tick: PackedVector2Array = head[&"tick"]
+	if tick.size() == 2:
+		var tone: Color = Color(UiTheme.CREAM if mine else UiTheme.CHARCOAL, alpha)
+		draw_line(at + tick[0] * grow, at + tick[1] * grow, tone, (2.2 if mine else 1.8) * grow, true)
 
-## The minimap pointer for one figure (PT4-5), in map pixels about its map
-## position: dad a square, mom a diamond, a son (any `*_boy`) a triangle whose
-## apex is the facing, a daughter (any `*_girl`) a circle; anyone else a circle.
-## Every shape but the triangle carries a short notch out the way it faces.
-## `heading` is the drawn yaw (atan2(x, z)); `up` the world x/z direction the
-## map shows at the top. Your own is bigger.
+## The map icon for one figure (PT14-7; shapes since PT4-5): the member's HUD
+## head (MatchHud.HEAD_SHAPES) and, since a head has no facing of its own, a
+## short tick from the egg's edge out the way the body faces. `heading` is the
+## drawn yaw (atan2(x, z)); `up` the world x/z direction the map shows at the
+## top. Your own is bigger.
 ##
-## Returns {shape, radius, mine, facing (map unit vector), points (polygon,
-## empty for a circle), notch ([from, to], empty for the triangle), tip (the
-## point that shows the facing: apex or notch end)}.
+## Returns {kind (the HEAD_SHAPES key), radius (the head's unit, before the
+## younger members' own shrink), mine, facing (map unit vector), tick ([from,
+## to]), tip (the tick's end)}, in map pixels about the map position.
 static func pointer(member: StringName, mine: bool, heading: float, up: Vector2) -> Dictionary:
-	var radius: float = POINTER_MINE_RADIUS if mine else POINTER_RADIUS
+	var radius: float = HEAD_MINE_RADIUS if mine else HEAD_RADIUS
 	var facing: Vector2 = turn(Vector2(sin(heading), cos(heading)), up).normalized()
-	var side: Vector2 = Vector2(-facing.y, facing.x)
-	var text: String = String(member)
-	var shape: StringName = &"circle"
-	if member == &"dad":
-		shape = &"square"
-	elif member == &"mom":
-		shape = &"diamond"
-	elif text.ends_with("_boy"):
-		shape = &"triangle"
-	var points: PackedVector2Array = PackedVector2Array()
-	var notch: PackedVector2Array = PackedVector2Array()
-	var tip: Vector2 = facing * (radius + NOTCH_LENGTH)
-	match shape:
-		&"square":
-			var r: float = radius * 0.9
-			points = PackedVector2Array([(facing + side) * r, (facing - side) * r,
-				(-facing - side) * r, (-facing + side) * r])
-		&"diamond":
-			points = PackedVector2Array([facing * radius * 1.25, side * radius,
-				-facing * radius * 1.25, -side * radius])
-			tip = facing * (radius * 1.25 + NOTCH_LENGTH)
-		&"triangle":
-			tip = facing * radius * 1.5
-			points = PackedVector2Array([tip, -facing * radius * 0.8 + side * radius,
-				-facing * radius * 0.8 - side * radius])
-	if shape != &"triangle":
-		var from: Vector2 = facing * (radius * 1.25 if shape == &"diamond" else radius)
-		notch = PackedVector2Array([from, tip])
-	return {&"shape": shape, &"radius": radius, &"mine": mine, &"facing": facing,
-		&"points": points, &"notch": notch, &"tip": tip}
+	var unit: float = radius * (MatchHud.YOUNGER_SCALE if String(member).begins_with("younger") else 1.0)
+	# The egg's edge along the facing, from the egg's own centre.
+	var radii: Vector2 = MatchHud.HEAD_RADII
+	var reach: float = 1.0 / sqrt(pow(facing.x / radii.x, 2.0) + pow(facing.y / radii.y, 2.0))
+	var from: Vector2 = (MatchHud.HEAD_CENTRE + facing * reach) * unit
+	var tip: Vector2 = from + facing * TICK_LENGTH
+	return {&"kind": MatchHud.head_kind_of(member), &"radius": radius, &"mine": mine,
+		&"facing": facing, &"tick": PackedVector2Array([from, tip]), &"tip": tip}
 
 ## A world x/z rectangle's four corners in map pixels.
 func _map_rect(rect: Rect2, centre: Vector2, middle: Vector2, fit: float) -> PackedVector2Array:

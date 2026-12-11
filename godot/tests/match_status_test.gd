@@ -74,17 +74,17 @@ func _test_bar_layout() -> void:
 	_count(swapped[&"left"] == theme.family_colour(second) and swapped[&"right"] == theme.family_colour(first),
 		"swapped ids did not swap the colours: %s" % swapped)
 
-## PT4-5: each member's minimap pointer. The map here shows world +z at the top
-## (up = (0, 1)), so a body drawn facing +z (heading 0) points up the screen,
-## and one facing +x (heading 90) points to screen LEFT (looking along +z, +x
-## is on your left).
+## PT14-7 (PT4-5): each member's map icon, the HUD head with a facing tick. The
+## map here shows world +z at the top (up = (0, 1)), so a body drawn facing +z
+## (heading 0) points up the screen, and one facing +x (heading 90) points to
+## screen LEFT (looking along +z, +x is on your left).
 func _test_map_pointers() -> void:
-	print("=== Minimap pointers ===")
+	print("=== Map head icons ===")
 	var up: Vector2 = Vector2(0.0, 1.0)
-	# member, expected shape
+	# member, expected head kind
 	var members: Array[Array] = [
-		[&"dad", &"square"], [&"mom", &"diamond"], [&"elder_girl", &"circle"],
-		[&"elder_boy", &"triangle"], [&"younger_girl", &"circle"], [&"younger_boy", &"triangle"],
+		[&"dad", &"dad"], [&"mom", &"mom"], [&"elder_girl", &"girl"],
+		[&"elder_boy", &"boy"], [&"younger_girl", &"girl"], [&"younger_boy", &"boy"],
 	]
 	# heading, expected map direction
 	var headings: Array[Array] = [[0.0, Vector2(0.0, -1.0)], [PI * 0.5, Vector2(-1.0, 0.0)]]
@@ -92,17 +92,19 @@ func _test_map_pointers() -> void:
 		for mine: bool in [false, true]:
 			var label: String = "%s%s" % [row[0], " (mine)" if mine else ""]
 			var got: Dictionary = TeamTellOverlay.pointer(row[0], mine, 0.0, up)
-			_count(got[&"shape"] == row[1], "%s: shape %s, expected %s" % [label, got[&"shape"], row[1]])
-			var radius: float = 6.5 if mine else 5.0
+			_count(got[&"kind"] == row[1], "%s: head %s, expected %s" % [label, got[&"kind"], row[1]])
+			var radius: float = 7.5 if mine else 6.0
 			_count(is_equal_approx(got[&"radius"], radius), "%s: radius %s, expected %s" % [label, got[&"radius"], radius])
 			for heading: Array in headings:
 				var turned: Dictionary = TeamTellOverlay.pointer(row[0], mine, heading[0], up)
 				var tip: Vector2 = turned[&"tip"]
+				var tick: PackedVector2Array = turned[&"tick"]
+				# The tick leaves the egg (past half the head) and points the facing way.
 				var shown: bool = tip.length() > radius * 0.9 and tip.normalized().dot(heading[1]) > 0.99
-				# The triangle points with its apex; the others with a notch.
-				var how: bool = (turned[&"notch"] as PackedVector2Array).is_empty() == (row[1] == &"triangle")
-				_count(shown and how, "%s at heading %s: tip %s, notch %s, expected toward %s"
-					% [label, heading[0], tip, turned[&"notch"], heading[1]])
+				var drawn: bool = tick.size() == 2 and tick[0].length() > radius * 0.4 \
+					and (tick[1] - tick[0]).normalized().dot(heading[1]) > 0.99
+				_count(shown and drawn, "%s at heading %s: tip %s, tick %s, expected toward %s"
+					% [label, heading[0], tip, tick, heading[1]])
 
 ## PT5-1: how a body is named in the lineup, the lobby and the results, from the
 ## lobby state: "<Role> - <name>", " (you)" for the local player, "Bot" for bots.
