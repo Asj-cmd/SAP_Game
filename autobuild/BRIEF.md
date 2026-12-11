@@ -6,61 +6,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 results show the blue/orange pair, the team_b hatch on the HUD bar, Tab map house and receipt chip,
 nothing clipped; no REDO. -->
 
-## PA-2 — Error log
-
-**Approach**
-1. Read `godot/project.godot` for the `debug/file_logging/*` keys (none are set today, so the engine
-   defaults apply). Set them explicitly so exported builds keep the log:
-   `debug/file_logging/enable_file_logging=true`, `debug/file_logging/enable_file_logging.pc=true`,
-   `debug/file_logging/log_path="user://logs/godot.log"`, `debug/file_logging/max_log_files=5`.
-   Check `godot/export_presets.cfg` and `autobuild/build.mjs` do not override them.
-2. New static helper `ErrorLog` (`godot/game/greybox/error_log.gd`, `class_name ErrorLog`, RefCounted,
-   static funcs only): `header_lines() -> PackedStringArray`, `log_dir() -> String`
-   (`ProjectSettings.globalize_path("user://logs")`), `log_file() -> String`, `copy_text(max_bytes)`
-   (the current log's last `max_bytes`, cut at a line start).
-3. Print the header first thing in `greybox_main._ready` (before the palette and anything built),
-   one `print()` per line, framed by a `=== Cash Grab <version> ===` line.
-4. Settings (`settings_panel.gd`): one row with two buttons, "Open log folder"
-   (`OS.shell_show_in_file_manager(log_dir())`, falling back to `OS.shell_open`) and "Copy log"
-   (`DisplayServer.clipboard_set(copy_text(...))`, then the button text says "Copied" for ~2 s).
-   Words in `godot/content/words.cfg`. The panel must still fit a 900-high window (put the row in the
-   column with more room; check the layout by numbers, not frames).
-5. `HOW_TO_PLAY.md`: a short "If something goes wrong: send the log" section: the two buttons, the
-   folder per OS (Windows `%APPDATA%\Godot\app_userdata\Cash Grab\logs`, Mac
-   `~/Library/Application Support/Godot/app_userdata/Cash Grab/logs`), send `godot.log` (and the
-   older `godot*.log` if the problem was in an earlier run).
-
-**Already decided**
-- Header fields: game version (`application/config/version`), Godot version
-  (`Engine.get_version_info().string`), OS (`OS.get_name()` + `OS.get_version()`), CPU
-  (`OS.get_processor_name()`), GPU (`RenderingServer.get_video_adapter_name()` and `..._vendor()`),
-  renderer (`rendering/renderer/rendering_method` and the driver name), window size, locale,
-  date/time. An empty value prints `unknown` (headless has no adapter name). No player name, no
-  paths with the user's account name in the header (privacy): log `user://`, not the globalized path.
-- "Copy log" copies at most the last 64 KB of the current run's file.
-- In an unattended run (`--capture*`, pilot, net smoke, headless) the buttons never call the shell.
-- Log in DECISIONS (plain, not REVIEW): the header fields and the 64 KB cap.
-
-**Files likely touched**
-`godot/project.godot`, `godot/game/greybox/error_log.gd` (new; commit its `.uid`, import headless
-first: memory "new class_name needs --import"), `godot/game/greybox/greybox_main.gd`,
-`godot/game/greybox/settings_panel.gd`, `godot/content/words.cfg`, `godot/tests/player_settings_test.gd`,
-`autobuild/test_baseline.json`, `HOW_TO_PLAY.md`, `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`.
-
-**Done means**
-- Table cases added to the existing `player_settings_test.gd` (no new test file): header has every
-  field, none empty (`unknown` allowed), the first line names the version; `log_dir()` is absolute and
-  ends in `logs`; `copy_text` on a written sample file keeps the last line, is <= the cap and starts at a
-  line start; the Settings words exist. `player_settings` 173 -> the new count, baseline ratcheted.
-- One real run's `user://logs/godot.log` starts with the header (read the file; any run the worker
-  already does counts, e.g. the verify's game runs).
-- Full `node autobuild/verify.mjs` once at the end, healthy. No frames.
-
-**Do NOT**
-- Write a custom logger or a second log file; Godot's rotating file log is the log.
-- Upload or send the log anywhere (no crash reporter, no network).
-- Touch the sim, bots or netcode. No frames, sweeps or probes.
-
 ## PA-3 — Host left, guest dropped, wrong version
 
 **Approach**

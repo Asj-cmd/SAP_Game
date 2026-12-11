@@ -644,7 +644,7 @@ lifts the Playtest 13 receipt freeze.
   door paint and roofs, outfits, the wristband, derived tints in the HUD and ending): switching must update
   them all, live or on the next match (say which). Table test of the palette pick. **Frames allowed: one set
   at the end (lineup, HUD strip, Tab map, results in the safe pair), at most one redo.**
-- [ ] **PA-2 Error log.** Godot already writes `user://logs/godot.log` (rotating, 5 files; on Windows
+- [x] **PA-2 Error log.** *(Done 2026-12-11: `debug/file_logging/enable_file_logging=true` (Godot's rotating `user://logs/godot.log`, 5 files, in exports too); `ErrorLog` header first in `greybox_main._ready` (version, Godot, OS, CPU, GPU, renderer, window, locale, time, the `user://` log path, `unknown` when empty); Settings "Error log" row: Open log folder / Copy log (last 64 KB, cut at a line start; never in unattended runs); HOW_TO_PLAY "send the log". `player_settings` 173 -> 204. See PROGRESS.md.)* Godot already writes `user://logs/godot.log` (rotating, 5 files; on Windows
   `%APPDATA%\Godot\app_userdata\Cash Grab\logs`, on Mac `~/Library/Application Support/Godot/app_userdata/
   Cash Grab/logs`). Make sure exported builds keep it and that each run starts with a short header (game
   version, OS, GPU, renderer). Settings gets **"Open log folder"** and **"Copy log"**; `HOW_TO_PLAY.md` says
