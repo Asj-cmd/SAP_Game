@@ -256,7 +256,7 @@ func _pose_screen(screen: String) -> void:
 						b: {&"study": 8, &"bedroom": 6, &"elsewhere": 1}},
 					&"rescues": {a: 3, b: 1}, &"busted": {a: 4, b: 6},
 				}
-				main._results.show_for(main.world, main.level, true, a, main._rosters(), main._tally, main._receipt_seed())
+				main._results.show_for(main.world, main.level, true, a, main._rosters(), main._tally, main.ending._receipt_seed())
 				var at: float = float(main._argument("--capture-results-at=", "-1"))
 				if at >= 0.0:
 					main._results.freeze_at(at)
