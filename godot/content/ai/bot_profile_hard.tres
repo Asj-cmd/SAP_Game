@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BotProfileDef" format=3]
+
+[ext_resource type="Script" path="res://content/ai/bot_profile_def.gd" id="1_tnwdu"]
+
+[resource]
+script = ExtResource("1_tnwdu")
+id = &"hard"
+display_name = "Hard"
+decide_seconds = 0.3
+reaction_delay_seconds = 0.12
+value_rescue = 8000.0
+vision_radius = 1000.0
+choice_noise = 150.0
+lead_max_seconds = 1.2
+close_in_radius = 450.0
+team_plans = true
+plan_review_seconds = 3.0
+route_variety = 0.25
+vault_guard_bonus = 3000.0
+route_memory_bonus = 2000.0

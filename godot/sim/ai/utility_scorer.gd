@@ -43,9 +43,13 @@ static func score(
 	committed: bool,
 	claimed_by_ally: bool,
 	noise: float,
-	bonus: float
+	bonus: float,
+	value_scale: float = 1.0,
+	risk_scale: float = 1.0
 ) -> float:
-	var value: float = base_value(profile, kind)
+	# The role's share (PT14-8, TeamPlan.weights): a raider values cash more and
+	# danger less, a defender the reverse. 1 and 1 for a bot with no plan.
+	var value: float = base_value(profile, kind) * value_scale
 	if value <= 0.0:
 		return -INF
 	# Unreachable is not expensive, it is impossible. Scoring it as merely
@@ -59,7 +63,7 @@ static func score(
 	# there is still no number here.
 	var total: float = value + bonus
 	total -= distance * profile.cost_per_unit
-	total -= float(threats) * profile.risk_weight
+	total -= float(threats) * profile.risk_weight * risk_scale
 	if committed:
 		total += profile.commit_bonus
 	if claimed_by_ally:

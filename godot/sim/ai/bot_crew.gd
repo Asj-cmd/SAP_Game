@@ -209,6 +209,10 @@ func reseed(seed_value: int) -> void:
 	if seed_value == 0:
 		return
 	match_seed = seed_value
+	# New plans from the new seed; the remembered ways in are kept (the same
+	# players, the same habits).
+	_plans.clear()
+	_next_review_tick = 0
 	for actor_id: int in actor_ids():
 		_directors[actor_id] = BotDirector.for_actor(actor_id, profile, nav, match_seed)
 
@@ -221,11 +225,158 @@ func reseed(seed_value: int) -> void:
 ## earlier one just took. Iterating a dictionary's insertion order instead would
 ## make two machines coordinate differently from identical state.
 func drain(world: SimWorld, tick: int) -> Array[SimCommand]:
+	_organise(world, tick)
 	var commands: Array[SimCommand] = []
 	var claims: Dictionary[String, int] = _claims()
 	for actor_id: int in actor_ids():
 		commands.append_array(_directors[actor_id].drain(world, tick, claims))
 	return commands
+
+# ---- the family layer (PT14-8) ----
+
+## The plan of each bot family, by team id. Empty when the profile has no plans.
+var _plans: Dictionary[StringName, TeamPlan] = {}
+## The tick the plans are next looked at.
+var _next_review_tick: int = 0
+## Per team: where its ambushers stand (TeamPlan.AMBUSH_BACK), worked out once.
+var _ambush_posts: Dictionary[StringName, Vector3] = {}
+## Per team: the indoor rooms of its house human raiders last came in by, newest
+## first, at most MEMORY_SIZE (BotProfileDef.route_memory_bonus).
+var _entries: Dictionary[StringName, Array] = {}
+## Per human actor: whether it stood outdoors (or nowhere) last tick.
+var _was_outside: Dictionary[int, bool] = {}
+const MEMORY_SIZE: int = 3
+
+## The plan a bot family plays, or null (no plans, or no bots in it).
+func plan_of(team_id: StringName) -> TeamPlan:
+	return _plans.get(team_id, null)
+
+## The rooms remembered for `team_id` (newest first).
+func entries_of(team_id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for zone_id: StringName in _entries.get(team_id, []):
+		out.append(zone_id)
+	return out
+
+## Before any bot thinks: plans picked and reviewed, roles, the vault guard and
+## the remembered rooms handed to each director. Deterministic: sorted teams,
+## actor order, the plans' own streams. Costs a few loops over the bots.
+func _organise(world: SimWorld, tick: int) -> void:
+	if profile == null:
+		return
+	var by_team: Dictionary[StringName, Array] = {}
+	for actor_id: int in actor_ids():
+		var actor: SimEntity = world.get_entity(actor_id)
+		if actor == null:
+			continue
+		if not by_team.has(actor.team):
+			by_team[actor.team] = []
+		by_team[actor.team].append(actor_id)
+	if profile.route_memory_bonus > 0.0:
+		_remember_entries(world, by_team)
+	var review: bool = world.is_live() and tick >= _next_review_tick
+	if review:
+		_next_review_tick = tick + profile.plan_review_ticks()
+	for team_id: StringName in world.sorted_team_ids():
+		if not by_team.has(team_id):
+			continue
+		var plan: TeamPlan = null
+		if profile.team_plans:
+			plan = _plans.get(team_id, null)
+			if plan == null:
+				plan = TeamPlan.for_team(match_seed, team_id)
+				_plans[team_id] = plan
+			elif review:
+				plan.review(world)
+		var bots: Array = by_team[team_id]
+		var guard: int = _guard_of(world, team_id, bots, plan)
+		var remembered: Array[StringName] = entries_of(team_id)
+		for index: int in bots.size():
+			var director: BotDirector = _directors[bots[index]]
+			director.role = TeamPlan.role_for(plan.plan, index) if plan != null else TeamPlan.Role.FLEX
+			director.guard = bots[index] == guard
+			director.remembered = remembered
+			if director.role == TeamPlan.Role.AMBUSHER:
+				director.post = _ambush_post(world, team_id)
+
+## The bot that stays by the family's banked cash, or NO_ENTITY: its first
+## defender or ambusher, else its last bot, while anything is banked in its cash
+## room. Only with BotProfileDef.vault_guard_bonus.
+func _guard_of(world: SimWorld, team_id: StringName, bots: Array, plan: TeamPlan) -> int:
+	if profile.vault_guard_bonus <= 0.0 or bots.is_empty():
+		return SimEntity.NO_ENTITY
+	var banked: bool = false
+	for entity_id: int in world.sorted_entity_ids():
+		var loot: SimEntity = world.entities[entity_id]
+		if loot.is_carriable() and not loot.is_held() and loot.scored_for_team == team_id:
+			banked = true
+			break
+	if not banked:
+		return SimEntity.NO_ENTITY
+	if plan != null:
+		for index: int in bots.size():
+			var role: int = TeamPlan.role_for(plan.plan, index)
+			if role == TeamPlan.Role.DEFENDER or role == TeamPlan.Role.AMBUSHER:
+				return bots[index]
+	return bots[bots.size() - 1]
+
+## Where `team_id`'s ambushers wait: AMBUSH_BACK from the middle of the two
+## families' cash rooms toward its own, on a stance, on ground it owns (else its
+## own cash room's patrol point). Worked out once per team.
+func _ambush_post(world: SimWorld, team_id: StringName) -> Vector3:
+	if _ambush_posts.has(team_id):
+		return _ambush_posts[team_id]
+	var own: ZoneDef = null
+	var theirs: ZoneDef = null
+	for zone_id: StringName in world.zone_ids_in_resolution_order():
+		var zone: ZoneDef = world.zones[zone_id]
+		if zone.role != ZoneDef.Role.CASH_ROOM:
+			continue
+		if zone.is_owned_by(team_id):
+			own = zone if own == null else own
+		elif zone.owner_team != &"" and theirs == null:
+			theirs = zone
+	var post: Vector3 = Vector3.ZERO
+	if own != null:
+		post = nav.zone_point(world, own, own.bounds.get_center())
+	if own != null and theirs != null:
+		var home: Vector3 = own.bounds.get_center()
+		var middle: Vector3 = (home + theirs.bounds.get_center()) * 0.5
+		var back: Vector3 = Vector3(home.x - middle.x, 0.0, home.z - middle.z)
+		if back.length_squared() > 0.0:
+			var aim: Vector3 = middle + back.normalized() * TeamPlan.AMBUSH_BACK
+			aim.y = 0.0
+			var node: int = nav.stance_near(aim)
+			if node >= 0:
+				var spot: Vector3 = nav.surface.nodes[node]
+				var standing: ZoneDef = world.zone_at(spot)
+				if standing != null and standing.is_owned_by(team_id) and standing.role != ZoneDef.Role.JAIL:
+					post = spot
+	_ambush_posts[team_id] = post
+	return post
+
+## Notes the indoor room of each bot family's house a human opponent steps into
+## straight from outdoors (a door, a window): the way that player comes in.
+## Humans only (`is_bot` is a host-side label, and the crew runs on the host).
+func _remember_entries(world: SimWorld, by_team: Dictionary[StringName, Array]) -> void:
+	for actor_id: int in world.actor_ids():
+		var actor: SimEntity = world.get_entity(actor_id)
+		if actor == null or actor.is_bot or actor.is_captured:
+			continue
+		var zone: ZoneDef = world.zone_at(actor.position)
+		var outside: bool = zone == null or zone.outdoor
+		var was_outside: bool = _was_outside.get(actor_id, true)
+		_was_outside[actor_id] = outside
+		if outside or not was_outside or zone.owner_team == actor.team:
+			continue
+		if not by_team.has(zone.owner_team) or zone.role == ZoneDef.Role.JAIL:
+			continue
+		var list: Array = _entries.get(zone.owner_team, [])
+		list.erase(zone.id)
+		list.push_front(zone.id)
+		while list.size() > MEMORY_SIZE:
+			list.pop_back()
+		_entries[zone.owner_team] = list
 
 ## What each bot is currently on, rebuilt every tick from the directors
 ## themselves. Self-cleaning: a task that was abandoned or completed simply

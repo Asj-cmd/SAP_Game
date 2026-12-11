@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BotProfileDef" format=3]
+
+[ext_resource type="Script" path="res://content/ai/bot_profile_def.gd" id="1_wst6n"]
+
+[resource]
+script = ExtResource("1_wst6n")
+id = &"easy"
+display_name = "Easy"
+decide_seconds = 0.7
+reaction_delay_seconds = 0.45
+vision_radius = 600.0
+coord_penalty = 0.0
+choice_noise = 900.0
+mistake_rate = 0.25
+perception_radius = 1200.0

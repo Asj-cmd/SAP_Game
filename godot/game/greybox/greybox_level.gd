@@ -29,8 +29,26 @@ const DEFAULT_TEAM_SIZE: int = 3
 ## What the menu offers, smallest first. 1 is kept for testing.
 const TEAM_SIZES: Array[int] = [1, 2, 3, 4]
 ## Difficulty is a file, not a build. Swapping this path - or editing the .tres
-## it points at - is the whole of "make the bots harder".
-const BOT_PROFILE_PATH: String = "res://content/ai/bot_profile_standard.tres"
+## it points at - is the whole of "make the bots harder". PT14-8: one file per
+## difficulty (BOT_DIFFICULTIES); Medium is the default and what every tool and
+## the verify gate play.
+const BOT_PROFILE_PATH: String = "res://content/ai/bot_profile_%s.tres"
+const BOT_DIFFICULTIES: Array[String] = ["easy", "medium", "hard"]
+const DEFAULT_BOT_DIFFICULTY: int = 1
+
+## The profile for difficulty `index` (BOT_DIFFICULTIES; out of range = Medium).
+static func load_bot_profile(index: int) -> BotProfileDef:
+	var key: String = BOT_DIFFICULTIES[index] if index >= 0 and index < BOT_DIFFICULTIES.size() \
+		else BOT_DIFFICULTIES[DEFAULT_BOT_DIFFICULTY]
+	var path: String = BOT_PROFILE_PATH % key
+	var loaded: BotProfileDef = load(path) as BotProfileDef
+	if loaded == null:
+		push_error("grey box: no bot profile at %s - run tools/write_bot_profiles.gd" % path)
+	return loaded
+
+## A difficulty's index by name ("easy", "medium", "hard"); -1 when unknown.
+static func bot_difficulty_named(text: String) -> int:
+	return BOT_DIFFICULTIES.find(text.strip_edges().to_lower())
 
 var variant: SafeVariant = SafeVariant.B
 var level: LevelDef = null
@@ -51,9 +69,7 @@ func _init(safe_variant: SafeVariant = SafeVariant.B, level_path: String = LEVEL
 		team_size: int = DEFAULT_TEAM_SIZE) -> void:
 	variant = safe_variant
 	tuning = build_tuning()
-	bot_profile = load(BOT_PROFILE_PATH) as BotProfileDef
-	if bot_profile == null:
-		push_error("grey box: no bot profile at %s - run tools/write_bot_profiles.gd" % BOT_PROFILE_PATH)
+	bot_profile = load_bot_profile(DEFAULT_BOT_DIFFICULTY)
 
 	var baked: LevelDef = load(level_path) as LevelDef
 	if baked == null:

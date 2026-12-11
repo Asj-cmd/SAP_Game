@@ -92,6 +92,18 @@ var _stuck_ticks: int = 0
 ## Ticks left of backing away to let somebody else through.
 var _yield_ticks: int = 0
 
+## Set by the crew before every drain (PT14-8, BotCrew._organise): this bot's
+## role in its family's plan (TeamPlan.Role), whether it is the one staying by
+## the banked cash, the rooms its family remembers raiders coming in by, and an
+## ambusher's post. A director nobody organises plays FLEX, as before.
+var role: int = TeamPlan.Role.FLEX
+var guard: bool = false
+var remembered: Array[StringName] = []
+var post: Vector3 = Vector3.ZERO
+## The route in hand goes by way of another room first (route_variety); when it
+## runs out, the real route is asked for at once.
+var _via: bool = false
+
 static func for_actor(
 	actor: int,
 	bot_profile: BotProfileDef,
@@ -259,6 +271,9 @@ func _decide(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[Strin
 
 	var best: BotTask = BotTask.none()
 	var best_score: float = -INF
+	var second: BotTask = null
+	var second_score: float = -INF
+	var weights: Vector4 = TeamPlan.weights(role)
 	for task: BotTask in _candidates(world, me):
 		var node: int = nav.stance_near(task.destination)
 		var distance: float = nav.distance_by_hops(hops, node)
@@ -271,11 +286,26 @@ func _decide(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[Strin
 			task.matches(_task),
 			claimed,
 			_rng.next_signed(profile.choice_noise),
-			_bonus(world, me, task)
+			_bonus(world, me, task),
+			role_scale(weights, task.kind),
+			weights.w
 		)
 		if score > best_score:
+			second = best
+			second_score = best_score
 			best_score = score
 			best = task
+		elif score > second_score:
+			second = task
+			second_score = score
+
+	# A mistake (PT14-8, Easy): now and then a NEW choice is the second best
+	# instead. Never while carrying (banking is the errand), never to keep a
+	# task, so it does not dither; drawn only by a profile that makes them.
+	if profile.mistake_rate > 0.0 and not me.is_carrying() and not best.matches(_task) \
+			and second != null and second_score > -INF:
+		if _rng.next_float() < profile.mistake_rate:
+			best = second
 
 	var changed: bool = not best.matches(_task)
 	_task = best
@@ -286,6 +316,27 @@ func _decide(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[Strin
 	if not _task.is_none():
 		claims[_task.key()] = actor_id
 	_plan(world, me, tick, false, claims, true)
+
+## A role's multiplier (TeamPlan.weights) on a task kind's value: steal,
+## defend, rescue; 1 for the rest (banking and patrols are nobody's speciality).
+static func role_scale(weights: Vector4, kind: BotTask.Kind) -> float:
+	match kind:
+		BotTask.Kind.STEAL:
+			return weights.x
+		BotTask.Kind.DEFEND:
+			return weights.y
+		BotTask.Kind.RESCUE:
+			return weights.z
+	return 1.0
+
+## Does this bot perceive an opponent at `point` at all (PT14-8)? Everyone on
+## the map, unless the profile has a perception_radius (Easy): then only within
+## it, flat.
+func perceives(me: SimEntity, point: Vector3) -> bool:
+	var reach: float = profile.perception_radius
+	if reach <= 0.0:
+		return true
+	return Vector2(point.x - me.position.x, point.z - me.position.z).length_squared() <= reach * reach
 
 ## Everything worth considering, before any of it is judged.
 ##
@@ -331,7 +382,7 @@ func _candidates(world: SimWorld, me: SimEntity) -> Array[BotTask]:
 		if other.team != me.team and not other.is_captured:
 			# Sneaking (PT6-5): a crouched opponent goes unnoticed beyond the
 			# notice distance, thief or not.
-			if not notices(world, me, other):
+			if not notices(world, me, other) or not perceives(me, other.position):
 				continue
 			# An intruder is only seizable on ground we own that is not a pen -
 			# the same condition CaptureSystem enforces. Proposing it anywhere
@@ -348,11 +399,16 @@ func _candidates(world: SimWorld, me: SimEntity) -> Array[BotTask]:
 
 	# A point IN the zone that can be walked to, not its box's centre: a yard's
 	# centre is inside the house it wraps (NavGraph.zone_point).
+	# An ambusher's own post stands in for the patrol of the room it is in.
+	var post_zone: StringName = &""
+	if role == TeamPlan.Role.AMBUSHER:
+		var at_post: ZoneDef = world.zone_at(post)
+		if at_post != null:
+			post_zone = at_post.id
 	for zone_id: StringName in world.zone_ids_in_resolution_order():
-		tasks.append(BotTask.make(
-			BotTask.Kind.PATROL, SimEntity.NO_ENTITY,
-			nav.zone_point(world, world.zones[zone_id], me.position), zone_id
-		))
+		var spot: Vector3 = post if zone_id == post_zone \
+			else nav.zone_point(world, world.zones[zone_id], me.position)
+		tasks.append(BotTask.make(BotTask.Kind.PATROL, SimEntity.NO_ENTITY, spot, zone_id))
 	return tasks
 
 ## Does a bot at `me` notice opponent `other` at all (PT6-5)? Always, except
@@ -378,6 +434,8 @@ static func notices(world: SimWorld, me: SimEntity, other: SimEntity) -> bool:
 ## on the next decision. Whose cash it is: a carriable's `team` is the team it
 ## belongs to (SimEntity), which is exactly what a player sees on the bundle.
 func _bonus(world: SimWorld, me: SimEntity, task: BotTask) -> float:
+	if task.kind == BotTask.Kind.PATROL:
+		return _post_bonus(world, me, task)
 	if task.kind != BotTask.Kind.DEFEND:
 		return 0.0
 	var target: SimEntity = world.get_entity(task.target_id)
@@ -394,6 +452,27 @@ func _bonus(world: SimWorld, me: SimEntity, task: BotTask) -> float:
 			bonus += profile.value_deposit
 	return bonus
 
+## What standing in a room is worth to this bot (PT14-8): a defender's own cash
+## room, an ambusher's post (TeamPlan.POST_BONUS); the vault guard's cash room
+## (vault_guard_bonus); a room raiders came in by, for anyone not raiding
+## (route_memory_bonus). Zero for a bot with no plan and a plain profile.
+func _post_bonus(world: SimWorld, me: SimEntity, task: BotTask) -> float:
+	var zone: ZoneDef = world.zones.get(task.zone_id, null)
+	if zone == null or not zone.is_owned_by(me.team):
+		return 0.0
+	var bonus: float = 0.0
+	var vault: bool = zone.role == ZoneDef.Role.CASH_ROOM
+	if vault and role == TeamPlan.Role.DEFENDER:
+		bonus += TeamPlan.POST_BONUS
+	if role == TeamPlan.Role.AMBUSHER and task.destination == post:
+		bonus += TeamPlan.POST_BONUS
+	if vault and guard:
+		bonus += profile.vault_guard_bonus
+	if profile.route_memory_bonus > 0.0 and role != TeamPlan.Role.RAIDER \
+			and role != TeamPlan.Role.DECOY and remembered.has(task.zone_id):
+		bonus += profile.route_memory_bonus
+	return bonus
+
 ## Enemies near enough to the destination to make going there expensive.
 ##
 ## The task's own target does not count against it. Otherwise every DEFEND is
@@ -407,6 +486,8 @@ func _threats(world: SimWorld, me: SimEntity, task: BotTask) -> int:
 			continue
 		var other: SimEntity = world.entities[entity_id]
 		if not other.is_actor() or other.team == me.team or other.is_captured:
+			continue
+		if not perceives(me, other.position):
 			continue
 		if other.position.distance_squared_to(task.destination) <= reach:
 			seen += 1
@@ -499,14 +580,70 @@ func _plan(
 		_next_repath_tick = tick + 1
 		return
 	claims[ROUTE_SLOT] = actor_id
+	# A new raid may go by way of another room first (route_variety); a raid
+	# already under way, whose via route ran out, now goes straight on.
+	var fresh: bool = _planned_kind != _task.kind or _planned_target != _task.target_id
+	var aim: Vector3 = destination
+	_via = false
+	if fresh:
+		aim = _via_point(world, destination)
+		_via = aim != destination
 	_leg = 0
 	_planned_for = destination
 	_planned_kind = _task.kind
 	_planned_target = _task.target_id
 	var stamp: int = Time.get_ticks_usec() if timing else 0
-	_route = nav.route(me.position, destination)
+	_route = nav.route(me.position, aim)
 	if timing:
 		_cost("route search", stamp)
+
+## Where a new STEAL route should lead first (PT14-8, route_variety): the
+## destination itself, or the patrol point of another room of the house the
+## cash is in, when going that way is estimated at most route_variety longer
+## (walking distance to the room from this bot's distance table, plus the
+## straight line on). Picked by weighted random on this bot's own stream: the
+## direct way weighs 1, a room's weight falls from 1 to 0 as its extra length
+## grows to the limit. No extra route search: the second leg is searched when
+## the first runs out, like any repath.
+func _via_point(world: SimWorld, destination: Vector3) -> Vector3:
+	if profile.route_variety <= 0.0 or _task.kind != BotTask.Kind.STEAL or not _has_hops:
+		return destination
+	var target_zone: ZoneDef = world.zones.get(_task.zone_id, null)
+	if target_zone == null or target_zone.owner_team == &"":
+		return destination
+	var direct: float = nav.distance_by_hops(_hops, nav.stance_near(destination))
+	if direct <= 0.0:
+		return destination
+	var limit: float = direct * profile.route_variety
+	var spots: Array[Vector3] = [destination]
+	var weights: Array[float] = [1.0]
+	var total: float = 1.0
+	for zone_id: StringName in world.zone_ids_in_resolution_order():
+		var zone: ZoneDef = world.zones[zone_id]
+		if zone_id == target_zone.id or zone.owner_team != target_zone.owner_team \
+				or zone.role == ZoneDef.Role.JAIL:
+			continue
+		var spot: Vector3 = nav.zone_point(world, zone, destination)
+		var to_room: float = nav.distance_by_hops(_hops, nav.stance_near(spot))
+		if to_room < 0.0:
+			continue
+		var extra: float = maxf(0.0, to_room + spot.distance_to(destination) - direct)
+		if extra > limit:
+			continue
+		var weight: float = 1.0 - extra / limit
+		if weight <= 0.0:
+			continue
+		spots.append(spot)
+		weights.append(weight)
+		total += weight
+	if spots.size() == 1:
+		return destination
+	var pick: float = _rng.next_float() * total
+	for i: int in spots.size():
+		pick -= weights[i]
+		if pick < 0.0:
+			return spots[i]
+	return destination
 
 ## Keeps a chase route by moving its last point onto the target's new lead
 ## point, instead of searching again (PT4-8 tick cost). True when it did.
@@ -596,6 +733,10 @@ func _steer(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[String
 		return _send_intent(straight, tick)
 	while _leg < _route.size() and _has_reached(me, _route[_leg]):
 		_leg += 1
+	if _leg >= _route.size() and _via:
+		# Through the other room: on to the real destination, next tick.
+		_via = false
+		_next_repath_tick = tick + 1
 	if _leg >= _route.size():
 		var lean: Vector3 = _lean_in_heading(world, me)
 		if lean != Vector3.ZERO:
