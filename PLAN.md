@@ -658,7 +658,7 @@ lifts the Playtest 13 receipt freeze.
   (c) A player on a different game version is told nothing today (only `LobbyState.VERSION` and the snapshot
   format exist): show a clear "different version" message on join. Tests with two instances
   (`mp_walkthrough.mjs` / `net_lobby`), checked by logs and numbers. No frames.
-- [ ] **PA-4 Split greybox_main.gd.** It is 4,014 lines (the biggest blocks: rendering, about lines
+- [x] **PA-4 Split greybox_main.gd.** *(Done 2026-12-11: `game/greybox/` -> `game/match/`, `GameMain` (`game_main.gd/.tscn`), `MatchLevel` (`match_level.gd`), `match_level_test`; uids unchanged. `game_main.gd` 4,077 -> 1,429 lines, split into RefCounted helpers holding `main`: `MatchRender` 1,118, `CapturePosing` (game/debug) 589, `EndFlow` 471, `MenuFlow` 311, `MatchHudDriver` 257. No behaviour change: full verify healthy, bot match identical. No frames. See PROGRESS.md.)* It is 4,014 lines (the biggest blocks: rendering, about lines
   2589-3548; debug frame-capture posing, about 634-1208). Split it into match screen, HUD, menus / lobby UI,
   end sequence and debug-capture files, and rename "greybox" where it is now the real game (the folder
   `game/greybox/` with 30 files, `greybox_main.tscn` as the main scene, `greybox_level.gd`, the test
