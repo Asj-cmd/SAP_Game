@@ -637,7 +637,7 @@ lifts the Playtest 13 receipt freeze.
 
 ## Production audit (user's assistant, 2026-12-09): after PT14-8, in this order
 
-- [ ] **PA-1 Colour-blind option.** Green vs orange-red families are hard for red-green colour-blind players
+- [x] **PA-1 Colour-blind option.** *(Done 2026-12-11: Settings "Colours: Standard / Colour-blind safe" (per machine, `[video] colours`, never sent; `--colour-palette=`); safe pair Okabe-Ito blue #0072B2 / orange #E69F00 (contrast 2.3:1, standard 1.3:1) swapped into the theme's colour dictionaries in place; diagonal hatch on team_b's HUD bar share, Tab map footprint, lobby stripe, name-box swatch and receipt chip. 2D updates live, 3D (outfits, doors, roofs, dressing) on the next match from the menu. Family names unchanged (REVIEW). `player_settings_test` 150 -> 173. Frames in `autobuild/frames/pa_1/`, no redo. See PROGRESS.md.)* Green vs orange-red families are hard for red-green colour-blind players
   (their brightness differs only about 1.3:1). Add a Settings option with a safe pair (for example blue vs
   orange) plus a pattern or shape tell. It is each player's own view (not sent to others). Several places
   build the colours once and keep them (the team-tell overlay, the lobby stripe, the family name box swatch,

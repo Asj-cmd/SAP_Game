@@ -333,10 +333,10 @@ func _draw_map() -> void:
 		# PA-1: the second family's footprint hatched (the map is turned by whole
 		# quarter turns, so the corners span an axis-aligned box).
 		if foot.team == ArtTheme.HATCHED_TEAM:
-			var box: Rect2 = Rect2(corners[0], Vector2.ZERO)
+			var span: Rect2 = Rect2(corners[0], Vector2.ZERO)
 			for corner: Vector2 in corners:
-				box = box.expand(corner)
-			UiTheme.draw_hatch(self, box, Color(family.darkened(0.5), 0.35), 7.0, 1.5)
+				span = span.expand(corner)
+			UiTheme.draw_hatch(self, span, Color(family.darkened(0.5), 0.35), 7.0, 1.5)
 		corners.append(corners[0])
 		draw_polyline(corners, family.darkened(0.35), 2.0)
 	for panel: Vector2 in _outline.fence_panels:
