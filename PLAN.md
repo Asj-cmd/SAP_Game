@@ -649,7 +649,7 @@ lifts the Playtest 13 receipt freeze.
   Cash Grab/logs`). Make sure exported builds keep it and that each run starts with a short header (game
   version, OS, GPU, renderer). Settings gets **"Open log folder"** and **"Copy log"**; `HOW_TO_PLAY.md` says
   how to send it. Test the header and the buttons' paths. No frames.
-- [ ] **PA-3 Host left, guest dropped, wrong version.** (a) When the host leaves (Esc > Leave, F10, Back to
+- [x] **PA-3 Host left, guest dropped, wrong version.** *(Done 2026-12-11: `close()` on every transport tells the other end first (ENet guest hears it in 0 ms, was ~30 s); a guest whose host left lands on the title "The host left."; a dropped guest's body stops (host sends `MoveCommand.stop`), everyone sees "<name> dropped. A bot takes over in 8 s" / "A bot took <name>'s place" / "<name> is back" from `LobbyState.seat_news`; `LobbyState` v11 seat flags (away / held), a held seat shows as a bot; HELLO carries protocol + version, mismatch -> `TAG_REFUSE` and "Different version: you have X, the host has Y". `lobby_test` 269 -> 297, `transport_test` 50 -> 52, net_lobby and `mp_walkthrough --host-leaves` checks. No frames. See PROGRESS.md.)* (a) When the host leaves (Esc > Leave, F10, Back to
   the street, lobby Cancel), the transport is destroyed without telling the guests, so they only notice
   after ENet's timeout (about 30 s): disconnect peers properly first, and show a clean **"The host left"**
   screen that returns everyone to the menu. (b) A guest dropping mid-match: today the body keeps walking on
