@@ -1,7 +1,8 @@
 class_name SettingsPanel
 extends VBoxContainer
 ## Mouse sensitivity, the four volumes (master, music, effects, footsteps), picture,
-## the team tell options (PT4-7, from the menu), and the keyboard keys. Shared by the
+## the team tell options (PT4-7, from the menu), the error log's two buttons (PA-2),
+## and the keyboard keys. Shared by the
 ## main menu and the pause panel. Every change is saved at once (PlayerSettings).
 ##
 ## A key is rebound by clicking it and pressing the new one; Esc cancels. Mouse
@@ -109,6 +110,10 @@ func _init() -> void:
 		tell_grid.add_child(box)
 		_tell_boxes[option] = box
 
+	# PA-2: the error log (Godot's own file log), for a player to send when
+	# something goes wrong. Left column: it has more room than the keys side.
+	left.add_child(_log_row())
+
 	right.add_child(_heading("Keys"))
 	var keys_label: Label = Label.new()
 	keys_label.text = "Click one, then press the new key; Esc cancels."
@@ -200,6 +205,32 @@ func _row(parent: Container, text: String, control: Control) -> void:
 	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, 40.0 if control is CheckBox else 150.0)
 	row.add_child(control)
 	parent.add_child(row)
+
+## "Error log  [Open log folder] [Copy log]"; the copy button says "Copied" (or
+## "No log yet") for 2 s.
+func _log_row() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var label: Label = Label.new()
+	label.text = Words.say(&"log_row", "Error log")
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var open: Button = Button.new()
+	open.text = Words.say(&"log_open", "Open log folder")
+	open.theme_type_variation = UiTheme.SMALL_BUTTON
+	open.pressed.connect(func() -> void: ErrorLog.open_folder())
+	row.add_child(open)
+	var copy: Button = Button.new()
+	var copy_text: String = Words.say(&"log_copy", "Copy log")
+	copy.text = copy_text
+	copy.theme_type_variation = UiTheme.SMALL_BUTTON
+	copy.pressed.connect(func() -> void:
+		var copied: int = ErrorLog.copy_to_clipboard()
+		copy.text = Words.say(&"log_copied", "Copied") if copied > 0 else Words.say(&"log_none", "No log yet")
+		get_tree().create_timer(2.0).timeout.connect(func() -> void:
+			if is_instance_valid(copy):
+				copy.text = copy_text))
+	row.add_child(copy)
+	return row
 
 func _slider(parent: Container, text: String, value: float, low: float, high: float, on_change: Callable) -> void:
 	var row: HBoxContainer = HBoxContainer.new()

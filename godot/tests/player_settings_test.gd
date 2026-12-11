@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 173 # +5 PT14-8 bot difficulty, +23 PA-1 palette
+const EXPECTED_CHECKS: int = 204 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_retired_free_key()
 	_test_bindings()
 	_test_palette()
+	_test_error_log()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -405,6 +406,50 @@ func _test_light_moods() -> void:
 		_check("light, daylight %s is neutral (spread %.2f)" % [each[0], spread], spread <= 0.06, true)
 	for node: Node in nodes:
 		node.free()
+
+# PA-2: the error log's header, folder, copied text, words and (headless) buttons.
+func _test_error_log() -> void:
+	var header: PackedStringArray = ErrorLog.header_lines()
+	_check("log header: first line names the version", header[0],
+		"=== Cash Grab %s ===" % ProjectSettings.get_setting("application/config/version"))
+	for field: String in ["Godot", "OS", "CPU", "GPU", "Renderer", "Window", "Locale", "Started", "Log"]:
+		var value: String = ""
+		for line: String in header:
+			if line.begins_with(field + ": "):
+				value = line.trim_prefix(field + ": ")
+		_check("log header: %s has a value" % field, value != "", true)
+	_check("log header: no full path (account name)", "\n".join(header).contains(ErrorLog.log_dir()), false)
+	_check("log dir: absolute", ErrorLog.log_dir().is_absolute_path(), true)
+	_check("log dir: ends in logs", ErrorLog.log_dir().trim_suffix("/").get_file(), "logs")
+	_check("log file: godot.log", ErrorLog.log_file().get_file(), "godot.log")
+
+	# Twenty 9-byte lines "line 000\n" .. "line 019\n" (180 bytes).
+	var sample_path: String = "user://log_copy_test.log"
+	var sample: String = ""
+	for i: int in 20:
+		sample += "line %03d\n" % i
+	var file: FileAccess = FileAccess.open(sample_path, FileAccess.WRITE)
+	file.store_string(sample)
+	file.close()
+	# Each case: name, cap in bytes, path, the copied text.
+	var cases: Array[Array] = [
+		["all of a small file", ErrorLog.COPY_CAP, sample_path, sample],
+		["cut mid-line starts at the next line", 30, sample_path, "line 017\nline 018\nline 019\n"],
+		["cut on a line start keeps that line", 27, sample_path, "line 017\nline 018\nline 019\n"],
+		["cap under one line copies nothing", 5, sample_path, ""],
+		["no file", ErrorLog.COPY_CAP, "user://no_such_log.log", ""],
+	]
+	for case: Array in cases:
+		var copied: String = ErrorLog.copy_text(case[1], case[2])
+		_check("copy log: %s" % case[0], copied, case[3])
+		_check("copy log: %s within the cap" % case[0], copied.to_utf8_buffer().size() <= case[1], true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sample_path))
+
+	for key: StringName in [&"log_row", &"log_open", &"log_copy", &"log_copied", &"log_none"]:
+		_check("log words: %s" % key, Words.say(key, "") != "", true)
+	# Headless is unattended: neither button opens a window or fills the clipboard.
+	_check("log buttons: folder not opened headless", ErrorLog.open_folder(), false)
+	_check("log buttons: nothing copied headless", ErrorLog.copy_to_clipboard(), 0)
 
 func _remove() -> void:
 	if FileAccess.file_exists(TEST_PATH):

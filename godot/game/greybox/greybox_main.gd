@@ -288,6 +288,9 @@ var _fb_scores: Dictionary[StringName, int] = {}
 var _fb_air: int = 0
 
 func _ready() -> void:
+	# PA-2: the log's header (version, OS, GPU, renderer...) before anything is built,
+	# so a player's godot.log says what machine it came from.
+	ErrorLog.print_header()
 	# PT13-6: a Retina Mac gives the window in device pixels (2x the points), so the
 	# 2D layer is scaled by the screen's scale and text keeps its size there (Windows
 	# reports 1; `--ui-scale=N` forces it, the Retina stand-in); a window smaller than

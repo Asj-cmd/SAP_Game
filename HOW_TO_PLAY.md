@@ -130,6 +130,26 @@ under your left hand next to W). The title screen shows the game's version (unde
 everyone in a feud should have the same one. What to try on a Mac the first time is in
 `PLAYTEST.md` at the top of the project ("Mac checklist").
 
+### If something goes wrong: send the log
+
+The game writes a log of every run: what happened, any errors, and at the top a few lines about the
+computer (game version, operating system, graphics card). It never holds your name, and the game
+never sends it anywhere by itself.
+
+1. Open **Settings** (from the title screen, or Esc in a match). In the left column, on the
+   **Error log** row:
+   - **Copy log** puts the end of this run's log on the clipboard (the button says "Copied").
+     Paste it into a message to whoever runs the playtest.
+   - **Open log folder** opens the folder with the log files, so you can attach them instead.
+2. The folder, if you'd rather find it yourself:
+   - Windows: `%APPDATA%\Godot\app_userdata\Cash Grab\logs` (paste it into the Explorer address bar)
+   - Mac: `~/Library/Application Support/Godot/app_userdata/Cash Grab/logs` (in Finder: Go > Go to
+     Folder, paste it)
+3. Send **`godot.log`**: that is the run you have open now, or the last one if the game is closed. If
+   the problem was in an earlier run (for example the game crashed and you started it again), also
+   send the older `godot2026-...log` files; the name says when that run started. The game keeps
+   the last five.
+
 ## Controls
 
 | | |
