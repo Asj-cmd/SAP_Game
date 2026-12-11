@@ -44,6 +44,12 @@ func _build() -> void:
 				var n: PackedStringArray = band.split(":")
 				_bands.append(Vector3(float(n[0]), float(n[1]), float(n[2])))
 	var x: float = 0.0
+	# PT14-4: `--pitch=deg` tips every body about its side axis at the feet
+	# (negative: leaning back), as EndSet does with the sledging son.
+	var pitch: float = 0.0
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--pitch="):
+			pitch = float(arg.substr(8))
 	for spec: String in rows:
 		var who_clip: PackedStringArray = spec.split(":")
 		var clip_at: PackedStringArray = who_clip[1].split("@")
@@ -60,6 +66,7 @@ func _build() -> void:
 		holder.position = Vector3(x, 0.0, 0.0)
 		x += 400.0
 		holder.add_child(art)
+		art.rotation_degrees.x = pitch
 		root.add_child(holder)
 		if not FigureAnimation.pose(art, StringName(clip_at[0]), float(clip_at[1])):
 			print("no clip %s" % clip_at[0])

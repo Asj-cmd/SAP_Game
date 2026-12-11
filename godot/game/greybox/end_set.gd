@@ -78,8 +78,11 @@ const SOLD_BOARD_BOTTOM: float = 250.0
 ## PT14-3: the dad's lane (and his bed pile) 60 back from PT13-5's -40, so his
 ## arms swept out on the pile stay clear of the mom's flinging arm on the lap's
 ## far side (it reaches 90 to her right, toward the house).
-const LUXURY_SPOTS: Array[Vector2] = [Vector2(-230, -100), Vector2(347, 412), Vector2(390, -40), Vector2(-220, 178)]
-const LUXURY_FACES: Array[Vector2] = [Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0.35)]
+## PT14-4 (REVIEW): the dad's lane and bed moved to the pool's right, past x 480
+## and back by the house's corner (z -350); he runs in from the right (-x), so
+## the mom's lap (LAP_START) never passes between the camera and him.
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(347, 412), Vector2(390, -40), Vector2(-220, 178)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0.35)]
 
 ## PT13-5: the losers' street. The road's top in the set frame (the set's origin
 ## is the pavement's top), the car that pulls up by the mom (the street's
@@ -97,17 +100,24 @@ const CAR_STOP_AT: float = 3.0
 ## road (-x), when it loops back (off shot, after the shot ends), its thickness.
 const SLEDGE_LANE: float = 150.0
 const SLEDGE_FROM: float = 430.0
+## (PT14-4: doubling the speed runs the board into the stopped car; kept.)
 const SLEDGE_SPEED: float = 100.0
 const SLEDGE_LOOP: float = 8.0
 const SLEDGE_THICK: float = 3.0
-## PT14-3: he crouches ON the board: the `sledge` clip's lowest vertex is this
-## share of his height below his origin (measured, tools/end_pose_probe.gd: 4.5
-## of 145), and the board's white face and word stand SLEDGE_FACE over its top.
-const SLEDGE_FEET: float = 0.032
+## PT14-4 (REVIEW): he sits ON the board leaning back like a sledger, knees
+## up, feet forward: the `sit` clip tipped SLEDGE_PITCH degrees about his side
+## axis at the feet (the crouch pitched him head first off the board's front).
+## Measured tipped (tools/end_pose_probe.gd --pitch=-52, at 145 tall): his
+## lowest vertex (a heel; the seat 5.7 above it) this share of his height below
+## his origin, his pelvis this share behind it; his pelvis rides over the
+## board's middle. The board's white face and word stand SLEDGE_FACE over its top.
+const SLEDGE_PITCH: float = -52.0
+const SLEDGE_FEET: float = 0.1014
+const SLEDGE_SEAT_BACK: float = 0.2938
 const SLEDGE_FACE: float = 1.0
-## His drawn body crouching (cm at 145 tall, his own space: x left, y up, z
-## ahead; measured over the clip), for the clearance test.
-const SLEDGE_BODY: AABB = AABB(Vector3(-20.2, -4.5, -43.4), Vector3(49.7, 85.9, 97.6))
+## His drawn body tipped (cm at 145 tall, his heading's space: x left, y up, z
+## ahead, about his feet; measured over the clip), for the clearance test.
+const SLEDGE_BODY: AABB = AABB(Vector3(-21.6, -14.7, -111.6), Vector3(40.5, 90.0, 118.1))
 ## The winners' mom: her lap round the pool, LAP_MARGIN outside the coping,
 ## corners LAP_RADIUS round, LAP_SPEED along it (from LUXURY_SPOTS[1], up the
 ## right side, across the far side, down the left side: she never crosses in
@@ -117,8 +127,11 @@ const SLEDGE_BODY: AABB = AABB(Vector3(-20.2, -4.5, -43.4), Vector3(49.7, 85.9, 
 ## (figure_anims.json `feed` / `jog` stride_speed).
 const LAP_MARGIN: float = 45.0
 const LAP_RADIUS: float = 70.0
-const LAP_SPEED: float = 190.0
-const LAP_START: float = -100.0
+## PT14-4: she starts on the far side just left of the dad's bed on screen
+## (x 151) and runs away from him (-x), slower (190 -> 140) so the shot's 6 s end
+## on the left side, before the near side in front of the camera.
+const LAP_SPEED: float = 140.0
+const LAP_START: float = 460.0
 const JOG_STRIDE: float = 524.8
 ## Her bundles leave the right hand at these times of the feed clip (its two
 ## flings per stride, FEED_EVERY long), from about here (shares of her height:
@@ -149,7 +162,7 @@ const LAP_KEEP: float = 55.0
 ## overhead to out wide, the money angel). No bounce (D2).
 const ANGEL_WAIT: float = 0.25
 const ANGEL_RUN: float = 0.55
-const ANGEL_TAKEOFF_X: float = -80.0
+const ANGEL_TAKEOFF_X: float = 685.0
 const ANGEL_JUMP: float = 0.65
 const ANGEL_ARC: float = 63.0
 const ANGEL_TAKEOFF_HIP: float = 0.472
@@ -158,7 +171,9 @@ const ANGEL_POSE_AT: float = 0.4
 const ANGEL_SWEEP_TO: float = 0.8
 const ANGEL_SWEEP_TIME: float = 0.8
 const ANGEL_REST: float = 0.5
-const ANGEL_BACK: float = 15.0
+## (PT14-4: 15 -> 20 with the longer bed, so pelvis to knees lie on its top
+## layer; only the shins pass its end.)
+const ANGEL_BACK: float = 20.0
 ## Measured on the dad in the `angel` clip (tools/end_pose_probe.gd), his own
 ## space (x left, y up, z ahead; the clip lays him face down about his origin),
 ## cm at 180 tall: his pelvis joint at ANGEL_POSE_AT; his belly, the lowest
@@ -289,8 +304,10 @@ const LUXURY_PROPS: Array[Dictionary] = [
 ## his run, x), the second moved off the mom's lap.
 ## PT14-3: both moved back with the dad's lane (the bed 10 left, clear of the
 ## right plant).
+## PT14-4 (REVIEW): the bed 5 long (`base`, along his length) x 4 wide (`wide`),
+## so he lies on it chest to knees, beside the pool past x 480 with his lane.
 const LUXURY_PILES: Array[Dictionary] = [
-	{"name": "bed", "at": Vector2(100, -100), "turn": 0.0, "base": 4, "layers": 2},
+	{"name": "bed", "at": Vector2(500, -350), "turn": 0.0, "base": 5, "wide": 4, "layers": 2},
 	{"at": Vector2(-110, -205), "turn": -20.0, "base": 3, "layers": 2},
 	# PT13-5: one bundle (a 2 x 2 pile of the real 44 cm bundles hung off the
 	# seat; the test had measured it with a toy bundle size).
@@ -445,7 +462,7 @@ static func clip_for(role: StringName) -> StringName:
 		&"toast_noodle":
 			return &"toast"
 		&"sign_sledge":
-			return &"sledge"
+			return &"sit"
 		&"money_angel":
 			return &"angel"
 		&"victory_laps":
@@ -479,7 +496,7 @@ static func clip_at(role: StringName, t: float, height: float) -> Dictionary:
 			if t < ANGEL_WAIT:
 				return {"clip": &"idle", "at": 0.0}
 			if t < ANGEL_WAIT + ANGEL_RUN:
-				var speed: float = (ANGEL_TAKEOFF_X - LUXURY_SPOTS[0].x) / ANGEL_RUN
+				var speed: float = absf(ANGEL_TAKEOFF_X - LUXURY_SPOTS[0].x) / ANGEL_RUN
 				return {"clip": &"jog", "at": (t - ANGEL_WAIT) * speed / (JOG_STRIDE * scale)}
 			var since: float = t - (ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP)
 			if since < 0.0:
@@ -515,7 +532,10 @@ static func pose_at(role: StringName, t: float, height: float) -> Transform3D:
 			var to_car: Vector2 = (driver - SQUALOR_SPOTS[1]).normalized()
 			return _stand(SQUALOR_SPOTS[1], (to_car + Vector2(0.0, 0.6)).normalized(), 0.0)
 		&"sign_sledge":
-			return _stand(sledge_at(t), SQUALOR_FACES[3], ROAD_Y + SLEDGE_THICK + SLEDGE_FACE + height * SLEDGE_FEET)
+			var face: Vector2 = SQUALOR_FACES[3].normalized()
+			var feet: Vector2 = sledge_at(t) + face * height * SLEDGE_SEAT_BACK
+			var upright: Transform3D = _stand(feet, face, ROAD_Y + SLEDGE_THICK + SLEDGE_FACE + height * SLEDGE_FEET)
+			return Transform3D(upright.basis * Basis(Vector3.RIGHT, deg_to_rad(SLEDGE_PITCH)), upright.origin)
 	for set_kind: Kind in [Kind.SQUALOR, Kind.LUXURY]:
 		var roles: Array[StringName] = SQUALOR_ROLES if set_kind == Kind.SQUALOR else LUXURY_ROLES
 		var slot: int = roles.find(role)
@@ -563,8 +583,9 @@ static func _angel_pose(t: float, height: float) -> Transform3D:
 ## the pile's middle, his belly ANGEL_REST over its top.
 static func angel_lying(height: float) -> Transform3D:
 	var top: Vector3 = bed_top()
+	var face: Vector2 = LUXURY_FACES[0].normalized()
 	return Transform3D(Basis(Vector3.UP, _heading(LUXURY_FACES[0])),
-		top + Vector3(-ANGEL_BACK, ANGEL_REST + ANGEL_BELLY * height / 180.0, 0.0))
+		top + Vector3(-face.x * ANGEL_BACK, ANGEL_REST + ANGEL_BELLY * height / 180.0, -face.y * ANGEL_BACK))
 
 ## The top middle of the dad's bed pile (set frame).
 static func bed_top() -> Vector3:
@@ -577,20 +598,23 @@ static func pile_height(layers: int, bundle: Vector3) -> float:
 	return bundle.y * layers + LAYER_GAP * (layers - 1)
 
 ## PT14-3: where each bundle of a pile goes, in the pile's own frame (its base
-## centre at the origin): the bundle's bottom middle. `base` x `base` on the
-## bottom layer, each layer one smaller and centred, PILE_GAP apart side by
-## side, LAYER_GAP between layers, none turned.
-static func pile_bundles(base: int, layers: int, bundle: Vector3) -> Array[Vector3]:
+## centre at the origin): the bundle's bottom middle. `base` (along x) x `wide`
+## (along z; 0 = `base`, PT14-4) on the bottom layer, each layer one smaller
+## each way and centred, PILE_GAP apart side by side, LAYER_GAP between layers,
+## none turned.
+static func pile_bundles(base: int, layers: int, bundle: Vector3, wide: int = 0) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var count: int = base
+	var across: int = wide if wide > 0 else base
 	for layer: int in layers:
-		if count <= 0:
+		if count <= 0 or across <= 0:
 			break
 		for i: int in count:
-			for j: int in count:
+			for j: int in across:
 				out.append(Vector3((i - (count - 1) * 0.5) * (bundle.x + PILE_GAP),
-					layer * (bundle.y + LAYER_GAP), (j - (count - 1) * 0.5) * (bundle.z + PILE_GAP)))
+					layer * (bundle.y + LAYER_GAP), (j - (across - 1) * 0.5) * (bundle.z + PILE_GAP)))
 		count -= 1
+		across -= 1
 	return out
 
 ## PT14-3: the drawn body of role's figure `t` into its scene, `height` tall,
@@ -619,8 +643,10 @@ static func role_body(role: StringName, t: float, height: float) -> Array[Dictio
 				Vector3(FEED_REACH, (FEED_ARM_Y.y - FEED_ARM_Y.x) * height / 176.0, 24.0))))
 			return out
 		&"sign_sledge":
+			# Measured already tipped, in his heading's space.
 			var k: float = height / 145.0
-			out.append(body_box(String(role), pose, yaw, AABB(SLEDGE_BODY.position * k, SLEDGE_BODY.size * k)))
+			out.append(body_box(String(role), Transform3D(yaw, pose.origin), yaw,
+				AABB(SLEDGE_BODY.position * k, SLEDGE_BODY.size * k)))
 			return out
 		&"cash_cannon":
 			out.append(body_box(String(role), pose, yaw, square))
@@ -706,8 +732,8 @@ static func car_footprint(t: float, size: Vector3 = CAR_SIZE) -> Dictionary:
 
 ## The son's board's footprint `t` into the scene (it slides under him).
 static func sledge_footprint(t: float) -> Dictionary:
-	var at: Vector3 = pose_at(&"sign_sledge", t, SLOT_HEIGHTS[3]).origin
-	return _footprint("sledge", Basis(Vector3.UP, PI * 0.5), Vector3(at.x, ROAD_Y + SLEDGE_THICK * 0.5, at.z),
+	var at: Vector2 = sledge_at(t)
+	return _footprint("sledge", Basis(Vector3.UP, PI * 0.5), Vector3(at.x, ROAD_Y + SLEDGE_THICK * 0.5, at.y),
 		Vector3(SOLD_BOARD.y, SLEDGE_THICK, SOLD_BOARD.x), ROAD_Y)
 
 ## Where the bin fire's flames are (set frame): the noodle's target.
@@ -811,7 +837,7 @@ static func piles(set_kind: Kind) -> Array[Dictionary]:
 			var flat: Vector2 = row["at"]
 			at = Transform3D(Basis(Vector3.UP, deg_to_rad(float(row.get("turn", 0.0)))), Vector3(flat.x, 0.0, flat.y))
 		out.append({"name": String(row.get("name", "pile")), "at": at, "base": int(row["base"]),
-			"layers": int(row["layers"])})
+			"wide": int(row.get("wide", row["base"])), "layers": int(row["layers"])})
 	return out
 
 ## PT12-2: the ground footprints of everything standing in a set (set frame):
@@ -834,7 +860,7 @@ static func footprints(set_kind: Kind, bundle: Vector3 = BUNDLE_SIZE, slots: int
 		var at: Transform3D = pile["at"]
 		var base: int = int(pile["base"])
 		var across: Vector3 = Vector3((bundle.x + PILE_GAP) * base - PILE_GAP, pile_height(int(pile["layers"]), bundle),
-			(bundle.z + PILE_GAP) * base - PILE_GAP)
+			(bundle.z + PILE_GAP) * int(pile["wide"]) - PILE_GAP)
 		out.append(_footprint(pile["name"], at.basis, at.origin + Vector3.UP * across.y * 0.5, across, at.origin.y))
 	if set_kind == Kind.LUXURY:
 		var outer: Vector2 = POOL_SIZE + Vector2(POOL_EDGE, POOL_EDGE) * 2.0
@@ -1248,7 +1274,7 @@ func _luxury() -> void:
 	_pool()
 	_place_props()
 	for pile: Dictionary in piles(kind):
-		_pile(pile["at"], int(pile["base"]), int(pile["layers"]))
+		_pile(pile["at"], int(pile["base"]), int(pile["layers"]), int(pile["wide"]))
 	# The rain.
 	_rain = MultiMeshInstance3D.new()
 	var many: MultiMesh = MultiMesh.new()
@@ -1521,9 +1547,9 @@ func _tub(at: Transform3D, rim: float) -> void:
 
 ## A pile of bundles (`pile_bundles`): `base` x `base` on the bottom layer,
 ## `layers` high, each layer one smaller, its base centre at `at`.
-func _pile(at: Transform3D, base: int, layers: int) -> void:
+func _pile(at: Transform3D, base: int, layers: int, wide: int = 0) -> void:
 	var placed: Array[Transform3D] = []
-	for bottom: Vector3 in pile_bundles(base, layers, _bundle_size):
+	for bottom: Vector3 in pile_bundles(base, layers, _bundle_size, wide):
 		placed.append(at * Transform3D(Basis(), bottom))
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D

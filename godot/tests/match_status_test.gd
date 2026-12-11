@@ -1420,7 +1420,8 @@ func _test_end_paths() -> void:
 ## The winners' mom (body and flinging arm): 5 cm clear of every prop, pile and
 ## the pool, the dad, the daughter and her cannon and the son at every sample,
 ## at 2v2 / 3v3 / 4v4, and of every bundle at rest on the lawn. The losers'
-## son crouches on his board, which slides with him; no SOLD post at 4v4.
+## son sits on his board (PT14-4: pelvis over its middle), which slides with
+## him; no SOLD post at 4v4.
 func _test_end_bodies() -> void:
 	const H: float = 180.0
 	var scene: float = EndSequence.LENGTH - EndSequence.SPLIT
@@ -1435,7 +1436,7 @@ func _test_end_bodies() -> void:
 	var bed_top: float = -INF
 	for pile: Dictionary in EndSet.piles(EndSet.Kind.LUXURY):
 		var at: Transform3D = pile["at"]
-		var bottoms: Array[Vector3] = EndSet.pile_bundles(int(pile["base"]), int(pile["layers"]), size)
+		var bottoms: Array[Vector3] = EndSet.pile_bundles(int(pile["base"]), int(pile["layers"]), size, int(pile["wide"]))
 		for i: int in bottoms.size():
 			var middle: Vector3 = at * (bottoms[i] + Vector3.UP * size.y * 0.5)
 			var made: Dictionary = EndSet._footprint("bundle", at.basis, middle, size, middle.y - size.y * 0.5)
@@ -1447,7 +1448,7 @@ func _test_end_bodies() -> void:
 				var apart: float = maxf(d.x - size.x, maxf(d.y - size.y, d.z - size.z))
 				if apart < 0.4 and touching == "":
 					touching = "%s: bundles %d and %d %.2f apart" % [pile["name"], i, j, apart]
-	_count(bundles.size() == 39 and touching == "", "luxury piles: %d bundles; %s" % [bundles.size(), touching])
+	_count(bundles.size() == 46 and touching == "", "luxury piles: %d bundles; %s" % [bundles.size(), touching])
 	_count(absf(bed_top - EndSet.bed_top().y) < 0.01, "luxury: bed top %.2f, EndSet says %.2f" % [bed_top, EndSet.bed_top().y])
 	var solid: Array[Dictionary] = props.duplicate()
 	solid.append_array(bundles)
@@ -1527,14 +1528,17 @@ func _test_end_bodies() -> void:
 		var t: float = EndSequence.SPLIT * n / 29.0
 		var son: Dictionary = EndSet.role_body(&"sign_sledge", t, EndSet.SLOT_HEIGHTS[3])[0]
 		var board: Dictionary = EndSet.sledge_footprint(t)
+		# PT14-4: his pelvis (SLEDGE_SEAT_BACK behind his feet) over the board's middle.
 		var feet: Vector3 = EndSet.pose_at(&"sign_sledge", t, EndSet.SLOT_HEIGHTS[3]).origin
+		var seat: Vector2 = Vector2(feet.x, feet.z) \
+			- EndSet.SQUALOR_FACES[3].normalized() * EndSet.SLOT_HEIGHTS[3] * EndSet.SLEDGE_SEAT_BACK
 		for corner: Vector2 in _footprint_corners(son):
 			if EndSet.outside_by(board, corner) > 0.0 and ride == "":
 				ride = "at %.2f s his body is off the board at %s" % [t, corner]
-		if (float(son["bottom"]) < float(board["top"]) or Vector2(feet.x, feet.z).distance_to(board["centre"]) > 0.5) \
+		if (float(son["bottom"]) < float(board["top"]) or seat.distance_to(board["centre"]) > 0.5) \
 				and ride == "":
 			ride = "at %.2f s his bottom %.1f, the board's top %.1f, %.1f off its middle" % [t, son["bottom"],
-				board["top"], Vector2(feet.x, feet.z).distance_to(board["centre"])]
+				board["top"], seat.distance_to(board["centre"])]
 	_count(ride == "", "squalor: the son on his board %s" % ride)
 	var posts: Array[int] = []
 	for slots: int in [3, 4]:
