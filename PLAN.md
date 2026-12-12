@@ -682,7 +682,7 @@ lifts the Playtest 13 receipt freeze.
   `contents: write`. If it needs a secret or a repository setting from the user (for example Actions
   permissions, or minutes on a private repository), put exact steps in `BLOCKED.md`. Write in `HOW_TO_PLAY.md`
   (or the README) how to make a release in plain steps. No frames.
-- [ ] **PA-7 Practice mode.** A **2-minute guided practice** against Easy bots (PT14-8), from the title
+- [x] **PA-7 Practice mode.** *(Done 2026-12-11: a Practice button under Single player starts a solo 2v2 under `content/modes/practice.tres` (one 120 s raid), Easy bots and the step line for that match only; the line leads with "Practice 1:23 · ", a free-play line after the five steps; PRACTICE DONE for 2.5 s, then the title (no end sequence, results or rematch). Guide words, help and the controls strip in `words.cfg` (`guide_*`, a `_pad` version for step 1), step logic as static functions. `player_settings_test` 287 -> 329. `--practice` debug start. No frames. See PROGRESS.md.)* A **2-minute guided practice** against Easy bots (PT14-8), from the title
   screen, using the Hints text (the first-run guide, `first_run_guide.gd`: move, enter their side, grab,
   stash, wait). Move the guide's texts into `words.cfg` and word them for keyboard and gamepad (they mention
   the mouse buttons today). Table test of the steps and the timer. No frames.

@@ -27,7 +27,7 @@ func _wants_menu() -> bool:
 	if _invite_lobby() != "":
 		return false
 	for arg: String in OS.get_cmdline_user_args():
-		if arg == "--host" or arg == "--dedicated" or arg == "--solo" or arg == "--split" \
+		if arg == "--host" or arg == "--dedicated" or arg == "--solo" or arg == "--split" or arg == "--practice" \
 				or arg.begins_with("--join") or arg.begins_with("--capture"):
 			return false
 	return true
@@ -77,6 +77,9 @@ func _practice_tick(delta: float) -> void:
 	_practice_done_clock += delta
 	if _practice_done_clock >= PRACTICE_DONE_SECONDS:
 		_practice_done_clock = 0.0
+		print("PRACTICE: done (raid %d, phase %d, scores %s), back to the title" % [
+			main.link.outcome_world().round_number, main.link.outcome_world().match_phase,
+			MatchStatus.rounds_text(main.link.outcome_world(), main.level)])
 		_return_to_menu("")
 
 ## A hosted or joined game starts with empty name boxes: the lobby types them.

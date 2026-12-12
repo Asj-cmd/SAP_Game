@@ -321,6 +321,10 @@ func _read_command_line() -> void:
 		MatchLevel.TEAM_SIZES.front(), MatchLevel.TEAM_SIZES.back())
 	# A command-line launch plays member 0 (Dad) unless told otherwise, so tools
 	# and captures keep the body they always had; the menu defaults to Random.
+	# PA-7 (debug, tools): `--practice` starts the title screen's Practice directly.
+	if OS.get_cmdline_user_args().has("--practice"):
+		_practice = true
+		_team_size = MenuFlow.PRACTICE_TEAM_SIZE
 	var member: String = _argument("--member=", "0")
 	_wanted_member = Lobby.RANDOM if member == "random" else clampi(int(member), 0, _team_size - 1)
 
@@ -393,6 +397,9 @@ func _start(variant: MatchLevel.SafeVariant) -> void:
 		# PA-7: Practice is always against Easy bots (the saved setting is kept).
 		if _practice:
 			level.bot_difficulty = MenuFlow.PRACTICE_BOT_DIFFICULTY
+			print("PRACTICE: %s, %dv%d, %d s, first to %d raid(s), %s bots" % [level.mode.id,
+				level.mode.team_size, level.mode.team_size, int(level.mode.round_seconds),
+				level.mode.rounds_to_win, MatchLevel.BOT_DIFFICULTIES[level.bot_difficulty]])
 		level.bot_profile = MatchLevel.load_bot_profile(level.bot_difficulty)
 
 	# A guest needs three worlds: what the host confirmed, what it is guessing,

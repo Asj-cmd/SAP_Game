@@ -33,11 +33,16 @@ of the room and back in, and you get a fresh 5 seconds. Being caught ends it.
 
 ## Starting a game
 
-The title screen has **Single player**, **Multiplayer** and **Settings** (How to play, Credits and
-Quit are the small links under them).
+The title screen has **Single player**, **Practice**, **Multiplayer** and **Settings** (How to play,
+Credits and Quit are the small links under them).
 
 - **Single player:** your name, both family names, the member you play (click one of the four
   cards, or "Random"), the team size, then **Start feud**.
+- **Practice:** a 2-minute raid, you and one bot against two Easy bots, with the steps on screen
+  (move, cross into their yard, grab, carry it home, catch) and the clock in front of them, whatever
+  Settings says about Hints and Bots. When the raid ends it says **PRACTICE DONE** and goes back to
+  the title (no results). F9 hides the steps; Esc > Back to the street leaves early. The step words
+  are in `godot/content/words.cfg` (the `guide_` lines, with `_pad` versions for a gamepad).
 - **Multiplayer:** your name and the team size, then **Host** or **Join**. Host opens the lobby: the
   join code at the top (press **Copy** and paste it to your friends), the two families side by side
   with a card per member. Click a card to play that member: in your own family any member nobody
