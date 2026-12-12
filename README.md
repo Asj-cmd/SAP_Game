@@ -42,6 +42,35 @@ GDScript, host-authoritative). Start with `godot/CLAUDE.md`, then
 `PLAN.md`, `DECISIONS.md`, `PROGRESS.md` and `autobuild/README.md`. Asset licences are
 in `ASSETS.md` and `CREDITS.md`; a Steam store-page checklist is `STORE_CHECKLIST.md`.
 
+### Making a release
+
+GitHub builds the game for you (`.github/workflows/release.yml`, on a Windows machine).
+It runs the tests (`verify.mjs --quick`), then builds `CashGrab.exe` and
+`CashGrab-mac.zip`. It never runs on ordinary pushes.
+
+**A release friends can download:**
+
+1. Pick the new version, for example `0.2.0`, and put it in `godot/project.godot`
+   (`config/version="0.2.0"`). Commit and push. (Players must all have the same
+   version to play together, so every release needs a new number.)
+2. Tag that commit and push the tag:
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+   The tag must be `v` plus exactly the version in `project.godot`, or the run stops.
+3. Open the repository on GitHub > **Actions** > **Release** and wait for the run
+   (about 20-30 minutes). When it is green, **Releases** (right side of the repository's
+   front page) has **Cash Grab v0.2.0** with `CashGrab.exe` and `CashGrab-mac.zip`.
+   Send friends that page's link.
+
+**A test build without a release:** GitHub > **Actions** > **Release** > **Run workflow**
+> pick the branch > **Run workflow**. When it is green, open the run and download the
+zip under **Artifacts** (kept 14 days). No tag or release is made.
+
+If a run fails, open it and click the red step to read why. The first run may need a
+repository setting; see `BLOCKED.md`.
+
 ---
 
 ## Legacy client/server (Three.js + Colyseus)

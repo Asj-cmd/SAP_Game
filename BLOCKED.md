@@ -2,6 +2,16 @@
 
 The loop adds entries here: what, why, what you must do, and what it did instead.
 
+## 2026-12-11 — The release workflow has never run (PA-6; not blocking)
+- **What:** `.github/workflows/release.yml` builds `CashGrab.exe` and `CashGrab-mac.zip` on GitHub's Windows machine, on a `v*` tag (makes a release) or the **Run workflow** button (makes a downloadable artifact). It has never been run: the loop may not push tags or start workflows (publishing).
+- **Why it needs you:** starting it publishes a build, and two repository settings only you can see or change.
+- **What you do:**
+  1. On GitHub, the repository > **Settings** > **Actions** > **General**: under "Actions permissions" Actions must be allowed (for example "Allow all actions and reusable workflows"; the workflow uses `actions/checkout`, `actions/setup-node` and `actions/upload-artifact`). Under "Workflow permissions" either choice works (the workflow asks for `contents: write` itself), unless an organisation policy forces read-only; then pick "Read and write permissions".
+  2. If the repository is private, a run uses GitHub Actions minutes (a Windows minute counts double on the free plan's 2,000 minutes a month; one run takes about 20-30 minutes, so roughly 40-60 counted minutes). Check **Settings** (your account) > **Billing and plans** if a run is refused.
+  3. The workflow only appears under **Actions** once the file is on the repository's **default branch**. If the default branch is not the loop's branch, merge it there first (or run it from the branch picker once it shows).
+  4. First run: **Actions** > **Release** > **Run workflow** (artifact only, no release). If it fails, the red step says why; tell a session what it said. Then make a real release as in `README.md` "Making a release".
+- **What the loop did instead:** wrote the workflow, checked the YAML reads back as intended, checked `build.mjs` still builds both locally and fails at once with `CI` set and no Mac template.
+
 ## 2026-12-06 — Pick the character set (PT10-9; PT10-10 and PT10-11 wait on it)
 - **Resolved 2026-12-06:** the user picked **keep current** (DECISIONS.md). PT10-10 now improves the current figures; PT10-10 and PT10-11 are open again.
 - **What:** open `autobuild/slice/characters_compare.png`. It shows three sets of the family (dad, mom, daughter, son), each from the front, from 3/4 and at 20 m, in the same light:

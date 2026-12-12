@@ -21,6 +21,13 @@ if (pluginLine.test(proj)) {
   writeFileSync("godot/project.godot", proj.replace(pluginLine, ""));
   process.on("exit", () => writeFileSync("godot/project.godot", proj));
 }
+// PA-6: on a CI machine (GitHub sets CI) a missing Mac template is a broken
+// setup, not a skip: fail before spending minutes on the Windows export.
+const macTemplate = `${process.env.APPDATA ?? ""}/Godot/export_templates/4.7.1.stable/macos.zip`;
+if (process.env.CI && !existsSync(macTemplate)) {
+  console.error(`BUILD: failed, CI is set and there is no macOS export template at ${macTemplate}`);
+  process.exit(1);
+}
 const run = (args, timeout) =>
   spawnSync(GODOT, ["--headless", "--path", "godot", ...args], { encoding: "utf8", maxBuffer: 1 << 28, timeout });
 mkdirSync("build", { recursive: true });
@@ -38,8 +45,7 @@ if (bad.length) { console.error("BUILD: smoke run errors:\n" + bad.slice(0, 10).
 console.log(`BUILD: ok ${mb} MB`);
 
 // PT12-0: the macOS zip (universal, ad-hoc signed), checked by reading the zip
-// (no Mac here to run it). No template: skipped, not a failure.
-const macTemplate = `${process.env.APPDATA ?? ""}/Godot/export_templates/4.7.1.stable/macos.zip`;
+// (no Mac here to run it). No template: skipped, not a failure (except on CI, above).
 if (!existsSync(macTemplate)) {
   console.log("BUILD: Mac skipped (no macOS export template). To add it: download Godot_v4.7.1-stable_export_templates.tpz " +
     "from https://godotengine.org/download/archive/4.7.1-stable/, then in the Godot editor Editor > Manage Export Templates > " +

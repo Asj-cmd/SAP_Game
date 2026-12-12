@@ -1,0 +1,96 @@
+# PA-6: builds the game on GitHub's Windows machine.
+#   - Push a tag vX.Y.Z (matching application/config/version in godot/project.godot):
+#     tests, then build/CashGrab.exe and build/CashGrab-mac.zip attached to a new release.
+#   - Actions > Release > Run workflow: the same tests and builds, kept as a downloadable
+#     artifact on the run's page; no tag, no release.
+# Never on branch pushes or pull requests (the autobuild loop pushes many times a day).
+# Only verify.mjs --quick runs here: the full gate's tick budget and render counters need
+# the real GPU of the dev machine. See README.md "Making a release".
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: 4.7.1
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tag matches the game version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $line = Select-String -Path godot/project.godot -Pattern '^config/version="(.*)"' | Select-Object -First 1
+          $version = $line.Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            Write-Error "Tag $env:GITHUB_REF_NAME does not match the game version v$version (godot/project.godot config/version). Set the version, commit, then tag that commit."
+            exit 1
+          }
+          Write-Host "Tag $env:GITHUB_REF_NAME matches the game version."
+
+      - name: Download Godot and its export templates
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $base = "https://github.com/godotengine/godot-builds/releases/download/$env:GODOT_VERSION-stable"
+          $dir = Join-Path $env:RUNNER_TEMP "godot"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest "$base/Godot_v$env:GODOT_VERSION-stable_win64.exe.zip" -OutFile "$dir/godot.zip"
+          Expand-Archive "$dir/godot.zip" -DestinationPath $dir -Force
+          Invoke-WebRequest "$base/Godot_v$env:GODOT_VERSION-stable_export_templates.tpz" -OutFile "$dir/templates.zip"
+          Expand-Archive "$dir/templates.zip" -DestinationPath "$dir/tpz" -Force
+          $templates = Join-Path $env:APPDATA "Godot/export_templates/$env:GODOT_VERSION.stable"
+          New-Item -ItemType Directory -Force $templates | Out-Null
+          Copy-Item "$dir/tpz/templates/*" $templates -Recurse -Force
+          $console = Join-Path $dir "Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
+          if (-not (Test-Path $console)) { Write-Error "No console exe in the Godot zip"; exit 1 }
+          if (-not (Test-Path (Join-Path $templates "macos.zip"))) { Write-Error "No macos.zip in the export templates"; exit 1 }
+          "GODOT_BIN=$console" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & $console --version
+
+      - name: Import the project
+        # A fresh checkout has no godot/.godot cache. Godot may report errors on a first
+        # import (class cache not built yet); the tests and the build below are the gate.
+        run: |
+          & $env:GODOT_BIN --headless --path godot --import
+          exit 0
+
+      - name: Tests (verify --quick)
+        run: node autobuild/verify.mjs --quick
+
+      - name: Build Windows exe and Mac zip
+        run: node autobuild/build.mjs
+
+      - name: Release (tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create $env:GITHUB_REF_NAME build/CashGrab.exe build/CashGrab-mac.zip --title "Cash Grab $env:GITHUB_REF_NAME" --generate-notes
+
+      - name: Artifact (manual run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CashGrab-${{ github.sha }}
+          path: |
+            build/CashGrab.exe
+            build/CashGrab-mac.zip
+          retention-days: 14

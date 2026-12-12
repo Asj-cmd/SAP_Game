@@ -672,7 +672,7 @@ lifts the Playtest 13 receipt freeze.
   the pad buttons; stick sensitivity as a setting; saved. Gate the F2 split-screen key to debug builds. Table
   tests (clash refused, saved and reloaded, pad mapping). Update the controls help and `HOW_TO_PLAY.md`. No
   frames.
-- [ ] **PA-6 Automatic builds.** No CI exists. Add a GitHub Actions workflow that, **on a version tag
+- [x] **PA-6 Automatic builds.** *(Done 2026-12-11: `.github/workflows/release.yml`, Windows runner, only on a `v*` tag (release with both files) or Run workflow (14-day artifact); Godot 4.7.1 + templates from `godot-builds`, `GODOT_BIN` set by the workflow; `verify.mjs --quick` then `build.mjs`; a tag must equal `v` + `config/version`. `build.mjs` fails at once with `CI` set and no Mac template. README "Making a release"; never run, first-run steps in `BLOCKED.md`. See PROGRESS.md.)* No CI exists. Add a GitHub Actions workflow that, **on a version tag
   (`v*`) and on a manual "Run workflow" button only** (not on every push: the loop pushes many times a day),
   downloads Godot 4.7.1 and its export templates, runs the tests (`verify.mjs --quick`: the perf gate and the
   render step need a real GPU), builds `CashGrab.exe` and `CashGrab-mac.zip` with `build.mjs`, and attaches

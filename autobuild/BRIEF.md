@@ -6,51 +6,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 results show the blue/orange pair, the team_b hatch on the HUD bar, Tab map house and receipt chip,
 nothing clipped; no REDO. -->
 
-## PA-6 — Automatic builds
-
-**Approach**
-1. New `.github/workflows/release.yml`: `on: push: tags: ['v*']` and `workflow_dispatch` only.
-   `runs-on: windows-latest`, `permissions: contents: write`, one job, timeout 60 min.
-2. Steps: `actions/checkout@v4`; `actions/setup-node@v4` (node 20); download
-   `https://github.com/godotengine/godot-builds/releases/download/4.7.1-stable/Godot_v4.7.1-stable_win64.exe.zip`
-   and `.../Godot_v4.7.1-stable_export_templates.tpz` (pwsh `Invoke-WebRequest`), unzip Godot to
-   `$env:RUNNER_TEMP\godot`, unzip the `.tpz` (a zip) and copy its `templates/*` into
-   `$env:APPDATA\Godot\export_templates\4.7.1.stable\`; set `GODOT_BIN` (the `_console.exe`) via
-   `$env:GITHUB_ENV`.
-3. `--headless --path godot --import` once (a fresh checkout has no `.godot/`), then
-   `node autobuild/verify.mjs --quick`, then `node autobuild/build.mjs`.
-4. On a tag: `gh release create $env:GITHUB_REF_NAME build/CashGrab.exe build/CashGrab-mac.zip
-   --title ... --generate-notes` with `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. On a manual run:
-   `actions/upload-artifact@v4` with both files, no release and no tag.
-5. Scripts: `GODOT_BIN` already overrides every default (`build.mjs`, `run_tool.mjs`, `run_test.mjs`,
-   `verify.mjs`); check `verify.mjs --quick` needs nothing else machine-specific (paths, ports). In
-   `build.mjs`, when `process.env.CI` is set and the Mac template is missing, exit 1 instead of skipping.
-6. Write "Making a release" in `README.md` (plain steps: tag `vX.Y.Z` and push it, or Actions > Release >
-   Run workflow; where the files appear). Add a `BLOCKED.md` entry: the workflow has never run; what the
-   user checks (Settings > Actions > General: Actions allowed, workflow permissions not forced read-only;
-   minutes on a private repo) and how to start the first run.
-
-**Already decided**
-- Windows runner, both builds from it; manual run = artifacts only (REVIEW in `DECISIONS.md`); release
-  only from a `v*` tag; Godot from the official `godot-builds` releases, pinned 4.7.1; no caching.
-- No secrets beyond `GITHUB_TOKEN`; ad-hoc Mac signing as today.
-
-**Files likely touched**
-- `.github/workflows/release.yml` (new), `autobuild/build.mjs`, maybe `autobuild/verify.mjs`,
-  `README.md`, `BLOCKED.md`, `DECISIONS.md`.
-
-**Done means**
-- The YAML parses (read it back with a small node check, e.g. no tabs, keys as intended; no new
-  dependency installed for it).
-- `node autobuild/build.mjs` still works locally unchanged (exe + Mac zip, both checks ok), and with
-  `CI=1` and the template path missing it exits 1 (check with a temporary `APPDATA` pointing elsewhere).
-- Full `node autobuild/verify.mjs` once at the end: healthy.
-
-**Do NOT**
-- Push a tag, create a release, or click/trigger the workflow (publishing; DECISIONS "Never").
-- Trigger on `push` to branches or on PRs. Run the full verify in CI (no GPU). Add Steam, itch or
-  signing secrets. No frames.
-
 ## PA-7 — Practice mode
 
 **Approach**
