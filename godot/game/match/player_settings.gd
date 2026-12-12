@@ -25,24 +25,58 @@ const SENSITIVITY_MAX: float = 3.0
 ## physical codes share one Key enum, so a file saved by an older build loads to
 ## the same positions. Shown to the player through `key_label` (the letter printed
 ## on THEIR keyboard).
-const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch", &"seize", &"throw", &"map"]
+##
+## PA-5: a binding is one int. A key is its physical keycode (positive); a MOUSE
+## button is minus its button index (left -1, right -2, middle -3, side -8 / -9),
+## so grab/drop and the second throw are rebindable like keys. A file saved before
+## PA-5 has no negatives and no `grab` / `throw_alt`, and loads to the defaults.
+const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch",
+	&"seize", &"grab", &"throw", &"throw_alt", &"map"]
 const ACTION_LABELS: Dictionary[StringName, String] = {
 	&"forward": "Forward", &"back": "Back", &"left": "Left", &"right": "Right",
 	&"jump": "Jump", &"crouch": "Crouch (hold)", &"seize": "Seize / free",
-	&"throw": "Throw (or right click)", &"map": "Big map (hold)",
+	&"grab": "Grab / drop", &"throw": "Throw", &"throw_alt": "Throw (second)",
+	&"map": "Big map (hold)",
 }
 ## Throw (PT13-6) is on Q as well as the right mouse button: a Mac trackpad's
 ## two-finger click is a right click, and Q is the free key nearest WASD.
 const DEFAULT_KEYS: Dictionary[StringName, int] = {
 	&"forward": KEY_W, &"back": KEY_S, &"left": KEY_A, &"right": KEY_D,
 	&"jump": KEY_SPACE, &"crouch": KEY_SHIFT, &"seize": KEY_E,
-	&"throw": KEY_Q, &"map": KEY_TAB,
+	&"grab": -MOUSE_BUTTON_LEFT, &"throw": KEY_Q, &"throw_alt": -MOUSE_BUTTON_RIGHT,
+	&"map": KEY_TAB,
 }
+## What `set_key` answers when a binding is refused for being reserved.
+const RESERVED: StringName = &"reserved"
+## Keys a player can never bind (the menus, Enter's rematch and the F-keys own them).
+const RESERVED_KEYS: Array[int] = [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_F1, KEY_F2, KEY_F3,
+	KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F11, KEY_F12]
+## Mouse buttons a player can never bind: the wheel (it clicks in steps, never held).
+const RESERVED_MOUSE: Array[int] = [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
+	MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+
+## PA-5: the gamepad, a FIXED layout (not rebindable, REVIEW), Xbox names. Move on
+## the left stick and look on the right; the button each action is read from, and
+## what the Settings "Pad" column shows for it. Start opens the pause menu.
+const PAD_BUTTONS: Dictionary[StringName, int] = {
+	&"jump": JOY_BUTTON_A, &"seize": JOY_BUTTON_B, &"grab": JOY_BUTTON_X,
+	&"throw": JOY_BUTTON_RIGHT_SHOULDER, &"crouch": JOY_BUTTON_LEFT_STICK, &"map": JOY_BUTTON_BACK,
+}
+const PAD_NAMES: Dictionary[int, String] = {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_BACK: "Back", JOY_BUTTON_START: "Start",
+}
+const STICK_SENSITIVITY_MIN: float = 0.5
+const STICK_SENSITIVITY_MAX: float = 2.0
 ## Keys a saved file may still hold from older builds; dropped when it is saved.
 const RETIRED_ACTIONS: Array[String] = ["free"]
 
 ## Multiplier on ChaseCamera.MOUSE_SENSITIVITY.
 var sensitivity: float = 1.0
+## PA-5: multiplier on ChaseCamera.STICK_SENSITIVITY (the right stick's turn rate).
+var stick_sensitivity: float = 1.0
 var master_volume: float = 1.0
 var effects_volume: float = 1.0
 var music_volume: float = 0.6
@@ -126,10 +160,73 @@ static func _transient() -> bool:
 func key_for(action: StringName) -> int:
 	return keys.get(action, DEFAULT_KEYS[action])
 
-func set_key(action: StringName, keycode: int) -> void:
-	if ACTIONS.has(action):
-		keys[action] = keycode
-		save()
+## Binds `code` (a physical key, or minus a mouse button) to `action`, unless it
+## is refused (PA-5): answers `&""` when bound, RESERVED for a reserved key or
+## button, or the action that already holds the code (the old binding is kept;
+## there is no swap, REVIEW).
+func set_key(action: StringName, code: int) -> StringName:
+	if not ACTIONS.has(action):
+		return RESERVED
+	var refused: StringName = clash_for(action, code)
+	if refused != &"":
+		return refused
+	keys[action] = code
+	save()
+	return &""
+
+## Why `code` cannot go to `action`: RESERVED, the action holding it, or `&""`.
+func clash_for(action: StringName, code: int) -> StringName:
+	if is_reserved(code):
+		return RESERVED
+	for other: StringName in ACTIONS:
+		if other != action and key_for(other) == code:
+			return other
+	return &""
+
+static func is_reserved(code: int) -> bool:
+	if code == 0:
+		return true
+	if code < 0:
+		return RESERVED_MOUSE.has(-code)
+	return RESERVED_KEYS.has(code)
+
+## The binding code of a mouse button.
+static func mouse_code(button: MouseButton) -> int:
+	return -int(button)
+
+## What to call a binding on screen: a mouse button's name, else `key_label`.
+static func binding_label(code: int) -> String:
+	if code >= 0:
+		return key_label(code)
+	match -code:
+		MOUSE_BUTTON_LEFT:
+			return "LMB"
+		MOUSE_BUTTON_RIGHT:
+			return "RMB"
+		MOUSE_BUTTON_MIDDLE:
+			return "MMB"
+		MOUSE_BUTTON_XBUTTON1:
+			return "Mouse 4"
+		MOUSE_BUTTON_XBUTTON2:
+			return "Mouse 5"
+	return "Mouse %d" % -code
+
+## What this player presses for `action`, as shown in help text.
+func label_for(action: StringName) -> String:
+	return binding_label(key_for(action))
+
+## The pad button shown for `action` in the Settings "Pad" column: the stick for
+## the four moves, "-" for the second throw (the pad has one).
+static func pad_label(action: StringName) -> String:
+	if [&"forward", &"back", &"left", &"right"].has(action):
+		return "L stick"
+	if PAD_BUTTONS.has(action):
+		return PAD_NAMES.get(PAD_BUTTONS[action], "?")
+	return "-"
+
+func set_stick_sensitivity(value: float) -> void:
+	stick_sensitivity = clampf(value, STICK_SENSITIVITY_MIN, STICK_SENSITIVITY_MAX)
+	save()
 
 ## The physical key an event came from (its position); an event with no physical
 ## code (some injected ones) falls back to its logical code.
@@ -346,6 +443,8 @@ func load_from(path: String) -> bool:
 		return false
 	sensitivity = clampf(float(file.get_value("controls", "sensitivity", sensitivity)),
 		SENSITIVITY_MIN, SENSITIVITY_MAX)
+	stick_sensitivity = clampf(float(file.get_value("controls", "stick_sensitivity", stick_sensitivity)),
+		STICK_SENSITIVITY_MIN, STICK_SENSITIVITY_MAX)
 	master_volume = clampf(float(file.get_value("audio", "master", master_volume)), 0.0, 1.0)
 	effects_volume = clampf(float(file.get_value("audio", "effects", effects_volume)), 0.0, 1.0)
 	music_volume = clampf(float(file.get_value("audio", "music", music_volume)), 0.0, 1.0)
@@ -378,6 +477,7 @@ func save_to(path: String) -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.load(path)  # keep other sections; a missing file is fine
 	file.set_value("controls", "sensitivity", sensitivity)
+	file.set_value("controls", "stick_sensitivity", stick_sensitivity)
 	file.set_value("audio", "master", master_volume)
 	file.set_value("audio", "effects", effects_volume)
 	file.set_value("audio", "music", music_volume)

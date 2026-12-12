@@ -17,8 +17,17 @@ extends RefCounted
 enum Device { KEYBOARD_MOUSE, GAMEPAD }
 
 const STICK_DEADZONE: float = 0.2
+## How far a stick must move to count as "the pad was used" (PA-5, `note_event`).
+const USED_AXIS: float = 0.5
+
+## PA-5: the device this machine's player touched last, for the help text (pad
+## names or key names), and the pad it was. Static: one player at the keyboard.
+static var last_device: Device = Device.KEYBOARD_MOUSE
+static var last_pad: int = -1
 
 var device: Device = Device.KEYBOARD_MOUSE
+## A GAMEPAD seat's pad (the split keeps one pad a seat). A KEYBOARD_MOUSE seat
+## reads the most recently used connected pad as well (single view, PA-5).
 var pad_id: int = 0
 var actor_id: int = SimEntity.NO_ENTITY
 var camera: ChaseCamera = null
@@ -27,8 +36,8 @@ var suspended: bool = false
 
 ## Buttons are edge-latched: a tap between two ticks must not be lost, and a
 ## 30 Hz tick is 33 ms - comfortably shorter than a deliberate press.
-## Which buttons were down last frame, so a press can be told from a hold.
-var _held: Dictionary[int, bool] = {}
+## Which actions were down last frame, so a press can be told from a hold.
+var _held: Dictionary[StringName, bool] = {}
 ## E: seize or free, whichever CaptureSystem.contextual_verb says (PT10-3).
 var _interact_pressed: bool = false
 var _carry_pressed: bool = false
@@ -52,9 +61,66 @@ var _intent_epoch: int = -1
 ## The body the last commands went to.
 var _sent_for: int = SimEntity.NO_ENTITY
 
-## The keyboard key for an action, from the player's settings (defaults in a capture or pilot run).
-func _key(action: StringName) -> Key:
-	return PlayerSettings.current().key_for(action) as Key
+## The binding for an action (a key, or minus a mouse button), from the player's
+## settings (defaults in a capture or pilot run).
+func _key(action: StringName) -> int:
+	return PlayerSettings.current().key_for(action)
+
+## Whether a binding is held: a physical key, or (negative) a mouse button.
+static func binding_down(code: int) -> bool:
+	if code > 0:
+		return Input.is_physical_key_pressed(code as Key)
+	if code < 0:
+		return Input.is_mouse_button_pressed((-code) as MouseButton)
+	return false
+
+## The pad a single-view seat reads: the last one used if still connected, else
+## the first connected one, else -1 (none).
+static func shared_pad() -> int:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.has(last_pad):
+		return last_pad
+	return pads[0] if not pads.is_empty() else -1
+
+## Whether `action` is held on the keyboard / mouse or on the shared pad (for a
+## held action read outside a seat: the big map).
+static func action_held(action: StringName) -> bool:
+	if binding_down(PlayerSettings.current().key_for(action)):
+		return true
+	var pad: int = shared_pad()
+	return pad >= 0 and PlayerSettings.PAD_BUTTONS.has(action) \
+		and Input.is_joy_button_pressed(pad, PlayerSettings.PAD_BUTTONS[action] as JoyButton)
+
+## Notes which device an event came from (`last_device`, `last_pad`). Mouse
+## motion counts only when the mouse is captured (a pointer resting on a menu
+## must not flip the help text back).
+static func note_event(event: InputEvent) -> void:
+	var pad_button: InputEventJoypadButton = event as InputEventJoypadButton
+	var pad_motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	if (pad_button != null and pad_button.pressed) \
+			or (pad_motion != null and absf(pad_motion.axis_value) >= USED_AXIS):
+		last_device = Device.GAMEPAD
+		last_pad = event.device
+		return
+	var key: InputEventKey = event as InputEventKey
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if (key != null and key.pressed) or (click != null and click.pressed):
+		last_device = Device.KEYBOARD_MOUSE
+
+## PA-5: Godot's own ui_* actions already move the focus with the d-pad and the
+## left stick, but accept and cancel have no pad button. A presses the focused
+## button, B cancels (closes a dropdown). Added once, at start-up.
+static func add_pad_menu_buttons() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var press: InputEventJoypadButton = InputEventJoypadButton.new()
+		press.button_index = pair[1]
+		press.device = -1  # any pad
+		if InputMap.has_action(pair[0]) and not InputMap.action_has_event(pair[0], press):
+			InputMap.action_add_event(pair[0], press)
+
+## True when the help text should name pad buttons.
+static func pad_in_use() -> bool:
+	return last_device == Device.GAMEPAD
 
 func _init(input_device: Device, joypad: int = 0) -> void:
 	device = input_device
@@ -77,20 +143,18 @@ func poll(delta: float) -> void:
 		_crouch = false
 		# Keep the edge latches current so a key held through the panel is not
 		# read as a fresh press when it closes.
-		_read_button(_key(&"jump"), JOY_BUTTON_A)
-		_read_button(_key(&"seize"), JOY_BUTTON_B)
-		_read_mouse(MOUSE_BUTTON_LEFT, JOY_BUTTON_X)
-		_read_mouse(MOUSE_BUTTON_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
-		_read_throw_key()
+		for action: StringName in EDGE_ACTIONS:
+			_read_button(action)
 		return
 
+	var pad: int = _pad()
 	if device == Device.KEYBOARD_MOUSE:
 		camera.aim_from_mouse(_mouse_motion)
 		_mouse_motion = Vector2.ZERO
-	else:
+	if pad >= 0:
 		camera.aim_from_stick(Vector2(
-			Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_X),
-			Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_Y)
+			Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X),
+			Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y)
 		), delta)
 
 	var travel: Vector2 = _read_travel()
@@ -98,7 +162,7 @@ func poll(delta: float) -> void:
 
 	# SPACE is jump - where every player's thumb already goes for it, and the
 	# verb used most often by far.
-	if _read_button(_key(&"jump"), JOY_BUTTON_A):
+	if _read_button(&"jump"):
 		_jump_pressed = true
 
 	# E is the one interact button (PT10-3; there is no separate free key): seize
@@ -108,48 +172,71 @@ func poll(delta: float) -> void:
 	# One button because the player already knows which they mean. Asking them to
 	# also know which key expresses it is a second decision with no content in
 	# it, and in a chase it is the one they get wrong.
-	if _read_button(_key(&"seize"), JOY_BUTTON_B):
+	if _read_button(&"seize"):
 		_interact_pressed = true
 
-	# Grab and drop on the left mouse button: the cash is the thing you reach
-	# out and take, and it is the only verb aimed at an object in the world.
-	if _read_mouse(MOUSE_BUTTON_LEFT, JOY_BUTTON_X):
+	# Grab and drop on the left mouse button by default (PA-5: rebindable, pad X):
+	# the cash is the thing you reach out and take, and it is the only verb aimed
+	# at an object in the world.
+	if _read_button(&"grab"):
 		_carry_pressed = true
 
 	# Throw on the right mouse button, beside grab, because it is the other
 	# thing you do with what is in your hands. Refused by the rules when you
 	# are carrying nothing, so it needs no state here. PT13-6: also on a key (Q by
-	# default), for a Mac trackpad or a player without a right button. Both are read
-	# every frame so each keeps its own edge latch.
-	var throw_click: bool = _read_mouse(MOUSE_BUTTON_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
-	var throw_key: bool = _read_throw_key()
-	if throw_click or throw_key:
+	# default), for a Mac trackpad or a player without a right button. PA-5: both
+	# are bindings (`throw` Q, `throw_alt` right click; the pad's RB is `throw`'s),
+	# each read every frame so each keeps its own edge latch.
+	var throw_first: bool = _read_button(&"throw")
+	var throw_second: bool = _read_button(&"throw_alt")
+	if throw_first or throw_second:
 		_throw_pressed = true
 
 	# Crouch is HELD, not pressed. Read level-triggered on purpose - the whole
 	# feel of the verb is "stay down while I hold this", and a toggle would
 	# leave a player crawling because they tapped it once ten seconds ago.
 	# Sent only when it CHANGES, in drain(), like travel intent.
-	_crouch = Input.is_physical_key_pressed(_key(&"crouch")) if device == Device.KEYBOARD_MOUSE 		else Input.is_joy_button_pressed(pad_id, JOY_BUTTON_LEFT_STICK)
+	_crouch = _down(&"crouch")
+
+## The actions read as presses (edge-latched), in the order poll reads them.
+const EDGE_ACTIONS: Array[StringName] = [&"jump", &"seize", &"grab", &"throw", &"throw_alt"]
+
+## The pad this seat reads, or -1: its own in the split, the shared one in single view.
+func _pad() -> int:
+	if device == Device.GAMEPAD:
+		return pad_id
+	return shared_pad()
+
+## Whether `action` is held right now on this seat's devices.
+func _down(action: StringName) -> bool:
+	if device == Device.KEYBOARD_MOUSE and binding_down(_key(action)):
+		return true
+	var pad: int = _pad()
+	return pad >= 0 and PlayerSettings.PAD_BUTTONS.has(action) \
+		and Input.is_joy_button_pressed(pad, PlayerSettings.PAD_BUTTONS[action] as JoyButton)
 
 ## Screen-relative travel: +x right, -y forward. Turned into world space by
-## the camera.
+## the camera. Keys and the left stick add up (single view reads both), capped
+## at full strength.
 func _read_travel() -> Vector2:
+	var travel: Vector2 = Vector2.ZERO
 	if device == Device.KEYBOARD_MOUSE:
-		var keyed: Vector2 = Vector2(
-			float(Input.is_physical_key_pressed(_key(&"right"))) - float(Input.is_physical_key_pressed(_key(&"left"))),
-			float(Input.is_physical_key_pressed(_key(&"back"))) - float(Input.is_physical_key_pressed(_key(&"forward")))
+		travel = Vector2(
+			float(binding_down(_key(&"right"))) - float(binding_down(_key(&"left"))),
+			float(binding_down(_key(&"back"))) - float(binding_down(_key(&"forward")))
 		)
-		# Normalised so a diagonal is not faster than a cardinal.
-		return keyed.normalized() if keyed.length_squared() > 1.0 else keyed
-
-	var stick: Vector2 = Vector2(
-		Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_X),
-		Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_Y)
-	)
-	# A stick that never quite centres should read as released, or the actor
-	# creeps forever and the movement test is judging drift.
-	return Vector2.ZERO if stick.length() < STICK_DEADZONE else stick
+	var pad: int = _pad()
+	if pad >= 0:
+		var stick: Vector2 = Vector2(
+			Input.get_joy_axis(pad, JOY_AXIS_LEFT_X),
+			Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y)
+		)
+		# A stick that never quite centres should read as released, or the actor
+		# creeps forever and the movement test is judging drift.
+		if stick.length() >= STICK_DEADZONE:
+			travel += stick
+	# Normalised so a diagonal is not faster than a cardinal.
+	return travel.normalized() if travel.length_squared() > 1.0 else travel
 
 ## True on the frame a button goes DOWN, not while it is held.
 ##
@@ -161,31 +248,13 @@ func _read_travel() -> Vector2:
 ## Seize and free had the quieter version of the same fault - an attempt every
 ## tick for as long as the key was down, which is a spray of commands where the
 ## player asked for one thing once.
-func _read_button(key: Key, button: JoyButton) -> bool:
-	var down: bool = Input.is_physical_key_pressed(key) if device == Device.KEYBOARD_MOUSE 		else Input.is_joy_button_pressed(pad_id, button)
-	var was: bool = _held.get(key, false)
-	_held[key] = down
-	return down and not was
-
-## The throw key's edge (keyboard seats only; a pad throws on its shoulder button).
-func _read_throw_key() -> bool:
-	if device != Device.KEYBOARD_MOUSE:
-		return false
-	return _read_button(_key(&"throw"), JOY_BUTTON_INVALID)
-
-## The same edge-latch for a mouse button.
 ##
-## Latched under its own key space rather than the keyboard's: MouseButton and
-## Key are separate enumerations that happen to share small integers, so one
-## dictionary keyed on the raw value would have LEFT (1) shadowing whatever Key
-## also numbers 1.
-func _read_mouse(button: MouseButton, pad: JoyButton) -> bool:
-	if device != Device.KEYBOARD_MOUSE:
-		return _read_button(KEY_NONE, pad)
-	var down: bool = Input.is_mouse_button_pressed(button)
-	var slot: int = -int(button) - 1
-	var was: bool = _held.get(slot, false)
-	_held[slot] = down
+## PA-5: latched per ACTION (its key or mouse button, or its pad button), so two
+## actions never share a latch whatever they are bound to.
+func _read_button(action: StringName) -> bool:
+	var down: bool = _down(action)
+	var was: bool = _held.get(action, false)
+	_held[action] = down
 	return down and not was
 
 ## Drains one tick's worth of input into commands.

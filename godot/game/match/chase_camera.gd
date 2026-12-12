@@ -165,7 +165,9 @@ func aim_from_mouse(motion: Vector2) -> void:
 func aim_from_stick(stick: Vector2, delta: float) -> void:
 	if stick.length() < STICK_DEADZONE:
 		return
-	aim(stick.x * STICK_SENSITIVITY * delta, stick.y * STICK_SENSITIVITY * delta)
+	# PA-5: Settings "Stick sensitivity" scales the turn rate.
+	var rate: float = STICK_SENSITIVITY * PlayerSettings.current().stick_sensitivity * delta
+	aim(stick.x * rate, stick.y * rate)
 
 ## Moves the rig to the body. Position only - never rotation.
 ##

@@ -367,6 +367,11 @@ func _show(team_size: int) -> void:
 	visible = true
 	if not was_open:
 		UiTheme.open_layer(self, _root)
+		UiTheme.focus_for_pad(_root)
+
+## The panel's top control (PA-5: a pad focuses its first button).
+func root() -> Control:
+	return _root
 
 func _copy_code() -> void:
 	DisplayServer.clipboard_set(_code.text)

@@ -173,6 +173,13 @@ func _show(card: Control) -> void:
 			UiTheme.fade_in(_title_box)
 	if card != null and visible:
 		UiTheme.fade_in(card)
+	# PA-5: a pad player lands on the card's (or the title's) first button.
+	if visible:
+		UiTheme.focus_for_pad(card if card != null else _root)
+
+## The menu's top control (PA-5: a pad focuses its first button).
+func root() -> Control:
+	return _root
 
 func _build() -> void:
 	_root = Control.new()
@@ -648,12 +655,16 @@ func _build_howto() -> VBoxContainer:
 	panel.visibility_changed.connect(func() -> void:
 		if panel.is_visible_in_tree():
 			var s: PlayerSettings = PlayerSettings.current()
-			var k: Callable = func(a: StringName) -> String: return PlayerSettings.key_label(s.key_for(a))
+			var k: Callable = func(a: StringName) -> String: return s.label_for(a)
+			var p: Callable = func(a: StringName) -> String: return PlayerSettings.pad_label(a)
 			# PT6-5: what crouching does depends on Settings "Crouch rule" (PT7-2: one source, words.cfg).
 			var crouching: String = Words.crouch_rule_line(s.crouch_rule)
-			controls.text = "%s%s%s%s move · Mouse look · %s jump · %s crouch (hold)\nLeft mouse grab or drop · Right mouse or %s throw · %s seize or free · Esc menu\nKeys follow their position, so other keyboard layouts work the same.\nCrouch rule (Settings) - %s" % [
+			# PA-5: the bindings by name (mouse buttons too), and the pad's fixed layout.
+			controls.text = "%s%s%s%s move · Mouse look · %s jump · %s crouch (hold)\n%s grab or drop · %s or %s throw · %s seize or free · Esc menu\nPad: left stick move · right stick look · %s jump · %s crouch · %s grab · %s throw · %s seize or free · Back map · Start menu\nKeys follow their position, so other keyboard layouts work the same.\nCrouch rule (Settings) - %s" % [
 				k.call(&"forward"), k.call(&"left"), k.call(&"back"), k.call(&"right"),
-				k.call(&"jump"), k.call(&"crouch"), k.call(&"throw"), k.call(&"seize"), crouching])
+				k.call(&"jump"), k.call(&"crouch"), k.call(&"grab"), k.call(&"throw_alt"), k.call(&"throw"),
+				k.call(&"seize"), p.call(&"jump"), p.call(&"crouch"), p.call(&"grab"), p.call(&"throw"),
+				p.call(&"seize"), crouching])
 	return panel
 
 ## The credits text is a build-time copy of the root CREDITS.md. `#` heading

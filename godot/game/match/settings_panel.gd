@@ -5,8 +5,10 @@ extends VBoxContainer
 ## and the keyboard keys. Shared by the
 ## main menu and the pause panel. Every change is saved at once (PlayerSettings).
 ##
-## A key is rebound by clicking it and pressing the new one; Esc cancels. Mouse
-## buttons and the gamepad are fixed.
+## A key is rebound by clicking it and pressing the new key or clicking a mouse
+## button (PA-5; not the wheel); Esc cancels. A key another action holds, or a
+## reserved one (Esc, Enter, F1-F12), is refused: the old binding stays and the
+## row says why for 2 s. The gamepad is fixed and shown read-only in a "Pad" column.
 ##
 ## Look (PT2-6): the shared UiTheme; sound and picture on the left, keys on the
 ## right, so the whole panel fits a 900-high window on one cream card.
@@ -14,9 +16,15 @@ extends VBoxContainer
 signal closed
 
 const COLUMN_WIDTH: float = 400.0
+const PAD_COLUMN_WIDTH: float = 64.0
+## How long a refused rebind's reason stays on its row.
+const REFUSED_SECONDS: float = 2.0
 
 var _rebinding: StringName = &""
 var _key_buttons: Dictionary[StringName, Button] = {}
+var _key_names: Dictionary[StringName, Label] = {}
+## Which refusal each row shows (counts up, so an older timer cannot clear a newer one).
+var _refusals: Dictionary[StringName, int] = {}
 var _tell_boxes: Dictionary[StringName, CheckBox] = {}
 
 func _init() -> void:
@@ -41,6 +49,9 @@ func _init() -> void:
 	left.add_child(_heading("Sound and mouse"))
 	_slider(left, "Mouse sensitivity", settings.sensitivity, PlayerSettings.SENSITIVITY_MIN,
 		PlayerSettings.SENSITIVITY_MAX, func(v: float) -> void: PlayerSettings.current().set_sensitivity(v))
+	_slider(left, Words.say(&"stick_sensitivity", "Stick sensitivity"), settings.stick_sensitivity,
+		PlayerSettings.STICK_SENSITIVITY_MIN, PlayerSettings.STICK_SENSITIVITY_MAX,
+		func(v: float) -> void: PlayerSettings.current().set_stick_sensitivity(v))
 	_slider(left, "Master", settings.master_volume, 0.0, 1.0,
 		func(v: float) -> void: PlayerSettings.current().set_volume(&"Master", v))
 	_slider(left, "Music", settings.music_volume, 0.0, 1.0,
@@ -116,22 +127,34 @@ func _init() -> void:
 
 	right.add_child(_heading("Keys"))
 	var keys_label: Label = Label.new()
-	keys_label.text = "Click one, then press the new key; Esc cancels."
+	keys_label.text = Words.say(&"key_note", "Click one, then press a key or click a mouse button; Esc cancels.")
 	keys_label.theme_type_variation = UiTheme.NOTE
+	keys_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	keys_label.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
 	right.add_child(keys_label)
 	for action: StringName in PlayerSettings.ACTIONS:
 		var row: HBoxContainer = HBoxContainer.new()
 		var name_label: Label = Label.new()
 		name_label.text = PlayerSettings.ACTION_LABELS[action]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_label.custom_minimum_size = Vector2(60.0, 0.0)
 		row.add_child(name_label)
 		var button: Button = Button.new()
 		button.theme_type_variation = UiTheme.SMALL_BUTTON
 		button.custom_minimum_size = Vector2(150.0, 0.0)
 		button.pressed.connect(func() -> void: _begin_rebind(action))
 		row.add_child(button)
+		# PA-5: the pad's fixed button for this action, read-only.
+		var pad: Label = Label.new()
+		pad.text = PlayerSettings.pad_label(action)
+		pad.theme_type_variation = UiTheme.NOTE
+		pad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pad.custom_minimum_size = Vector2(PAD_COLUMN_WIDTH, 0.0)
+		row.add_child(pad)
 		right.add_child(row)
 		_key_buttons[action] = button
+		_key_names[action] = name_label
 	_refresh_keys()
 
 	var reset: Button = Button.new()
@@ -257,22 +280,63 @@ func _refresh_keys() -> void:
 	var settings: PlayerSettings = PlayerSettings.current()
 	for action: StringName in _key_buttons:
 		_key_buttons[action].text = "press a key..." if action == _rebinding \
-			else PlayerSettings.key_label(settings.key_for(action))
+			else settings.label_for(action)
 
-## Runs before the game's own key handling, so a key pressed to rebind is not
-## also read as a game key.
+## The words on a row whose rebind was refused (`refused`: what `set_key` said).
+static func refusal_text(refused: StringName) -> String:
+	if refused == PlayerSettings.RESERVED:
+		return Words.say(&"key_reserved", "That key is reserved")
+	return Words.fill(&"key_taken", "Already used by %s",
+		[PlayerSettings.ACTION_LABELS.get(refused, String(refused))])
+
+## Shows why `action`'s rebind was refused on its row for REFUSED_SECONDS.
+func _show_refusal(action: StringName, refused: StringName) -> void:
+	var label: Label = _key_names.get(action)
+	if label == null:
+		return
+	var serial: int = int(_refusals.get(action, 0)) + 1
+	_refusals[action] = serial
+	label.text = refusal_text(refused)
+	label.theme_type_variation = UiTheme.NOTE
+	if not is_inside_tree():
+		return
+	get_tree().create_timer(REFUSED_SECONDS).timeout.connect(func() -> void:
+		if is_instance_valid(label) and int(_refusals.get(action, 0)) == serial:
+			label.text = PlayerSettings.ACTION_LABELS[action]
+			label.theme_type_variation = &"")
+
+## Runs before the game's own key handling, so a key pressed (or a mouse button
+## clicked) to rebind is not also read as a game key.
 func _input(event: InputEvent) -> void:
 	if _rebinding == &"" or not is_visible_in_tree():
 		return
+	var code: int = 0
 	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or key.is_echo():
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	var pad: InputEventJoypadButton = event as InputEventJoypadButton
+	if (key != null and key.pressed and not key.is_echo()) or (pad != null and pad.pressed):
+		# Esc, or any pad button (the pad is fixed), cancels.
+		if pad != null or key.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_rebinding = &""
+			_refresh_keys()
+			return
+		# PT13-6: the key's POSITION is stored, so a layout change moves nothing.
+		code = PlayerSettings.physical_of(key)
+	elif click != null and click.pressed:
+		# PA-5: a mouse button binds too; the wheel is skipped (still waiting).
+		if PlayerSettings.RESERVED_MOUSE.has(int(click.button_index)):
+			return
+		code = PlayerSettings.mouse_code(click.button_index)
+	else:
 		return
 	get_viewport().set_input_as_handled()
-	if key.keycode != KEY_ESCAPE:
-		# PT13-6: the key's POSITION is stored, so a layout change moves nothing.
-		PlayerSettings.current().set_key(_rebinding, PlayerSettings.physical_of(key))
+	var action: StringName = _rebinding
 	_rebinding = &""
+	var refused: StringName = PlayerSettings.current().set_key(action, code)
 	_refresh_keys()
+	if refused != &"":
+		_show_refusal(action, refused)
 
 func is_rebinding() -> bool:
 	return _rebinding != &""

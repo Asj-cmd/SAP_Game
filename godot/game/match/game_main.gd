@@ -212,6 +212,8 @@ func _ready() -> void:
 	hud_driver._apply_ui_scale()
 	get_window().size_changed.connect(hud_driver._apply_ui_scale)
 	add_child(audio)
+	Input.joy_connection_changed.connect(_on_joy_changed)
+	LocalPlayerInput.add_pad_menu_buttons()
 	_build_lighting()
 	hud_driver._build_hud()
 	# The debug split can be asked for at startup as well as with F2, so an
@@ -1360,15 +1362,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F2:
 			# Debug only. The real game is online - one player, one camera, one
 			# mouse - so a second seat here is for watching two bodies while
-			# tuning, never for how the game is played.
+			# tuning, never for how the game is played. PA-5: debug builds only, as
+			# KEY_1 (`--split` still works anywhere).
+			if not OS.is_debug_build():
+				return
 			_split_screen = not _split_screen
 			_capture_mouse(not _split_screen)
 			_build_seats()
 		KEY_ESCAPE:
 			if _split_screen:
 				_capture_mouse(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
-			elif not _results.visible and link.is_ready() and not _pause.is_rebinding():
-				_set_paused(not _pause.is_open())
+			else:
+				_toggle_pause()
 		KEY_F12:
 			posing._capture_frame(FrameCapture.DEFAULT_PATH)
 		KEY_F4:
@@ -1392,6 +1397,62 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				for actor_id: int in link.crew.actor_ids():
 					link.crew.release(world, actor_id)
+
+## Esc, or Start on a pad (PA-5): the pause panel opens or closes.
+func _toggle_pause() -> void:
+	if not _results.visible and link.is_ready() and not _pause.is_rebinding():
+		_set_paused(not _pause.is_open())
+
+## PA-5: every event first notes which device it came from (the help text names
+## that device's buttons). A pad's Start is Esc in a match; a pad pressed while
+## a menu shows with nothing focused puts the focus on its first button.
+func _input(event: InputEvent) -> void:
+	LocalPlayerInput.note_event(event)
+	var pad_button: InputEventJoypadButton = event as InputEventJoypadButton
+	var pad_motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	var pad_used: bool = (pad_button != null and pad_button.pressed) \
+		or (pad_motion != null and absf(pad_motion.axis_value) >= LocalPlayerInput.USED_AXIS)
+	if not pad_used:
+		return
+	if pad_button != null and pad_button.button_index == JOY_BUTTON_START:
+		if (_menu == null or not _menu.visible) and link != null and not _split_screen:
+			_toggle_pause()
+			get_viewport().set_input_as_handled()
+		return
+	if get_viewport().gui_get_focus_owner() == null:
+		_focus_menu()
+
+## Puts the focus on the first button of whatever menu is showing (PA-5).
+func _focus_menu() -> void:
+	for layer: Control in _menu_roots():
+		if UiTheme.focus_first(layer):
+			return
+
+## The menus a pad can drive, the one on top first.
+func _menu_roots() -> Array[Control]:
+	var roots: Array[Control] = []
+	if _pause != null and _pause.is_open():
+		roots.append(_pause.root())
+	if _results != null and _results.visible:
+		roots.append(_results.root())
+	if _lobby != null and _lobby.is_open():
+		roots.append(_lobby.root())
+	if _menu != null and _menu.visible:
+		roots.append(_menu.root())
+	return roots
+
+## PA-5: a pad plugged in or pulled out. The split's seats take the pads in the
+## order they are connected; an event line says what happened.
+func _on_joy_changed(pad: int, connected: bool) -> void:
+	if not connected and LocalPlayerInput.last_pad == pad:
+		LocalPlayerInput.last_pad = -1
+		LocalPlayerInput.last_device = LocalPlayerInput.Device.KEYBOARD_MOUSE
+	var pads: Array[int] = Input.get_connected_joypads()
+	if _split_screen:
+		for seat: int in players.size():
+			players[seat].pad_id = pads[seat] if seat < pads.size() else 0
+	feedback.add_line(Words.say(&"pad_connected", "Controller connected") if connected
+		else Words.say(&"pad_disconnected", "Controller disconnected"))
 
 ## Only the authority restarts a match; a guest is told it happened.
 func _ask_rematch() -> void:

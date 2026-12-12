@@ -440,6 +440,35 @@ static func fade_in(content: CanvasItem) -> void:
 	content.modulate.a = 0.0
 	content.create_tween().tween_property(content, "modulate:a", 1.0, OPEN_SECONDS)
 
+## PA-5: focuses the first visible, enabled, focusable button under `root` (depth
+## first, in tree order), so a pad's d-pad / stick and A drive the menu. Returns
+## whether one was found.
+static func focus_first(root: Control) -> bool:
+	var button: BaseButton = _first_button(root)
+	if button == null:
+		return false
+	button.grab_focus()
+	return true
+
+## Focuses `root`'s first button when the pad was used last (a menu shown to a
+## mouse player keeps no focus ring, and Enter / Space press nothing by surprise).
+static func focus_for_pad(root: Control) -> void:
+	if LocalPlayerInput.pad_in_use() and root.is_visible_in_tree():
+		focus_first.call_deferred(root)
+
+static func _first_button(node: Node) -> BaseButton:
+	var control: Control = node as Control
+	if control != null and not control.visible:
+		return null
+	var button: BaseButton = node as BaseButton
+	if button != null and not button.disabled and button.focus_mode != Control.FOCUS_NONE:
+		return button
+	for child: Node in node.get_children():
+		var found: BaseButton = _first_button(child)
+		if found != null:
+			return found
+	return null
+
 ## A cream card holding `content`, centred in `parent` (a full-rect CenterContainer).
 static func card(content: Control) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()

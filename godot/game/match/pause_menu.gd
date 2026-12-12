@@ -84,6 +84,10 @@ func close() -> void:
 func is_open() -> bool:
 	return visible
 
+## The panel's top control (PA-5: a pad focuses its first button).
+func root() -> Control:
+	return _root
+
 ## True while a key is being rebound: Esc then belongs to the settings screen.
 func is_rebinding() -> bool:
 	return _settings != null and _settings.is_rebinding()
@@ -94,6 +98,7 @@ func _show_settings() -> void:
 	_settings.refresh()
 	_settings_card.visible = true
 	UiTheme.fade_in(_settings_card)
+	UiTheme.focus_for_pad(_settings_card)
 
 func _show_rules() -> void:
 	_rule_line.text = rule_line(crouch_rule)
@@ -101,11 +106,13 @@ func _show_rules() -> void:
 	_settings_card.visible = false
 	_rules_card.visible = true
 	UiTheme.fade_in(_rules_card)
+	UiTheme.focus_for_pad(_rules_card)
 
 func _show_buttons() -> void:
 	_settings_card.visible = false
 	_rules_card.visible = false
 	_buttons.visible = true
+	UiTheme.focus_for_pad(_buttons)
 
 func _button(text: String, on_press: Callable) -> Button:
 	var made: Button = Button.new()

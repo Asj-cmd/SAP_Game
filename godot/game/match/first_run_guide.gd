@@ -90,12 +90,24 @@ func _finish() -> void:
 	settings.save()
 
 func _key_name(action: StringName) -> String:
-	return PlayerSettings.key_label(PlayerSettings.current().key_for(action))
+	return PlayerSettings.current().label_for(action)
 
+## PA-5: the bindings by their labels (mouse buttons too), or the pad's buttons
+## when the pad was used last.
 func strip_text() -> String:
-	return "%s%s%s%s move · Mouse look · %s jump · %s crouch · LMB grab/drop · RMB or %s throw · %s seize/free · Esc menu" % [
-		_key_name(&"forward"), _key_name(&"left"), _key_name(&"back"), _key_name(&"right"),
-		_key_name(&"jump"), _key_name(&"crouch"), _key_name(&"throw"), _key_name(&"seize")]
+	return controls_line(PlayerSettings.current(), LocalPlayerInput.pad_in_use())
+
+static func controls_line(settings: PlayerSettings, pad: bool) -> String:
+	if pad:
+		return "L stick move · R stick look · %s jump · %s crouch · %s grab/drop · %s throw · %s seize/free · Start menu" % [
+			PlayerSettings.pad_label(&"jump"), PlayerSettings.pad_label(&"crouch"),
+			PlayerSettings.pad_label(&"grab"), PlayerSettings.pad_label(&"throw"),
+			PlayerSettings.pad_label(&"seize")]
+	return "%s%s%s%s move · Mouse look · %s jump · %s crouch · %s grab/drop · %s or %s throw · %s seize/free · Esc menu" % [
+		settings.label_for(&"forward"), settings.label_for(&"left"), settings.label_for(&"back"),
+		settings.label_for(&"right"), settings.label_for(&"jump"), settings.label_for(&"crouch"),
+		settings.label_for(&"grab"), settings.label_for(&"throw_alt"), settings.label_for(&"throw"),
+		settings.label_for(&"seize")]
 
 func refresh(world: SimWorld, mine: SimEntity, delta: float) -> void:
 	var transient: bool = PlayerSettings.transient()

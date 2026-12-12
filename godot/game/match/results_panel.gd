@@ -802,7 +802,12 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 		visible = true
 		_elapsed = 0.0
 		UiTheme.open_layer(self, _root)
+		UiTheme.focus_for_pad(_root)
 	_apply(state_at(_elapsed, _steps))
+
+## The panel's top control (PA-5: a pad focuses its first button).
+func root() -> Control:
+	return _root
 
 func _build(rows: Array[Dictionary], cards: Array[Dictionary], colours: Dictionary[StringName, Color]) -> void:
 	for holder: Node in [_blocks, _cards]:

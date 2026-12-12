@@ -299,8 +299,10 @@ func refresh(world: SimWorld, level: MatchLevel, mine: SimEntity, input: LocalPl
 		if not mine.is_captured and input != null:
 			var ally: int = input.rescue_target(world)
 			if ally != SimEntity.NO_ENTITY:
-				_set_chip(UiTheme.icon("unlocked"), "[%s]  FREE A TEAMMATE" %
-					PlayerSettings.key_label(PlayerSettings.current().key_for(&"seize")), true)
+				# PA-5: the binding's name, or the pad's button when the pad was used last.
+				var seize_label: String = PlayerSettings.pad_label(&"seize") if LocalPlayerInput.pad_in_use() \
+					else PlayerSettings.current().label_for(&"seize")
+				_set_chip(UiTheme.icon("unlocked"), "[%s]  FREE A TEAMMATE" % seize_label, true)
 	_centre(_chip, size.y - 132.0)
 	_centre(_jail, size.y * 0.3)
 	var rule: int = GameModeDef.rule_of(world.mode)

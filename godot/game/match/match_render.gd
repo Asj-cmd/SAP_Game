@@ -385,7 +385,7 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 	main._tell_overlay.loose_cash = loose
 	for each: TeamDef in main.level.teams:
 		main._tell_overlay.names[each.id] = FamilyNames.name_of(each.id)
-	main._tell_overlay.big = (Input.is_physical_key_pressed(PlayerSettings.current().key_for(&"map") as Key) or main._capture_map) \
+	main._tell_overlay.big = (LocalPlayerInput.action_held(&"map") or main._capture_map) \
 		and (main._pause == null or not main._pause.is_open())
 	main._tell_overlay.camera = main._active_camera()
 	# PT6-2: the lineup and the end sequence show their own camera, but the marks
