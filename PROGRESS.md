@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- 2026-12-11 (usage wrap-up at session start): PA-6 Automatic builds not started; no code changed. Next session takes PA-6.
+
 ## 2026-12-11 — PA-5 Controller and key remapping
 - **Bindings** (`PlayerSettings`): still one int per action; a key is its physical keycode, a mouse button is minus its index (LMB -1, RMB -2, MMB -3, side -8 / -9), named by `binding_label` ("LMB", "Mouse 4"...). New actions `grab` (LMB, "Grab / drop") and `throw_alt` (RMB, "Throw (second)"); `throw` keeps Q. `set_key` now answers the action already holding the code, or `reserved` (Esc, Enter, keypad Enter, F1-F12, the wheel, 0), and keeps the old binding (no swap). Old files load with the new actions at their defaults. `stick_sensitivity` 0.5-2.0 (`[controls]`), multiplying `ChaseCamera.STICK_SENSITIVITY`.
 - **Input** (`LocalPlayerInput`): every action goes through one `binding_down` (key or mouse) plus its fixed pad button, edge-latched per action. The single-view seat reads the keyboard / mouse AND the last-used connected pad (stick travel adds to the keys; the right stick turns the view as well as the mouse); the split keeps one pad per seat. The big map reads `action_held(&"map")` (Tab or Back). `last_device` / `last_pad` are noted from every event in `GameMain._input`.
