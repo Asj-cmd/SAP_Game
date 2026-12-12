@@ -178,6 +178,9 @@ var _lobby: LobbyPanel = null
 ## The member this machine's player asks for when seated (PT4-3): a slot of
 ## their family, or Lobby.RANDOM.
 var _wanted_member: int = 0
+## PA-7: this session is the title screen's Practice (MenuFlow._on_practice);
+## cleared on the way back to the menu.
+var _practice: bool = false
 var _member_asked: bool = false
 
 ## Sound (P5-3): presentation only, fed from the confirmed state in `_animate` / `_render`.
@@ -226,6 +229,7 @@ func _ready() -> void:
 	_menu = MainMenu.new()
 	add_child(_menu)
 	_menu.solo_chosen.connect(menus._on_solo)
+	_menu.practice_chosen.connect(menus._on_practice)
 	_menu.host_chosen.connect(menus._on_host)
 	_menu.join_chosen.connect(menus._on_join)
 	_menu.host_steam_chosen.connect(menus._on_host_steam)
@@ -360,11 +364,14 @@ func _active_camera() -> Camera3D:
 
 func _start(variant: MatchLevel.SafeVariant) -> void:
 	menus._show_menu_backdrop(false)
-	_guide.begin()
+	_guide.begin(_practice)
 	level = MatchLevel.new(variant, MatchLevel.LEVEL_PATH, _team_size)
 	if not level.is_loaded():
 		_banner.text = "NO BAKED LEVEL\nrun tools/build_house.gd then tools/bake_blockout.gd"
 		return
+	# PA-7: Practice plays its own rules file (one 120 s raid); the cash count is the level's.
+	if _practice:
+		level.mode = MatchLevel.build_mode(level.mode.cash_per_team, _team_size, MatchLevel.PRACTICE_MODE_PATH)
 	_build_geometry()
 
 	var role: MatchLink.Role = _role
@@ -383,6 +390,9 @@ func _start(variant: MatchLevel.SafeVariant) -> void:
 		var bots_arg: String = _argument("--bot-difficulty=", "")
 		level.bot_difficulty = PlayerSettings.bot_difficulty_named(bots_arg) if bots_arg != "" \
 			else PlayerSettings.current().bot_difficulty
+		# PA-7: Practice is always against Easy bots (the saved setting is kept).
+		if _practice:
+			level.bot_difficulty = MenuFlow.PRACTICE_BOT_DIFFICULTY
 		level.bot_profile = MatchLevel.load_bot_profile(level.bot_difficulty)
 
 	# A guest needs three worlds: what the host confirmed, what it is guessing,
@@ -674,6 +684,9 @@ func _process(delta: float) -> void:
 	stamp = FrameLog.now()
 	ending._end_after_tick(delta)
 	ending._update_end_sequence(delta)
+	menus._practice_tick(delta)
+	if link == null:
+		return # PA-7: the practice ended and the title screen is back
 	_track_cameras(delta)
 	# PT13-1: again here, after the lineup and the end sequence have started or
 	# stopped this frame. Set only in `_render` (which runs first), the flag was a
@@ -1339,7 +1352,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			menus._return_to_menu("")
 		KEY_ENTER, KEY_KP_ENTER:
 			# Only the authority restarts a match; a guest is told it happened.
-			if link.role != MatchLink.Role.GUEST \
+			if link.role != MatchLink.Role.GUEST and not _practice \
 					and link.outcome_world().match_phase == SimWorld.MatchPhase.MATCH_END:
 				_rematch_asked = true
 		KEY_F1:

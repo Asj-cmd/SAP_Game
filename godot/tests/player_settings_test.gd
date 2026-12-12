@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 287 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad
+const EXPECTED_CHECKS: int = 329 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_load()
 	_test_round_trip()
 	_test_hints()
+	_test_guide_steps()
 	_test_light_moods()
 	_test_retired_free_key()
 	_test_bindings()
@@ -314,6 +315,73 @@ func _test_player_name() -> void:
 	var read: PlayerSettings = PlayerSettings.new()
 	read.load_from(TEST_PATH)
 	_check("name round trip", read.player_name, "Zoë O'Neil-2")
+
+# PA-7: the guide's steps (order and advance rules), the practice clock, keyboard vs
+# pad words, and Practice forcing the step line on. Default bindings, words.cfg.
+func _test_guide_steps() -> void:
+	# step, moved, across, carrying, scored, seconds on the step -> done
+	var advance: Array[Array] = [
+		["move: not far enough", 0, 299.0, false, false, false, 5.0, false],
+		["move: 300 walked", 0, 300.0, false, false, false, 0.1, true],
+		["move: other facts don't count", 0, 0.0, true, true, true, 30.0, false],
+		["cross: still on own side", 1, 900.0, false, false, false, 9.0, false],
+		["cross: on their ground", 1, 0.0, true, false, false, 0.1, true],
+		["grab: not carrying", 2, 0.0, true, false, false, 9.0, false],
+		["grab: carrying", 2, 0.0, true, true, false, 0.1, true],
+		["stash: carrying, no score", 3, 0.0, false, true, false, 9.0, false],
+		["stash: score went up", 3, 0.0, false, false, true, 0.1, true],
+		["catch: under 8 s", 4, 0.0, false, false, false, 7.9, false],
+		["catch: 8 s", 4, 0.0, false, false, false, 8.0, true],
+		["after the last step", 5, 999.0, true, true, true, 99.0, false],
+	]
+	for case: Array in advance:
+		_check("guide advance, %s" % case[0],
+			FirstRunGuide.step_done(case[1], case[2], case[3], case[4], case[5], case[6]), case[7])
+	# seconds left -> clock
+	var clocks: Array[Array] = [[120.0, "2:00"], [65.0, "1:05"], [64.2, "1:05"], [0.0, "0:00"], [-3.0, "0:00"]]
+	for case: Array in clocks:
+		_check("practice clock %.1f" % case[0], FirstRunGuide.practice_clock(case[0]), case[1])
+	var keys: PlayerSettings = PlayerSettings.new()
+	# step, pad -> the words
+	var texts: Array[Array] = [
+		[0, false, "Move with WASD, look with the mouse."],
+		[0, true, "Move with the left stick, look with the right stick."],
+		[1, false, "Cross the fence into the other family's yard."],
+		[1, true, "Cross the fence into the other family's yard."],
+		[2, false, "Find their cash and grab it (LMB)."],
+		[2, true, "Find their cash and grab it (X)."],
+		[4, false, "Catch intruders at home with E. If you get busted, a teammate breaks you out."],
+		[4, true, "Catch intruders at home with B. If you get busted, a teammate breaks you out."],
+		[5, false, "Keep stealing and stashing until the clock runs out."],
+	]
+	for case: Array in texts:
+		_check("guide text, step %d %s" % [case[0], "pad" if case[1] else "keys"],
+			FirstRunGuide.step_text(case[0], keys, case[1]), case[2])
+	_check("guide help, step 3 keys", FirstRunGuide.help_text(2, keys, false).ends_with("press LMB."), true)
+	_check("guide help, step 3 pad", FirstRunGuide.help_text(2, keys, true).ends_with("press X."), true)
+	_check("guide help, step 5 has none", FirstRunGuide.help_text(4, keys, false), "")
+	# The whole line: plain, with help after 20 s, in practice, practice after the steps.
+	_check("line: step 2", FirstRunGuide.line_text(1, 3.0, keys, false),
+		"Step 2 of 5: Cross the fence into the other family's yard.")
+	_check("line: help after 20 s", FirstRunGuide.line_text(1, 20.0, keys, false).split("\n").size(), 2)
+	_check("line: practice clock in front", FirstRunGuide.line_text(1, 3.0, keys, false, 83.0),
+		"Practice 1:23 · Step 2 of 5: Cross the fence into the other family's yard.")
+	_check("line: practice after the steps", FirstRunGuide.line_text(5, 0.0, keys, true, 30.0),
+		"Practice 0:30 · Keep stealing and stashing until the clock runs out.")
+	# The strip, as before PA-7 with the default words.
+	_check("strip, keys", FirstRunGuide.controls_line(keys, false),
+		"WASD move · Mouse look · Space jump · Shift crouch · LMB grab/drop · RMB or Q throw · E seize/free · Esc menu")
+	# hints, first_round_done, steps_left, running, practice -> step line, strip
+	var practice: Array[Array] = [
+		["practice, hints off, later round", false, true, true, true, true, true, true],
+		["practice, steps done", false, true, false, true, true, true, true],
+		["practice, not running", true, false, true, false, true, false, false],
+		["no practice, steps done", false, true, false, true, false, false, false],
+	]
+	for case: Array in practice:
+		var show: Array[bool] = FirstRunGuide.shows(case[1], case[2], case[3], case[4], case[5])
+		_check("shows, %s: step line" % case[0], show[0], case[6])
+		_check("shows, %s: strip" % case[0], show[1], case[7])
 
 # PT6-4: when the step line and the controls strip show (FirstRunGuide.shows), and
 # that "Hints" (default off) and "first round done" survive the settings file.

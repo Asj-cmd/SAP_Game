@@ -73,6 +73,9 @@ func _end_after_tick(delta: float) -> void:
 		print("END_AFTER: %.1f s into play, the ending starts (%s win)" % [_end_after_clock, own.team])
 
 func _update_end_sequence(delta: float) -> void:
+	# PA-7: a practice has no end sequence and no results (MenuFlow._practice_tick).
+	if main._practice:
+		return
 	var truth: SimWorld = main.link.outcome_world()
 	var over: bool = main.link.is_ready() and truth.match_phase == SimWorld.MatchPhase.MATCH_END
 	if not over and main._end_forced == &"":

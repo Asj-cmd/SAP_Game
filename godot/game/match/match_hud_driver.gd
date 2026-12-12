@@ -130,6 +130,9 @@ func _update_hud() -> void:
 		if main._guide.visible:
 			main._guide.refresh(truth, mine, main.get_process_delta_time())
 		main._headline.text = MatchStatus.headline(truth, main.level, main.link.role != MatchLink.Role.GUEST)
+		# PA-7: a practice's raid ends in one line, then the title screen.
+		if main.menus.practice_over():
+			main._headline.text = Words.say(&"practice_done", "PRACTICE DONE")
 	# The minimap is match HUD: not under the lobby, the results or a match that ended.
 	main._tell_overlay.in_match = main.link.is_ready() and not ended and not main._results.visible \
 		and not behind and not sequence \

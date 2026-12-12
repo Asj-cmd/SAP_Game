@@ -23,6 +23,8 @@ const LEVEL_PATH: String = "res://content/levels/house.tres"
 ## One mode file per team size: round length, jail time and the rest scale with
 ## how many bodies a side has, and that is a set of numbers, not code (P0-2c).
 const MODE_PATH: String = "res://content/modes/house_%dv%d.tres"
+## PA-7: the title screen's Practice: 2v2, one 120 s raid (REVIEW).
+const PRACTICE_MODE_PATH: String = "res://content/modes/practice.tres"
 ## The game ships 2v2 to 4v4 (D8) and starts at 3v3, bots filling empty seats
 ## (P0-5d). 1v1 is a test setup: `--team-size=1`, or pass it here.
 const DEFAULT_TEAM_SIZE: int = 3
@@ -120,8 +122,10 @@ static func build_tuning() -> TuningDef:
 ## cannot leave the win target describing a different game. The 1v1 file's
 ## jail time (18 s) is a playtest number: eight seconds was nothing, sixty was
 ## most of a round.
-static func build_mode(cash_per_team: int, team_size: int = DEFAULT_TEAM_SIZE) -> GameModeDef:
-	var path: String = MODE_PATH % [team_size, team_size]
+## `mode_path` names another file (PA-7's practice); empty = the one for the size.
+static func build_mode(cash_per_team: int, team_size: int = DEFAULT_TEAM_SIZE,
+		mode_path: String = "") -> GameModeDef:
+	var path: String = mode_path if mode_path != "" else MODE_PATH % [team_size, team_size]
 	var authored: GameModeDef = load(path) as GameModeDef if ResourceLoader.exists(path) else null
 	if authored == null:
 		push_error("grey box: no mode for %dv%d at %s" % [team_size, team_size, path])

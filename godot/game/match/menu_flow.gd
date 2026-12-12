@@ -35,9 +35,49 @@ func _wants_menu() -> bool:
 ## Solo: the names typed in the menu's two boxes are already in FamilyNames;
 ## `member` is the menu's "Play as" choice (a slot, or Lobby.RANDOM).
 func _on_solo(team_size: int, member: int) -> void:
+	main._practice = false
 	main._team_size = team_size
 	main._wanted_member = member
 	_launch(MatchLink.Role.LOCAL, "", "")
+
+## PA-7: Practice, a solo 2v2 under `content/modes/practice.tres` (one 120 s raid),
+## Easy bots and the step line for this match only; the saved settings are untouched.
+func _on_practice(member: int) -> void:
+	main._practice = true
+	main._team_size = PRACTICE_TEAM_SIZE
+	main._wanted_member = member if member < PRACTICE_TEAM_SIZE else Lobby.RANDOM
+	main._bots_enabled = true
+	_launch(MatchLink.Role.LOCAL, "", "")
+
+const PRACTICE_TEAM_SIZE: int = 2
+## Practice's bots: Easy (MatchLevel.BOT_DIFFICULTIES).
+const PRACTICE_BOT_DIFFICULTY: int = 0
+## How long "PRACTICE DONE" shows before the title screen comes back: under the
+## mode's 3 s round end, so a drawn raid never reaches its replay's countdown.
+const PRACTICE_DONE_SECONDS: float = 2.5
+var _practice_done_clock: float = 0.0
+
+## The practice's raid has ended and the title screen is coming (PA-7).
+func practice_over() -> bool:
+	return main._practice and _practice_done_clock > 0.0
+
+## In a practice match, once the raid has ended (time or target): "PRACTICE DONE"
+## over the frozen raid for PRACTICE_DONE_SECONDS, then the title screen. The end
+## sequence and results are skipped (EndFlow / MatchHudDriver read `main._practice`).
+func _practice_tick(delta: float) -> void:
+	if not main._practice or main.link == null or not main.link.is_ready():
+		_practice_done_clock = 0.0
+		return
+	# Once started the clock runs on: a drawn raid goes back to a countdown after
+	# its own 3 s, and the practice must not replay it.
+	var phase: SimWorld.MatchPhase = main.link.outcome_world().match_phase
+	if _practice_done_clock == 0.0 and phase != SimWorld.MatchPhase.ROUND_END \
+			and phase != SimWorld.MatchPhase.MATCH_END:
+		return
+	_practice_done_clock += delta
+	if _practice_done_clock >= PRACTICE_DONE_SECONDS:
+		_practice_done_clock = 0.0
+		_return_to_menu("")
 
 ## A hosted or joined game starts with empty name boxes: the lobby types them.
 ## The member is picked in the lobby; until then the player is on Random.
@@ -186,6 +226,7 @@ func _rejoin_at(team_size: int) -> void:
 ## Closes the session and drops everything drawn for it.
 func _tear_down() -> void:
 	main._lobby_wait = false
+	main._practice = false
 	if main._lobby != null:
 		main._lobby.close()
 	if main.link != null:

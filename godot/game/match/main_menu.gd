@@ -24,6 +24,8 @@ extends CanvasLayer
 
 ## `member`: the "Play as" choice, a slot of the family or Lobby.RANDOM (PT4-3).
 signal solo_chosen(team_size: int, member: int)
+## PA-7: the Practice button; `member` is the setup's last pick (a slot, or Random).
+signal practice_chosen(member: int)
 signal host_chosen(address: String, team_size: int)
 signal join_chosen(code: String)
 signal host_steam_chosen(team_size: int)
@@ -273,6 +275,12 @@ func _build_title_buttons() -> VBoxContainer:
 		Words.say(&"menu_single_note", "you and bots against the other family"), true)
 	single.pressed.connect(show_setup)
 	box.add_child(single)
+	# PA-7: a 2-minute solo raid against Easy bots with the step line on.
+	var practice: Button = _title_button("Practice", Words.say(&"menu_practice", "Practice"),
+		Words.say(&"menu_practice_note", "two minutes against easy bots, with the steps on screen"), false)
+	practice.pressed.connect(func() -> void:
+		practice_chosen.emit(_solo_member if _solo_member < 2 else Lobby.RANDOM))
+	box.add_child(practice)
 	var multi: Button = _title_button("Multiplayer", Words.say(&"menu_multi", "Multiplayer"),
 		Words.say(&"menu_multi_note", "host a feud for friends, or join one"), false)
 	multi.pressed.connect(show_multi)
