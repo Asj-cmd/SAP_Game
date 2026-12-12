@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: planner session
+- Doing: planner session ended (exit 0, new commit)
 - Task: PA-5
 - Model: opus
 - Session: before session 17
-- Usage: 5-hour 33%, weekly 25%
-- Last commit: PA-4: split game_main into MatchRender, MenuFlow, EndFlow, MatchHudDriver, CapturePosing; rename greybox to match; verify healthy, bot match identical
-- Updated: 2026-12-11T23:58:47.243Z (Fri, Dec 11, 6:58 PM, New York)
+- Usage: 5-hour 41%, weekly 26%
+- Last commit: Brief: PA-5, PA-6, PA-7
+- Updated: 2026-12-12T00:01:30.955Z (Fri, Dec 11, 7:01 PM, New York)
