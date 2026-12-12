@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 20 ended (exit 0, new commits)
 - Task: PA-7
 - Model: opus
 - Session: 20
-- Usage: 5-hour 12%, weekly 30%
-- Last commit: PA-6: release workflow - GitHub Actions on a v* tag (release with exe + Mac zip) or Run workflow (artifact); Godot 4.7.1 + templates from godot-builds, verify --quick then build.mjs; tag must match config/version; build.mjs fails fast on CI without the Mac template; README "Making a release"; verify healthy
-- Updated: 2026-12-12T04:47:32.556Z (Fri, Dec 11, 11:47 PM, New York)
+- Usage: 5-hour 37%, weekly 32%
+- Last commit: PA-7: Practice mode - title button, solo 2v2 one 120 s raid (practice.tres), Easy bots, step line with the practice clock and a free-play line, PRACTICE DONE then title (no results); guide words and strip in words.cfg with pad versions; --practice debug start; player_settings_test 287 -> 329; verify healthy
+- Updated: 2026-12-12T05:06:57.689Z (Sat, Dec 12, 12:06 AM, New York)
