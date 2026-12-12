@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Fri, Dec 11, 11:33 PM New York time
 
-- Doing: session 18 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 78% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PA-6
 - Model: opus
 - Session: 18
-- Usage: 5-hour 75%, weekly 29%
-- Last commit: PA-5: controller and key remapping - mouse-button bindings, rebindable grab and second throw, clashes refused, fixed pad layout with menu focus, Start pause, hot-plug line, stick sensitivity; verify healthy, bot match identical
-- Updated: 2026-12-12T00:31:11.838Z (Fri, Dec 11, 7:31 PM, New York)
+- Usage: 5-hour 78%, weekly 29%
+- Last commit: PA-6 (part): not started, usage wrap-up at session start
+- Updated: 2026-12-12T00:31:22.926Z (Fri, Dec 11, 7:31 PM, New York)
