@@ -665,7 +665,7 @@ lifts the Playtest 13 receipt freeze.
   `greybox_level_test.gd` and its key in `autobuild/test_baseline.json`, docs). No behaviour change. Work in
   steps that each keep every test passing; the full `verify.mjs` passes at the end (bot matches identical).
   No frames.
-- [ ] **PA-5 Controller and key remapping.** Partly there today: rebindable physical keys and gamepads for
+- [x] **PA-5 Controller and key remapping.** *(Done 2026-12-11: bindings are one int (key, or minus a mouse button); new rebindable `grab` (LMB) and `throw_alt` (RMB); clash and reserved keys refused, old binding kept, "Already used by ..." on the row 2 s; fixed Xbox-named pad layout in a read-only "Pad" column; single view reads keys + the last-used pad; Start pauses; d-pad / stick / A / B drive the menus (focus when the pad was used last); hot-plug event line; Stick sensitivity; F2 debug-only; help names bindings or pad buttons. `player_settings_test` 204 -> 287. See PROGRESS.md.)* Partly there today: rebindable physical keys and gamepads for
   split-screen seats. Finish it: a gamepad for **every** action, including menu navigation (focus), pause,
   and hot-plugging (`joy_connection_changed`); a key-rebind screen in Settings that refuses clashes (today
   two actions can share a key), covers the mouse buttons (grab/drop and throw are hard-wired today) and shows
