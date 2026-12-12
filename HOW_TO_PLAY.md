@@ -155,23 +155,32 @@ never sends it anywhere by itself.
 
 ## Controls
 
-| | |
-|---|---|
-| Move | `W A S D` |
-| Look | mouse |
-| Jump | `Space` |
-| Crouch (hold) | `Shift` |
-| Grab / drop cash | left mouse button |
-| Throw cash | right mouse button, or `Q` (two-finger click on a Mac trackpad) |
-| Seize an intruder, or free a team-mate | `E` |
-| Big map (hold) | `Tab` |
-| Pause menu | `Esc` |
+| | Keyboard and mouse | Gamepad (Xbox names) |
+|---|---|---|
+| Move | `W A S D` | left stick |
+| Look | mouse | right stick |
+| Jump | `Space` | A |
+| Crouch (hold) | `Shift` | L3 (press the left stick, hold) |
+| Grab / drop cash | left mouse button | X |
+| Throw cash | `Q`, or right mouse button (two-finger click on a Mac trackpad) | RB |
+| Seize an intruder, or free a team-mate | `E` | B |
+| Big map (hold) | `Tab` | Back / View (hold) |
+| Pause menu | `Esc` | Start / Menu |
+
+**Gamepad.** Plug one in at any time; the game says "Controller connected". It plays alongside the
+keyboard and mouse (whichever you touch moves you), and the help on screen switches to the pad's
+buttons once you use it. In the menus the d-pad or left stick moves between buttons, A presses, B
+closes a drop-down list. The pad's buttons are fixed. Settings → "Stick sensitivity" sets how fast
+the right stick turns the view.
 
 **Keys follow their position, not the letter on them.** The game reads where a key is on the
 keyboard, so on a French (AZERTY) keyboard you move with `Z Q S D` and throw with `A`, on a German
 (QWERTZ) keyboard the keys are where they are on QWERTY, and so on: your hand stays in the same place.
-Settings → Keys shows the letters printed on *your* keyboard, and you can rebind any of them there
-(click one, press the new key; Esc cancels).
+Settings → Keys shows the letters printed on *your* keyboard, and you can rebind any of them there:
+click one, then press the new key or click a mouse button (left, right, middle or a side button);
+Esc cancels. Grab / drop and both throws can go on any key or mouse button. A key another action
+already uses is refused ("Already used by ..."), and so are Esc, Enter, F1-F12 and the mouse wheel.
+The "Pad" column shows each action's gamepad button.
 
 **Window size.** The screens are laid out for 1600x900. A smaller window (a 1366x768 laptop) shrinks
 them to fit, so the smallest notes are about 12 px tall there; any bigger window or fullscreen keeps

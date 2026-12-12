@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 204 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log
+const EXPECTED_CHECKS: int = 287 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -130,6 +130,119 @@ func _test_bindings() -> void:
 	_check("bindings: rebound throw saved and read back", back.key_for(&"throw"), KEY_F)
 	_check("bindings: headless label is the US name", PlayerSettings.key_label(KEY_W), "W")
 	_test_window_fit()
+	_test_rebinding()
+
+# PA-5: a rebind that clashes is refused (key on key, mouse on mouse, a key another
+# action holds) and keeps the old binding; reserved keys and the wheel are refused;
+# mouse buttons are minus their index, named, saved and read back; a file from
+# before PA-5 loads grab / throw_alt at their defaults; the stick sensitivity is
+# clamped and kept; each action's pad button; the controls line for keys and pad.
+# Refusals never save, and a bind is tested through `clash_for` (no save), so the
+# player's own settings.cfg is never written.
+func _test_rebinding() -> void:
+	var reserved: StringName = PlayerSettings.RESERVED
+	var lmb: int = PlayerSettings.mouse_code(MOUSE_BUTTON_LEFT)
+	var rmb: int = PlayerSettings.mouse_code(MOUSE_BUTTON_RIGHT)
+	# name, action, code, what clash_for / set_key answers
+	var cases: Array[Array] = [
+		["key on a key another action holds", &"seize", KEY_W, &"forward"],
+		["mouse on a mouse button another action holds", &"throw", lmb, &"grab"],
+		["Q, the throw key, onto grab", &"grab", KEY_Q, &"throw"],
+		["right click onto jump", &"jump", rmb, &"throw_alt"],
+		["its own key again", &"jump", KEY_SPACE, &""],
+		["a free key", &"jump", KEY_J, &""],
+		["a free mouse button (middle)", &"seize", PlayerSettings.mouse_code(MOUSE_BUTTON_MIDDLE), &""],
+		["a side button", &"grab", PlayerSettings.mouse_code(MOUSE_BUTTON_XBUTTON1), &""],
+		["Esc reserved", &"jump", KEY_ESCAPE, reserved],
+		["Enter reserved", &"jump", KEY_ENTER, reserved],
+		["keypad Enter reserved", &"jump", KEY_KP_ENTER, reserved],
+		["F1 reserved", &"map", KEY_F1, reserved],
+		["F12 reserved", &"map", KEY_F12, reserved],
+		["wheel up reserved", &"throw", PlayerSettings.mouse_code(MOUSE_BUTTON_WHEEL_UP), reserved],
+		["wheel down reserved", &"throw", PlayerSettings.mouse_code(MOUSE_BUTTON_WHEEL_DOWN), reserved],
+		["no key reserved", &"throw", 0, reserved],
+	]
+	for case: Array in cases:
+		var settings: PlayerSettings = PlayerSettings.new()
+		var before: int = settings.key_for(case[1])
+		_check("rebind, %s: answer" % case[0], settings.clash_for(case[1], case[2]), case[3])
+		if case[3] != &"":
+			_check("rebind, %s: refused by set_key" % case[0], settings.set_key(case[1], case[2]), case[3])
+			_check("rebind, %s: old binding kept" % case[0], settings.key_for(case[1]), before)
+	_check("rebind: an unknown action is refused", PlayerSettings.new().set_key(&"dance", KEY_J), reserved)
+	_check("refusal words: taken", SettingsPanel.refusal_text(&"grab"), "Already used by Grab / drop")
+	_check("refusal words: reserved", SettingsPanel.refusal_text(reserved), "That key is reserved")
+
+	# code -> label
+	var labels: Array[Array] = [[lmb, "LMB"], [rmb, "RMB"], [-3, "MMB"], [-8, "Mouse 4"], [-9, "Mouse 5"],
+		[-10, "Mouse 10"], [KEY_Q, "Q"]]
+	for each: Array in labels:
+		_check("binding label %d" % each[0], PlayerSettings.binding_label(each[0]), each[1])
+	_check("defaults: grab is left click", PlayerSettings.DEFAULT_KEYS[&"grab"], lmb)
+	_check("defaults: second throw is right click", PlayerSettings.DEFAULT_KEYS[&"throw_alt"], rmb)
+
+	# A file from before PA-5 (no grab / throw_alt, no stick sensitivity).
+	_remove()
+	var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	file.store_string("[controls]\nsensitivity=1.5\n[keys]\nforward=%d\nthrow=%d\nseize=%d\n" % [KEY_W, KEY_F, KEY_E])
+	file.close()
+	var old: PlayerSettings = PlayerSettings.new()
+	old.load_from(TEST_PATH)
+	_check("old file: grab gets left click", old.key_for(&"grab"), lmb)
+	_check("old file: second throw gets right click", old.key_for(&"throw_alt"), rmb)
+	_check("old file: its throw key kept", old.key_for(&"throw"), KEY_F)
+	_check("old file: stick sensitivity default", old.stick_sensitivity, 1.0)
+	# A mouse binding and a stick sensitivity saved and read back.
+	old.keys[&"throw_alt"] = PlayerSettings.mouse_code(MOUSE_BUTTON_MIDDLE)
+	old.keys[&"grab"] = PlayerSettings.mouse_code(MOUSE_BUTTON_XBUTTON2)
+	old.stick_sensitivity = 1.5
+	old.save_to(TEST_PATH)
+	var back: PlayerSettings = PlayerSettings.new()
+	back.load_from(TEST_PATH)
+	_check("mouse binding round trip: middle", back.key_for(&"throw_alt"), -3)
+	_check("mouse binding round trip: side", back.key_for(&"grab"), -9)
+	_check("mouse binding round trip: label", back.label_for(&"grab"), "Mouse 5")
+	_check("stick sensitivity round trip", back.stick_sensitivity, 1.5)
+	# saved text -> stick sensitivity read
+	var sticks: Array[Array] = [["too high", "5.0", 2.0], ["too low", "0.1", 0.5], ["in range", "0.75", 0.75]]
+	for each: Array in sticks:
+		_remove()
+		file = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+		file.store_string("[controls]\nstick_sensitivity=%s\n" % each[1])
+		file.close()
+		var read: PlayerSettings = PlayerSettings.new()
+		read.load_from(TEST_PATH)
+		_check("stick sensitivity %s" % each[0], read.stick_sensitivity, each[2])
+	var clamped: PlayerSettings = PlayerSettings.new()
+	clamped.stick_sensitivity = clampf(9.0, PlayerSettings.STICK_SENSITIVITY_MIN, PlayerSettings.STICK_SENSITIVITY_MAX)
+	_check("stick sensitivity range", [PlayerSettings.STICK_SENSITIVITY_MIN, clamped.stick_sensitivity], [0.5, 2.0])
+
+	# The pad's fixed layout, every action listed.
+	var pad: Dictionary[StringName, String] = {
+		&"forward": "L stick", &"back": "L stick", &"left": "L stick", &"right": "L stick",
+		&"jump": "A", &"crouch": "L3", &"seize": "B", &"grab": "X", &"throw": "RB",
+		&"throw_alt": "-", &"map": "Back",
+	}
+	_check("pad: every action has a label", pad.keys().size(), PlayerSettings.ACTIONS.size())
+	for action: StringName in PlayerSettings.ACTIONS:
+		_check("pad label %s" % action, PlayerSettings.pad_label(action), pad.get(action, "missing"))
+	_check("pad: no two actions share a button",
+		PlayerSettings.PAD_BUTTONS.values().size(), _unique(PlayerSettings.PAD_BUTTONS.values()).size())
+	# The controls strip: bindings by name, or the pad's buttons.
+	var keys_line: String = FirstRunGuide.controls_line(PlayerSettings.new(), false)
+	var pad_line: String = FirstRunGuide.controls_line(PlayerSettings.new(), true)
+	_check("controls line, keys: grab on LMB", keys_line.contains("LMB grab/drop"), true)
+	_check("controls line, keys: throw on RMB or Q", keys_line.contains("RMB or Q throw"), true)
+	_check("controls line, pad: grab on X", pad_line.contains("X grab/drop"), true)
+	_check("controls line, pad: Start menu, no mouse", pad_line.contains("Start menu") and not pad_line.contains("Mouse"), true)
+	_remove()
+
+static func _unique(values: Array) -> Array:
+	var seen: Array = []
+	for value: Variant in values:
+		if not seen.has(value):
+			seen.append(value)
+	return seen
 
 # PT13-6: the 2D layer of a window smaller than 1600x900 (in screen points) is
 # fitted down to it; a Retina screen counts its points, not its pixels.

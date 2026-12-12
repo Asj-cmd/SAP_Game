@@ -31,9 +31,12 @@ func _ready() -> void:
 		if arg.begins_with("--layout-size="):
 			var parts: PackedStringArray = arg.substr(14).split("x")
 			get_window().size = Vector2i(int(parts[0]), int(parts[1]))
-		# A menu screen opened as its button would (CapturePosing._pose_screen).
-		if arg.begins_with("--layout-screen=") and get_parent().has_method(&"_pose_screen"):
-			get_parent().call_deferred(&"_pose_screen", arg.substr(16))
+		# A menu screen opened as its button would (CapturePosing._pose_screen; PA-4
+		# moved it off GameMain into `posing`, which left this silently doing nothing
+		# until PA-5).
+		var main: GameMain = get_parent() as GameMain
+		if arg.begins_with("--layout-screen=") and main != null and main.posing != null:
+			main.posing._pose_screen.call_deferred(arg.substr(16))
 	get_tree().create_timer(_wait, true, false, true).timeout.connect(_report)
 
 func _report() -> void:

@@ -23,6 +23,11 @@ const REFUSED_SECONDS: float = 2.0
 var _rebinding: StringName = &""
 var _key_buttons: Dictionary[StringName, Button] = {}
 var _key_names: Dictionary[StringName, Label] = {}
+var _row_titles: Dictionary[StringName, String] = {}
+## The key rows, in order: the four moves share one row (as W A S D sit).
+const KEY_ROWS: Array[Array] = [[&"forward", &"left", &"back", &"right"], [&"jump"], [&"crouch"],
+	[&"seize"], [&"grab"], [&"throw"], [&"throw_alt"], [&"map"]]
+const MOVE_TITLE: String = "Move"
 ## Which refusal each row shows (counts up, so an older timer cannot clear a newer one).
 var _refusals: Dictionary[StringName, int] = {}
 var _tell_boxes: Dictionary[StringName, CheckBox] = {}
@@ -132,29 +137,33 @@ func _init() -> void:
 	keys_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys_label.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
 	right.add_child(keys_label)
-	for action: StringName in PlayerSettings.ACTIONS:
+	# PA-5: one row per action, the four moves on one "Move" row (forward, left,
+	# back, right, as the keys sit), each with the pad's fixed button, read-only.
+	for group: Array in KEY_ROWS:
 		var row: HBoxContainer = HBoxContainer.new()
 		var name_label: Label = Label.new()
-		name_label.text = PlayerSettings.ACTION_LABELS[action]
+		var row_title: String = MOVE_TITLE if group.size() > 1 else PlayerSettings.ACTION_LABELS[group[0]]
+		name_label.text = row_title
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_label.custom_minimum_size = Vector2(60.0, 0.0)
 		row.add_child(name_label)
-		var button: Button = Button.new()
-		button.theme_type_variation = UiTheme.SMALL_BUTTON
-		button.custom_minimum_size = Vector2(150.0, 0.0)
-		button.pressed.connect(func() -> void: _begin_rebind(action))
-		row.add_child(button)
-		# PA-5: the pad's fixed button for this action, read-only.
+		for action: StringName in group:
+			var button: Button = Button.new()
+			button.theme_type_variation = UiTheme.SMALL_BUTTON
+			button.custom_minimum_size = Vector2(150.0 if group.size() == 1 else 34.0, 0.0)
+			button.pressed.connect(func() -> void: _begin_rebind(action))
+			row.add_child(button)
+			_key_buttons[action] = button
+			_key_names[action] = name_label
+			_row_titles[action] = row_title
 		var pad: Label = Label.new()
-		pad.text = PlayerSettings.pad_label(action)
+		pad.text = PlayerSettings.pad_label(group[0])
 		pad.theme_type_variation = UiTheme.NOTE
 		pad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pad.custom_minimum_size = Vector2(PAD_COLUMN_WIDTH, 0.0)
 		row.add_child(pad)
 		right.add_child(row)
-		_key_buttons[action] = button
-		_key_names[action] = name_label
 	_refresh_keys()
 
 	var reset: Button = Button.new()
@@ -279,8 +288,8 @@ func _begin_rebind(action: StringName) -> void:
 func _refresh_keys() -> void:
 	var settings: PlayerSettings = PlayerSettings.current()
 	for action: StringName in _key_buttons:
-		_key_buttons[action].text = "press a key..." if action == _rebinding \
-			else settings.label_for(action)
+		var waiting: String = "press a key..." if _key_buttons[action].custom_minimum_size.x > 100.0 else "?"
+		_key_buttons[action].text = waiting if action == _rebinding else settings.label_for(action)
 
 ## The words on a row whose rebind was refused (`refused`: what `set_key` said).
 static func refusal_text(refused: StringName) -> String:
@@ -302,7 +311,7 @@ func _show_refusal(action: StringName, refused: StringName) -> void:
 		return
 	get_tree().create_timer(REFUSED_SECONDS).timeout.connect(func() -> void:
 		if is_instance_valid(label) and int(_refusals.get(action, 0)) == serial:
-			label.text = PlayerSettings.ACTION_LABELS[action]
+			label.text = _row_titles.get(action, PlayerSettings.ACTION_LABELS[action])
 			label.theme_type_variation = &"")
 
 ## Runs before the game's own key handling, so a key pressed (or a mouse button
