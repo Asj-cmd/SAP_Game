@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 340 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 360 # +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_test_palette()
 	_test_error_log()
 	_test_kid_swap_setting()
+	_test_screen_fade()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -40,6 +41,57 @@ func _initialize() -> void:
 		for failure: String in _failures:
 			print("  - %s" % failure)
 	quit(1 if _failed > 0 else 0)
+
+## PT15-6: the screen fade is a fade-IN over the new screen: its alpha over time,
+## that it never takes the mouse or focus, that a cover during a fade restarts it,
+## that a screen key change covers (the first key does not), that a long frame
+## does not eat it, and that covering never pauses the tree or slows time (so the
+## match's start tick and clock cannot wait for it). Plus the hover tick's gap.
+func _test_screen_fade() -> void:
+	var fade_script: GDScript = load("res://game/match/screen_fade.gd") as GDScript
+	# [seconds, alpha]
+	var rows: Array[Array] = [[-0.1, 0.85], [0.0, 0.85], [0.125, 0.2125], [0.25, 0.0], [0.4, 0.0]]
+	for row: Array in rows:
+		_check("fade/alpha at %.3f s is %.4f" % [row[0], row[1]],
+			absf(float(fade_script.call(&"alpha_at", row[0])) - float(row[1])) < 0.0005, true)
+	var highest: float = 0.0
+	for i: int in 60:
+		highest = maxf(highest, fade_script.call(&"alpha_at", i * 0.01))
+	_check("fade/never above 0.85", highest <= 0.85, true)
+	var fade: CanvasLayer = fade_script.new() as CanvasLayer
+	var rect: ColorRect = fade.call(&"rect")
+	_check("fade/over every UI layer (menu is 10)", fade.layer > 10, true)
+	_check("fade/takes no mouse, no focus", [rect.mouse_filter, rect.focus_mode],
+		[Control.MOUSE_FILTER_IGNORE, Control.FOCUS_NONE])
+	_check("fade/clear and hidden before any cover", [fade.call(&"alpha"), fade.visible], [0.0, false])
+	fade.call(&"cover")
+	_check("fade/a cover starts at 0.85", [_round3(fade.call(&"alpha")), fade.visible], [0.85, true])
+	fade.call(&"step", 0.04)
+	_check("fade/0.04 s in", _round3(fade.call(&"alpha")), _round3(fade_script.call(&"alpha_at", 0.04)))
+	fade.call(&"cover")
+	_check("fade/a cover during a fade restarts it", _round3(fade.call(&"alpha")), 0.85)
+	fade.call(&"step", 1.0)
+	_check("fade/a 1 s frame counts as 0.05 s", _round3(fade.call(&"alpha")),
+		_round3(fade_script.call(&"alpha_at", 0.05)))
+	for i: int in 10:
+		fade.call(&"step", 0.05)
+	_check("fade/done: clear and hidden", [fade.call(&"alpha"), fade.visible], [0.0, false])
+	var key: Array[StringName] = [&"title"]
+	fade.set(&"source", func() -> StringName: return key[0])
+	fade.call(&"_process", 0.016)
+	_check("fade/the first screen is not covered", fade.call(&"alpha"), 0.0)
+	key[0] = &"lineup"
+	fade.call(&"_process", 0.016)
+	_check("fade/a new screen is covered at once", _round3(fade.call(&"alpha")), 0.85)
+	_check("fade/covering never pauses the tree or slows time", [paused, Engine.time_scale], [false, 1.0])
+	fade.free()
+	# [now ms, last ms, due?]
+	for row: Array in [[1000, -1, true], [1000, 950, false], [1000, 940, true]]:
+		_check("hover tick/at %d, last %d" % [row[0], row[1]], GameAudio.hover_due(row[0], row[1]), row[2])
+
+## Rounded to 0.001, so a float32 colour and a float64 literal compare equal.
+func _round3(value: float) -> float:
+	return roundf(value * 1000.0) / 1000.0
 
 ## PT15-2: Kid Swap is the match's while one is live (the host's choice) and
 ## this machine's saved setting otherwise; the match value never touches the

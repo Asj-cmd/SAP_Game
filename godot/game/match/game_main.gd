@@ -157,6 +157,9 @@ var _team_size: int = MatchLevel.DEFAULT_TEAM_SIZE
 var _menu: MainMenu = null
 var _pause: PauseMenu = null
 var _results: ResultsPanel = null
+## PT15-6: the screen fade (game/match/screen_fade.gd, preloaded: no class_name).
+const SCREEN_FADE := preload("res://game/match/screen_fade.gd")
+var _fade: SCREEN_FADE = null
 ## Per-player counts for the results receipt (PT6-10), from the confirmed world.
 var _tally: MatchTally = MatchTally.new()
 ## The match end sequence (PT2-7), between MATCH_END and the results panel.
@@ -272,6 +275,12 @@ func _ready() -> void:
 	_results.sound.connect(func(event: StringName) -> void: audio.play_flat(event))
 	_end = EndSequence.new()
 	add_child(_end)
+	# PT15-6: a quick fade-in whenever the screen changes (never in a capture or
+	# pilot run, whose frames must show the screen itself).
+	_fade = SCREEN_FADE.new()
+	add_child(_fade)
+	if not _fade_off():
+		_fade.source = _screen_key
 	# Plays this window through a whole session by injected input (debug).
 	if PlaytestPilot.requested(OS.get_cmdline_user_args()):
 		add_child(PlaytestPilot.new(self))
@@ -1036,6 +1045,29 @@ func _music_screen() -> StringName:
 	if link != null and link.is_ready():
 		return &"match"
 	return &"menu"
+
+## PT15-6: what is on screen, for the screen fade: a new key fades the new screen
+## in. Between raids, round to round, jail and the countdown keep `match`, so no
+## fade happens inside a match.
+func _screen_key() -> StringName:
+	if _lobby != null and _lobby.is_open():
+		return &"lobby"
+	if _end != null and _end.running:
+		return &"end_sequence"
+	if _results != null and _results.visible:
+		return &"results"
+	if link != null and link.is_ready():
+		return &"lineup" if _lineup.active else &"match"
+	if _menu != null and _menu.visible:
+		return _menu.card_name()
+	return &"none"
+
+## Capture and pilot runs shoot frames of screens: no fade over them.
+static func _fade_off() -> bool:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--capture") or arg.begins_with("--pilot"):
+			return true
+	return false
 
 ## The dedicated host's whole job: start `--dedicated-wait=` seconds (15) after
 ## the first guest sits down, and rematch 12 s after each match result.

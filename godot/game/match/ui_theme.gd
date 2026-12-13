@@ -42,6 +42,8 @@ const HOVER_SCALE: float = 1.04
 const PRESS_SCALE: float = 0.97
 const HOVER_SECONDS: float = 0.08
 const OPEN_SECONDS: float = 0.15
+## PT15-6: a layer's content fades out this long after it closed (REVIEW).
+const CLOSE_SECONDS: float = 0.15
 const OPEN_RISE: float = 12.0
 
 ## PT7-6 (REVIEW): Lilita One, picked over Bowlby One and Titan One from
@@ -287,8 +289,10 @@ static func _build() -> Theme:
 		t.set_color("font_focus_color", kind, CHARCOAL)
 		t.set_font_size("font_size", kind, 16)
 		t.set_font("font", kind, body_font())
-		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			t.set_stylebox(state, kind, _flat_margin(4))
+		# PT15-6: the same mustard focus ring as the buttons, for pad navigation.
+		t.set_stylebox("focus", kind, focus_ring())
 		t.set_icon("checked", kind, _check_icon(true, false))
 		t.set_icon("unchecked", kind, _check_icon(false, false))
 		t.set_constant("h_separation", kind, 8)
@@ -305,6 +309,7 @@ static func _build() -> Theme:
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill)
 	t.set_icon("grabber", "HSlider", _tab_icon(CHARCOAL))
 	t.set_icon("grabber_highlight", "HSlider", _tab_icon(MUSTARD_DARK))
+	t.set_stylebox("focus", "HSlider", focus_ring())
 
 	var line: StyleBoxLine = StyleBoxLine.new()
 	line.color = Color(CHARCOAL, 0.25)
@@ -330,12 +335,7 @@ static func _button_styles(t: Theme, kind: StringName, pad: int) -> void:
 	t.set_stylebox("pressed", kind, _lift(_box(MUSTARD_DARK, CHARCOAL, BORDER, CORNER, pad, 0, 18), SHADOW_PRESSED))
 	t.set_stylebox("hover_pressed", kind, _lift(_box(MUSTARD_DARK, CHARCOAL, BORDER, CORNER, pad, 0, 18), SHADOW_PRESSED))
 	t.set_stylebox("disabled", kind, _box(GREY, GREY, 0, CORNER, pad, 0, 18))
-	var focus: StyleBoxFlat = _box(Color(0, 0, 0, 0), MUSTARD, BORDER, CORNER + 2, 0)
-	focus.expand_margin_left = 3
-	focus.expand_margin_right = 3
-	focus.expand_margin_top = 3
-	focus.expand_margin_bottom = 3
-	t.set_stylebox("focus", kind, focus)
+	t.set_stylebox("focus", kind, focus_ring())
 	t.set_color("font_color", kind, CREAM)
 	t.set_color("font_focus_color", kind, CREAM)
 	t.set_color("font_hover_color", kind, CHARCOAL)
@@ -347,6 +347,17 @@ static func _button_styles(t: Theme, kind: StringName, pad: int) -> void:
 	t.set_color("icon_pressed_color", kind, CHARCOAL)
 
 ## A flat box; `shadow` is a hard drop shadow offset down-right (0 = none).
+## The keyboard / pad focus outline (PA-5, PT15-6): a plain BORDER px mustard
+## ring 3 px outside the control, corners as the buttons'. Buttons, check boxes
+## and sliders share it.
+static func focus_ring() -> StyleBoxFlat:
+	var focus: StyleBoxFlat = _box(Color(0, 0, 0, 0), MUSTARD, BORDER, CORNER + 2, 0)
+	focus.expand_margin_left = 3
+	focus.expand_margin_right = 3
+	focus.expand_margin_top = 3
+	focus.expand_margin_bottom = 3
+	return focus
+
 static func _box(fill: Color, edge: Color, border: int, corner: int, margin: int,
 		shadow: int = 0, side_margin: int = -1) -> StyleBoxFlat:
 	var box: StyleBoxFlat = StyleBoxFlat.new()
@@ -411,10 +422,26 @@ static func animate_buttons(root: Node) -> void:
 	button.set_meta(&"ui_animated", true)
 	button.resized.connect(func() -> void: button.pivot_offset = button.size * 0.5)
 	button.mouse_entered.connect(func() -> void: _scale_to(button, HOVER_SCALE))
-	button.mouse_exited.connect(func() -> void: _scale_to(button, 1.0))
+	button.mouse_exited.connect(func() -> void:
+		_scale_to(button, HOVER_SCALE if button.get_meta(&"ui_key_focus", false) else 1.0))
+	# PT15-6: pad / keyboard focus grows a button as the mouse does (with the
+	# focus ring), so a pad player always sees where they are. The focus a click
+	# gives does not count (a clicked button would stay big after the mouse left).
+	button.focus_entered.connect(func() -> void:
+		if not is_click_focus():
+			button.set_meta(&"ui_key_focus", true)
+			_scale_to(button, HOVER_SCALE))
+	button.focus_exited.connect(func() -> void:
+		button.set_meta(&"ui_key_focus", false)
+		_scale_to(button, HOVER_SCALE if button.is_hovered() else 1.0))
 	button.button_down.connect(func() -> void: _scale_to(button, PRESS_SCALE))
 	button.button_up.connect(func() -> void:
 		_scale_to(button, HOVER_SCALE if button.is_hovered() else 1.0))
+
+## PT15-6: is a focus change happening because of a mouse click (rather than a
+## pad / keyboard move or a menu opening)?
+static func is_click_focus() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 
 static func _scale_to(control: Control, target: float) -> void:
 	if not control.is_inside_tree():
@@ -425,13 +452,67 @@ static func _scale_to(control: Control, target: float) -> void:
 
 ## A layer opening: its content fades in and rises OPEN_RISE px over OPEN_SECONDS.
 static func open_layer(layer: CanvasLayer, content: CanvasItem) -> void:
+	# PT15-6: an open cancels a close still fading out.
+	layer.set_meta(&"ui_close_serial", int(layer.get_meta(&"ui_close_serial", 0)) + 1)
+	if content is Control:
+		_block_input(content as Control, false)
 	if not layer.is_inside_tree():
 		return
+	_kill_layer_tween(layer)
 	layer.offset = Vector2(0.0, OPEN_RISE)
 	content.modulate.a = 0.0
 	var tween: Tween = layer.create_tween().set_parallel(true)
 	tween.tween_property(layer, "offset", Vector2.ZERO, OPEN_SECONDS).set_ease(Tween.EASE_OUT)
 	tween.tween_property(content, "modulate:a", 1.0, OPEN_SECONDS)
+	layer.set_meta(&"ui_layer_tween", tween)
+
+## PT15-6: a layer closing (pause, its settings). The game has the input back at
+## once: from this frame nothing under `content` takes the mouse or keeps the
+## focus, and the caller already counts the layer as closed. Only the look lags:
+## the content fades out over CLOSE_SECONDS, then the layer hides and the mouse
+## settings come back. An `open_layer` before then cancels the close.
+static func close_layer(layer: CanvasLayer, content: Control) -> void:
+	var serial: int = int(layer.get_meta(&"ui_close_serial", 0)) + 1
+	layer.set_meta(&"ui_close_serial", serial)
+	_kill_layer_tween(layer)
+	if not layer.is_inside_tree() or not layer.visible:
+		layer.visible = false
+		return
+	_block_input(content, true)
+	var holder: Control = content.get_viewport().gui_get_focus_owner()
+	if holder != null and content.is_ancestor_of(holder):
+		holder.release_focus()
+	var tween: Tween = layer.create_tween()
+	tween.tween_property(content, "modulate:a", 0.0, CLOSE_SECONDS)
+	tween.tween_callback(func() -> void:
+		if int(layer.get_meta(&"ui_close_serial", 0)) != serial:
+			return
+		layer.visible = false
+		layer.offset = Vector2.ZERO
+		content.modulate.a = 1.0
+		_block_input(content, false))
+	layer.set_meta(&"ui_layer_tween", tween)
+
+static func _kill_layer_tween(layer: CanvasLayer) -> void:
+	if not layer.has_meta(&"ui_layer_tween"):
+		return
+	var running: Tween = layer.get_meta(&"ui_layer_tween") as Tween
+	if running != null and running.is_valid():
+		running.kill()
+	layer.remove_meta(&"ui_layer_tween")
+
+## Every Control under `root` ignores the mouse (`on`), or gets back what it had.
+static func _block_input(root: Control, on: bool) -> void:
+	if on:
+		if not root.has_meta(&"ui_mouse_filter"):
+			root.set_meta(&"ui_mouse_filter", root.mouse_filter)
+		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	elif root.has_meta(&"ui_mouse_filter"):
+		root.mouse_filter = int(root.get_meta(&"ui_mouse_filter")) as Control.MouseFilter
+		root.remove_meta(&"ui_mouse_filter")
+	for child: Node in root.get_children():
+		if child is Control:
+			_block_input(child as Control, on)
 
 ## A card shown inside an open layer: a fade only (a container owns its position).
 static func fade_in(content: CanvasItem) -> void:

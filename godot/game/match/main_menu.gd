@@ -179,6 +179,15 @@ func _show(card: Control) -> void:
 	if visible:
 		UiTheme.focus_for_pad(card if card != null else _root)
 
+## PT15-6: which card is up, for the screen fade (a change of card fades in).
+func card_name() -> StringName:
+	var cards: Dictionary[StringName, Control] = {&"setup": _setup, &"multi": _multi, &"join": _join,
+		&"settings": _settings_card, &"howto": _howto, &"credits": _credits}
+	for key: StringName in cards:
+		if cards[key] != null and cards[key].visible:
+			return key
+	return &"title"
+
 ## The menu's top control (PA-5: a pad focuses its first button).
 func root() -> Control:
 	return _root

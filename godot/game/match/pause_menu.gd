@@ -26,6 +26,8 @@ var _rule_line: Label = null
 ## The crouch rule this match plays (`GameModeDef.CrouchRule`), set by the game
 ## before `open()`.
 var crouch_rule: int = GameModeDef.CrouchRule.SNEAK
+## PT15-6: open for the game; the layer may still be visible while it fades out.
+var _open: bool = false
 
 func _ready() -> void:
 	layer = 9
@@ -72,17 +74,23 @@ func _ready() -> void:
 	UiTheme.animate_buttons(_root)
 
 func open() -> void:
-	var was_open: bool = visible
+	var was_open: bool = _open
+	_open = true
 	visible = true
-	_show_buttons()
+	_show_buttons(false)
 	if not was_open:
 		UiTheme.open_layer(self, _root)
 
+## PT15-6: closed at once for the game (is_open false, the mouse and focus let
+## go); the card fades out over UiTheme.CLOSE_SECONDS behind that.
 func close() -> void:
-	visible = false
+	if not _open:
+		return
+	_open = false
+	UiTheme.close_layer(self, _root)
 
 func is_open() -> bool:
-	return visible
+	return _open
 
 ## The panel's top control (PA-5: a pad focuses its first button).
 func root() -> Control:
@@ -108,10 +116,14 @@ func _show_rules() -> void:
 	UiTheme.fade_in(_rules_card)
 	UiTheme.focus_for_pad(_rules_card)
 
-func _show_buttons() -> void:
+## `fade`: coming back from Rules / Settings, the buttons card fades in (PT15-6);
+## opening the menu already fades the whole layer.
+func _show_buttons(fade: bool = true) -> void:
 	_settings_card.visible = false
 	_rules_card.visible = false
 	_buttons.visible = true
+	if fade:
+		UiTheme.fade_in(_buttons)
 	UiTheme.focus_for_pad(_buttons)
 
 func _button(text: String, on_press: Callable) -> Button:

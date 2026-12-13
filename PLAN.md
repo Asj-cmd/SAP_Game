@@ -790,7 +790,7 @@ otherwise.
   PT15-2); check how often the lobby frame goes out so the ping refreshes (about once a second) without
   flooding. The in-process transport the tests use has no ENet peer: let it report a set value so tests can
   pin the colour bands and the notice rule. No frames.
-- [ ] **PT15-6 Transitions.** Screens cut instantly. Add quick fades (about 0.25 s) between title, setup,
+- [x] **PT15-6 Transitions.** Screens cut instantly. Add quick fades (about 0.25 s) between title, setup,
   lobby, lineup, match, end sequence and results, and short open/close animations for pause and settings.
   Add a soft hover sound to buttons (Effects volume) and a clear focus highlight for controller navigation.
   Nothing may delay input or the match start (the fade draws over the screen; the match's start tick and

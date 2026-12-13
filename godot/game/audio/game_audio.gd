@@ -103,6 +103,12 @@ var _voices: Array[Dictionary] = []
 ## Counts every voice started, so the oldest busy voice is the lowest `started`.
 var _voice_serial: int = 0
 var _ui: AudioStreamPlayer = null
+## PT15-6: the hover tick's own player, and when it last played.
+var _ui_hover: AudioStreamPlayer = null
+var _hover_last_ms: int = -1
+const HOVER_DB: float = -20.0
+const HOVER_PITCH: float = 1.5
+const HOVER_GAP_MS: int = 60
 var _music: AudioStreamPlayer = null
 var _screen: StringName = &"menu"
 ## The music's state as `music_step` last left it (PT13-2): volume_db, paused,
@@ -130,6 +136,9 @@ func _ready() -> void:
 	_ui = AudioStreamPlayer.new()
 	_ui.bus = &"SFX"
 	add_child(_ui)
+	_ui_hover = AudioStreamPlayer.new()
+	_ui_hover.bus = &"SFX"
+	add_child(_ui_hover)
 	_music = AudioStreamPlayer.new()
 	_music.bus = &"Music"
 	add_child(_music)
@@ -146,7 +155,16 @@ func _ready() -> void:
 
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
-		(node as BaseButton).pressed.connect(func() -> void: play_ui())
+		var button: BaseButton = node as BaseButton
+		button.pressed.connect(func() -> void: play_ui())
+		# PT15-6: a soft tick when the mouse comes onto a button, or a pad /
+		# keyboard moves the focus there (not the focus a click gives).
+		button.mouse_entered.connect(func() -> void:
+			if not button.disabled:
+				play_ui_hover())
+		button.focus_entered.connect(func() -> void:
+			if not button.disabled and not UiTheme.is_click_focus():
+				play_ui_hover())
 
 func _process(delta: float) -> void:
 	_collect_warm(false)
@@ -249,6 +267,25 @@ func play_ui() -> void:
 		_ui.stream = stream
 		_ui.volume_db = float(EVENTS[&"ui"]["db"])
 		_ui.play()
+
+## PT15-6 (REVIEW): the hover tick, the click's own sound pitched up and quiet,
+## on its own player so it never cuts a click; not again within HOVER_GAP_MS.
+func play_ui_hover() -> void:
+	var now: int = Time.get_ticks_msec()
+	if not hover_due(now, _hover_last_ms):
+		return
+	var stream: AudioStream = _pick(&"ui")
+	if stream == null or _ui_hover == null:
+		return
+	_hover_last_ms = now
+	_ui_hover.stream = stream
+	_ui_hover.volume_db = HOVER_DB
+	_ui_hover.pitch_scale = HOVER_PITCH
+	_ui_hover.play()
+
+## Is a hover tick allowed at `now_ms`, the last one at `last_ms` (-1 = never)?
+static func hover_due(now_ms: int, last_ms: int) -> bool:
+	return last_ms < 0 or now_ms - last_ms >= HOVER_GAP_MS
 
 ## A world sound at `at`. `own` marks the local player's body, heard at full level.
 func play(event: StringName, at: Vector3, own: bool = false) -> void:
