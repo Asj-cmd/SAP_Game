@@ -760,7 +760,7 @@ otherwise.
   and off, solo and host + guest, including family B at 3v3 and 4v4 (`match_status_test`, `lobby_test`,
   `player_settings_test`). Later tasks (PT15-4, PT15-5, PT15-7, PT15-8, PT15-15) name members through this
   same function. No frames.
-- [ ] **PT15-3 Hide the HUD after the match.** The score bar, family strips and other HUD show through the
+- [x] **PT15-3 Hide the HUD after the match.** *(Done 2026-12-13: one rule `MatchHudDriver.hud_hidden_after_match(phase, sequence, results_visible)` hides the bar, strips, chips, headline, event lines, guide, team-tell overlay and reach pip from the first MATCH_END frame through the sequence and receipt, back when the rematch leaves MATCH_END; `MatchHud.compact` removed; practice exempt. `match_status_test` 829 -> 840. No frames. See PROGRESS.md.)* The score bar, family strips and other HUD show through the
   end sequence and the receipt (`EndFlow`, `game/match/end_flow.gd`, hides none of it today). Hide all match
   HUD during the end sequence, the front page (PT15-15 adds it later: hide for the whole end flow so it is
   covered) and the receipt; bring it back for the next feud. Solo, host and guest. Checked by a test of the
