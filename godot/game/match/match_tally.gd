@@ -27,18 +27,24 @@ extends RefCounted
 ##            place now or at the last look; ties: lower entity id). Nobody in
 ##            reach credits nobody.
 ##
-## Per raid (PT10-8, `raids()`): when a look first sees ROUND_END, the raid's
-## number, its winner ("" drawn) and the winner's lead in banked bundles.
+## Per actor, for the bill's record line (PT15-4, RECORDS; not awards or MVP stats):
+##   jail_ticks          ticks spent captured while a raid is played (from a look
+##                       that saw it captured to the next, both in PLAYING)
+##   dropped_busted      bundles it was carrying on the look before it turned captured
+##   best_getaway_ticks  its quickest stash: from the tick it last picked that bundle
+##                       up to the look the bundle came to rest in its family's cash
+##                       room (0 = it never stashed one it was seen picking up)
 ##
-## Per family (PT14-6, `lifts_by_room()`): where its members lifted the other
-## families' bundles, counted once per bundle per raid at its first pickup, by the
-## room the lifter stood in (`room_key`: the zone id without its _a / _b side; no
-## zone `elsewhere`). Summed over the feud.
+## Per raid (PT10-8, `raids()`): when a look first sees ROUND_END, the raid's
+## number, its winner ("" drawn), the winner's lead and every family's banked
+## bundles.
 ##
 ## Reset when a feud starts: the first observation, a world whose tick went back,
 ## or leaving WAITING or MATCH_END (a rematch). Kept through MATCH_END.
 
 const STATS: Array[StringName] = [&"stolen", &"stashed", &"caught", &"rescues", &"metres", &"busts"]
+## PT15-4: the record counts `stats_of` also gives (see the header).
+const RECORDS: Array[StringName] = [&"jail_ticks", &"dropped_busted", &"best_getaway_ticks"]
 ## The MVP rule (PT10-8, REVIEW): points per count, the `[mvp]` section of
 ## awards.cfg; this when the file has none. The family's best total wins.
 const MVP_BUILT_IN: Dictionary[StringName, int] = {&"busts": 2, &"rescues": 2, &"stashed": 1}
@@ -90,9 +96,9 @@ var _rests_for: Dictionary[int, StringName] = {}
 var _round_of_last: int = 0
 ## One per raid ended, in order: {raid, winner, margin}.
 var _raids: Array[Dictionary] = []
-## PT14-6: team -> {room key: bundles lifted there}; the bundles lifted this raid.
-var _lifts: Dictionary[StringName, Dictionary] = {}
-var _lifted: Dictionary[int, bool] = {}
+## PT15-4: bundle id -> the tick it was last picked up; actor id -> its quickest stash.
+var _picked_at: Dictionary[int, int] = {}
+var _getaway: Dictionary[int, int] = {}
 ## PT15-1: the captures seen since the last `take_captures`, in order.
 var _captures: Array[Dictionary] = []
 
@@ -105,27 +111,11 @@ func take_captures() -> Array[Dictionary]:
 	_captures = []
 	return out
 
-## The room key for a lift (PT14-6): the zone's id with a trailing `_a` / `_b`
-## (the house side) taken off once, `bedroom_a` -> `bedroom`, `landing_a_b` ->
-## `landing_a`; no zone gives `elsewhere`.
-static func room_key(zone: ZoneDef) -> StringName:
-	if zone == null or String(zone.id) == "":
-		return &"elsewhere"
-	var id: String = String(zone.id)
-	if id.ends_with("_a") or id.ends_with("_b"):
-		id = id.substr(0, id.length() - 2)
-	return StringName(id)
-
-## Where `team`'s members lifted the other families' bundles over the feud:
-## room key -> count (each bundle once per raid, at its first pickup).
-func lifts_by_room(team: StringName) -> Dictionary:
-	return (_lifts.get(team, {}) as Dictionary).duplicate()
-
 func reset() -> void:
 	_captures.clear()
 	_raids.clear()
-	_lifts.clear()
-	_lifted.clear()
+	_picked_at.clear()
+	_getaway.clear()
 	_counts.clear()
 	_metres.clear()
 	_carrying.clear()
@@ -137,13 +127,16 @@ func reset() -> void:
 	_seen = false
 	_last_tick = -1
 
-## The counts for `entity_id`: every STATS key, ints (metres rounded).
+## The counts for `entity_id`: every STATS and RECORDS key, ints (metres rounded).
 func stats_of(entity_id: int) -> Dictionary:
 	var out: Dictionary = {}
 	var counted: Dictionary = _counts.get(entity_id, {})
 	for stat: StringName in STATS:
 		out[stat] = int(counted.get(stat, 0))
 	out[&"metres"] = roundi(_metres.get(entity_id, 0.0) / UNITS_PER_METRE)
+	out[&"jail_ticks"] = int(counted.get(&"jail_ticks", 0))
+	out[&"dropped_busted"] = int(counted.get(&"dropped_busted", 0))
+	out[&"best_getaway_ticks"] = int(_getaway.get(entity_id, 0))
 	return out
 
 ## The raids ended so far, in order: {raid: int, winner: StringName ("" drawn),
@@ -196,11 +189,6 @@ func observe(world: SimWorld) -> void:
 	var actors: Array[int] = world.actor_ids()
 	var freed: Array[int] = []
 	var seized: Array[int] = []
-	# A new raid (a new number, or a countdown starting: a drawn raid is replayed at
-	# its number): every bundle can be lifted (counted) again.
-	if world.round_number != _round_of_last or (phase == SimWorld.MatchPhase.COUNTDOWN
-			and _last_phase != SimWorld.MatchPhase.COUNTDOWN):
-		_lifted.clear()
 	for actor_id: int in actors:
 		var actor: SimEntity = world.get_entity(actor_id)
 		# Picked up: another family's bundle it was not the last to hold.
@@ -212,14 +200,8 @@ func observe(world: SimWorld) -> void:
 					and _last_holder.get(bundle.id, SimEntity.NO_ENTITY) != actor_id \
 					and _rests_for.get(bundle.id, &"") != actor.team:
 				_add(actor_id, &"stolen")
-			# PT14-6: the first lift of another family's bundle this raid, by room.
-			if bundle != null and bundle.team != &"" and bundle.team != actor.team \
-					and not _lifted.has(bundle.id):
-				_lifted[bundle.id] = true
-				var rooms: Dictionary = _lifts.get(actor.team, {})
-				var room: StringName = room_key(world.zone_at(actor.position))
-				rooms[room] = int(rooms.get(room, 0)) + 1
-				_lifts[actor.team] = rooms
+			# PT15-4: when it was picked up, for the getaway record.
+			_picked_at[actor.carrying_id] = world.tick
 		if actor.carrying_id != SimEntity.NO_ENTITY:
 			_last_holder[actor.carrying_id] = actor_id
 		# Seized, or let out early.
@@ -227,6 +209,11 @@ func observe(world: SimWorld) -> void:
 		if actor.is_captured and not was_captured:
 			_add(actor_id, &"caught")
 			seized.append(actor_id)
+			# PT15-4: busted while carrying a bundle.
+			if held_before != SimEntity.NO_ENTITY:
+				_add(actor_id, &"dropped_busted")
+		elif was_captured and actor.is_captured and walking:
+			_add(actor_id, &"jail_ticks", ticks)
 		elif was_captured and not actor.is_captured and _sentence.get(actor_id, 0) > 1:
 			freed.append(actor_id)
 		# Walked.
@@ -262,11 +249,17 @@ func observe(world: SimWorld) -> void:
 			var holder: SimEntity = world.get_entity(holder_id) if holder_id != SimEntity.NO_ENTITY else null
 			if holder != null and holder.team == rests and bundle.team != rests:
 				_add(holder_id, &"stashed")
+				# PT15-4: grab to stash, the holder's quickest.
+				if _picked_at.has(bundle_id):
+					var took: int = maxi(1, world.tick - _picked_at[bundle_id])
+					if not _getaway.has(holder_id) or took < _getaway[holder_id]:
+						_getaway[holder_id] = took
 		if rests != &"":
 			_last_holder.erase(bundle_id)
 	if world.round_number != _round_of_last:
 		# A new raid puts every bundle back home: no one is still its holder.
 		_last_holder.clear()
+		_picked_at.clear()
 	_remember(world)
 	_last_tick = world.tick
 	_last_phase = phase

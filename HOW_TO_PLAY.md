@@ -360,48 +360,47 @@ from the lobby boxes (see above), not from this file, and the rules page from
 
 ## The results bill
 
-When a feud ends, the results screen prints like a till receipt. **On the right is the receipt**:
-the shop header **CASH GRAB** with a small line of the date and time, how many raids were played and
-a receipt number ("06 Dec 2026 · 18:42 · 3 raids · No. 482113"; the date and time are each player's
-own computer clock, so they are the only thing that can differ between machines). Then one block per
-family: its name; where its players lifted the other family's bundles ("Bundle lifted · master
-bedroom ×5", one line per room, the busiest first, at most four rooms and the rest on one "the
-hallway" line; each bundle counts once per raid, the first time it is picked up); "Bail paid
-(rescues) ×3"; "Fines (times busted) ×4" (a line with nothing to count is left out); and
-**SUBTOTAL**: the bundles it had stashed at the end of each raid, added up over the feud (drawn raids
-included). Then one silly charge ×1; in bold one **TOTAL** line per family (the same number as its
-SUBTOTAL); "Change due: 0"; "Cashier:" and the winners' MVP ("Self-checkout" if nobody scored).
-Last, a red **WINNER** stamp with the winning family's name ("DRAWN" if the feud ends level), a
-sign-off joke and the barcode.
+When a feud ends, the results screen prints **one bill** in the middle of the screen. Every number
+on it appears once, and the totals add up:
 
-The receipt number, the silly charge and the sign-off are drawn from the match's seed, so they change
-every match and every machine prints the same. Both lists are in `godot/content/receipt_lines.cfg`:
-one charge per line under `[charges]`, one sign-off per line under `[lines]`, where `{winner}` and
-`{loser}` are the families' names (in a drawn feud the first family is `{winner}`). The room names
-are in `words.cfg` under the `room_` keys.
+- The shop header **CASH GRAB** with a small line of the date, the time and a receipt number
+  ("06 Dec 2026 · 18:42 · No. 482113"; the date and time are each player's own computer clock, so
+  they are the only thing that can differ between machines).
+- One line per raid played: "Raid 1 · Patel Family   5 – 3", the winning family and both families'
+  scores at the end of that raid (left family first, as in the table below). A drawn raid reads
+  "Draw" and gets its own line; it is then played again.
+- A small table with the two family names as column heads and three rows: **Busts made** (how often
+  its players busted a player of the other family: the other family's times busted), **Rescues**
+  (teammates its players freed; a freed teammate is credited to the nearest teammate standing in that
+  jail when the door opened, and a sentence that simply runs out credits nobody) and **Time in jail**
+  (its players' time behind bars during the raids, added up, m:ss).
+- **TOTAL BUNDLES** per family: its raid scores above, added up.
+- The red **WINNER** stamp with the winning family's name ("DRAWN" if the feud ends level).
+- **MVP**: the player of either family with the most points, where a bust and a rescue are worth 2
+  and a bundle moved into your own cash room is worth 1, with what they did ("2 busts · 1 rescue").
+  A tie goes to the first player in seat order; "nobody scored" if nobody did any of these. A bust is
+  credited to the nearest player of the other family who was in reach. The points are in the `[mvp]`
+  section at the end of `godot/content/awards.cfg`.
+- One **record**, the most notable of: the fastest getaway (a bundle picked up and stashed in your
+  own cash room, in seconds), the longest stay in jail (one player), or the most bundles dropped by
+  being busted while carrying (one player, at least 2). It is left out if none happened.
+- A sign-off joke and the barcode.
 
-It prints in order: the paper slides up, each line appears with its number counting up (a small till
-bell on the SUBTOTAL and TOTAL lines), the TOTAL lines count up, then the stamp thumps down. **On the
-left**, one card per family fades in after the stamp, with the sign-off line:
+The receipt number, the record's tie-break and the sign-off are drawn from the match's seed, so they
+change every match and every machine prints the same. The sign-offs are in
+`godot/content/receipt_lines.cfg`, one per line under `[lines]`, where `{winner}` and `{loser}` are
+the families' names (in a drawn feud the first family is `{winner}`).
 
-- **Busts made**: how often its players busted (seized) a player of the other family.
-- **Times busted**: how often its own players got busted.
-- **Rescues**: how many teammates its players freed. A freed teammate is credited to the nearest
-  teammate standing in that jail when the door opened. A sentence that simply runs out credits nobody.
-- **MVP**: the player with the most points, where a bust and a rescue are worth 2 and a bundle moved
-  into your own cash room is worth 1, with what they did under the name ("2 busts · 1 rescue"). A tie
-  goes to the first player in seat order (dad first); "—" if nobody in the family did any of these.
-  A bust is credited to the nearest player of the other family who was in reach. The points are in
-  the `[mvp]` section at the end of `godot/content/awards.cfg`.
-
-The receipt is printed in charcoal ink; only a family's name is in its colour. The **Another feud** /
-**Back to the street** buttons appear under the paper with the family cards, once the stamp has
-landed.
+It prints in order: the paper slides up, each raid line and table row appears with its numbers
+counting up, the TOTAL counts up with a small till bell, then the stamp thumps down and the MVP,
+record and sign-off fade in. The bill is printed in charcoal ink; only a family's name is in its
+colour. The **Another feud** / **Back to the street** buttons appear under the paper once the stamp
+has landed.
 
 Press **Space** to skip straight to the finished screen (buttons shown). The buttons only take Space
 once it has finished printing, so a skip can never press **Another feud** by accident; Enter works as
 before. Apart from the date and time, every machine prints the same. The words are in
-`words.cfg` under the `receipt_`, `bill_`, `card_`, `stamp_` and `mvp_` keys.
+`words.cfg` under the `receipt_`, `bill_`, `record_`, `stamp_` and `mvp_` keys.
 
 The game also counts metres walked. The PT6-10 awards (`godot/content/awards.cfg`) still exist but
 are not shown on the bill now; the file is kept in case they come back. For the record, it works

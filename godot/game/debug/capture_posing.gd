@@ -250,12 +250,24 @@ func _pose_screen(screen: String) -> void:
 					{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}},
 					{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}},
 				]
-				# PT14-6: sample lifts / rescues / busts so the family blocks are full.
-				main._results.capture_facts = {
-					&"lifts": {a: {&"bedroom": 9, &"study": 7, &"kitchen": 2, &"yard": 1},
-						b: {&"study": 8, &"bedroom": 6, &"elsewhere": 1}},
-					&"rescues": {a: 3, b: 1}, &"busted": {a: 4, b: 6},
-				}
+				# PT15-4: sample counts per seat (both families' in seat order) so the
+				# table, the MVP and the record line are full.
+				var sample := func(busts: int, caught: int, rescues: int, stashed: int, jail_s: int,
+						dropped: int, getaway_s: float) -> Dictionary:
+					return {&"busts": busts, &"caught": caught, &"rescues": rescues, &"stashed": stashed,
+						&"jail_ticks": jail_s * SimWorld.TICKS_PER_SECOND, &"dropped_busted": dropped,
+						&"best_getaway_ticks": roundi(getaway_s * SimWorld.TICKS_PER_SECOND)}
+				var per_team: int = maxi(1, main.world.actor_ids().size() / maxi(1, main.level.teams.size()))
+				var family_a: Array[Dictionary] = [sample.call(2, 1, 1, 3, 41, 0, 0.0),
+					sample.call(1, 2, 0, 4, 75, 2, 9.4), sample.call(0, 1, 2, 1, 20, 0, 0.0),
+					sample.call(1, 0, 0, 1, 0, 0, 0.0)]
+				var family_b: Array[Dictionary] = [sample.call(3, 1, 0, 2, 30, 0, 12.0),
+					sample.call(1, 2, 1, 3, 95, 3, 0.0), sample.call(0, 1, 0, 1, 18, 0, 0.0),
+					sample.call(0, 0, 1, 0, 0, 0, 0.0)]
+				var seats: Array[Dictionary] = []
+				seats.append_array(family_a.slice(0, per_team))
+				seats.append_array(family_b.slice(0, per_team))
+				main._results.capture_stats = seats
 				main._results.show_for(main.world, main.level, true, a, main._rosters(), main._tally, main.ending._receipt_seed())
 				var at: float = float(main._argument("--capture-results-at=", "-1"))
 				if at >= 0.0:
