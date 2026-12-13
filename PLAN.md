@@ -692,7 +692,8 @@ lifts the Playtest 13 receipt freeze.
 Written from the user's fourteenth playtest (the user played and picked from a list of improvements). The
 code facts below were checked against the code on 2026-12-12 (file:line as of then): in depth for PT15-1,
 PT15-2, PT15-10, PT15-11 and PT15-16, by spot checks for the others (the planner's brief reads the code for
-those). Order: PT15-1 to PT15-17 as listed. Planner and workers are Opus; no task is tagged with a worker
+those). Order: PT15-1 to PT15-17 as listed, except that Playtest 16 (multiplayer, PT16-1 to PT16-7) comes between
+PT15-10 and PT15-11 (user, 2026-12-13). Planner and workers are Opus; no task is tagged with a worker
 model. **Each task is checked as written: never tick a task the user would still see broken.** Frames: only
 PT15-4, PT15-7, PT15-8, PT15-9, PT15-12, PT15-13, PT15-14, PT15-15 and PT15-17 may capture them, one set at
 the end and at most one redo (`PROMPT.md`; in a before/after set the "before" half is shot before the first
@@ -833,6 +834,124 @@ otherwise.
   Measure from the own body with the same formula; straight ahead and straight behind are centre (stereo has
   no front or back). While a jailed player watches a teammate (PT15-7), say which body the listener follows.
   Tests in `tests/music_rule_test.gd`: the left/right sign, centre, no listener. No frames.
+## Playtest 16: multiplayer (user, 2026-12-13): after PT15-10, before PT15-11, in this order
+
+Written from the user's first Windows + Mac test (the user hosted on Windows, a friend joined from a Mac
+over Tailscale, on the build from before Playtest 15). Finish PT15-10 first, then PT16-1 to PT16-7 as
+listed, then the rest of Playtest 15 (PT15-11 on, below). The code facts were found by quick lookups on
+2026-12-13 (file:line as of then); the planner's brief reads the code again. Planner and workers are Opus;
+no task is tagged with a worker model. **Each task is checked as written: never tick a task the user would
+still see broken.** Frames: only PT16-3 and PT16-4 of these may capture them, one set at the end and at most
+one redo (`PROMPT.md`). Every other task is checked by tests and numbers, with the full `verify.mjs` once at
+the end. Where a task asks for tests, add the checks to the existing test files and raise their counts in
+`autobuild/test_baseline.json`; PT16-7 is the one exception and gets its own test tool, because the user
+asked for it. Stay inside the P1-1 budgets on the GT 730M, High and Low presets. The characters stay as they
+are.
+
+- [ ] **PT16-1 Bots drive a guest's body.** The guest joined and took a seat; the host turned on "Fill empty
+  seats with bots" and started; a bot drove the guest's body all match while the guest's inputs did nothing.
+  With bots off the guest could play. Reproduce with two instances (host and guest on this PC), find the
+  cause (look at `BotCrew.fill_lobby`, `crew.release`, seat changes after the bots filled, the guest's actor
+  id in `frame_seat`), and fix: a seat with a human never has a bot, and a seat change releases any bot on
+  the new seat. Tests. Likely cause, to confirm by the reproduction: `GameMain._begin_match` (`game_main.gd`
+  about line 482) and the lobby's bots switch (about line 1487) call
+  `link.crew.fill_lobby(world, _seated_actors(), ...)`, and `_seated_actors()` (about line 529) lists only
+  THIS machine's `LocalPlayerInput` seats, so on the host every guest's seat counts as empty and gets a bot.
+  `MatchLink._refill` (`match_link.gd` about line 1357) passes `lobby.human_actor_ids()`, which is right.
+  `MatchLink._after_seats_moved` (about line 1334) already releases bots on human seats; check it also runs
+  when a guest's seat changes after the fill. Make the rule hold in one place (a seat with a present human
+  is never driven, whoever calls the fill), and check the guest's commands are applied to its own actor on
+  the host. Tests in `tests/bot_director_test.gd` and `tests/lobby_test.gd`: a fill with a guest seated, a
+  fill then a seat change, the bots switch turned on after a guest sat down.
+
+- [ ] **PT16-2 Empty seats and empty families.** With bots off a 4v4 spawned all 8 bodies and the empty ones
+  stood frozen all match; it also started with both humans on one family and nobody on the other. With bots
+  off, only seated players get bodies. "Start feud" is refused with a clear message when a family would have
+  nobody ("Each family needs at least one player: move someone or turn on bots"). Tests. Facts: the match
+  starts from `MatchLink.start_from_lobby` (`match_link.gd` about line 1290); `BotCrew.fill_lobby` already
+  refuses to make an uneven match quietly (`declined_reason`, `bot_crew.gd` about line 75). Check everything
+  that counts bodies or seats copes with fewer bodies than seats (scores, the receipt, the map's head icons,
+  the ending's family line-up, jail and rescue, the bots' plans). The words go in `content/words.cfg`; the
+  refusal shows in the lobby for the host, and a guest sees why the match has not started. Tests in
+  `tests/lobby_test.gd`: bots off spawns only seated bodies; the start is refused for an empty family and
+  allowed once someone moves or bots are on.
+
+- [ ] **PT16-3 Remove the yellow ball.** On the guest a big yellow ball flashed over the guest's head all
+  match. It is `main._reach_marker` (`match_render._show_reach`), a placeholder shown while an action waits
+  for the host. Remove it; if feedback is needed, start the reach or grab animation at once instead. Check
+  that `awaiting()` always clears. Frames allowed: one guest view. Facts: the ball is built in
+  `match_render.gd` about lines 1055-1063 (a yellow pip, `_flat(Color(1.0, 0.85, 0.2))`), shown by
+  `_show_reach` (about line 768) while `link.awaiting()` (`match_link.gd` about line 434, the guest
+  session's `pending_actions()`) is not empty, and hidden in `menu_flow.gd` about line 251; the HUD's
+  "REACHING..." line (`match_hud_driver.gd` about line 404) reads the same list, so make sure no player sees
+  it. The ball showing ALL match means the guest's waiting list never emptied, probably because the bot
+  (PT16-1) drove the body and the guest's actions were never answered; test that every waiting action clears
+  once the host confirms or refuses it, after a seat change, and at the end of the match (in
+  `tests/prediction_test.gd` or the session's existing test).
+
+- [ ] **PT16-4 Connecting screen.** While a guest connects, the camera shows the empty world from under the
+  ground, with "CONNECTING to the host... [F10] cancel" in debug text. Show a proper connecting card over
+  the menu backdrop: "Connecting to the host...", the code, a Cancel button, and after about 10 s the clear
+  "Couldn't reach the host" message with what to check. Frames allowed. Facts: the line is
+  `match_hud_driver.gd` about line 403; the words "Couldn't reach the host..." already exist
+  (`content/words.cfg` line 42, `join_unreachable`, also shown from `main_menu.gd` about line 144); the
+  guest's wait before giving up is in `match_link.gd` about lines 34-45 (`_joining_since`; it cannot shorten
+  the transport's own timeout, which also decides when a connected player is dropped). Keep the 3D view
+  hidden until the guest has its seat (`link.is_ready()`), and show the menu backdrop (`menu_backdrop.gd`)
+  behind the card. Cancel works with the mouse, Esc and the pad's B, and returns to the Join screen with the
+  code still typed. The "what to check" text is PT16-5's. Frames: the connecting card and the "Couldn't
+  reach the host" card.
+
+- [ ] **PT16-5 Joining a Mac host.** The user couldn't join when the Mac friend hosted. Tailscale machine
+  sharing is one-way: a shared machine can receive connections but cannot start them, so whoever was shared
+  TO can't be joined unless they share their machine back. Say this in `HOW_TO_PLAY.md` and in the "Couldn't
+  reach the host" message. Also document the macOS "allow incoming connections" prompt for the host (System
+  Settings > Network > Firewall > Options). Check the Mac's address picker picks the 100.x Tailscale
+  address. Facts: Tailscale is explained in `HOW_TO_PLAY.md` about lines 62-69 and 136-137; the picker is
+  `game/match/network_address.gd` (`_is_tailscale`, 100.64.0.0/10, from `IP.get_local_addresses()`). On a
+  Mac the list also holds IPv6 Tailscale addresses (fd7a:115c:a1e0::/48), link-local addresses and other
+  `utun` tunnels; add a test with a Mac-like list (`tests/transport_test.gd`; there is no network-address
+  test yet). Keep the in-game message short (one or two lines: the code, the host still in the lobby, and
+  "on Tailscale, the host's computer must be shared with you, or you must be on the same tailnet"); the full
+  steps go in `HOW_TO_PLAY.md` and `godot/PLAYTEST.md`.
+
+- [ ] **PT16-6 Mac performance.** The Mac friend's game lagged even in single player (probably integrated
+  graphics on a Retina screen, about 4x the pixels). (a) On high-DPI screens render the 3D at a lower
+  internal resolution by default (UI stays sharp); (b) on first launch pick the graphics preset from the
+  graphics chip (integrated Intel or Apple: Medium or Low); (c) Settings: an FPS counter toggle and a 3D
+  resolution slider; (d) a Graphics setting that switches the Mac renderer to Godot's ANGLE driver
+  (`opengl3_angle`) on next start, so the Mac player can compare; (e) `PLAYTEST.md`: what a Mac player
+  should report (Mac model, FPS on each preset and renderer). Facts: presets are `PlayerSettings.QUALITY`
+  (`player_settings.gd` about lines 116-127; scale 1.0 / 1.0 / 0.75 for High / Medium / Low);
+  `apply_render_scale` (about line 410) multiplies the preset's scale by `render_fit`, which
+  `MatchHudDriver._apply_ui_scale` (`match_hud_driver.gd` about line 22) sets from the window size only, so
+  a Retina screen renders at full pixel count today; `DisplayServer.screen_get_scale()` gives the screen's
+  scale. The chip's name and vendor are already read in `error_log.gd` about line 97
+  (`RenderingServer.get_video_adapter_name()` / `_vendor()`); make the pick a pure function with tests, used
+  only when no settings file exists yet. There is no in-game FPS counter today (`game/debug/render_stats.gd`
+  is debug only); it must cost nothing when off. Godot picks the rendering driver at start
+  (`rendering/gl_compatibility/driver.macos` in `project.godot`, or `--rendering-driver opengl3_angle`), so
+  save the choice and restart with it; show the setting on the Mac only, and say in the setting which driver
+  is running now. Tests in `tests/player_settings_test.gd`: the saved values, the preset pick, the high-DPI
+  scale. Check the GT 730M budgets are unchanged on Windows (the high-DPI scale is 1 there).
+
+- [ ] **PT16-7 A real multiplayer test.** PT10-7's walkthrough missed all of this. Make a repeatable
+  two-instance test (host and guest on this PC through the real ENet transport, with the lag simulator at
+  100 ms + 2% loss) that checks every human controls their own body, no bot ever drives a human's seat, no
+  frozen bodies, and the match reaches the results, for: (1) opposite families, bots on; (2) same family,
+  bots on; (3) opposite families, bots off; (4) same family, bots off: start refused; (5) the guest changes
+  seat after the bots filled; (6) Another feud; (7) the guest leaves and rejoins; (8) the host leaves. Run
+  it from `verify.mjs` (or its own script, if it is too slow for verify) and write the results in
+  `PLAYTEST.md`. Facts: `verify.mjs` (about lines 172-182) runs `net_loopback` and `net_lobby` in one
+  process and `net_smoke` as two headless processes over ENet on localhost (about 70 s, the tick hashes must
+  agree); `game/debug/playtest_pilot.gd` drives two real windows through join, a match, a rematch and F10
+  (PT10-7). The lag simulator, `net/link_conditions.gd`, only wraps `LoopbackTransport` today, so give
+  `ENetTransport` the same conditions on its sends (opt-in, off in real play). "Controls their own body":
+  each side sends scripted moves and the test checks its own actor followed them and that `crew.drives()`
+  was false for every human's actor on every tick. A failing case names the case and the tick.
+
+## Playtest 15, continued (user, 2026-12-12): after PT16-7, in this order
+
 - [ ] **PT15-11 Ambience.** Matches are silent apart from effects. Add a subtle, realistic background:
   outdoors light wind, distant birds, the odd far-off dog or car; indoors a quiet room tone with the
   outdoors muffled; crossfade as the listener goes in or out. Very low, never masking footsteps or busts; no
