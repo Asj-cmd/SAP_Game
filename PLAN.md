@@ -687,6 +687,235 @@ lifts the Playtest 13 receipt freeze.
   stash, wait). Move the guide's texts into `words.cfg` and word them for keyboard and gamepad (they mention
   the mouse buttons today). Table test of the steps and the timer. No frames.
 
+## Playtest 15 (user, 2026-12-12): do these next, in this order
+
+Written from the user's fourteenth playtest (the user played and picked from a list of improvements). The
+code facts below were checked against the code on 2026-12-12 (file:line as of then): in depth for PT15-1,
+PT15-2, PT15-10, PT15-11 and PT15-16, by spot checks for the others (the planner's brief reads the code for
+those). Order: PT15-1 to PT15-17 as listed. Planner and workers are Opus; no task is tagged with a worker
+model. **Each task is checked as written: never tick a task the user would still see broken.** Frames: only
+PT15-4, PT15-7, PT15-8, PT15-9, PT15-12, PT15-13, PT15-14, PT15-15 and PT15-17 may capture them, one set at
+the end and at most one redo (`PROMPT.md`; in a before/after set the "before" half is shot before the first
+change). Every other task is checked by tests and numbers, with the full `verify.mjs` once at the end. Where
+a task asks for tests, add the checks to the existing test files and raise their counts in
+`autobuild/test_baseline.json` (for PT15-1 and PT15-10 this overrides "never test audio" in
+`godot/CLAUDE.md`).
+
+**Assets:** CC0 first; another free licence only if it allows the files in a public repo; log every file in
+`ASSETS.md` and `CREDITS.md`; nothing paid, nothing that needs an account login (if a source needs one,
+write exact steps in `BLOCKED.md` and carry on; Freesound downloads need a login, so it is out). Stay inside
+the P1-1 budgets on the GT 730M, High and Low presets. The characters stay as they are unless a task says
+otherwise.
+
+- [ ] **PT15-1 Sound priority.** Busts are sometimes silent. `game/audio/game_audio.gd` has `POOL_SIZE` 8
+  plain `AudioStreamPlayer`s (line 17) shared by `play()` (every world sound, about line 231) and
+  `play_flat()` (cash, sting, tick, spotted, the jingles, the receipt's till and stamp, about line 255), and
+  `_free_player()` (about line 400) returns null when all are busy, so the sound is dropped; with 6 to 8
+  bodies running, footsteps fill the pool (a 0.25 s step every 120 cm at 540 cm/s: about 1.1 voices per
+  runner). Give important sounds (seize, jailed, free, grab, cash, drop, throw, spotted, sting, tick)
+  reserved voices; when none is free, steal the oldest or quietest footstep (`step`) or landing (`land`);
+  cap footsteps at about 4 voices and skip any below about -40 dB (another body's step is -13 dB before
+  fall-off and drops below -40 dB only past about 24 m of the 25 m range, so the cap does the real work).
+  Give every `EVENTS` row a class so the others (`bundle_land`, the jingles, `till`, `stamp`) are placed
+  too, the jingles and the receipt's sounds never stolen, and keep the voice records apart from the player
+  nodes so PT15-10 can add pan. Also the seize thump (the `seize` event: `seize_thump.ogg` or
+  `seize_cloth.ogg`) only plays when a catcher is found near the victim: `MatchRender._animate`
+  (`game/match/match_render.gd` about lines 512-518) plays `jailed` at the victim, then `_act_nearest`
+  (about line 642) takes the nearest free enemy within `INTERACT_REACH` 400 of the victim's previous-frame
+  position, and `_act` (about line 667) plays `seize` only if there is one. Play it every time, for the
+  catcher `MatchTally` credits (`_captor_of`, `game/match/match_tally.gd` about line 300, private and per
+  tick today: add a read-only record of each capture with the victim, the credited captor or none, and the
+  catch spot), or at the catch spot when nobody is credited; drive the thump and the jail sound from that
+  one record so neither plays twice (keep the interact animation). Presentation only. Tests: a crowded 4v4
+  moment of footsteps never blocks a bust (a pure voice-allocation function, in `tests/music_rule_test.gd`);
+  every bust plays exactly one thump and one jail sound (`tests/match_status_test.gd`). No frames.
+- [ ] **PT15-2 Kid Swap and words.** The user keeps Kid Swap and Identical + wristband (a challenge mode).
+  Bug: bodies use `member_for(team, slot, kid_swap)` but names use `member_for(..., false)`, so with Kid
+  Swap on a "Daughter" is drawn as the son. Facts from the code: `ArtTheme.member_for` is in
+  `game/art/art_theme.gd` (about line 548); the shipped theme swaps only family B
+  (`art/theme/default_theme.tres` about line 729), so the wrong names show on family B's slots 2 and 3 at
+  3v3 and 4v4. The bodies, the lineup stand-ins, the ending's and the backdrop's figures, the HUD strip
+  (`match_hud.gd` about line 276), the Tab map heads (`match_render.gd` about lines 398-413) and the event
+  lines read this machine's `TeamTell.current().kid_swap`; these pass false: `FamilyLineup.slot_words`
+  (`family_lineup.gd` about line 305; through `roster` it names the results, the receipt, the MVP card and
+  the ending's winners line), the lineup labels (`game_main.gd` about line 901), the lobby and Play as head
+  icons (`lobby_panel.gd` about line 439, `main_menu.gd` about line 501), and the lineup and backdrop
+  gestures (`game_main.gd` about line 967, `menu_backdrop.gd` about line 117). Make one source of truth:
+  everything that names, draws or icons a member asks the same function with the active Kid Swap value
+  (lineup, lobby cards, Play as, HUD strip, Tab map, ending, receipt, menu backdrop). The ending's roles
+  stay by slot (`end_set.gd`); only its names line is wrong. Kid Swap changes who a seat is, so it becomes a
+  match setting: the host's choice is sent to every player (like the crouch rule), and its Settings note
+  says "host's choice in multiplayer". It is presentation only (nothing in `sim/` or `net/` reads it), so
+  carry it in `LobbyState` like `bot_difficulty` (`MatchLink.lobby_view`, `match_link.gd` about lines
+  978-988), not in `GameModeDef` or any digest; `LobbyState.VERSION` 11 -> 12 (update its stale layout
+  comment and `lobby_test`'s hand-built frames). Today it is per machine in `TeamTell`
+  (`game/art/team_tell.gd`, saved in `user://settings.cfg` `[team_tell_2]`; also F8 at `game_main.gd` about
+  line 1367 and the Settings grid): keep the saved key; on a guest, F8 and the Settings box change only the
+  saved setting, never the match's value; back on the title a guest uses its own setting again. Identical +
+  wristband stays a personal display option. Words: "Another raid" becomes "Another feud" (`words.cfg`
+  `play_again`, about line 173, and the lowercase "another raid" in `way_on_host`, about line 84), and every
+  doc that names the button (`HOW_TO_PLAY.md` about lines 104, 342, 397 and 402; `godot/PLAYTEST.md` about
+  line 121). New `DECISIONS.md` rows replace the ones this changes (P2-4: the team tell is never synced;
+  PT4-2 / PT4-3: names without kid swap; PT6-7: "Another raid"). Tests: names match bodies with Kid Swap on
+  and off, solo and host + guest, including family B at 3v3 and 4v4 (`match_status_test`, `lobby_test`,
+  `player_settings_test`). Later tasks (PT15-4, PT15-5, PT15-7, PT15-8, PT15-15) name members through this
+  same function. No frames.
+- [ ] **PT15-3 Hide the HUD after the match.** The score bar, family strips and other HUD show through the
+  end sequence and the receipt (`EndFlow`, `game/match/end_flow.gd`, hides none of it today). Hide all match
+  HUD during the end sequence, the front page (PT15-15 adds it later: hide for the whole end flow so it is
+  covered) and the receipt; bring it back for the next feud. Solo, host and guest. Checked by a test of the
+  HUD's visibility through the end flow and the rematch. No frames.
+- [ ] **PT15-4 One-bill receipt.** Replace the receipt and the stats cards on the left with ONE bill (both
+  are in `game/match/results_panel.gd` today: the PT14-6 receipt and `stat_cards`). Each number appears once
+  and the numbers add up. Contents: header (CASH GRAB, date, time, receipt No.); one line per raid ("Raid 1
+  · <winner> 7 – 2"); a two-column table with the two family names as column heads and three rows: Busts
+  made, Rescues, Time in jail (mm:ss, family total); TOTAL BUNDLES per family (must equal the sum of that
+  family's raid scores); the WINNER stamp, once; two highlight lines: MVP (role, name and why) and one
+  record that changes match to match, the most notable of: fastest getaway (grab to stash, seconds), longest
+  stay in jail, most bundles dropped when busted (counted presentation-side from the confirmed world, as
+  `MatchTally` does now; add there what it does not count yet); one short sign-off line from a content file
+  (not the ending's caption); barcode. Remove the room lines, bail and fines, the random silly charge,
+  "Change due" and "Cashier". Keep the printing animation (lines print, numbers count up, the stamp thumps).
+  Names through PT15-2's function; the button stays "Another feud". Fits at 1366x768 and 1920x1080 without
+  crowding (`autobuild/layout_check.mjs`). A table test of the bill's lines and that every total adds up.
+  New `DECISIONS.md` rows replace the PT14-6 receipt rows. **Frames allowed: the finished bill at 1366x768
+  and 1920x1080, at the end, at most one redo.**
+- [ ] **PT15-5 Ping.** In the lobby, each player's ping in ms next to their name (green under 80, yellow
+  under 150, red above; bots show BOT). In multiplayer matches, a small connection dot near the timer with
+  the ms on Tab, and a short notice when ping is over 200 ms or packets are being lost. Use ENet's
+  round-trip time on the host and share it in the lobby state; guests measure their own to the host. Hidden
+  in solo and practice. Nothing measures ping today (no round-trip reads in `net/` or `game/match/`); ENet
+  gives it per peer (`ENetPacketPeer.get_statistic`: `PEER_ROUND_TRIP_TIME`, packet loss), and PT14-2's
+  `MatchLink.NetStats` already counts stalls. A new `LobbyState` field bumps `VERSION` again (12 after
+  PT15-2); check how often the lobby frame goes out so the ping refreshes (about once a second) without
+  flooding. The in-process transport the tests use has no ENet peer: let it report a set value so tests can
+  pin the colour bands and the notice rule. No frames.
+- [ ] **PT15-6 Transitions.** Screens cut instantly. Add quick fades (about 0.25 s) between title, setup,
+  lobby, lineup, match, end sequence and results, and short open/close animations for pause and settings.
+  Add a soft hover sound to buttons (Effects volume) and a clear focus highlight for controller navigation.
+  Nothing may delay input or the match start (the fade draws over the screen; the match's start tick and
+  clock never wait for it). Today buttons scale on hover (`game/match/ui_theme.gd` about line 413),
+  `GameAudio` has a `ui` click on its own player (`game_audio.gd` about line 72), and PA-5 gave the menus
+  pad focus. A test of the fade timing and that input passes during a fade; `layout_check.mjs` as usual. No
+  frames.
+- [ ] **PT15-7 Jail.** (a) A jailed player can watch a free teammate: click (controller: a shoulder button;
+  RB is throw, unused in jail) cycles the camera through free teammates and back to their own cell; the HUD
+  says "Watching <name>"; it snaps back on release (when they are freed). (b) "Help is coming: <name>" when
+  a free teammate is within about 15 m of that jail and getting closer (or a bot whose task is the rescue;
+  check whether a guest can know a bot's task, and if not, the distance rule covers bots there).
+  Presentation only; works for host and guests. The jailed camera today: `game/match/chase_camera.gd` (P4-4
+  REDO). Names through PT15-2's function. **Frames allowed: one jailed view, at the end, at most one redo.**
+- [ ] **PT15-8 Emotes.** Four deadpan emotes: slow clap, shrug, point, money rub. Hold T (controller: D-pad)
+  for a small wheel, or 1-4 while holding T; rebindable in Settings (PA-5's bindings in
+  `game/match/player_settings.gd`, about line 44: T is free; 1 and 2 are debug-build variant switches in
+  `game_main.gd`, about lines 1371-1381, which must not fire while T is held; check that the D-pad is free
+  in matches). Visible to every player in multiplayer (sent like other player actions, no gameplay effect;
+  bot matches stay deterministic, `verify.mjs`), at most one per 2 s, cancelled by moving; allowed in jail,
+  not while carrying. Bots now and then do one after a bust (from their seeded streams). Real animation
+  clips (the Quaternius library first: its Universal Animation Library [Standard] is already in use,
+  `ASSETS.md`; CC0 only). **Frames allowed: one per emote, at the end, at most one redo.**
+- [ ] **PT15-9 Cash bundle model.** The bundle is a striped box. Make a proper low-poly bundle: a slightly
+  uneven stack of notes with rounded edges, a paper band and a few fanned notes, in the cash green; same
+  size and collision as now (the ending's `BUNDLE_SIZE` is 44 x 17.1 x 26.4 cm, `game/match/end_set.gd`
+  about line 231, with its mesh from `EndFlow._end_bundle_mesh`, `end_flow.gd` about line 218; the sim's
+  bundle size and collision do not change). Use it everywhere a bundle appears (vault, carry, throw, piles,
+  ending), one shared mesh, inside the P1-1 budgets (the ending's piles draw many). **Frames allowed: a
+  close-up and a carried bundle, at the end, at most one redo.**
+- [ ] **PT15-10 Sound direction.** World sounds only get quieter with distance. Add left/right direction
+  relative to where the camera looks (own body centred), so a thief can be heard on one side. Keep the
+  current fall-off; a pure function for the pan, with tests; works with PT15-1's priorities. Facts: the
+  pool's voices are plain `AudioStreamPlayer`s, which have no pan (`game_audio.gd` lines 10-11: 3D players
+  were avoided because the seats live in SubViewports and the world is in centimetres), so pan through
+  per-voice buses with `AudioEffectPanner` that send to the row's bus (SFX, Footsteps or Music, so the
+  sliders still work), or through `AudioStreamPlayer2D`. Today the listener is seat 0's chase camera, 350 cm
+  behind the body (`set_listener` from `MatchRender._render`, `match_render.gd` about line 232), with no
+  facing; `ChaseCamera.forward()` and `right()` (`chase_camera.gd` about lines 235-239) give the yaw.
+  Measure from the own body with the same formula; straight ahead and straight behind are centre (stereo has
+  no front or back). While a jailed player watches a teammate (PT15-7), say which body the listener follows.
+  Tests in `tests/music_rule_test.gd`: the left/right sign, centre, no listener. No frames.
+- [ ] **PT15-11 Ambience.** Matches are silent apart from effects. Add a subtle, realistic background:
+  outdoors light wind, distant birds, the odd far-off dog or car; indoors a quiet room tone with the
+  outdoors muffled; crossfade as the listener goes in or out. Very low, never masking footsteps or busts; no
+  music in matches. Settings: "Background ambience" on/off (on by default), on the Effects volume. CC0
+  recordings (wind and room tone may be generated). Leave alternates in `content/ambience/candidates` for
+  the user to try (not shipped: a `.gdignore` and an `exclude_filter` entry in both presets, like
+  `content/music/candidates`). Facts: indoors or out comes from `SimWorld.zone_at(point)`
+  (`sim/core/sim_world.gd` about line 298) and `ZoneDef.outdoor`; only `yard_a` and `yard_b` are outdoor,
+  and the 30 cm gaps between room boxes (the doorways) read as yard, so hold the answer briefly or fade
+  slowly enough that a doorway does not open the outdoors. The Effects slider drives the SFX bus
+  (`godot/default_bus_layout.tres`: SFX, Music, Footsteps); a muffled outdoors needs a low-pass bus that
+  sends to SFX. Ambience gets its own players, never PT15-1's pool. The setting is saved by `PlayerSettings`
+  (`player_settings_test`); the Settings panel must still fit 900 px high
+  (`layout_check.mjs --screens=settings`). Freesound needs a login (out): use OpenGameArt CC0 or generated
+  sound, and if no CC0 dog, car or birds can be had without a login, write it in `BLOCKED.md`. Measuring the
+  files' levels (`godot/tools/audio_probe.gd`, `decode_audio.gd`) is part of this task, not a banned probe.
+  No frames.
+- [ ] **PT15-12 Realistic interior.** Make the house interior look realistic (characters stay as they are).
+  Replace flat-coloured low-poly furniture and appliances (the Kenney kit) with textured, realistic CC0
+  models (Poly Haven and similar, as already used for the armchair and table: `ASSETS.md`, imported with
+  `autobuild/fetch_polyhaven.mjs` and `tools/import_asset.gd`): consistent scale and materials, rooms
+  dressed believably. Keep every collision shape, door and route so bots and players move as before
+  (`verify.mjs`). Decimate and use LODs to stay in budget; Low may use simpler versions. **Frames allowed:
+  one before/after set of every room (the "before" half shot before the first change), at most one redo.**
+- [ ] **PT15-13 Realistic exterior.** The same outside (built in `game/art/exterior_builder.gd`): trees
+  (today cartoon blobs), hedges, fences, cars (today the Kenney car kit), street furniture, ground variation
+  and the pool, realistic CC0 models and textures matching the house. Keep collision and routes. **Frames
+  allowed: one before/after set (the "before" half shot before the first change), at most one redo.**
+- [ ] **PT15-14 Lighting trial.** Rooms look flat-lit. Try a "Rich" look: darker corners and contact shadows
+  under furniture (fake ambient occlusion), patches of window light, and baked lighting (LightmapGI) if
+  Godot can bake it on this PC and it renders in the Compatibility renderer (`project.godot`:
+  `gl_compatibility`; the lights are set up in `game/match/world_backdrop.gd`). Put it behind a Settings
+  choice "Lighting: Standard / Rich" so the user can compare and switch back; save a side-by-side image to
+  `autobuild/slice/lighting_compare.png`; default to Rich only if it stays in budget (High and Low on the GT
+  730M); log as REVIEW. If baking isn't possible here, keep the fake parts and say why in `PROGRESS.md`.
+  **Frames allowed: one set at the end (the same views in Standard and Rich), at most one redo.**
+- [ ] **PT15-15 Ending redo (cuts and front page).** Rebuild the end sequence as quick sitcom-style cuts
+  with fewer, clearer gags, then a newspaper front page. (1) Losers: two shots of about 2.5 s, each framed
+  on one gag that reads in a still frame (keep dad crying into his noodles and the son toasting a noodle on
+  the bin fire; replace gags that don't read: the SOLD-sign sledge looks like a fall, and the sofa sale to a
+  half-visible car). (2) Winners: two shots of about 2.5 s (dad's money angel lying ON the cash pile, never
+  floating; mom's victory laps; the kids' cash cannon by the pool). (3) The last winners' frame freezes and
+  becomes the photo on a newspaper front page: masthead, date, the winners' caption as the headline, a photo
+  caption naming who played, and a small "Classifieds" corner with the losers' caption; about 3 s, then the
+  receipt. No captions over the shots any more (they move to the front page). Real models instead of shapes
+  everywhere in the sequence: an animated fire (flipbook or particles) and smoke instead of cones and
+  spheres (today `CylinderMesh` cones and `SphereMesh` puffs, `game/match/end_set.gd` about lines
+  1161-1190), a proper cash cannon (leaf-blower style), a pool with a water shimmer, loungers and props in
+  the realistic style of PT15-12 and PT15-13, the new bundle from PT15-9. A "Save picture" button on the
+  front page saves a PNG to the player's Pictures/Cash Grab folder (Windows and Mac;
+  `OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)`) and says where. Skippable with Space after 3 s, as now
+  (`EndSequence.SKIP_AFTER`; today `LENGTH` 10 s with the scene cut at `SPLIT` 4 s,
+  `game/match/end_sequence.gd` about line 66; the jingles follow the scenes through
+  `EndSequence.jingle_between`, which PT15-16 retimes). Nothing clips (extend the end-shot clearance tests
+  in `match_status_test`). Every team size works (2v2 has no children). Names through PT15-2's function. New
+  `DECISIONS.md` rows replace the ending's earlier REVIEW rows (PT12-2, PT13-5, PT14-3, PT14-4) where they
+  no longer apply. **Frames allowed: one per shot plus the front page, at the end, at most one redo.**
+- [ ] **PT15-16 Jingles and front-page sounds.** The jingles are generic, not funny. The user's assistant
+  picked: losers get a sad trombone "womp womp womp wommmp" (four falling notes, the last one wobbling);
+  winners a short, cocky kazoo-and-brass "ta-da-DAAA" with a smug little trill; plus a camera shutter and a
+  printing-press thunk when the front page appears. Make them from scratch with a small script (WAV, so
+  there are no licence questions), level-matched to the other music, no clipping, 1.5 to 3 s each (the two
+  jingles; the shutter and the thunk are short effects), timed to the cuts of PT15-15. Leave two alternates
+  of each in `art/audio/music/candidates/` (not shipped: a `.gdignore` and the presets' exclude filter) and
+  say in `HOW_TO_PLAY.md` how to swap one in by renaming (candidates use the shipped file's extension).
+  Sessions cannot hear audio: check length, loudness and clipping by measurement
+  (`autobuild/jingle_features.mjs`, `godot/tools/decode_audio.gd`; nothing records today's music loudness,
+  so measure it first) and mark the choice REVIEW for the user's ears. Facts: today's jingles are Kenney
+  OGGs in `godot/art/audio/music/` (`jingle_lose.ogg`, `jingle_winners.ogg`, `jingle_win.ogg`), played
+  through the `GameAudio.EVENTS` rows `lose`, `win_scene` and `win` (`win` only when there is no end
+  sequence: give it the new ta-da too, or say why not); the rows name `.ogg` paths (ship the WAVs and change
+  the paths, or encode with `autobuild/encode_ogg.mjs`). These sounds are the user's explicit ask and
+  override the "no meme audio" notes (D2, Playtest 2) for the ending only: log that in `DECISIONS.md`.
+  Credit the new files as the project's own in `ASSETS.md` and `CREDITS.md`. No frames.
+- [ ] **PT15-17 App icon and splash.** The window title bar and the .exe still show the Godot logo, and the
+  game opens on Godot's splash (`project.godot` has `config/icon="res://icon.svg"`, a file that does not
+  exist, and no boot splash; both export presets have `application/icon=""`). Make a Cash Grab app icon (a
+  cash bundle or the logo's "CG", readable at 16 px) as PNG, ICO (Windows exe and window) and the Mac app
+  icon, and a boot splash with the logo on the brand background; set `project.godot` (`config/icon`, boot
+  splash) and both export presets (`godot/export_presets.cfg`). Check in a build (`autobuild/build.mjs`)
+  that the exe and the Mac app carry the icon. **Frames allowed: an icon sheet at 16, 32, 64 and 256 px, and
+  the splash, at the end, at most one redo.**
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
@@ -1333,3 +1562,16 @@ deferred.
 - **Code signing for Windows and Mac** (no "unknown publisher" / "can't be opened" warnings): costs money
   (a Windows code-signing certificate; an Apple Developer account for notarization).
 - **Translations** of the game's words (`words.cfg` and the other content text).
+
+## Backlog: ideas the user did not pick (playtest 15) — do NOT start
+
+Offered after the user's fourteenth playtest (2026-12-12) and not picked. Never start one without the
+user's say-so.
+
+- Name tags in the ending.
+- More sound variants.
+- A freeze-and-stamp bust moment.
+- Labelled raid dots.
+- Extra settings: field of view, invert camera, window size, visual sound cues.
+- Steam (a decision for the user: see "Backlog: decisions for the user").
+- A store-page kit.

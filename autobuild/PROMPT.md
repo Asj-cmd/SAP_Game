@@ -17,8 +17,8 @@ Milestone: a friends playtest. Prefer a working, simple version over a polished 
 - Run the full `node autobuild/verify.mjs` ONCE per task, at the end, just before committing. Never
   at the start of a session. Run `node autobuild/verify.mjs --quick` only if you suspect you broke
   something.
-- No frame captures, contact sheets, sweeps or probes, unless the task is PT14-3, PT14-4, PT14-6, PT14-7 or PA-1.
-  For those five (PT14-4: close-ups; PT14-6: the finished receipt plus one mid-print frame): ONE capture set, at the end, opened with the Read tool and described in
+- No frame captures, contact sheets, sweeps or probes, unless the task is PT15-4, PT15-7, PT15-8, PT15-9, PT15-12, PT15-13, PT15-14, PT15-15 or PT15-17.
+  For those nine (PT15-4: the finished bill at 1366x768 and 1920x1080; PT15-7: one jailed view; PT15-8: one per emote; PT15-9: close-up and carried; PT15-12: one before/after set of every room; PT15-13: one before/after set; PT15-14: the same views in Standard and Rich, plus `autobuild/slice/lighting_compare.png`; PT15-15: one per shot plus the front page; PT15-17: an icon sheet at 16, 32, 64 and 256 px, and the splash; for a before/after set the "before" half is shot before the first change): ONE capture set, at the end, opened with the Read tool and described in
   `PROGRESS.md` as what each frame actually showed (not what it should have shown), and at most ONE
   redo of what looks wrong. Every other task is verified by tests and numbers only.
 - While working you may run the one test file for what you changed (`tests/*_test.gd`, with Godot).
