@@ -798,7 +798,7 @@ otherwise.
   `GameAudio` has a `ui` click on its own player (`game_audio.gd` about line 72), and PA-5 gave the menus
   pad focus. A test of the fade timing and that input passes during a fade; `layout_check.mjs` as usual. No
   frames.
-- [ ] **PT15-7 Jail.** (a) A jailed player can watch a free teammate: click (controller: a shoulder button;
+- [x] **PT15-7 Jail.** *(Done 2026-12-13: in jail, LMB / pad RB cycles seat 0's camera own -> free teammates by id -> own (`MatchHudDriver.next_watch` / `watch_target`), snapping, back at once when freed; "Watching <who>  ·  [LMB] next" and "Help is coming: <who>" (nearest free teammate within 1500 cm flat, closing by > 10 cm, held 0.5 s; bots by distance only) under the JAILED chip. `match_status_test` 842 -> 869. Frames in `autobuild/frames/pt15_7/`, one redo; the help line is in no frame. See PROGRESS.md.)* (a) A jailed player can watch a free teammate: click (controller: a shoulder button;
   RB is throw, unused in jail) cycles the camera through free teammates and back to their own cell; the HUD
   says "Watching <name>"; it snaps back on release (when they are freed). (b) "Help is coming: <name>" when
   a free teammate is within about 15 m of that jail and getting closer (or a bot whose task is the rescue;

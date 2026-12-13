@@ -243,6 +243,10 @@ There is no map in the corner any more. Instead:
   you: it points at a **teammate in jail** (in your family's colour), or at an **opponent carrying
   your family's cash away** (in their colour). It shows only while that person is off screen or
   behind you; it goes away when you can see them.
+- **In jail.** Click (controller: RB) to watch a free teammate instead of the cell walls; each click
+  moves on to the next one and then back to you. The screen says "Watching <who>". When you are freed
+  the camera is back on you at once. "Help is coming: <who>" shows while a free teammate (a player
+  or a bot) is within about 15 m of you and getting closer.
 - **Hold Tab** for the map, big, in the middle of the screen: both lots seen from above with north
   up, the fence and its gate, each house in its family's colour with the family name on its lawn, a
   safe icon for each vault and a barred square for each jail. Small green dots are cash lying loose;
