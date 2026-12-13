@@ -129,6 +129,10 @@ var _chip_urgent: StyleBoxFlat = null
 const PING_HIDDEN: int = -2
 var ping_ms: int = PING_HIDDEN
 var ping_detail: bool = false
+## PT15-7: the lines under JAILED (watching a teammate, help coming), set by
+## MatchHudDriver.jail_lines before each refresh.
+var jail_lines: PackedStringArray = PackedStringArray()
+var _jail_note: Label = null
 var _left_strip: Array[Dictionary] = []
 var _right_strip: Array[Dictionary] = []
 
@@ -148,6 +152,7 @@ func _init() -> void:
 	_round = _label(UiTheme.HUD, 14, HORIZONTAL_ALIGNMENT_CENTER)
 	_round.add_theme_constant_override("outline_size", 0)
 	_goal = _label(UiTheme.HUD, 15, HORIZONTAL_ALIGNMENT_CENTER)
+	_jail_note = _label(UiTheme.HUD, 20, HORIZONTAL_ALIGNMENT_CENTER)
 	var chip: Array = _make_chip(22)
 	_chip = chip[0]
 	_chip_icon = chip[1]
@@ -307,6 +312,13 @@ func refresh(world: SimWorld, level: MatchLevel, mine: SimEntity, input: LocalPl
 				_set_chip(UiTheme.icon("unlocked"), "[%s]  FREE A TEAMMATE" % seize_label, true)
 	_centre(_chip, size.y - 132.0)
 	_centre(_jail, size.y * 0.3)
+	# PT15-7: under the JAILED chip, clear of the clock plate and target line.
+	_jail_note.visible = _jail.visible and not jail_lines.is_empty()
+	if _jail_note.visible:
+		_jail_note.text = "\n".join(jail_lines)
+		_jail_note.reset_size()
+		_place(_jail_note, Vector2(0.0, _jail.position.y + _jail.size.y + 10.0),
+			Vector2(size.x, _jail_note.get_minimum_size().y))
 	var rule: int = GameModeDef.rule_of(world.mode)
 	var mark: String = stance_mark_text(world.match_phase, rule, body if body != null else mine)
 	_stance.visible = mark != ""

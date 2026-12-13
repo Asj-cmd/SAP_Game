@@ -708,6 +708,12 @@ func _process(delta: float) -> void:
 	menus._practice_tick(delta)
 	if link == null:
 		return # PA-7: the practice ended and the title screen is back
+	# PT15-7: a jailed player's press moves seat 0's camera to the next free
+	# teammate; freed (or that teammate jailed) it is back on the own body. A new
+	# body snaps the camera rather than sliding it across the house.
+	var watch_press: bool = not players.is_empty() and players[0].take_watch_press()
+	if hud_driver.follow_jail(delta, watch_press) and not _cameras.is_empty():
+		_cameras[0].reset()
 	_track_cameras(delta)
 	# PT13-1: again here, after the lineup and the end sequence have started or
 	# stopped this frame. Set only in `_render` (which runs first), the flag was a
@@ -1133,13 +1139,18 @@ func _track_cameras(delta: float) -> void:
 		var view: MeshInstance3D = _actor_views.get(players[seat].actor_id, null)
 		if view == null:
 			continue
-		_cameras[seat].follow(view.position - Vector3(0.0, ACTOR_HEIGHT * 0.5, 0.0), delta)
+		# PT15-7: seat 0 may be watching a free teammate from jail; both bodies
+		# are drawn whole then (the own one is in the pen, far from this camera).
+		var watched: MeshInstance3D = view
+		if seat == 0 and hud_driver.watched != players[seat].actor_id:
+			watched = _actor_views.get(hud_driver.watched, view)
+		_cameras[seat].follow(watched.position - Vector3(0.0, ACTOR_HEIGHT * 0.5, 0.0), delta)
 		# The fade is for the chase camera's view; a free capture camera (a
 		# follow sheet) shoots the body as everyone else sees it.
 		var own: SimEntity = link.predicted_world().entities.get(players[seat].actor_id, null)
 		var jailed: bool = own != null and own.is_captured
 		drawing._fade_body(players[seat].actor_id, view,
-			1.0 if _capture_camera != null or _lineup.active
+			1.0 if _capture_camera != null or _lineup.active or watched != view
 				else _cameras[seat].body_opacity(jailed))
 
 ## Last opacity drawn per actor, so a body is only re-walked when it changes.

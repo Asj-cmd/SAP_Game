@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 842 # +2 PT15-4 one bill (receipt + cards rows replaced by bill, record and sum checks)
+const EXPECTED_CHECKS: int = 869 # +27 PT15-7 jail watch (15) and help coming (12)
 
 var _passed: int = 0
 var _failed: int = 0
@@ -36,6 +36,8 @@ func _initialize() -> void:
 	_test_end_captions()
 	_test_stance_mark()
 	_test_hud_after_match()
+	_test_jail_watch()
+	_test_jail_help()
 	_test_closing_line()
 	_test_results_print()
 	_test_wall_nudge()
@@ -1218,6 +1220,90 @@ func _test_hud_after_match() -> void:
 	for case: Array in cases:
 		var got: bool = MatchHudDriver.hud_hidden_after_match(case[1], case[2], case[3])
 		_count(got == case[4], "hud after match, %s: expected hidden %s, got %s" % [case[0], case[4], got])
+
+## PT15-7: a jailed player's watch. `next_watch` cycles own -> free teammates by
+## entity id -> own; `watch_target` drops back to own when I am freed or the one
+## watched is jailed, an enemy or gone. Rows: name, team size, my slot, jailed
+## family-A slots (mine included or not), current (-1 own, -2 an enemy, else a
+## family-A slot), use next_watch (else watch_target), expected (-1 own, else slot).
+func _test_jail_watch() -> void:
+	print("=== Jail watch ===")
+	var cases: Array[Array] = [
+		["3v3 own -> first free", 3, 0, [0], -1, true, 1],
+		["3v3 first -> second", 3, 0, [0], 1, true, 2],
+		["3v3 last -> own", 3, 0, [0], 2, true, -1],
+		["3v3 one teammate jailed: own -> the free one", 3, 0, [0, 1], -1, true, 2],
+		["3v3 one teammate jailed: it -> own", 3, 0, [0, 1], 2, true, -1],
+		["3v3 all teammates jailed: own", 3, 0, [0, 1, 2], -1, true, -1],
+		["3v3 me free: a press stays own", 3, 0, [], -1, true, -1],
+		["4v4 middle slot: own -> slot 0", 4, 2, [2], -1, true, 0],
+		["4v4 slot 1 -> slot 3 (skips me)", 4, 2, [2], 1, true, 3],
+		["4v4 slot 3 -> own", 4, 2, [2], 3, true, -1],
+		["watched one jailed: a press starts again", 4, 2, [2, 1], 1, true, 0],
+		["no press: watching a free teammate holds", 3, 0, [0], 2, false, 2],
+		["no press: me freed -> own", 3, 0, [], 1, false, -1],
+		["no press: watched one jailed -> own", 3, 0, [0, 1], 1, false, -1],
+		["no press: an enemy -> own", 3, 0, [0], -2, false, -1],
+	]
+	for row: Array in cases:
+		var world: SimWorld = SimWorld.new(1)
+		var mine: Array[SimEntity] = []
+		var rivals: Array[SimEntity] = []
+		for slot: int in row[1]:
+			mine.append(_actor(world, &"team_a", slot))
+		for slot: int in row[1]:
+			rivals.append(_actor(world, &"team_b", slot))
+		for slot: int in row[3]:
+			_jail(mine[slot], 20.0)
+		var me: int = mine[row[2]].id
+		var current: int = me if row[4] == -1 else (rivals[0].id if row[4] == -2 else mine[row[4]].id)
+		var got: int = MatchHudDriver.next_watch(world, me, current) if row[5] \
+			else MatchHudDriver.watch_target(world, me, current)
+		var expected: int = me if row[6] == -1 else mine[row[6]].id
+		_count(got == expected, "jail watch, %s: expected %d, got %d" % [row[0], expected, got])
+
+## PT15-7: "Help is coming". Me jailed at the origin; each body is looked at at
+## 0 s (first x) and 0.1 s (second x), then again where it stands until the
+## query time. Rows: name, me jailed, bodies [team, slot, first x, second x],
+## query time, expected body index (-1 none). Flat distance, 1500 range, 10 band,
+## held 0.5 s after the last step closer.
+func _test_jail_help() -> void:
+	print("=== Help is coming ===")
+	var cases: Array[Array] = [
+		["approaching to 1499", true, [[&"team_a", 1, 1600.0, 1499.0]], 0.1, 0],
+		["approaching to 1501", true, [[&"team_a", 1, 1700.0, 1501.0]], 0.1, -1],
+		["leaving", true, [[&"team_a", 1, 1000.0, 1100.0]], 0.1, -1],
+		["standing", true, [[&"team_a", 1, 1000.0, 1000.0]], 0.1, -1],
+		["jitter inside the band", true, [[&"team_a", 1, 1000.0, 995.0]], 0.1, -1],
+		["nearest of two approaching", true,
+			[[&"team_a", 1, 1400.0, 1300.0], [&"team_a", 2, 900.0, 800.0]], 0.1, 1],
+		["the nearer leaves, the farther comes", true,
+			[[&"team_a", 1, 900.0, 950.0], [&"team_a", 2, 1400.0, 1300.0]], 0.1, 1],
+		["a bot's seat counts by distance alone", true, [[&"team_a", 3, 1200.0, 1100.0]], 0.1, 0],
+		["an enemy approaching", true, [[&"team_b", 0, 1000.0, 800.0]], 0.1, -1],
+		["held 0.45 s after the last step", true, [[&"team_a", 1, 1000.0, 900.0]], 0.55, 0],
+		["gone 0.55 s after the last step", true, [[&"team_a", 1, 1000.0, 900.0]], 0.65, -1],
+		["me free", false, [[&"team_a", 1, 1000.0, 800.0]], 0.1, -1],
+	]
+	for row: Array in cases:
+		var world: SimWorld = SimWorld.new(1)
+		var me: SimEntity = _actor(world, &"team_a", 0)
+		if row[1]:
+			_jail(me, 20.0)
+		var bodies: Array[SimEntity] = []
+		for spec: Array in row[2]:
+			var body: SimEntity = _actor(world, spec[0], spec[1])
+			body.position = Vector3(spec[2], 0.0, 0.0)
+			bodies.append(body)
+		var track: Dictionary[int, Vector2] = MatchHudDriver.help_track(world, me.id, {} as Dictionary[int, Vector2], 0.0)
+		for i: int in bodies.size():
+			bodies[i].position = Vector3(row[2][i][3], 0.0, 0.0)
+		track = MatchHudDriver.help_track(world, me.id, track, 0.1)
+		if row[3] > 0.1:
+			track = MatchHudDriver.help_track(world, me.id, track, row[3])
+		var got: int = MatchHudDriver.help_coming(world, me.id, track, row[3])
+		var expected: int = SimEntity.NO_ENTITY if row[4] == -1 else bodies[row[4]].id
+		_count(got == expected, "help coming, %s: expected %d, got %d" % [row[0], expected, got])
 
 ## PT9-2: the drawn body's nudge off walls (`ContactShadows.wall_nudge`). The
 ## sim sphere is 20, the drawn figure 30 wide at the chest, so the push is what

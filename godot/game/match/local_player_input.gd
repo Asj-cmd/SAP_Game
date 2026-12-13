@@ -43,6 +43,14 @@ var _interact_pressed: bool = false
 var _carry_pressed: bool = false
 var _jump_pressed: bool = false
 var _throw_pressed: bool = false
+## PT15-7: a grab or RB press since the last `take_watch_press` (the jail watch).
+var _watch_pressed: bool = false
+
+## True once per grab / throw-button press, read every frame by GameMain.
+func take_watch_press() -> bool:
+	var pressed: bool = _watch_pressed
+	_watch_pressed = false
+	return pressed
 
 ## Mouse motion accrues from events between frames rather than being polled.
 var _mouse_motion: Vector2 = Vector2.ZERO
@@ -180,6 +188,7 @@ func poll(delta: float) -> void:
 	# at an object in the world.
 	if _read_button(&"grab"):
 		_carry_pressed = true
+		_watch_pressed = true
 
 	# Throw on the right mouse button, beside grab, because it is the other
 	# thing you do with what is in your hands. Refused by the rules when you
@@ -191,6 +200,10 @@ func poll(delta: float) -> void:
 	var throw_second: bool = _read_button(&"throw_alt")
 	if throw_first or throw_second:
 		_throw_pressed = true
+	# PT15-7: in jail, grab (LMB) or the pad's RB (throw's button) moves the camera
+	# to the next free teammate. The verb's own command still goes (refused in jail).
+	if throw_first:
+		_watch_pressed = true
 
 	# Crouch is HELD, not pressed. Read level-triggered on purpose - the whole
 	# feel of the verb is "stay down while I hold this", and a toggle would
