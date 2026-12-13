@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 7 ended (exit 0, new commits)
 - Task: PT15-5
 - Model: opus
 - Session: 7
-- Usage: weekly 61%
-- Last commit: PT15-5 (part): ping: transport RTT/loss, LobbyState v13 seat ping, lobby tag, HUD dot, notice; tests written, not run
-- Updated: 2026-12-13T13:43:00.200Z (Sun, Dec 13, 8:43 AM, New York)
+- Usage: 5-hour 25%, weekly 63%
+- Last commit: PT15-6: screen_fade.gd.uid
+- Updated: 2026-12-13T14:21:52.161Z (Sun, Dec 13, 9:21 AM, New York)
