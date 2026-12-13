@@ -735,7 +735,10 @@ func _show_reach(mine: int) -> void:
 		return
 	var view: MeshInstance3D = main._actor_views.get(mine, null)
 	var waiting: bool = not main.link.awaiting().is_empty()
-	main._reach_marker.visible = waiting and view != null
+	# PT15-3: match HUD, so never after the match.
+	var after: bool = MatchHudDriver.hud_hidden_after_match(main.link.outcome_world().match_phase,
+		main._end != null and main._end.running, main._results != null and main._results.visible)
+	main._reach_marker.visible = waiting and view != null and not after
 	if main._reach_marker.visible:
 		main._reach_marker.position = view.position + Vector3(0.0, GameMain.ACTOR_HEIGHT * 0.75, 0.0)
 

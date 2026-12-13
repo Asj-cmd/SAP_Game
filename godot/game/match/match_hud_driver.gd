@@ -80,6 +80,16 @@ func _build_hud() -> void:
 	main._tell_overlay.colours = ArtTheme.current().family_colours
 	main._tell_layer.add_child(main._tell_overlay)
 
+## PT15-3: the match HUD (cash bar, family strips, clock, chips, stance mark,
+## headline, event lines, guide, team-tell overlay, reach pip) is off from the
+## first MATCH_END frame, through the end sequence (and the front page PT15-15
+## adds inside it) and the receipt, and back once the rematch leaves MATCH_END.
+## `sequence` is the end sequence running (also a debug `--end-after` one while
+## the raid still plays), `results_visible` the receipt being up. Solo, host and
+## guest all pass the confirmed world's phase, so every machine agrees.
+static func hud_hidden_after_match(phase: SimWorld.MatchPhase, sequence: bool, results_visible: bool) -> bool:
+	return sequence or results_visible or phase == SimWorld.MatchPhase.MATCH_END
+
 ## Every tuned number here is READ from content (WORLD_AUTHORING.md §9).
 ## Nothing states how long shelter lasts, or that a grab ends it.
 func _update_hud() -> void:
@@ -89,9 +99,15 @@ func _update_hud() -> void:
 	var sequence: bool = main._end.running
 	# PT8-4: nothing of the match behind the title, a menu card or the lobby.
 	var behind: bool = main.menus._menu_or_lobby_open()
+	# PT15-3: nor after the match. A practice has no ending: its PRACTICE DONE
+	# headline shows over the frozen raid (PA-7).
+	var after: bool = main.link.is_ready() and not main._practice \
+		and hud_hidden_after_match(truth.match_phase, sequence, main._results.visible)
 	main._status.visible = main.link.is_ready() and main._debug_hud_visible and not sequence and not behind
-	main._match_hud.visible = main.link.is_ready() and not main._debug_hud_visible and not sequence and not behind
-	main._headline.visible = main.link.is_ready() and not sequence and not behind
+	main._match_hud.visible = main.link.is_ready() and not main._debug_hud_visible and not after and not behind
+	main._headline.visible = main.link.is_ready() and not sequence and not after and not behind
+	# The banner carries only error lines (network, content) and the F5-F8 team
+	# tell note; an error must still be read over the receipt (PT8-5).
 	main._banner.visible = not behind
 	# PT6-2: in the top band, just under the cash bar's block, not a fixed 180 px
 	# down (that put a two-line round result over the lineup's heads on a 720p
@@ -116,17 +132,16 @@ func _update_hud() -> void:
 		main._results.hide_panel()
 		if not main._pause.is_open():
 			main._capture_mouse(not main._split_screen)
-	# PT6-11 REDO: the receipt has the screen below the bar; no clock, strips or event lines over it.
-	main._match_hud.compact = main._results.visible
-	# PT7-1 (c): nor over the lineup, whose labels sit at the bottom left too.
-	main.feedback.show_lines(not main._results.visible and not main._lineup.active and not behind)
+	# PT15-3 (replaces PT6-11 REDO's compact bar over the receipt): no event lines
+	# after the match; PT7-1 (c): nor over the lineup, whose labels sit at the bottom left too.
+	main.feedback.show_lines(not after and not main._results.visible and not main._lineup.active and not behind)
 	if main.link.is_ready():
 		var mine: SimEntity = truth.get_entity(main._local_actor())
 		main._status.text = MatchStatus.line(truth, main.level, mine)
 		if main._match_hud.visible:
 			main._match_hud.refresh(truth, main.level, mine, main.players[0] if not main.players.is_empty() else null,
 				main.link.predicted_world().get_entity(main._local_actor()))
-		main._guide.visible = not main._debug_hud_visible and not behind and not sequence
+		main._guide.visible = not main._debug_hud_visible and not behind and not sequence and not after
 		if main._guide.visible:
 			main._guide.refresh(truth, mine, main.get_process_delta_time())
 		main._headline.text = MatchStatus.headline(truth, main.level, main.link.role != MatchLink.Role.GUEST)
@@ -134,9 +149,8 @@ func _update_hud() -> void:
 		if main.menus.practice_over():
 			main._headline.text = Words.say(&"practice_done", "PRACTICE DONE")
 	# The minimap is match HUD: not under the lobby, the results or a match that ended.
-	main._tell_overlay.in_match = main.link.is_ready() and not ended and not main._results.visible \
-		and not behind and not sequence \
-		and truth.match_phase != SimWorld.MatchPhase.MATCH_END
+	main._tell_overlay.in_match = main.link.is_ready() and not after and not main._results.visible \
+		and not behind and not sequence and truth.match_phase != SimWorld.MatchPhase.MATCH_END
 	_hud.visible = main._debug_hud_visible and not behind
 	main._hud_hint.visible = not main._debug_hud_visible and not behind
 	if not main._debug_hud_visible:

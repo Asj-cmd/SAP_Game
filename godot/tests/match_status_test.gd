@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 829 # +28 PT15-2 kid swap names
+const EXPECTED_CHECKS: int = 840 # +11 PT15-3 HUD after the match
 
 var _passed: int = 0
 var _failed: int = 0
@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_test_mvp_and_raids()
 	_test_end_captions()
 	_test_stance_mark()
+	_test_hud_after_match()
 	_test_closing_line()
 	_test_results_print()
 	_test_wall_nudge()
@@ -1161,6 +1162,34 @@ func _test_stance_mark() -> void:
 			"rules line for %d: %s" % [rule, line])
 	_count(Words.crouch_rule_line(low).begins_with("Low catch") and Words.crouch_rule_line(sneak).begins_with("Sneak"),
 		"rule lines name their rule: %s / %s" % [Words.crouch_rule_line(sneak), Words.crouch_rule_line(low)])
+
+## PT15-3: the match HUD is off from the first MATCH_END frame, through the end
+## sequence and the receipt, and back once the rematch leaves MATCH_END. Rows in
+## the order a feud ends and the next one starts: name, phase, sequence running,
+## receipt up, expected hidden.
+func _test_hud_after_match() -> void:
+	print("=== HUD after the match ===")
+	var p: Dictionary = {
+		&"wait": SimWorld.MatchPhase.WAITING, &"count": SimWorld.MatchPhase.COUNTDOWN,
+		&"play": SimWorld.MatchPhase.PLAYING, &"round": SimWorld.MatchPhase.ROUND_END,
+		&"end": SimWorld.MatchPhase.MATCH_END,
+	}
+	var cases: Array[Array] = [
+		["raid live", p[&"play"], false, false, false],
+		["between raids", p[&"round"], false, false, false],
+		["first MATCH_END frame, before the sequence", p[&"end"], false, false, true],
+		["end sequence running", p[&"end"], true, false, true],
+		["between the sequence and the receipt", p[&"end"], false, false, true],
+		["receipt up", p[&"end"], false, true, true],
+		["rematch frame, receipt still up", p[&"count"], false, true, true],
+		["rematch countdown / lineup", p[&"count"], false, false, false],
+		["rematch waiting", p[&"wait"], false, false, false],
+		["next feud live", p[&"play"], false, false, false],
+		["debug --end-after sequence while the raid plays", p[&"play"], true, false, true],
+	]
+	for case: Array in cases:
+		var got: bool = MatchHudDriver.hud_hidden_after_match(case[1], case[2], case[3])
+		_count(got == case[4], "hud after match, %s: expected hidden %s, got %s" % [case[0], case[4], got])
 
 ## PT9-2: the drawn body's nudge off walls (`ContactShadows.wall_nudge`). The
 ## sim sphere is 20, the drawn figure 30 wide at the chest, so the push is what

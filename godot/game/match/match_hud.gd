@@ -124,10 +124,6 @@ var _plate_late: StyleBoxFlat = null
 var _chip_urgent: StyleBoxFlat = null
 var _left_strip: Array[Dictionary] = []
 var _right_strip: Array[Dictionary] = []
-## PT6-11 REDO: while the results receipt is up only the bar, the names, the
-## counts and the round pips show; no clock plate, raid line, "FIRST TO", family
-## strips or chips (they sat over the paper's top edge).
-var compact: bool = false
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -306,19 +302,11 @@ func refresh(world: SimWorld, level: MatchLevel, mine: SimEntity, input: LocalPl
 	_centre(_jail, size.y * 0.3)
 	var rule: int = GameModeDef.rule_of(world.mode)
 	var mark: String = stance_mark_text(world.match_phase, rule, body if body != null else mine)
-	_stance.visible = mark != "" and not compact
+	_stance.visible = mark != ""
 	if _stance.visible:
 		_stance_text.text = mark
 		_stance_icon.visible = rule == GameModeDef.CrouchRule.LOW_CATCH
 		_centre(_stance, size.y - 84.0)
-	_clock.visible = not compact
-	_round.visible = not compact
-	_goal.visible = not compact
-	if compact:
-		_chip.visible = false
-		_jail.visible = false
-		_left_strip.clear()
-		_right_strip.clear()
 	queue_redraw()
 
 ## The bar's numbers (PT4-4), the one place `_draw` takes them from: `split` is
@@ -335,8 +323,8 @@ static func bar_layout(first_score: int, second_score: int, first_id: StringName
 
 ## The stance mark (PT7-2): Words.stance_mark for `rule` while `body` is free,
 ## crouched and the raid is live; "" otherwise (standing, jailed, no body, the
-## lineup's countdown, between raids). The end sequence hides the whole HUD and
-## the results card makes it compact, which hides the mark too.
+## lineup's countdown, between raids). The whole HUD is hidden after the match
+## (MatchHudDriver.hud_hidden_after_match, PT15-3).
 static func stance_mark_text(phase: SimWorld.MatchPhase, rule: int, body: SimEntity) -> String:
 	if body == null or body.is_captured or body.stance != SimEntity.Stance.CROUCHED:
 		return ""
@@ -458,8 +446,7 @@ func _draw() -> void:
 	for i: int in _to_win:
 		_pip(Vector2(_bar_rect.position.x + PIP_RADIUS + i * PIP_RADIUS * 3.0, dot_y), i < _wins.x, first_colour)
 		_pip(Vector2(_bar_rect.end.x - PIP_RADIUS - i * PIP_RADIUS * 3.0, dot_y), i < _wins.y, second_colour)
-	if not compact:
-		draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
+	draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
 	# A dark plate behind each strip, so the icons read on sky and lawn alike.
 	for left: bool in [true, false]:
 		var count: int = _left_strip.size() if left else _right_strip.size()
