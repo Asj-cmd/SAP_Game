@@ -765,7 +765,7 @@ otherwise.
   HUD during the end sequence, the front page (PT15-15 adds it later: hide for the whole end flow so it is
   covered) and the receipt; bring it back for the next feud. Solo, host and guest. Checked by a test of the
   HUD's visibility through the end flow and the rematch. No frames.
-- [ ] **PT15-4 One-bill receipt.** Replace the receipt and the stats cards on the left with ONE bill (both
+- [x] **PT15-4 One-bill receipt.** *(Done 2026-12-13: `ResultsPanel.bill_rows`: one centred paper with CASH GRAB / date / No., a line per raid, a two-family table (Busts made, Rescues, Time in jail), TOTAL BUNDLES (= the raid scores summed), the stamp once, MVP (why under it), one record (`pick_record`: getaway / jail / dropped), sign-off, barcode; stats cards, rooms, bail, fines, charge, change and cashier gone. `MatchTally` adds jail ticks, dropped when busted, best getaway. `match_status_test` 840 -> 842 (cases rewritten). `layout_check --screens=results` 0 problems. Frames in `autobuild/frames/pt15_4/`, one redo. See PROGRESS.md.)* Replace the receipt and the stats cards on the left with ONE bill (both
   are in `game/match/results_panel.gd` today: the PT14-6 receipt and `stat_cards`). Each number appears once
   and the numbers add up. Contents: header (CASH GRAB, date, time, receipt No.); one line per raid ("Raid 1
   · <winner> 7 – 2"); a two-column table with the two family names as column heads and three rows: Busts

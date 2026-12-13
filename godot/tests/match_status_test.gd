@@ -923,7 +923,7 @@ func _test_results_print() -> void:
 			ResultsPanel.ROW_STAMP:
 				return "X:%s" % row[&"label"]
 			ResultsPanel.ROW_MVP:
-				return "M:%s" % row[&"label"]
+				return "M:%s" % (str(row[&"label"]) + (" · " + str(row[&"note"]) if str(row[&"note"]) != "" else ""))
 			ResultsPanel.ROW_RECORD:
 				return "C:%s" % row[&"label"]
 			ResultsPanel.ROW_SIGNOFF:

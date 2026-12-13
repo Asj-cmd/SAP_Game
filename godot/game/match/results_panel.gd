@@ -36,15 +36,17 @@ const INK: Color = Color(0.16, 0.15, 0.14)
 const INK_SOFT: Color = Color(0.16, 0.15, 0.14, 0.66)
 const ROW_SIZE: int = 18
 ## The lines' print, and one step smaller when the bill would not fit the screen.
-const ITEM_SIZE: int = 16
-const ITEM_SIZE_SMALL: int = 14
+const ITEM_SIZE: int = 17
+const ITEM_SIZE_SMALL: int = 15
 const TOOTH: float = 9.0
 const SHOP_SIZE: int = 30
 const STAMP_SIZE: int = 30
 const STAMP_WIDTH: float = 380.0
 const STAMP_TILT_DEG: float = -10.0
 ## A family column's width in the table (its head wraps to two lines if long).
-const COLUMN_WIDTH: float = 150.0
+const COLUMN_WIDTH: float = 140.0
+## Between the table's columns.
+const COLUMN_GAP: int = 18
 
 ## The timeline (PT12-3, presentation constants). Seconds.
 const PAPER_SECONDS: float = 0.5
@@ -453,7 +455,7 @@ static func table_values(order: Array[StringName], members: Dictionary, stats: D
 ##   rule; TOTAL BUNDLES (values: MatchTally.total_banked per family, the sum of its
 ##   RAID values); the stamp ("WINNER · <FAMILY>" naming `winner`, "DRAWN" for "");
 ##   the MVP line (MatchTally.pick_mvp by `weights` over every player in seat order:
-##   "MVP · <name> · <why>", team its family; nobody scored: "MVP · nobody scored");
+##   "MVP · <name>", note <why>, team its family; nobody scored: "MVP · nobody scored");
 ##   the record line (`pick_record` with `tie_draw`; left out when none); the
 ##   sign-off (`signoff`, left out if ""). `names` maps an entity id to its line
 ##   ("Mom - Ana"; missing "Member n"). Each row is {kind, label, values: Array[int],
@@ -507,8 +509,8 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 		return "Member %d" % (family.find(entity_id) + 1)
 	var mvp: int = MatchTally.pick_mvp(scoring, players, stats)
 	if mvp != SimEntity.NO_ENTITY:
-		rows.append(_row(ROW_MVP, Words.fill(&"bill_mvp", "MVP · %s · %s",
-			[name_of.call(mvp), mvp_note(stats.get(mvp, {}), scoring)]), [], "", team_of[mvp]))
+		rows.append(_row(ROW_MVP, Words.fill(&"bill_mvp", "MVP · %s", [name_of.call(mvp)]), [],
+			mvp_note(stats.get(mvp, {}), scoring), team_of[mvp]))
 	else:
 		rows.append(_row(ROW_MVP, Words.say(&"bill_mvp_none", "MVP · nobody scored"), [], ""))
 	var record: Dictionary = pick_record(players, stats, tie_draw)
@@ -826,10 +828,24 @@ func _highlight(row: Dictionary) -> Control:
 		line.add_child(chip)
 	var words: Label = _text(str(row[&"label"]), _item_size, false, INK)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A width to wrap at, so its minimum height is its real one (not a word a line).
+	words.custom_minimum_size = Vector2(CARD_WIDTH - 90.0, 0.0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if row[&"kind"] == ROW_MVP:
 		words.add_theme_font_override("font", UiTheme.body_bold())
-	line.add_child(words)
+	# PT15-4 REDO: the MVP's why on its own soft line under the name.
+	if str(row[&"note"]) == "":
+		line.add_child(words)
+		return line
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 0)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_child(words)
+	var why: Label = _text(str(row[&"note"]), _item_size, false, INK_SOFT)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size = Vector2(CARD_WIDTH - 90.0, 0.0)
+	stack.add_child(why)
+	line.add_child(stack)
 	return line
 
 ## One bill row on the paper. The shop header: the name centred in the display
@@ -848,7 +864,7 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		var shop: Label = _text(label, SHOP_SIZE, true, INK)
 		shop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_blocks.add_child(shop)
-		var meta: Label = _text(str(row[&"note"]), ROW_SIZE - 3, false, INK_SOFT)
+		var meta: Label = _text(str(row[&"note"]), ROW_SIZE - 1, false, INK_SOFT)
 		meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_blocks.add_child(meta)
 	elif kind == ROW_RAID:
@@ -878,7 +894,9 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		node = line
 	elif kind == ROW_HEAD:
 		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 0)
+		# PT15-4 REDO: a gap between the family columns (the second chip touched the
+		# first name).
+		line.add_theme_constant_override("separation", COLUMN_GAP)
 		var spacer: Control = Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(spacer)
@@ -892,7 +910,7 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 			var chip: UiTheme.Swatch = UiTheme.Swatch.make(team, Vector2(12.0, 12.0))
 			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			head.add_child(chip)
-			var named: Label = _text(FamilyNames.name_of(team), ROW_SIZE - 2, false, _ink(colours.get(team, INK)))
+			var named: Label = _text(FamilyNames.name_of(team), ROW_SIZE - 1, false, _ink(colours.get(team, INK)))
 			named.add_theme_font_override("font", UiTheme.body_bold())
 			named.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			named.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -905,7 +923,7 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		var bold: bool = kind == ROW_TOTAL
 		var size: int = ROW_SIZE if bold else _item_size
 		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 0)
+		line.add_theme_constant_override("separation", COLUMN_GAP)
 		var named: Label = _text(label, size, false, INK)
 		named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		named.clip_text = true
@@ -923,7 +941,7 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		node = _highlight(row)
 		_blocks.add_child(node)
 	elif kind == ROW_SIGNOFF:
-		var line_off: Label = _text(label, ROW_SIZE - 3, false, INK_SOFT)
+		var line_off: Label = _text(label, ROW_SIZE - 1, false, INK_SOFT)
 		line_off.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line_off.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line_off.custom_minimum_size = Vector2(CARD_WIDTH - 60.0, 0.0)

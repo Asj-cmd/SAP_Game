@@ -36,7 +36,13 @@ func _ready() -> void:
 		# until PA-5).
 		var main: GameMain = get_parent() as GameMain
 		if arg.begins_with("--layout-screen=") and main != null and main.posing != null:
-			main.posing._pose_screen.call_deferred(arg.substr(16))
+			var screen: String = arg.substr(16)
+			if screen == "results":
+				# PT15-4: the bill needs the match world, so it opens 3 s before the report.
+				get_tree().create_timer(maxf(_wait - 3.0, 0.5), true, false, true).timeout.connect(
+					func() -> void: main.posing._pose_screen(screen))
+			else:
+				main.posing._pose_screen.call_deferred(screen)
 	get_tree().create_timer(_wait, true, false, true).timeout.connect(_report)
 
 func _report() -> void:

@@ -1,7 +1,7 @@
 // PT13-6: the on-screen text layout at the window sizes players use, numbers only.
 // Runs the game headless with `--layout-report` (godot/game/debug/layout_report.gd)
 // for each size and screen and prints its summary and any flagged line.
-//   node autobuild/layout_check.mjs [--sizes=1366x768,...] [--screens=hud,title,settings,setup]
+//   node autobuild/layout_check.mjs [--sizes=1366x768,...] [--screens=hud,title,settings,setup,results]
 // A size "WxH@2" is a Retina stand-in: that many pixels at a screen scale of 2.
 import { spawnSync } from "node:child_process";
 
@@ -17,9 +17,12 @@ let problems = 0;
 for (const size of sizes) {
   const [pixels, scale] = size.split("@");
   for (const screen of screens) {
+    // PT15-4: `results` is the finished bill over a 3v3 solo match (its sample counts).
     const game = screen === "hud"
       ? ["--solo", "--team-size=3", "--layout-report=14"]
-      : ["--menu", "--layout-report=4", ...(screen === "title" ? [] : [`--layout-screen=${screen}`])];
+      : screen === "results"
+        ? ["--solo", "--team-size=3", "--layout-screen=results", "--layout-report=14"]
+        : ["--menu", "--layout-report=4", ...(screen === "title" ? [] : [`--layout-screen=${screen}`])];
     if (scale) game.push(`--ui-scale=${scale}`);
     game.push(`--layout-size=${pixels}`);
     const r = spawnSync(GODOT, ["--headless", "--path", "godot", "--", ...game],
