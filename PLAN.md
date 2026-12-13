@@ -707,7 +707,7 @@ write exact steps in `BLOCKED.md` and carry on; Freesound downloads need a login
 the P1-1 budgets on the GT 730M, High and Low presets. The characters stay as they are unless a task says
 otherwise.
 
-- [ ] **PT15-1 Sound priority.** Busts are sometimes silent. `game/audio/game_audio.gd` has `POOL_SIZE` 8
+- [x] **PT15-1 Sound priority.** *(Done 2026-12-12: every `EVENTS` row has a class (key / step / minor / fixed); 12 voices shared by `GameAudio.pick_voice`: steps capped at 4 and dropped under -40 dB, the last 3 free voices kept for key / fixed, a key or fixed sound steals the oldest step, then the quietest minor; key / fixed never stolen. Seize thump and jail sound play once per bust from `MatchTally.take_captures()` (thump at the credited captor, or at the catch spot). `music_rule_test` 59 -> 83, `match_status_test` 796 -> 801. Not listened to. See PROGRESS.md.)* Busts are sometimes silent. `game/audio/game_audio.gd` has `POOL_SIZE` 8
   plain `AudioStreamPlayer`s (line 17) shared by `play()` (every world sound, about line 231) and
   `play_flat()` (cash, sting, tick, spotted, the jingles, the receipt's till and stamp, about line 255), and
   `_free_player()` (about line 400) returns null when all are busy, so the sound is dropped; with 6 to 8
