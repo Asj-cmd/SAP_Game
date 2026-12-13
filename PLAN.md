@@ -805,7 +805,7 @@ otherwise.
   check whether a guest can know a bot's task, and if not, the distance rule covers bots there).
   Presentation only; works for host and guests. The jailed camera today: `game/match/chase_camera.gd` (P4-4
   REDO). Names through PT15-2's function. **Frames allowed: one jailed view, at the end, at most one redo.**
-- [ ] **PT15-8 Emotes.** Four deadpan emotes: slow clap, shrug, point, money rub. Hold T (controller: D-pad)
+- [x] **PT15-8 Emotes.** *(Done 2026-12-13: `EmoteCommand` through the sim (60-tick cooldown, not carrying, jail ok, ended by move / jump / seizure / its length; snapshot v6); hold T wheel or 1-4, pad D-pad; four IK arm clips (`emote_clap/shrug/point/rub`); a busted bot emotes in the pen ~1 in 3 by hash, bot match identical. Tests +40. Frames in `autobuild/frames/pt15_8/`, clap redone. Verify failed only on the 3v3 tick budget under load (old code measured the same). See PROGRESS.md.)* Four deadpan emotes: slow clap, shrug, point, money rub. Hold T (controller: D-pad)
   for a small wheel, or 1-4 while holding T; rebindable in Settings (PA-5's bindings in
   `game/match/player_settings.gd`, about line 44: T is free; 1 and 2 are debug-build variant switches in
   `game_main.gd`, about lines 1371-1381, which must not fire while T is held; check that the D-pad is free
