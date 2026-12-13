@@ -822,7 +822,7 @@ otherwise.
   bundle size and collision do not change). Use it everywhere a bundle appears (vault, carry, throw, piles,
   ending), one shared mesh, inside the P1-1 budgets (the ending's piles draw many). **Frames allowed: a
   close-up and a carried bundle, at the end, at most one redo.**
-- [ ] **PT15-10 Sound direction.** World sounds only get quieter with distance. Add left/right direction
+- [x] **PT15-10 Sound direction.** *(Done 2026-12-13: `GameAudio.pan_of` (flat bearing from the body the camera follows, dotted with the camera's right, x `PAN_MAX` 0.8; 0 within 50 cm, ahead / behind, no listener); each of the 12 pool voices plays on its own runtime `VoiceN` bus with an `AudioEffectPanner`, sending to SFX / Footsteps / Music; own-body and flat sounds centred; fall-off unchanged. While watching from jail, the watched teammate is the centre. `music_rule_test` 83 -> 97. Not listened to. See PROGRESS.md.)* World sounds only get quieter with distance. Add left/right direction
   relative to where the camera looks (own body centred), so a thief can be heard on one side. Keep the
   current fall-off; a pure function for the pan, with tests; works with PT15-1's priorities. Facts: the
   pool's voices are plain `AudioStreamPlayer`s, which have no pan (`game_audio.gd` lines 10-11: 3D players

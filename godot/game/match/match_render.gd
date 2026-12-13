@@ -234,7 +234,11 @@ func _render(alpha: float, delta: float) -> void:
 		view.visible = not main._end.running and main._lineup_cast.is_empty()
 
 	if not main._cameras.is_empty():
-		main.audio.set_listener(main._cameras[0].world_position())
+		# PT15-10: fall-off from the camera; left/right from the body its rig
+		# follows (the own body, or the teammate a jailed player watches, PT15-7),
+		# turned with the camera's yaw.
+		var chase: ChaseCamera = main._cameras[0]
+		main.audio.set_listener(chase.world_position(), chase.rig.position, chase.right())
 	var own_body: SimEntity = truth.get_entity(mine) if mine != SimEntity.NO_ENTITY else null
 	main.audio.match_state(truth, own_body.team if own_body != null else &"")
 	_feedback_scores(truth)

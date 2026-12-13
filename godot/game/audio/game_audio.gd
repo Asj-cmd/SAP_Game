@@ -9,6 +9,7 @@ extends Node
 ##
 ## World sounds are attenuated by hand against the listener (the chase camera) instead of
 ## AudioStreamPlayer3D: the seats live in SubViewports and the world is in centimetres.
+## PT15-10 adds left/right through a panner on each pool voice's own bus (`pan_of`).
 
 const SFX_DIR: String = "res://art/audio/sfx/"
 ## The menu music (PT3-1). One file, so a swap is a rename (HOW_TO_PLAY.md,
@@ -42,6 +43,15 @@ const MUSIC_MENU_DB: float = 0.0
 ## Where a fade-out ends before the stream is paused.
 const MUSIC_SILENT_DB: float = -80.0
 const MUSIC_FADE_SECONDS: float = 1.0
+## PT15-10 (REVIEW): left/right direction of world sounds. Never hard-panned, so both
+## ears always hear a sound; centre within PAN_DEADZONE (world units) of the body the
+## camera follows.
+const PAN_MAX: float = 0.8
+const PAN_DEADZONE: float = 50.0
+## Each pool voice plays on its own bus, `VOICE_BUS_PREFIX + index`, holding one
+## AudioEffectPanner and sending to the event's bus (SFX, Footsteps or Music), so the
+## volume sliders still set it. Made at runtime; `default_bus_layout.tres` is untouched.
+const VOICE_BUS_PREFIX: String = "Voice"
 ## The screens with music (PT3-1); see `music_wanted`.
 const MUSIC_SCREENS: Array[StringName] = [&"menu", &"lobby", &"results"]
 
@@ -97,8 +107,8 @@ const EVENTS: Dictionary = {
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _streams: Dictionary[String, AudioStream] = {} # by res:// path
 var _pool: Array[AudioStreamPlayer] = []
-## One record per `_pool` voice, kept apart from the nodes (PT15-1; PT15-10 adds
-## pan here): {busy: bool, klass: StringName, db: float, started: int}.
+## One record per `_pool` voice, kept apart from the nodes (PT15-1):
+## {busy: bool, klass: StringName, db: float, started: int}.
 var _voices: Array[Dictionary] = []
 ## Counts every voice started, so the oldest busy voice is the lowest `started`.
 var _voice_serial: int = 0
@@ -116,6 +126,14 @@ var _screen: StringName = &"menu"
 var _music_state: Dictionary = {}
 var _listener: Vector3 = Vector3.ZERO
 var _has_listener: bool = false
+## PT15-10: the body the camera follows (pan is measured from it) and the camera's
+## flat right; a zero `_listen_right` means no direction (every sound centred).
+var _listen_centre: Vector3 = Vector3.ZERO
+var _listen_right: Vector3 = Vector3.ZERO
+## Per pool voice: its bus index (-1: none, plays on the event's bus unpanned) and
+## its panner.
+var _voice_bus: Array[int] = []
+var _voice_panner: Array[AudioEffectPanner] = []
 
 # Per-body footstep and landing state, and the match-level trackers.
 var _step_last: Dictionary[int, Vector3] = {}
@@ -133,6 +151,7 @@ func _ready() -> void:
 		add_child(player)
 		_pool.append(player)
 		_voices.append({"busy": false, "klass": CLASS_MINOR, "db": 0.0, "started": 0})
+		_make_voice_bus(i)
 	_ui = AudioStreamPlayer.new()
 	_ui.bus = &"SFX"
 	add_child(_ui)
@@ -257,9 +276,59 @@ static func music_wanted(screen: StringName) -> bool:
 func set_screen(screen: StringName) -> void:
 	_screen = screen
 
-func set_listener(position: Vector3) -> void:
+## Where sounds are heard from. `position` (the camera) sets the fall-off; `centre`
+## (the body the camera follows: the own body, or the teammate a jailed player
+## watches, PT15-7) and the camera's `right` set the left/right pan (PT15-10). With no
+## `right`, every sound is centred.
+func set_listener(position: Vector3, centre: Vector3 = position,
+		right: Vector3 = Vector3.ZERO) -> void:
 	_listener = position
 	_has_listener = true
+	_listen_centre = centre
+	_listen_right = right
+
+## The left/right pan of a sound at `at` (PT15-10), -PAN_MAX (left) .. +PAN_MAX
+## (right): the flat (x, z) direction from `centre` to the sound, dotted with the
+## flat `right`, times PAN_MAX; the sine of the bearing, so straight ahead and
+## straight behind are both centre (stereo has no front or back). 0 within
+## PAN_DEADZONE of `centre`, with no listener, or with no `right`.
+static func pan_of(at: Vector3, centre: Vector3, right: Vector3, has_listener: bool) -> float:
+	if not has_listener:
+		return 0.0
+	var offset: Vector2 = Vector2(at.x - centre.x, at.z - centre.z)
+	var side: Vector2 = Vector2(right.x, right.z)
+	if offset.length() <= PAN_DEADZONE or side.length_squared() < 0.000001:
+		return 0.0
+	return clampf(offset.normalized().dot(side.normalized()), -1.0, 1.0) * PAN_MAX
+
+## Voice `index`'s own bus with a panner (PT15-10), or the one of that name already
+## there (a second GameAudio, or a reload, never adds more buses).
+func _make_voice_bus(index: int) -> void:
+	var bus_name: String = VOICE_BUS_PREFIX + str(index)
+	var bus: int = AudioServer.get_bus_index(bus_name)
+	if bus < 0:
+		AudioServer.add_bus()
+		bus = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(bus, bus_name)
+		AudioServer.add_bus_effect(bus, AudioEffectPanner.new())
+		AudioServer.set_bus_send(bus, DEFAULT_BUS)
+	var panner: AudioEffectPanner = null
+	if AudioServer.get_bus_effect_count(bus) > 0:
+		panner = AudioServer.get_bus_effect(bus, 0) as AudioEffectPanner
+	_voice_bus.append(bus if panner != null else -1)
+	_voice_panner.append(panner)
+
+## Points `player` (pool voice `index`) at `event`'s bus with `pan`: through its own
+## voice bus when it has one, else straight onto the event's bus, centred.
+func _route_voice(index: int, player: AudioStreamPlayer, event: StringName, pan: float) -> void:
+	var target: StringName = _bus_of(event)
+	var bus: int = _voice_bus[index] if index < _voice_bus.size() else -1
+	if bus < 0 or AudioServer.get_bus_name(bus) != VOICE_BUS_PREFIX + str(index):
+		player.bus = target
+		return
+	AudioServer.set_bus_send(bus, target)
+	_voice_panner[index].pan = pan
+	player.bus = StringName(VOICE_BUS_PREFIX + str(index))
 
 func play_ui() -> void:
 	var stream: AudioStream = _pick(&"ui")
@@ -302,11 +371,14 @@ func play(event: StringName, at: Vector3, own: bool = false) -> void:
 	var stream: AudioStream = _pick(event)
 	if stream == null:
 		return
-	var player: AudioStreamPlayer = _take_voice(event, db)
-	if player == null:
+	var index: int = _take_voice(event, db)
+	if index < 0:
 		return
+	var player: AudioStreamPlayer = _pool[index]
 	player.stream = stream
-	player.bus = _bus_of(event)
+	# PT15-10: the own body's sounds stay centred.
+	var pan: float = 0.0 if own else pan_of(at, _listen_centre, _listen_right, _has_listener)
+	_route_voice(index, player, event, pan)
 	player.volume_db = db
 	player.pitch_scale = _rng.randf_range(0.94, 1.06)
 	player.play()
@@ -316,11 +388,12 @@ func play_flat(event: StringName) -> void:
 	var stream: AudioStream = _pick(event)
 	if stream == null:
 		return
-	var player: AudioStreamPlayer = _take_voice(event, float(EVENTS[event]["db"]))
-	if player == null:
+	var index: int = _take_voice(event, float(EVENTS[event]["db"]))
+	if index < 0:
 		return
+	var player: AudioStreamPlayer = _pool[index]
 	player.stream = stream
-	player.bus = _bus_of(event)
+	_route_voice(index, player, event, 0.0)
 	player.volume_db = float(EVENTS[event]["db"])
 	player.pitch_scale = float(EVENTS[event].get("pitch", 1.0))
 	player.play()
@@ -509,19 +582,19 @@ static func pick_voice(voices: Array[Dictionary], klass: StringName, db: float) 
 				quietest_minor = i
 	return oldest_step if oldest_step >= 0 else quietest_minor
 
-## The player for a sound of `event` at final level `db`, or null to drop it: reads
+## The pool voice for a sound of `event` at final level `db`, or -1 to drop it: reads
 ## which voices are still sounding, asks `pick_voice`, stops a stolen voice and
 ## records the new one.
-func _take_voice(event: StringName, db: float) -> AudioStreamPlayer:
+func _take_voice(event: StringName, db: float) -> int:
 	for i: int in _pool.size():
 		_voices[i]["busy"] = _pool[i].playing
 	var klass: StringName = class_of(event)
 	var index: int = pick_voice(_voices, klass, db)
 	if index < 0:
-		return null
+		return -1
 	var player: AudioStreamPlayer = _pool[index]
 	if player.playing:
 		player.stop()
 	_voice_serial += 1
 	_voices[index] = {"busy": true, "klass": klass, "db": db, "started": _voice_serial}
-	return player
+	return index

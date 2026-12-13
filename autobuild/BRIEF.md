@@ -14,45 +14,6 @@ cream band; the middle and far bundles sit on the carpet with a soft shadow; dad
 in all four views, band facing front/back, no hand through it. The fanned top notes are barely visible at
 this distance, which is fine. No REDO. -->
 
-## PT15-10 — Sound direction
-
-**Approach**
-1. Read `game/audio/game_audio.gd` (`play` about line 291, `_take_voice` about 515, `set_listener` 260,
-   POOL_SIZE 12) and `game/match/chase_camera.gd` `forward()` / `right()` (about 235-239).
-2. Add a pure static `GameAudio.pan_of(at: Vector3, centre: Vector3, right: Vector3, has_listener: bool) -> float`
-   (-1 left .. +1 right): flat (x, z) offset from `centre`, normalised, dotted with the flat `right`, times
-   `PAN_MAX`; 0 inside `PAN_DEADZONE`, 0 with no listener.
-3. Extend the listener: `set_listener(position, centre, right)` (keep a 1-arg call working, or update the one
-   caller). `MatchRender._render` (about line 237) passes the camera position (fall-off unchanged), the
-   followed body's position as `centre` and `_cameras[0].right()`.
-4. Pan through per-voice buses: at `_ready`, add one bus per pool voice (`"Voice0".."Voice11"`) with an
-   `AudioEffectPanner`; voice i plays on its own bus; on each `play` set `AudioServer.set_bus_send(i, _bus_of(event))`
-   and the panner's `pan`. `play_flat`, own-body sounds and UI/music stay centred (pan 0).
-5. Tests in `tests/music_rule_test.gd` (table): right side > 0, left < 0, straight ahead 0, straight behind 0,
-   inside the dead zone 0, no listener 0, magnitude never above PAN_MAX. Raise `EXPECTED_CHECKS` and the baseline.
-6. Note in HOW_TO_PLAY only if it lists audio features (else nothing). PROGRESS entry; full verify once.
-
-**Already decided** (log the numbers and the watched-body rule in DECISIONS as REVIEW)
-- `PAN_MAX = 0.8` (never hard-panned, both ears always hear it); `PAN_DEADZONE = 50` cm; linear in the dot
-  (sin of the bearing), so ahead/behind are centre.
-- Distance fall-off stays measured from the camera point exactly as now; only the pan uses the body centre.
-- Centre = the body seat 0's camera follows: own body normally; while a jailed player watches a teammate
-  (PT15-7, `MatchHudDriver` watch target) it is the watched teammate, with the camera's own `right()`.
-- Per-voice buses created at runtime in code; `default_bus_layout.tres` is not edited. The sliders still
-  work because each voice bus sends to SFX / Footsteps / Music.
-- PT15-1's voice priorities and stealing are unchanged; a stolen voice just gets its new send and pan.
-
-**Files likely touched**: `godot/game/audio/game_audio.gd`, `godot/game/match/match_render.gd`,
-`godot/game/match/chase_camera.gd` (read only, unless `right()` needs to be public), `godot/tests/music_rule_test.gd`,
-`autobuild/test_baseline.json`, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**: `music_rule_test` passes at its new count (83 + the pan rows); changed scripts parse with
-`--check-only`; full `node autobuild/verify.mjs` run ONCE at the end: suites at their counts, symmetry
-190/190, bot match identical (nothing in `sim/` changes), network ok. No frames.
-
-**Do NOT**: switch to `AudioStreamPlayer3D`; change the fall-off, HEARING_RANGE or event dB; touch `sim/` or `net/`;
-add front/back cues (HRTF, low-pass behind); write extra test files; capture frames or sweeps.
-
 ## PT15-11 — Ambience
 
 **Approach**

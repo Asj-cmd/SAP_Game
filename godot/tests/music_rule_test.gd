@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/music_rule_test.gd
 
-const EXPECTED_CHECKS: int = 83
+const EXPECTED_CHECKS: int = 97
 ## Frames of the simulated game loop (60 fps).
 const DT: float = 1.0 / 60.0
 
@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_self_heal()
 	_loop_wraps()
 	_voice_picks()
+	_pans()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -250,6 +251,44 @@ func _voice_picks() -> void:
 		if GameAudio.class_of(event) != expect[event]:
 			wrong.append(String(event))
 	_check(wrong.is_empty(), "voice: wrong class for %s" % ", ".join(wrong))
+
+## PT15-10: left/right of a world sound, from the followed body with the camera's
+## right. Right is +, left -, ahead and behind centre, never past PAN_MAX.
+func _pans() -> void:
+	var m: float = GameAudio.PAN_MAX
+	var o: Vector3 = Vector3.ZERO
+	var x: Vector3 = Vector3.RIGHT
+	var diag: float = m * sqrt(0.5)
+	# name, sound at, centre, right, has listener, expected pan
+	var rows: Array[Array] = [
+		["3 m to the right", Vector3(300, 0, 0), o, x, true, m],
+		["3 m to the left", Vector3(-300, 0, 0), o, x, true, -m],
+		["5 m straight ahead", Vector3(0, 0, -500), o, x, true, 0.0],
+		["5 m straight behind", Vector3(0, 0, 500), o, x, true, 0.0],
+		["ahead and to the right, 45 degrees", Vector3(300, 0, -300), o, x, true, diag],
+		["behind and to the left, 45 degrees", Vector3(-300, 0, 300), o, x, true, -diag],
+		["inside the dead zone, to the right", Vector3(GameAudio.PAN_DEADZONE - 1.0, 0, 0), o, x, true, 0.0],
+		["no listener", Vector3(300, 0, 0), o, x, false, 0.0],
+		["no right (no camera yet)", Vector3(300, 0, 0), o, Vector3.ZERO, true, 0.0],
+		["height does not count (upstairs, to the right)", Vector3(300, 900, 0), o, x, true, m],
+		["a long right vector counts as its direction", Vector3(300, 0, 0), o, x * 7.0, true, m],
+		["camera turned: right is +z, sound at +z", Vector3(0, 0, 400), o, Vector3.BACK, true, m],
+		["away from the origin: centre (1000, 1000), sound 1 m to -x", Vector3(900, 0, 1000),
+			Vector3(1000, 0, 1000), x, true, -m],
+	]
+	for row: Array in rows:
+		var got: float = GameAudio.pan_of(row[1], row[2], row[3], row[4])
+		_check(absf(got - float(row[5])) < 0.0001, "pan: %s: got %.4f, expected %.4f" % [row[0], got, float(row[5])])
+	# All the way round at 4 m: never past PAN_MAX, and the side's sign.
+	var bad: PackedStringArray = PackedStringArray()
+	for step: int in 72:
+		var bearing: float = TAU * step / 72.0
+		var at: Vector3 = Vector3(sin(bearing), 0.0, -cos(bearing)) * 400.0
+		var got: float = GameAudio.pan_of(at, o, x, true)
+		var side: float = sin(bearing)
+		if absf(got) > m + 0.0001 or (absf(side) > 0.01 and signf(got) != signf(side)):
+			bad.append("%d deg: %.3f" % [step * 5, got])
+	_check(bad.is_empty(), "pan: sweep: %s" % ", ".join(bad))
 
 ## Three wraps at MUSIC_LOOP_END: still playing at full volume, back near the start.
 func _loop_wraps() -> void:
