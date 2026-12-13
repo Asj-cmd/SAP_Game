@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- **2026-12-12 PT15-3 unfinished (usage wrap-up):** not started beyond reading the brief and `match_hud_driver.gd`; no code changed. Next session: do PT15-3 from `autobuild/BRIEF.md` as written.
+
 ## 2026-12-12 — PT15-2 Kid Swap and words
 - **The bug** was as the plan said: bodies, the HUD strip, the Tab map and the event lines used `member_for(team, slot, TeamTell.current().kid_swap)`, while `FamilyLineup.slot_words` (lobby, Play as, results, receipt, MVP, ending names), the lineup labels, the lobby / Play as head icons and the lineup / backdrop gestures passed `false`. With Kid Swap on, family B's slots 2 and 3 (3v3 / 4v4) were named "Daughter" / "Son" on the son's / daughter's body.
 - **One source**: `ArtTheme.member_of(team, slot)` = `member_for(team, slot, TeamTell.active_kid_swap())`. Every caller above now uses it; `member_for(` is called only inside `art_theme.gd`. `MatchHud.strip_states` lost its `kid_swap` parameter (it asks `member_of`). The ending's roles stay by slot (`end_set.gd` untouched).
