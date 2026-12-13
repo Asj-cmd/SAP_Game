@@ -78,6 +78,14 @@ var jump_intent: bool = false
 ## back to 0 once free. Moves nothing; presentation draws a hop in place when
 ## it changes (D9: a jailed player can still jump, but not move).
 var held_jumps: int = 0
+## PT15-8: the emote playing (EmoteCommand.CLAP .. RUB), NO_EMOTE when none, and
+## the tick the last one was accepted (-1: never). Owned by MovementSystem: set on
+## an accepted EmoteCommand, cleared by moving, jumping, carrying, a seizure or
+## the emote's own length running out. No rule reads them; presentation plays the
+## clip when `emote_tick` changes and stops it when `emote_id` clears.
+const NO_EMOTE: int = 0
+var emote_id: int = NO_EMOTE
+var emote_tick: int = -1
 ## Desired direction of travel, magnitude 0..1, in world space.
 ##
 ## Persists until the actor sends a different one, rather than being consumed
@@ -190,6 +198,8 @@ func duplicate_entity() -> SimEntity:
 	copy.crouch_intent = crouch_intent
 	copy.jump_intent = jump_intent
 	copy.held_jumps = held_jumps
+	copy.emote_id = emote_id
+	copy.emote_tick = emote_tick
 	copy.move_intent = move_intent
 	copy.zone_id = zone_id
 	copy.carrying_id = carrying_id
@@ -230,7 +240,7 @@ static func float_bits(value: float) -> int:
 ## Canonical text form, fed into SimWorld's state digest. Floats appear as raw
 ## bits; use to_debug_string() when a human needs to read it.
 func to_digest_string() -> String:
-	return "E%d|k%d|t%s|s%d|p%d,%d,%d|v%d,%d,%d|m%d,%d|w%d,%d,%d|F%d|i%d,%d,%d|z%s|c%d|h%d|f%s,%d|g%d,%d,%d|x%d|r%d|o%d|n%d|S%s,%d,%d" % [
+	return "E%d|k%d|t%s|s%d|p%d,%d,%d|v%d,%d,%d|m%d,%d|w%d,%d,%d|F%d|i%d,%d,%d|z%s|c%d|h%d|f%s,%d|g%d,%d,%d|x%d|r%d|o%d|n%d|S%s,%d,%d|e%d,%d" % [
 		id, kind, team, slot,
 		float_bits(position.x), float_bits(position.y), float_bits(position.z),
 		float_bits(velocity.x), float_bits(velocity.y), float_bits(velocity.z),
@@ -244,6 +254,7 @@ func to_digest_string() -> String:
 		1 if is_captured else 0, capture_ticks_remaining, captured_on_tick,
 		captures_this_round,
 		safe_zone_id, safe_ticks_remaining, 1 if safe_forfeited else 0,
+		emote_id, emote_tick,
 	]
 
 ## Human-readable rendering for logs and debugging. Deliberately NOT what the
