@@ -114,7 +114,7 @@ func _stand(make_figure: Callable, team: StringName, slot: int, family: int, foo
 		player.seek(0.5, true)
 	else:
 		player = null
-	var member: FamilyMember = ArtTheme.current().member_for(team, slot, false)
+	var member: FamilyMember = ArtTheme.current().member_of(team, slot)
 	_cast.append({
 		"slot": slot, "family": family, "facing": face,
 		"group": FamilyLineup.title_group(member.id if member != null else &""),

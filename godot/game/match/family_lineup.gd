@@ -300,13 +300,14 @@ static func roster(view: LobbyState, team_id: StringName, my_team: StringName, m
 		lines.append(player_text(role, shown, you, seat.occupant == LobbyState.Occupant.BOT and not you))
 	return lines
 
-## The role words of a family's first `count` slots (slot n draws member n of
-## the theme's order, without the kid swap): the "Play as" pickers (PT4-3).
+## The role words of a family's first `count` slots: slot n names the member its
+## body draws (`ArtTheme.member_of`, the active Kid Swap; PT15-2). The "Play as"
+## pickers (PT4-3), lobby, lineup, results, receipt and ending all read these.
 static func slot_words(team_id: StringName, count: int) -> Array[String]:
 	var theme: ArtTheme = ArtTheme.current()
 	var ids: Array[StringName] = []
 	for slot: int in count:
-		var member: FamilyMember = theme.member_for(team_id, slot, false)
+		var member: FamilyMember = theme.member_of(team_id, slot)
 		ids.append(member.id if member != null else &"player")
 	return role_words(ids)
 

@@ -109,7 +109,8 @@ godot --path godot -- --team-tell=marker,wristband --capture-clean --capture-hud
 ```
 
 The team tell (P2-4) is a per-machine setting (`TeamTell`): checkboxes in Settings (PT4-7), F5-F8 in a
-match, `--team-tell=`. All four options are off by default: the family outfits are the tell,
+match, `--team-tell=`. Kid swap is the exception: in a match the host's choice counts on every machine
+(PT15-2, `TeamTell.match_kid_swap`). All four options are off by default: the family outfits are the tell,
 and `wristband` switches them back to identical plain clothes. Capture runs ignore the player's saved choice.
 
 To see the animation DRIVER (FigureAnimator, P2-3) in live play, follow one body

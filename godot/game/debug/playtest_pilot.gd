@@ -205,7 +205,7 @@ func _run_jail() -> void:
 ## name and its family's name and clicks a member card; the host leaves "Fill
 ## empty seats with bots" on and clicks Start feud; raid 1's lineup; a live raid;
 ## raid 2's countdown; the feud played out by the bots (`--pilot-speed`); the
-## receipt; the host's "Another raid"; the rematch lineup; then Esc > leave, the
+## receipt; the host's "Another feud"; the rematch lineup; then Esc > leave, the
 ## guest first. One frame per screen. The guest needs `--identity=<any>`: two
 ## windows on one desktop share the stored token.
 func _run_network() -> void:

@@ -101,7 +101,7 @@ networks are enough for Tailscale and home networks). Without that, the friend's
 
 **In the feud.** Raid 1 opens with the lineup (both families at the fence, then your own); raids 2
 and 3 count down in the live view under "RAID 2" / "RAID 3". After the last raid comes the end
-sequence and the results bill. On the bill the host has **Another raid** (Enter), which starts a
+sequence and the results bill. On the bill the host has **Another feud** (Enter), which starts a
 fresh feud for everyone with the same seats; the friend sees "Waiting for the host" and follows
 automatically. **Back to the street** (or F10) returns to the title screen. If the host leaves
 (in the lobby or in a match), the feud ends: every friend is taken back to the title screen, which
@@ -339,7 +339,7 @@ file, `godot/content/lineup_titles.cfg`, is kept in case they come back.
 The words you read while playing come from one text file, `godot/content/words.cfg`. Out of the
 box a round is a **raid** and a match is a **feud**: the countdown says "RAID 1", the HUD says
 "FIRST TO 7 BUNDLES", cash you bring home is "stashed", a caught player "got busted" and a freed one
-"busted out", and the results card offers "Another raid" and "Back to the street". The pause menu
+"busted out", and the results card offers "Another feud" and "Back to the street". The pause menu
 says "Back to it" and "Back to the street".
 
 - Each line is `key = text`. Change only the text after the `=`; no quotes are needed, and `'` and
@@ -394,12 +394,12 @@ left**, one card per family fades in after the stamp, with the sign-off line:
   A bust is credited to the nearest player of the other family who was in reach. The points are in
   the `[mvp]` section at the end of `godot/content/awards.cfg`.
 
-The receipt is printed in charcoal ink; only a family's name is in its colour. The **Another raid** /
+The receipt is printed in charcoal ink; only a family's name is in its colour. The **Another feud** /
 **Back to the street** buttons appear under the paper with the family cards, once the stamp has
 landed.
 
 Press **Space** to skip straight to the finished screen (buttons shown). The buttons only take Space
-once it has finished printing, so a skip can never press **Another raid** by accident; Enter works as
+once it has finished printing, so a skip can never press **Another feud** by accident; Enter works as
 before. Apart from the date and time, every machine prints the same. The words are in
 `words.cfg` under the `receipt_`, `bill_`, `card_`, `stamp_` and `mvp_` keys.
 

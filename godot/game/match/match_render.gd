@@ -396,7 +396,6 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 	main._tell_overlay.arrow_ids = TeamTellOverlay.arrow_targets(truth, mine)
 	var bodies: Array[TeamTellOverlay.Body] = []
 	var theme: ArtTheme = ArtTheme.current()
-	var kid_swap: bool = TeamTell.current().kid_swap
 	for entity_id: int in main._actor_views:
 		var entity: SimEntity = truth.get_entity(entity_id)
 		if entity == null or not entity.is_actor():
@@ -410,7 +409,7 @@ func _update_tell(truth: SimWorld, mine: int) -> void:
 		body.mine = entity_id == mine
 		# The member as drawn (kid swap honoured, like the figures) and the drawn
 		# facing, for the minimap pointer (PT4-5).
-		var member: FamilyMember = theme.member_for(entity.team, entity.slot, kid_swap)
+		var member: FamilyMember = theme.member_of(entity.team, entity.slot)
 		body.member = member.id if member != null else &""
 		body.heading = main._facings.get(entity_id, view.rotation.y)
 		if main._posing_chase and body.mine:
@@ -602,8 +601,7 @@ func _spot_carriers(truth: SimWorld, mine: int) -> void:
 func _who_text(entity: SimEntity, mine: int) -> String:
 	if entity.id == mine:
 		return "You"
-	var member: FamilyMember = ArtTheme.current().member_for(entity.team, entity.slot,
-		TeamTell.current().kid_swap)
+	var member: FamilyMember = ArtTheme.current().member_of(entity.team, entity.slot)
 	var word: String = GameFeedback.member_words(member.id) if member != null else "player"
 	return "%s %s" % [FamilyNames.name_of(entity.team), word]
 
@@ -905,7 +903,7 @@ func _figure_instance(team: StringName, model: PackedScene = null, slot: int = 0
 	# A model given outright is drawn as itself unless a member is named too.
 	var member: FamilyMember = who
 	if member == null and model == null:
-		member = theme.member_for(team, slot, tell.kid_swap)
+		member = theme.member_of(team, slot)
 	var figure: PackedScene = model
 	if figure == null and member != null:
 		figure = theme.member_scene(member)
@@ -999,7 +997,12 @@ func _clear_animators() -> void:
 	_bundle_boxes.clear()
 	main._bundle_base.clear()
 
+## The Kid Swap the bodies were last built with (PT15-2): GameMain rebuilds them
+## when the match's changes.
+var kid_swap_drawn: bool = false
+
 func _rebuild_views() -> void:
+	kid_swap_drawn = TeamTell.active_kid_swap()
 	for view: MeshInstance3D in main._actor_views.values():
 		view.queue_free()
 	main._actor_views.clear()

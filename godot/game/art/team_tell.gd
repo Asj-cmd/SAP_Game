@@ -17,8 +17,11 @@ extends Resource
 ## D3's first goal (a still enemy hard to tell from your own family) was
 ## retired after the first playtest; options (c) and (d) are what is left of it.
 ##
-## Presentation only, and per machine: nothing here reaches the simulation or
-## the network, so two players in one match may use different settings. Where a
+## Presentation only: nothing here reaches the simulation. Marker, minimap and
+## wristband are per machine, so two players in one match may use different
+## ones. Kid swap is not (PT15-2): it changes who each seat is, so in a match
+## every machine uses the host's (`match_kid_swap`, carried in the lobby frame)
+## and the saved one only applies off the match and to the host itself. Where a
 ## setting comes from, later winning: the shipped default
 ## (`art/theme/team_tell.tres`), the player's saved choice (`user://settings.cfg`,
 ## written by the menu and the F5-F8 keys), then `--team-tell=` on the command
@@ -38,6 +41,20 @@ const OPTIONS: Array[StringName] = [&"marker", &"minimap", &"wristband", &"kid_s
 @export var kid_swap: bool = false
 
 static var _current: TeamTell = null
+
+## Kid Swap is the HOST'S choice while a lobby or match is live (PT15-2): it
+## changes who a seat is, so every machine must name and draw the same member.
+## -1 = no live match (the saved `kid_swap` is used), 0 = off, 1 = on. Set by
+## `MatchLink` when a lobby or match starts and when a guest hears the host's
+## lobby frame; cleared by `MenuFlow` on the way back to the title.
+static var match_kid_swap: int = -1
+
+## The Kid Swap value every name, body and icon follows: the match's while one
+## is live, else this machine's saved setting. Never written back to the save.
+static func active_kid_swap() -> bool:
+	if match_kid_swap >= 0:
+		return match_kid_swap == 1
+	return current().kid_swap
 
 ## The setting in force on this machine.
 static func current() -> TeamTell:

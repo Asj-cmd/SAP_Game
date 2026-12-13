@@ -112,6 +112,12 @@ func _init() -> void:
 	tell_note.text = "All off = each family in its own colours."
 	tell_note.theme_type_variation = UiTheme.NOTE
 	left.add_child(tell_note)
+	# PT15-2: Kid Swap changes who each seat is, so a match uses the host's; the
+	# box here only changes this machine's saved choice.
+	var swap_note: Label = Label.new()
+	swap_note.text = Words.say(&"kid_swap_note", "Kid swap: the host's choice in multiplayer.")
+	swap_note.theme_type_variation = UiTheme.NOTE
+	left.add_child(swap_note)
 	var tell_grid: GridContainer = GridContainer.new()
 	tell_grid.columns = 2
 	tell_grid.add_theme_constant_override("h_separation", 12)

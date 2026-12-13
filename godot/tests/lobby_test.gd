@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 297 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3
+const EXPECTED_CHECKS: int = 307 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12)
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -283,12 +283,32 @@ func _test_lobby_state() -> void:
 		_check("lobby state/bot difficulty %d round trip" % level,
 			LobbyState.decode(host_copy.encode()).bot_difficulty, mini(level, 2))
 	var too_hard: PackedByteArray = LobbyState.of_names(names).encode()
-	too_hard[too_hard.size() - 2] = 200 # the difficulty byte, just before a seat count of 0
+	too_hard[too_hard.size() - 3] = 200 # the difficulty byte, before Kid Swap and a seat count of 0
 	var read_back: LobbyState = LobbyState.decode(too_hard)
 	_check("lobby state/an out-of-range difficulty reads as Hard",
 		read_back.bot_difficulty if read_back != null else -1, 2)
 	_check("lobby state/a guest frame says Medium",
 		LobbyState.decode(LobbyState.request(1, "Sam").encode()).bot_difficulty, 1)
+	# PT15-2 (version 12): the host's Kid Swap travels on its copy; a guest's
+	# lobby_view is the host's copy, whatever the guest saved; the host's and a
+	# solo game's follow the match value.
+	for swap: bool in [false, true]:
+		var host_copy: LobbyState = LobbyState.of_lobby(lobby, names)
+		host_copy.kid_swap = swap
+		var heard: LobbyState = LobbyState.decode(host_copy.encode())
+		_check("lobby state/kid swap %s round trip" % swap, heard.kid_swap if heard != null else not swap, swap)
+		var guest_link: MatchLink = MatchLink.new()
+		guest_link.role = MatchLink.Role.GUEST
+		guest_link._lobby_heard = heard
+		TeamTell.match_kid_swap = 0 if swap else 1 # the guest's own value, the other way
+		_check("lobby state/a guest's view says the host's kid swap %s" % swap,
+			guest_link.lobby_view().kid_swap, swap)
+		var host_link: MatchLink = MatchLink.new()
+		host_link.role = MatchLink.Role.HOST
+		TeamTell.match_kid_swap = 1 if swap else 0
+		_check("lobby state/the host's view says the match kid swap %s" % swap,
+			host_link.lobby_view().kid_swap, swap)
+	TeamTell.match_kid_swap = -1
 
 	# A hand-built body with dirty names: the decoder cleans what a peer sent.
 	var dirty: PackedByteArray = PackedByteArray([LobbyState.VERSION])
@@ -297,8 +317,8 @@ func _test_lobby_state() -> void:
 		dirty.append(raw.size())
 		dirty.append_array(raw)
 	# ... request, family, notice, player, rule, title seed, locked, match seed,
-	# difficulty (v10), seat count.
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]))
+	# difficulty (v10), kid swap (v12), seat count.
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
 	# Version 7 bodies below carry the request's family byte (0) after the request
@@ -309,6 +329,11 @@ func _test_lobby_state() -> void:
 	too_long.resize(2 + LobbyState.MAX_NAME_BYTES + 1 + 6)
 	var long_player: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, LobbyState.MAX_PLAYER_BYTES + 1])
 	long_player.resize(7 + LobbyState.MAX_PLAYER_BYTES + 1 + 1)
+	# names, request, family, notice, player, rule, title seed, locked, match seed, difficulty
+	var to_swap: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+	# The same body with Kid Swap off and no seats decodes (the cases below each break one thing).
+	_check("lobby state/the minimal version-12 body decodes",
+		LobbyState.decode(to_swap + PackedByteArray([0, 0])) != null, true)
 	var malformed: Array[Array] = [
 		["empty body", PackedByteArray()],
 		["version only", PackedByteArray([v])],
@@ -344,12 +369,18 @@ func _test_lobby_state() -> void:
 		# PT14-2: a whole version-8 body (a build before the unreliable tick stream,
 		# which could not read this one's ticks) is refused.
 		["version 8 (before the tick stream)", PackedByteArray([8, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
-		["no seat count", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
-		["too many seats", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9])],
-		["seat cut short", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0])],
-		["seat of a third team", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 1, 0, 0])],
-		["seat occupant unknown", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0])],
-		["trailing bytes", PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7])],
+		# PT15-2: a version-11 body (no Kid Swap byte) is refused, and so is a
+		# Kid Swap byte that is not 0 or 1. `to_swap` is a version-12 body up to
+		# and including the bot difficulty.
+		["version 11 (no kid swap)", PackedByteArray([11, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+		["no kid swap byte", to_swap],
+		["kid swap out of range", to_swap + PackedByteArray([2, 0])],
+		["no seat count", to_swap + PackedByteArray([0])],
+		["too many seats", to_swap + PackedByteArray([0, 9])],
+		["seat cut short", to_swap + PackedByteArray([0, 1, 0, 0])],
+		["seat of a third team", to_swap + PackedByteArray([0, 1, 2, 0, 1, 0, 0])],
+		["seat occupant unknown", to_swap + PackedByteArray([0, 1, 0, 0, 3, 0, 0])],
+		["trailing bytes", to_swap + PackedByteArray([0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
 	]

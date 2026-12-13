@@ -883,7 +883,8 @@ func _update_lineup() -> void:
 		if entity.is_actor() and by_slot.has(entity.team) and entity.slot < size:
 			by_slot[entity.team][entity.slot] = entity
 
-	var key: String = "%d/%d" % [truth.round_number, size]
+	# PT15-2: the stand-ins are cast again if the match's Kid Swap changes.
+	var key: String = "%d/%d/%s" % [truth.round_number, size, TeamTell.active_kid_swap()]
 	if key != _lineup_key:
 		_clear_lineup_cast()
 		_lineup_key = key
@@ -898,7 +899,7 @@ func _update_lineup() -> void:
 		var team_id: StringName = team.id
 		var ids: Array[StringName] = []
 		for slot: int in size:
-			var member: FamilyMember = theme.member_for(team_id, slot, false)
+			var member: FamilyMember = theme.member_of(team_id, slot)
 			ids.append(member.id if member != null else &"player")
 		var words: Array[String] = FamilyLineup.role_words(ids)
 		var bodies: Array[Dictionary] = []
@@ -964,7 +965,7 @@ func _cast_lineup_figure(team: StringName, slot: int, foot: Vector3, face: Vecto
 		player.seek(0.5, true)
 	else:
 		player = null
-	var member: FamilyMember = ArtTheme.current().member_for(team, slot, false)
+	var member: FamilyMember = ArtTheme.current().member_of(team, slot)
 	_lineup_cast.append({
 		"holder": holder, "team": team, "slot": slot, "facing": face,
 		"group": FamilyLineup.title_group(member.id if member != null else &""),
@@ -1117,8 +1118,17 @@ var _body_opacity: Dictionary[int, float] = {}
 ##
 ## The host and a solo game too, since PT4-3: picking a member, or Random being
 ## drawn at the start, moves this machine's player to another body.
+##
+## PT15-2: also when the match's Kid Swap changes (the host's F8 or Settings box,
+## heard by a guest in the host's lobby frame): every body is redrawn as the
+## member its seat now is.
 func _follow_seat() -> void:
+	link.follow_kid_swap()
+	var swap_changed: bool = TeamTell.active_kid_swap() != drawing.kid_swap_drawn
 	if link.actor_id == _seat_shown or (link.actor_id == SimEntity.NO_ENTITY and link.role != MatchLink.Role.GUEST):
+		if swap_changed:
+			drawing._rebuild_views()
+			_previous = _snapshot()
 		return
 	_seat_shown = link.actor_id
 	if link.role == MatchLink.Role.GUEST:

@@ -498,7 +498,7 @@ func _refresh_members() -> void:
 		card.visible = slot < size
 		if not card.visible:
 			continue
-		var member: FamilyMember = ArtTheme.current().member_for(&"team_a", slot, false)
+		var member: FamilyMember = ArtTheme.current().member_of(&"team_a", slot)
 		var picked: bool = slot == _solo_member
 		LobbyPanel.set_card(card, member.id if member != null else &"", colour,
 			words[slot] if slot < words.size() else "Member %d" % (slot + 1),

@@ -14,7 +14,7 @@ extends CanvasLayer
 ##   "Change due: 0"; "Cashier: <the winners' MVP>"; the red WINNER stamp at an
 ##   angle ("DRAWN" for a level feud); a sign-off line ([lines]); a barcode. The
 ##   number, charge and sign-off are drawn from the match seed, so every machine
-##   prints the same. The Another raid / Back to the street buttons sit below.
+##   prints the same. The Another feud / Back to the street buttons sit below.
 ##   Left, one stats card per family (`stat_cards`): its name in its colour, busts
 ##   made, times busted, rescues and its MVP.
 ## It prints (`print_steps`, `state_at`): the paper slides up, each item line prints
@@ -637,7 +637,7 @@ static func _fill_alpha(fills: Array, index: int, speed: float) -> float:
 	var fill: float = float(fills[index]) if index < fills.size() else 1.0
 	return clampf(fill * speed, 0.0, 1.0) if fill >= 0.0 else 0.0
 
-## The Another raid / Back to the street buttons' alpha (PT12-0 REDO): hidden while
+## The Another feud / Back to the street buttons' alpha (PT12-0 REDO): hidden while
 ## the bill prints, they fade in with the stats cards after the stamp has landed.
 static func button_alpha(state: Dictionary) -> float:
 	return float(state[&"cards"])

@@ -68,7 +68,16 @@ extends RefCounted
 ## seat for a player who dropped). A held seat reads as a BOT with no name, where
 ## version 10 showed it as its player. Every machine turns the changes into the
 ## "dropped" / "back" lines (`seat_news`).
-const VERSION: int = 11
+##
+## Version 12 (PT15-2): the host's Kid Swap (`kid_swap`, 0 or 1) as one byte
+## after the bot difficulty. It changes which member each seat is, so every
+## machine names and draws the host's choice (TeamTell.match_kid_swap). A
+## guest's own frames carry its saved setting, ignored.
+##
+## Layout, version 12: as version 8 above up to the match seed; then the bot
+## difficulty (one byte) and Kid Swap (one byte); then the seat count and the
+## seats, each seat's byte after the occupant being the flags of version 11.
+const VERSION: int = 12
 ## Seat flags on the wire (the byte after the occupant).
 const _SEAT_CHOSEN: int = 1
 const _SEAT_AWAY: int = 2
@@ -153,6 +162,8 @@ var locked: bool = false
 var match_seed: int = 0
 ## The host's bot difficulty (PT14-8), 0 easy to MAX_BOT_DIFFICULTY hard.
 var bot_difficulty: int = DEFAULT_BOT_DIFFICULTY
+## The host's Kid Swap (PT15-2); only the host's copy means anything.
+var kid_swap: bool = false
 var seats: Array[Seat] = []
 
 static func of_names(typed: Dictionary[StringName, String], typed_player: String = "") -> LobbyState:
@@ -248,6 +259,7 @@ func encode() -> PackedByteArray:
 	for shift: int in [0, 8, 16, 24]:
 		body.append((match_seed >> shift) & 0xFF)
 	body.append(clampi(bot_difficulty, 0, MAX_BOT_DIFFICULTY))
+	body.append(1 if kid_swap else 0)
 	var count: int = mini(seats.size(), MAX_SEATS)
 	body.append(count)
 	for i: int in count:
@@ -322,6 +334,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	if at[0] >= body.size():
 		return null
 	state.bot_difficulty = mini(body[at[0]], MAX_BOT_DIFFICULTY)
+	at[0] += 1
+	if at[0] >= body.size() or body[at[0]] > 1:
+		return null
+	state.kid_swap = body[at[0]] == 1
 	at[0] += 1
 	if at[0] >= body.size():
 		return null

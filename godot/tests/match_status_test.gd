@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 801
+const EXPECTED_CHECKS: int = 829 # +28 PT15-2 kid swap names
 
 var _passed: int = 0
 var _failed: int = 0
@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_test_player_labels()
 	_test_minimap()
 	_test_family_strip()
+	_test_kid_swap_names()
 	_test_edge_arrows()
 	_test_awards()
 	_test_tally()
@@ -240,6 +241,61 @@ func _jail(entity: SimEntity, seconds: float) -> void:
 	entity.is_captured = true
 	entity.capture_ticks_remaining = SimWorld.seconds_to_ticks(seconds)
 
+## PT15-2: with Kid Swap on or off, every name (`FamilyLineup.slot_words`, the
+## lobby / results `roster`) is the member the body draws (the strip's member,
+## `ArtTheme.member_of`, which the figures use), for both families at 2v2-4v4;
+## and a guest names the seats by the HOST'S Kid Swap, heard in its lobby frame.
+func _test_kid_swap_names() -> void:
+	print("=== Kid Swap names ===")
+	var theme: ArtTheme = ArtTheme.current()
+	var standard: Array[String] = ["Dad", "Mom", "Daughter", "Son"]
+	var swapped_b: Array[String] = ["Dad", "Mom", "Son", "Daughter"]
+	# swap, family, team size, the words expected
+	var cases: Array[Array] = [
+		[false, &"team_a", 4, standard], [false, &"team_b", 4, standard],
+		[true, &"team_a", 4, standard], [true, &"team_b", 4, swapped_b],
+		[false, &"team_b", 3, standard.slice(0, 3)], [true, &"team_b", 3, swapped_b.slice(0, 3)],
+		[true, &"team_a", 3, standard.slice(0, 3)], [true, &"team_b", 2, standard.slice(0, 2)],
+	]
+	for row: Array in cases:
+		TeamTell.match_kid_swap = 1 if row[0] else 0
+		var team: StringName = row[1]
+		var size: int = row[2]
+		var label: String = "kid swap %s %s %dv%d" % ["on" if row[0] else "off", team, size, size]
+		var words: Array[String] = FamilyLineup.slot_words(team, size)
+		_count(str(words) == str(row[3]), "%s: words %s, expected %s" % [label, words, row[3]])
+		# The bodies: the strip reads the member each seat draws.
+		var world: SimWorld = SimWorld.new(1)
+		var view: LobbyState = LobbyState.new()
+		for slot: int in size:
+			_actor(world, team, slot)
+			view.seats.append(LobbyState.Seat.make(team, slot, LobbyState.Occupant.BOT, false, ""))
+		var drawn: Array[StringName] = []
+		for entry: Dictionary in MatchHud.strip_states(world, team, SimEntity.NO_ENTITY, theme):
+			drawn.append(entry[&"member"])
+		var body_words: Array[String] = FamilyLineup.role_words(drawn)
+		_count(str(body_words) == str(words), "%s: bodies are %s, named %s" % [label, body_words, words])
+		var lines: Array[String] = FamilyLineup.roster(view, team, &"team_a", -1)
+		var named: bool = lines.size() == size
+		for slot: int in mini(size, lines.size()):
+			named = named and lines[slot].begins_with(words[slot])
+		_count(named, "%s: roster %s, expected %s" % [label, lines, words])
+	# Host + guest: the guest saved the other value; the host's frame decides.
+	for host_swap: bool in [true, false]:
+		TeamTell.match_kid_swap = 0 if host_swap else 1
+		var frame: LobbyState = LobbyState.new()
+		frame.kid_swap = host_swap
+		var guest: MatchLink = MatchLink.new()
+		guest.role = MatchLink.Role.GUEST
+		guest._receive_lobby(SessionTransport.HOST_PEER, frame.encode())
+		_count(TeamTell.active_kid_swap() == host_swap, "guest hears host kid swap %s: active %s"
+			% [host_swap, TeamTell.active_kid_swap()])
+		var expected: Array[String] = swapped_b if host_swap else standard
+		var words: Array[String] = FamilyLineup.slot_words(&"team_b", 4)
+		_count(str(words) == str(expected), "guest names with host kid swap %s: %s, expected %s"
+			% [host_swap, words, expected])
+	TeamTell.match_kid_swap = -1
+
 ## PT6-8: the family strip under the cash bar. One icon per seated member in
 ## seat order, free / carrying / jailed with whole seconds left, your own marked.
 func _test_family_strip() -> void:
@@ -280,11 +336,13 @@ func _test_family_strip() -> void:
 			[[&"dad", &"jailed", 30, false], [&"mom", &"carrying", 0, false],
 			[&"elder_girl", &"free", 0, false], [&"younger_boy", &"free", 0, false]]],
 	]
+	TeamTell.match_kid_swap = 0  # Kid Swap off, whatever this machine saved
 	for row: Array in cases:
 		var got: Array = []
-		for entry: Dictionary in MatchHud.strip_states(row[1], row[2], row[3], theme, false):
+		for entry: Dictionary in MatchHud.strip_states(row[1], row[2], row[3], theme):
 			got.append([entry[&"member"], entry[&"state"], entry[&"seconds_left"], entry[&"mine"]])
 		_count(str(got) == str(row[4]), "strip %s: expected %s, got %s" % [row[0], row[4], got])
+	TeamTell.match_kid_swap = -1
 	# The strip sits under the bar, mirrored, and the headline starts below it.
 	var bar: Rect2 = Rect2(422.0, 22.0, 1075.0, 28.0)
 	var left: Vector2 = MatchHud.strip_icon_at(bar, 0, true)

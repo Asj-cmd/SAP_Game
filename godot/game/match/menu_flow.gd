@@ -235,6 +235,8 @@ func _tear_down() -> void:
 	if main.link != null:
 		main.link.close()
 	main.link = null
+	# PT15-2: no match, so names and figures follow this machine's own Kid Swap again.
+	TeamTell.match_kid_swap = -1
 	main.world = null
 	main.players.clear()
 	for view: MeshInstance3D in main._actor_views.values():

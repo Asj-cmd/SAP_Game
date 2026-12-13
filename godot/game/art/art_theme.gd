@@ -555,6 +555,12 @@ func member_for(team: StringName, slot: int, kid_swap: bool = false) -> FamilyMe
 		return family[0]
 	return member(StringName(order[posmod(slot, order.size())]))
 
+## THE member for a seat (PT15-2): every name, body, icon and gesture asks this,
+## so a "Daughter" label is always on the daughter's body. Uses the active Kid
+## Swap (`TeamTell.active_kid_swap`: the host's choice in a match).
+func member_of(team: StringName, slot: int) -> FamilyMember:
+	return member_for(team, slot, TeamTell.active_kid_swap())
+
 ## A member by id ("dad", "younger_girl" ...), or null.
 func member(id: StringName) -> FamilyMember:
 	for each: FamilyMember in family:

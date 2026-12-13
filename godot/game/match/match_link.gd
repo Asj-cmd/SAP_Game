@@ -391,7 +391,9 @@ func _start_lobby(world: SimWorld, bots: bool) -> void:
 		SimWorld.seconds_to_ticks(_level.tuning.reconnect_grace_seconds), bots
 	)
 	lobby.seat_roster(world)
-	crew = BotCrew.create(_level.bot_profile, NavGraph.of(world.surface), world.rng.state)
+	# PT15-2: from here on every name and body follows this match's Kid Swap.
+	TeamTell.match_kid_swap = 1 if TeamTell.current().kid_swap else 0
+	crew =BotCrew.create(_level.bot_profile, NavGraph.of(world.surface), world.rng.state)
 
 ## Claims a seat for the player sitting at this machine.
 ##
@@ -981,7 +983,22 @@ func lobby_view() -> LobbyState:
 	var state: LobbyState = LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(),
 		title_seed, match_seed)
 	state.bot_difficulty = bot_difficulty()
+	state.kid_swap = TeamTell.active_kid_swap()
 	return state
+
+## PT15-2: Kid Swap changes who a seat is, so it is the host's choice in a match.
+## The host and a solo game follow their own saved setting (F8 and the Settings
+## box change it) and tell guests when it changes; a guest takes the host's from
+## each lobby frame (`_receive_lobby`) and never from its own setting. Called
+## every frame by GameMain.
+func follow_kid_swap() -> void:
+	if role == Role.GUEST:
+		return
+	var want: int = 1 if TeamTell.current().kid_swap else 0
+	if TeamTell.match_kid_swap == want:
+		return
+	TeamTell.match_kid_swap = want
+	publish_lobby()
 
 ## The bots' difficulty (PT14-8): on the host and solo the player's choice; on a
 ## guest the host's, from the lobby state.
@@ -1242,6 +1259,8 @@ func _receive_lobby(peer: int, body: PackedByteArray) -> void:
 				_level.mode.crouch_rule = state.crouch_rule as GameModeDef.CrouchRule
 			_hear_seats(state)
 			_lobby_heard = state
+			# PT15-2: the host's Kid Swap names and draws every seat here too.
+			TeamTell.match_kid_swap = 1 if state.kid_swap else 0
 			# Only the copy sent back to this player carries a notice; the
 			# plain broadcasts that follow do not clear it (a new request does).
 			if state.notice != "":

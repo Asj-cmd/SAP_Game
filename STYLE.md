@@ -249,7 +249,9 @@ man 3,987, woman 3,027.
   rim (PT4-5): dad a square, mom a diamond, a son a triangle with its apex the facing, a daughter
   a circle. Every shape except the triangle has a short notch the way it faces. The radius is 5 px;
   your own is 6.5 px with a 2 px cream outline, drawn last. Kid swap uses
-  the theme's `family_order_by_team` (B: dad, mom, elder boy, younger girl). Frames:
+  the theme's `family_order_by_team` (B: dad, mom, elder boy, younger girl); since PT15-2 it is
+  the host's choice in a match (sent in the lobby frame) and every name, body and icon asks
+  `ArtTheme.member_of`. Frames:
   `autobuild/frames/p2_4/<set>_{close,20m,40m}.png` (`node autobuild/team_tell_frames.mjs`).
 
 ## 3. The house

@@ -273,9 +273,8 @@ func refresh(world: SimWorld, level: MatchLevel, mine: SimEntity, input: LocalPl
 	_left_you.text = "YOU" if mine != null and mine.team == first.id else ""
 	_right_you.text = "YOU" if mine != null and mine.team == second.id else ""
 	var mine_id: int = mine.id if mine != null else SimEntity.NO_ENTITY
-	var kid_swap: bool = TeamTell.current().kid_swap
-	_left_strip = strip_states(world, first.id, mine_id, ArtTheme.current(), kid_swap)
-	_right_strip = strip_states(world, second.id, mine_id, ArtTheme.current(), kid_swap)
+	_left_strip = strip_states(world, first.id, mine_id, ArtTheme.current())
+	_right_strip = strip_states(world, second.id, mine_id, ArtTheme.current())
 
 	_clock.text = MatchStatus.clock_text(world)
 	var seconds_left: int = ceili(SimWorld.ticks_to_seconds(world.phase_ticks_remaining))
@@ -346,11 +345,11 @@ static func stance_mark_text(phase: SimWorld.MatchPhase, rule: int, body: SimEnt
 	return Words.stance_mark(rule)
 
 ## The family strip for `team_id` (PT6-8), read from the confirmed world: one
-## entry per seated member in seat order, {id, member (the drawn member id, kid
-## swap honoured), state (FREE / CARRYING / JAILED), seconds_left (whole seconds
-## of jail left, 0 unless jailed), mine}.
-static func strip_states(world: SimWorld, team_id: StringName, mine_id: int, theme: ArtTheme,
-		kid_swap: bool) -> Array[Dictionary]:
+## entry per seated member in seat order, {id, member (the drawn member id,
+## `ArtTheme.member_of`: the active Kid Swap, PT15-2), state (FREE / CARRYING /
+## JAILED), seconds_left (whole seconds of jail left, 0 unless jailed), mine}.
+static func strip_states(world: SimWorld, team_id: StringName, mine_id: int,
+		theme: ArtTheme) -> Array[Dictionary]:
 	var members: Array[SimEntity] = []
 	for entity_id: int in world.actor_ids():
 		var entity: SimEntity = world.get_entity(entity_id)
@@ -360,7 +359,7 @@ static func strip_states(world: SimWorld, team_id: StringName, mine_id: int, the
 		return a.slot < b.slot if a.slot != b.slot else a.id < b.id)
 	var states: Array[Dictionary] = []
 	for entity: SimEntity in members:
-		var member: FamilyMember = theme.member_for(entity.team, entity.slot, kid_swap) \
+		var member: FamilyMember = theme.member_of(entity.team, entity.slot) \
 			if theme != null else null
 		var state: StringName = FREE
 		var seconds: int = 0

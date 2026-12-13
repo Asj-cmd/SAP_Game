@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 329 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps
+const EXPECTED_CHECKS: int = 340 # +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_test_bindings()
 	_test_palette()
 	_test_error_log()
+	_test_kid_swap_setting()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -39,6 +40,36 @@ func _initialize() -> void:
 		for failure: String in _failures:
 			print("  - %s" % failure)
 	quit(1 if _failed > 0 else 0)
+
+## PT15-2: Kid Swap is the match's while one is live (the host's choice) and
+## this machine's saved setting otherwise; the match value never touches the
+## saved one. Nothing here saves (only the in-memory setting is flipped, then
+## put back).
+func _test_kid_swap_setting() -> void:
+	var tell: TeamTell = TeamTell.current()
+	var saved: bool = tell.kid_swap
+	for value: int in [0, 1]:
+		TeamTell.match_kid_swap = value
+		_check("kid swap/match %d is active" % value, TeamTell.active_kid_swap(), value == 1)
+		_check("kid swap/match %d leaves the saved one" % value, tell.kid_swap, saved)
+	for own: bool in [false, true]:
+		tell.kid_swap = own
+		TeamTell.match_kid_swap = -1
+		_check("kid swap/no match: own %s" % own, TeamTell.active_kid_swap(), own)
+		# A host or solo game takes its own setting as the match's.
+		var host: MatchLink = MatchLink.new()
+		host.role = MatchLink.Role.HOST
+		host.follow_kid_swap()
+		_check("kid swap/host follows own %s" % own, TeamTell.match_kid_swap, 1 if own else 0)
+		# A guest never does: the host's value stays in force.
+		var guest: MatchLink = MatchLink.new()
+		guest.role = MatchLink.Role.GUEST
+		TeamTell.match_kid_swap = 0 if own else 1
+		guest.follow_kid_swap()
+		_check("kid swap/guest keeps the host's with own %s" % own, TeamTell.active_kid_swap(), not own)
+	tell.kid_swap = saved
+	TeamTell.match_kid_swap = -1
+	_check("kid swap/cleared back to the saved one", TeamTell.active_kid_swap(), saved)
 
 func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	if actual == expected:

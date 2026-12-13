@@ -436,7 +436,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 			if not card.visible:
 				continue
 			var seat: LobbyState.Seat = view.seat_at(team_id, slots[i])
-			var member: FamilyMember = ArtTheme.current().member_for(team_id, seat.slot, false)
+			var member: FamilyMember = ArtTheme.current().member_of(team_id, seat.slot)
 			var mine: bool = team_id == own_team and seat.slot == my_slot
 			var state: Dictionary = seat_state(seat, team_id == own_team, mine, own_name)
 			if mine and seat.chosen:
