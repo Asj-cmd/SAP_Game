@@ -381,6 +381,22 @@ func act(name: StringName) -> void:
 	tree.set(&"parameters/act_rate/scale", ACTION_SPEED.get(name, 1.0))
 	tree.set(&"parameters/action/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
+## PT15-8: ends an emote one-shot early (the sim cleared it: the body moved,
+## jumped or was seized). Any other one-shot plays on.
+func stop_emote() -> void:
+	if tree == null or _act_clip == null or not String(_act_clip.animation).begins_with("emote_"):
+		return
+	tree.set(&"parameters/action/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+## The emote clip for an EmoteCommand id, &"" for none.
+static func emote_clip(which: int) -> StringName:
+	match which:
+		EmoteCommand.CLAP: return &"emote_clap"
+		EmoteCommand.SHRUG: return &"emote_shrug"
+		EmoteCommand.POINT: return &"emote_point"
+		EmoteCommand.RUB: return &"emote_rub"
+	return &""
+
 ## How far below its feet the figure is drawn this frame by the landing settle
 ## (world units, >= 0): one half sine, 0 -> SETTLE_DEPTH -> 0 over SETTLE_TIME.
 func settle_dip() -> float:

@@ -52,6 +52,29 @@ func take_watch_press() -> bool:
 	_watch_pressed = false
 	return pressed
 
+## PT15-8: the emote wheel. While the emote binding (T) is held on a keyboard
+## seat the wheel is open: the mouse moves `wheel_aim` instead of the camera, 1-4
+## pick an emote at once, and letting go fires the slot the mouse points at (if
+## it moved past WHEEL_DEAD). The pad fires one on each D-pad press, no wheel.
+## Slots: up clap, right shrug, down point, left money rub (EmoteCommand order).
+const WHEEL_RADIUS: float = 120.0
+const WHEEL_DEAD: float = 25.0
+const DPAD: Array[int] = [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT]
+var wheel_open: bool = false
+var wheel_aim: Vector2 = Vector2.ZERO
+var _wheel_number_used: bool = false
+var _emote_pressed: int = 0
+var _emote_held: Dictionary[int, bool] = {}
+
+## The wheel slot (EmoteCommand.CLAP .. RUB) `aim` points at in screen terms
+## (+x right, +y down), 0 inside `dead`. Ties go to up / down.
+static func wheel_slot(aim: Vector2, dead: float = WHEEL_DEAD) -> int:
+	if aim.length() < dead:
+		return 0
+	if absf(aim.x) > absf(aim.y):
+		return EmoteCommand.SHRUG if aim.x > 0.0 else EmoteCommand.RUB
+	return EmoteCommand.CLAP if aim.y < 0.0 else EmoteCommand.POINT
+
 ## Mouse motion accrues from events between frames rather than being polled.
 var _mouse_motion: Vector2 = Vector2.ZERO
 
@@ -149,6 +172,8 @@ func poll(delta: float) -> void:
 		_mouse_motion = Vector2.ZERO
 		_intent = Vector3.ZERO
 		_crouch = false
+		wheel_open = false
+		_read_emote_presses(_pad())
 		# Keep the edge latches current so a key held through the panel is not
 		# read as a fresh press when it closes.
 		for action: StringName in EDGE_ACTIONS:
@@ -156,6 +181,7 @@ func poll(delta: float) -> void:
 		return
 
 	var pad: int = _pad()
+	_read_emote_wheel()
 	if device == Device.KEYBOARD_MOUSE:
 		camera.aim_from_mouse(_mouse_motion)
 		_mouse_motion = Vector2.ZERO
@@ -210,6 +236,44 @@ func poll(delta: float) -> void:
 	# leave a player crawling because they tapped it once ten seconds ago.
 	# Sent only when it CHANGES, in drain(), like travel intent.
 	_crouch = _down(&"crouch")
+
+	var dpad: int = _read_emote_presses(pad)
+	if dpad != 0:
+		_emote_pressed = dpad
+
+## PT15-8: the keyboard wheel, read before the camera takes the mouse (an open
+## wheel takes the motion instead). See WHEEL_RADIUS.
+func _read_emote_wheel() -> void:
+	var held: bool = device == Device.KEYBOARD_MOUSE and binding_down(_key(&"emote"))
+	if held:
+		if not wheel_open:
+			wheel_aim = Vector2.ZERO
+			_wheel_number_used = false
+		wheel_open = true
+		wheel_aim = (wheel_aim + _mouse_motion).limit_length(WHEEL_RADIUS)
+		_mouse_motion = Vector2.ZERO
+		for i: int in EmoteCommand.COUNT:
+			var down: bool = Input.is_physical_key_pressed((KEY_1 + i) as Key)
+			if down and not _emote_held.get(-1 - i, false):
+				_emote_pressed = i + 1
+				_wheel_number_used = true
+			_emote_held[-1 - i] = down
+		return
+	if wheel_open:
+		wheel_open = false
+		var slot: int = wheel_slot(wheel_aim)
+		if not _wheel_number_used and slot != 0:
+			_emote_pressed = slot
+
+## D-pad presses (edge-latched per button) as an emote id, 0 for none.
+func _read_emote_presses(pad: int) -> int:
+	var fired: int = 0
+	for i: int in DPAD.size():
+		var down: bool = pad >= 0 and Input.is_joy_button_pressed(pad, DPAD[i] as JoyButton)
+		if down and not _emote_held.get(DPAD[i], false):
+			fired = i + 1
+		_emote_held[DPAD[i]] = down
+	return fired
 
 ## The actions read as presses (edge-latched), in the order poll reads them.
 const EDGE_ACTIONS: Array[StringName] = [&"jump", &"seize", &"grab", &"throw", &"throw_alt"]
@@ -305,6 +369,10 @@ func drain(world: SimWorld, tick: int) -> Array[SimCommand]:
 	if _jump_pressed:
 		_jump_pressed = false
 		commands.append(JumpCommand.jump(actor_id, tick))
+
+	if _emote_pressed != 0:
+		commands.append(EmoteCommand.make(actor_id, _emote_pressed, tick))
+		_emote_pressed = 0
 
 	if _throw_pressed:
 		_throw_pressed = false

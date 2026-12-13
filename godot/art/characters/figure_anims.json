@@ -64,6 +64,26 @@
     "loop": true,
     "stride_speed": 73.5
   },
+  "emote_clap": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "emote_point": {
+    "length": 1.2,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "emote_rub": {
+    "length": 1.5,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "emote_shrug": {
+    "length": 1.2,
+    "loop": false,
+    "stride_speed": 0.0
+  },
   "feed": {
     "length": 0.933,
     "loop": true,

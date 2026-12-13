@@ -31,12 +31,12 @@ const SENSITIVITY_MAX: float = 3.0
 ## so grab/drop and the second throw are rebindable like keys. A file saved before
 ## PA-5 has no negatives and no `grab` / `throw_alt`, and loads to the defaults.
 const ACTIONS: Array[StringName] = [&"forward", &"back", &"left", &"right", &"jump", &"crouch",
-	&"seize", &"grab", &"throw", &"throw_alt", &"map"]
+	&"seize", &"grab", &"throw", &"throw_alt", &"map", &"emote"]
 const ACTION_LABELS: Dictionary[StringName, String] = {
 	&"forward": "Forward", &"back": "Back", &"left": "Left", &"right": "Right",
 	&"jump": "Jump", &"crouch": "Crouch (hold)", &"seize": "Seize / free",
 	&"grab": "Grab / drop", &"throw": "Throw", &"throw_alt": "Throw (second)",
-	&"map": "Big map (hold)",
+	&"map": "Big map (hold)", &"emote": "Emote wheel (hold)",
 }
 ## Throw (PT13-6) is on Q as well as the right mouse button: a Mac trackpad's
 ## two-finger click is a right click, and Q is the free key nearest WASD.
@@ -44,7 +44,7 @@ const DEFAULT_KEYS: Dictionary[StringName, int] = {
 	&"forward": KEY_W, &"back": KEY_S, &"left": KEY_A, &"right": KEY_D,
 	&"jump": KEY_SPACE, &"crouch": KEY_SHIFT, &"seize": KEY_E,
 	&"grab": -MOUSE_BUTTON_LEFT, &"throw": KEY_Q, &"throw_alt": -MOUSE_BUTTON_RIGHT,
-	&"map": KEY_TAB,
+	&"map": KEY_TAB, &"emote": KEY_T,
 }
 ## What `set_key` answers when a binding is refused for being reserved.
 const RESERVED: StringName = &"reserved"
@@ -222,6 +222,8 @@ static func pad_label(action: StringName) -> String:
 		return "L stick"
 	if PAD_BUTTONS.has(action):
 		return PAD_NAMES.get(PAD_BUTTONS[action], "?")
+	if action == &"emote":
+		return "D-pad" # PT15-8: each direction fires one emote, no wheel
 	return "-"
 
 func set_stick_sensitivity(value: float) -> void:

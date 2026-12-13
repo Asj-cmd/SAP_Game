@@ -127,6 +127,24 @@ const CLIPS: Array[Dictionary] = [
 	{"name": "skim", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2, "lean": "skim",
 		"arms": [[0.0, "skim_hold"], [0.3, "skim_back"], [0.48, "skim_release"], [0.75, "skim_release"],
 			[1.2, "skim_hold"]]},
+	# PT15-8: the four emotes, played arms-only over whatever the body stands in
+	# (FigureAnimator's one-shot). The library has no clap, shrug, point or hand
+	# rub, so each is keyed between held IK poses (_emote_poses), like `throw`.
+	# Lengths = EmoteCommand.DURATION_TICKS / 30. Stiff and slow (D2).
+	# Slow clap: three claps, hands meeting at 0.5, 1.0 and 1.5 s.
+	{"name": "emote_clap", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "rest"], [0.3, "clap_open"], [0.5, "clap_shut"], [0.75, "clap_open"], [1.0, "clap_shut"],
+			[1.25, "clap_open"], [1.5, "clap_shut"], [1.8, "rest"]]},
+	# Shrug: palms up at the sides, shoulders up, held, back down.
+	{"name": "emote_shrug", "src": "Idle_Loop", "still_body": true, "to": 1.2,
+		"arms": [[0.0, "rest"], [0.3, "shrug"], [0.85, "shrug"], [1.2, "rest"]]},
+	# Point: the right arm straight out ahead at shoulder height, palm down.
+	{"name": "emote_point", "src": "Idle_Loop", "still_body": true, "to": 1.2,
+		"arms": [[0.0, "rest"], [0.25, "point"], [0.95, "point"], [1.2, "rest"]]},
+	# Money rub: both hands together at the chest, rubbed up and down.
+	{"name": "emote_rub", "src": "Idle_Loop", "still_body": true, "to": 1.5,
+		"arms": [[0.0, "rest"], [0.25, "rub_a"], [0.45, "rub_b"], [0.65, "rub_a"], [0.85, "rub_b"],
+			[1.05, "rub_a"], [1.25, "rub_b"], [1.5, "rest"]]},
 ]
 
 ## PT11-4: a bend forward at the waist and neck for the end-sequence clips:
@@ -394,8 +412,64 @@ func _arm_poses(bones: Skeleton3D, library: AnimationPlayer) -> Dictionary[Strin
 			_solve_arm(bones, side, target, pole, table, hand_aim, outward if pose == "carry" else Vector3.ZERO)
 		poses[pose] = table
 	_end_poses(bones, library, poses)
+	_emote_poses(bones, library, poses)
 	bones.reset_bone_poses()
 	return poses
+
+## PT15-8: the emotes' arm poses, solved on the standing idle. Offsets are
+## skeleton units (metres at the model's size); targets are the wrists.
+func _emote_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[String, Dictionary]) -> void:
+	var stand: Animation = library.get_animation(&"Idle_Loop")
+	var up: Vector3 = Vector3.UP
+	var fwd: Vector3 = _forward
+	_bend_into(bones, stand, 0.0)
+	var sides: Dictionary[String, Vector3] = {}
+	for side: String in ["l", "r"]:
+		sides[side] = Vector3(signf(_at(bones, "upperarm_" + side).x - _at(bones, "pelvis").x), 0.0, 0.0)
+	var mid: Vector3 = (_at(bones, "upperarm_l") + _at(bones, "upperarm_r")) * 0.5
+	var reach: float = _at(bones, "upperarm_r").distance_to(_at(bones, "lowerarm_r")) \
+		+ _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
+	print("emotes: reach %.3f, shoulders %.3f apart" % [reach, _at(bones, "upperarm_l").distance_to(_at(bones, "upperarm_r"))])
+
+	# CLAP: wrists in front of the chest, palms facing, fingers forward and up;
+	# open = a hand-span apart, shut = palms together.
+	for shut: bool in [false, true]:
+		var clap: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var wrist: Vector3 = mid - up * 0.17 + fwd * 0.28 + sides[side] * (0.035 if shut else 0.15)
+			_solve_arm(bones, side, wrist, sides[side] - up * 0.6, clap,
+				(fwd + up * 0.45 - sides[side] * 0.15).normalized(), sides[side], -sides[side])
+		poses["clap_shut" if shut else "clap_open"] = clap
+
+	# SHRUG: shoulders raised, elbows at the sides, forearms out and forward,
+	# palms up.
+	_raise_clavicles(bones, sides, 11.0)
+	var shrug: Dictionary = {}
+	for side: String in ["l", "r"]:
+		var shoulder: Vector3 = _at(bones, "upperarm_" + side)
+		_solve_arm(bones, side, shoulder + sides[side] * 0.2 - up * 0.3 + fwd * 0.2,
+			sides[side] * 0.3 - up - fwd * 0.3, shrug, (fwd + sides[side] * 0.7).normalized(), sides[side])
+	poses["shrug"] = shrug
+	_bend_into(bones, stand, 0.0)
+
+	# POINT: the right arm straight ahead at shoulder height, palm down; the left
+	# arm keeps the clip's (a partial pose).
+	var point: Dictionary = {"partial": true}
+	var shoulder_r: Vector3 = _at(bones, "upperarm_r")
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.96 + up * 0.04 - sides["r"] * 0.06) * reach,
+		sides["r"] * 0.3 - up, point, (fwd + up * 0.05).normalized(), sides["r"], -up)
+	poses["point"] = point
+
+	# RUB: palms together low on the chest, one hand a little higher, then the
+	# other (rub_a / rub_b).
+	for b: bool in [false, true]:
+		var rub: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var higher: bool = (side == "r") != b
+			var wrist: Vector3 = mid - up * (0.24 if higher else 0.28) + fwd * 0.22 + sides[side] * 0.04
+			_solve_arm(bones, side, wrist, sides[side] - up * 0.5, rub,
+				(fwd * 0.8 + up * 0.5 - sides[side] * 0.35).normalized(), sides[side], -sides[side])
+		poses["rub_b" if b else "rub_a"] = rub
 
 ## PT11-4: the end sequence's arm poses, each solved on the body it is played
 ## over (sitting or standing, bent by its LEANS entry), so the hands land where

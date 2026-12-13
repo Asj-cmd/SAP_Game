@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 360 # +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 375 # +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -245,6 +245,9 @@ func _test_rebinding() -> void:
 		["wheel up reserved", &"throw", PlayerSettings.mouse_code(MOUSE_BUTTON_WHEEL_UP), reserved],
 		["wheel down reserved", &"throw", PlayerSettings.mouse_code(MOUSE_BUTTON_WHEEL_DOWN), reserved],
 		["no key reserved", &"throw", 0, reserved],
+		# PT15-8: the emote wheel's T is taken like any key, and moves like any key.
+		["T, the emote key, onto jump", &"jump", KEY_T, &"emote"],
+		["a free key for the emote wheel", &"emote", KEY_G, &""],
 	]
 	for case: Array in cases:
 		var settings: PlayerSettings = PlayerSettings.new()
@@ -275,6 +278,19 @@ func _test_rebinding() -> void:
 	_check("old file: grab gets left click", old.key_for(&"grab"), lmb)
 	_check("old file: second throw gets right click", old.key_for(&"throw_alt"), rmb)
 	_check("old file: its throw key kept", old.key_for(&"throw"), KEY_F)
+	_check("old file: emote wheel gets T", old.key_for(&"emote"), KEY_T)
+	_check("defaults: emote wheel is T", PlayerSettings.DEFAULT_KEYS[&"emote"], KEY_T)
+	# PT15-8: the wheel's slot from the mouse's travel since T went down (screen
+	# +y is down): up clap, right shrug, down point, left money rub; inside the
+	# dead zone nothing.
+	var slots: Array[Array] = [
+		[Vector2(0, -60), EmoteCommand.CLAP], [Vector2(60, 0), EmoteCommand.SHRUG],
+		[Vector2(0, 60), EmoteCommand.POINT], [Vector2(-60, 0), EmoteCommand.RUB],
+		[Vector2(40, -50), EmoteCommand.CLAP], [Vector2(10, 10), 0],
+		[Vector2(-24.9, 0), 0],
+	]
+	for each: Array in slots:
+		_check("emote wheel slot %s" % each[0], LocalPlayerInput.wheel_slot(each[0]), each[1])
 	_check("old file: stick sensitivity default", old.stick_sensitivity, 1.0)
 	# A mouse binding and a stick sensitivity saved and read back.
 	old.keys[&"throw_alt"] = PlayerSettings.mouse_code(MOUSE_BUTTON_MIDDLE)
@@ -305,7 +321,7 @@ func _test_rebinding() -> void:
 	var pad: Dictionary[StringName, String] = {
 		&"forward": "L stick", &"back": "L stick", &"left": "L stick", &"right": "L stick",
 		&"jump": "A", &"crouch": "L3", &"seize": "B", &"grab": "X", &"throw": "RB",
-		&"throw_alt": "-", &"map": "Back",
+		&"throw_alt": "-", &"map": "Back", &"emote": "D-pad",
 	}
 	_check("pad: every action has a label", pad.keys().size(), PlayerSettings.ACTIONS.size())
 	for action: StringName in PlayerSettings.ACTIONS:

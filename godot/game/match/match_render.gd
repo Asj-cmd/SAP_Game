@@ -93,6 +93,9 @@ const SPOTTED_DISTANCE: float = 600.0
 const SPOTTED_HEIGHT: float = 200.0
 const SPOTTED_COOLDOWN: float = 8.0
 var _anim_last_seen: Dictionary[int, Vector3] = {}
+## PT15-8: per body, the emote_tick and emote_id last seen in the confirmed world.
+var _anim_emote_tick: Dictionary[int, int] = {}
+var _anim_emote_id: Dictionary[int, int] = {}
 
 ## `--anim-log`: print every one-shot as it fires (who, which, sim time), to find
 ## the moment a follow sheet should catch.
@@ -510,6 +513,7 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 			not entity.is_captured and motion.velocity.length() > 1.0, entity_id == mine, silent)
 		animator.update(motion, entity.is_carrying(), entity.is_captured, move_speed, delta,
 			main.level.tuning.crouch_speed_scale)
+		_emote(animator, entity)
 	for victim: int in seized:
 		# The jail sound, the seize thump and the captor's reach are played from the
 		# tally's capture records (`_play_captures`, PT15-1), once per bust.
@@ -523,6 +527,21 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 		var seen: SimEntity = truth.get_entity(entity_id)
 		if seen != null:
 			_anim_last_seen[entity_id] = seen.position
+
+## PT15-8: an emote plays when the CONFIRMED world gives a body a new emote_tick
+## with an emote set (host and guests alike, a guest's own body too), and stops
+## when the sim clears it (moved, jumped, seized, or its length ran out).
+func _emote(animator: FigureAnimator, entity: SimEntity) -> void:
+	var seen_tick: int = _anim_emote_tick.get(entity.id, entity.emote_tick)
+	if entity.emote_id != SimEntity.NO_EMOTE and entity.emote_tick != seen_tick:
+		animator.act(FigureAnimator.emote_clip(entity.emote_id))
+		main._anim_fired[&"emote"] = entity.id
+		if _anim_log:
+			print("anim emote %d  %s:%d" % [entity.emote_id, entity.team, entity.slot])
+	elif entity.emote_id == SimEntity.NO_EMOTE and _anim_emote_id.get(entity.id, SimEntity.NO_EMOTE) != SimEntity.NO_EMOTE:
+		animator.stop_emote()
+	_anim_emote_tick[entity.id] = entity.emote_tick
+	_anim_emote_id[entity.id] = entity.emote_id
 
 ## A thrown or dropped bundle that comes to rest makes a soft thud where it lies
 ## (PT3-2). Read from the CONFIRMED world: a bundle that left somebody's hands
@@ -990,6 +1009,8 @@ func _clear_animators() -> void:
 	_anim_captured.clear()
 	_anim_sentence.clear()
 	_anim_last_seen.clear()
+	_anim_emote_tick.clear()
+	_anim_emote_id.clear()
 	_spotted_bundle.clear()
 	_spotted_tick.clear()
 	_fb_scores.clear()

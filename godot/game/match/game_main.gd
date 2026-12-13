@@ -160,6 +160,10 @@ var _results: ResultsPanel = null
 ## PT15-6: the screen fade (game/match/screen_fade.gd, preloaded: no class_name).
 const SCREEN_FADE := preload("res://game/match/screen_fade.gd")
 var _fade: SCREEN_FADE = null
+## PT15-8: the emote wheel (game/match/emote_wheel.gd, preloaded: no class_name),
+## shown while seat 0 holds the emote key during live play.
+const EMOTE_WHEEL := preload("res://game/match/emote_wheel.gd")
+var _emote_wheel: EMOTE_WHEEL = null
 ## Per-player counts for the results receipt (PT6-10), from the confirmed world.
 var _tally: MatchTally = MatchTally.new()
 ## The match end sequence (PT2-7), between MATCH_END and the results panel.
@@ -222,6 +226,9 @@ func _ready() -> void:
 	LocalPlayerInput.add_pad_menu_buttons()
 	_build_lighting()
 	hud_driver._build_hud()
+	_emote_wheel = EMOTE_WHEEL.new()
+	_emote_wheel.visible = false
+	_text_layer.add_child(_emote_wheel)
 	# The debug split can be asked for at startup as well as with F2, so an
 	# unattended run can capture a frame of it. A mode nobody can screenshot is
 	# a mode that quietly rots.
@@ -672,6 +679,9 @@ func _process(delta: float) -> void:
 
 	for player: LocalPlayerInput in players:
 		player.poll(delta)
+	if _emote_wheel != null:
+		var wheel: bool = not players.is_empty() and players[0].wheel_open and link.outcome_world().is_live()
+		_emote_wheel.show_wheel(wheel, players[0].wheel_aim if wheel else Vector2.ZERO)
 
 	_accumulator += delta
 	var steps: int = 0
@@ -1409,6 +1419,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _menu != null and _menu.visible:
 		return
 	if link == null:
+		return
+	# PT15-8: 1-4 pick an emote while the emote key is held; the debug variant
+	# switches on 1 and 2 must not fire then.
+	if (key.keycode == KEY_1 or key.keycode == KEY_2) \
+			and LocalPlayerInput.binding_down(PlayerSettings.current().key_for(&"emote")):
 		return
 	match key.keycode:
 		KEY_F9:
