@@ -59,6 +59,8 @@ const FACE_MIN_SPEED: float = 40.0
 
 ## How long a released bundle takes to go from the hands onto its sim arc (P4-2).
 const RELEASE_BLEND: float = 0.25
+## Farthest an unmoved bundle is drawn down onto the floor under its point (PT15-9).
+const SETTLE_REACH: float = 30.0
 
 ## Released-bundle blend (`_release_blend`): held last frame, gap, time left.
 var _bundle_was_held: Dictionary[int, bool] = {}
@@ -317,6 +319,7 @@ func _tumble_bundle(entity_id: int, entity: SimEntity, view: MeshInstance3D,
 		_release_left.has(entity_id))
 	if not tumble[&"active"]:
 		main._bundle_base.erase(entity_id)
+		_settle_unmoved(entity_id, entity, view, placed)
 		return
 	var spun: Basis = tumble[&"basis"]
 	var rest: Basis = Basis(Vector3.UP, _tumble.yaw_of(entity_id))
@@ -341,6 +344,19 @@ func _tumble_bundle(entity_id: int, entity: SimEntity, view: MeshInstance3D,
 		print("tumble id=%d sim=(%.1f,%.1f,%.1f) drawn_base=(%.1f,%.1f,%.1f) lift=%.2f flight=%s resting=%s" % [
 			entity_id, placed.x, placed.y, placed.z, base.x, base.y, base.z,
 			base.y - placed.y, entity.in_flight, tumble[&"resting"]])
+
+## A bundle that has never moved is drawn where the level put it, and the cash
+## points are 20 over the upstairs floor (content the sim reads; untouched), so
+## it hovered with its shadow under it (PT15-9). Draw it ON the floor below its
+## point instead, never more than SETTLE_REACH down. Presentation only.
+func _settle_unmoved(entity_id: int, entity: SimEntity, view: MeshInstance3D, placed: Vector3) -> void:
+	if entity.is_held() or entity.in_flight or main._contact_shadows == null or _cash_model() == null:
+		return
+	var ground: float = main._contact_shadows.floor_below(placed)
+	if ground == -INF or ground >= placed.y or placed.y - ground > SETTLE_REACH:
+		return
+	view.position.y = ground
+	main._bundle_base[entity_id] = Vector3(placed.x, ground, placed.z)
 
 ## A disc on the floor under every drawn body and every loose bundle, and under
 ## the capture's stand-ins. Read from where things are DRAWN this frame; a held
