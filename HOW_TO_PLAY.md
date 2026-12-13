@@ -173,7 +173,13 @@ never sends it anywhere by itself.
 | Throw cash | `Q`, or right mouse button (two-finger click on a Mac trackpad) | RB |
 | Seize an intruder, or free a team-mate | `E` | B |
 | Big map (hold) | `Tab` | Back / View (hold) |
+| Emote | hold `T`: move the mouse to a slot and let go, or press `1`-`4` | d-pad: up clap, right shrug, down point, left money rub |
 | Pause menu | `Esc` | Start / Menu |
+
+**Emotes.** Four deadpan gestures: a slow clap, a shrug, a point and a money rub. Everyone sees
+them. One every 2 seconds at most; moving, jumping or being seized stops one; not while carrying
+cash; fine in jail. Bots sometimes do one in the pen after they are busted. They change nothing
+in the game.
 
 **Gamepad.** Plug one in at any time; the game says "Controller connected". It plays alongside the
 keyboard and mouse (whichever you touch moves you), and the help on screen switches to the pad's

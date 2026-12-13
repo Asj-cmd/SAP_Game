@@ -431,14 +431,16 @@ func _emote_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary
 		+ _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
 	print("emotes: reach %.3f, shoulders %.3f apart" % [reach, _at(bones, "upperarm_l").distance_to(_at(bones, "upperarm_r"))])
 
-	# CLAP: wrists in front of the chest, palms facing, fingers forward and up;
-	# open = a hand-span apart, shut = palms together.
+	# CLAP: wrists in front of the chest, palms facing, fingers forward, up and
+	# in; open = a hand-span apart, shut = palms together. The shut wrists aim
+	# just past the middle: on the drawn bodies the family's bone nudges widen
+	# the gap, and aimed 3.5 cm out each the hands stopped ~15 cm apart (frame).
 	for shut: bool in [false, true]:
 		var clap: Dictionary = {}
 		for side: String in ["l", "r"]:
-			var wrist: Vector3 = mid - up * 0.17 + fwd * 0.28 + sides[side] * (0.035 if shut else 0.15)
+			var wrist: Vector3 = mid - up * 0.13 + fwd * 0.3 + sides[side] * (-0.012 if shut else 0.16)
 			_solve_arm(bones, side, wrist, sides[side] - up * 0.6, clap,
-				(fwd + up * 0.45 - sides[side] * 0.15).normalized(), sides[side], -sides[side])
+				(fwd + up * 0.45 - sides[side] * 0.45).normalized(), sides[side], -sides[side])
 		poses["clap_shut" if shut else "clap_open"] = clap
 
 	# SHRUG: shoulders raised, elbows at the sides, forearms out and forward,
