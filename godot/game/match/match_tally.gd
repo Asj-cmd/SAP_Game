@@ -93,6 +93,17 @@ var _raids: Array[Dictionary] = []
 ## PT14-6: team -> {room key: bundles lifted there}; the bundles lifted this raid.
 var _lifts: Dictionary[StringName, Dictionary] = {}
 var _lifted: Dictionary[int, bool] = {}
+## PT15-1: the captures seen since the last `take_captures`, in order.
+var _captures: Array[Dictionary] = []
+
+## Every capture seen since the last call, then forgets them (PT15-1): one record
+## per seizure, {victim: int, captor: int (the one credited with the bust, or
+## SimEntity.NO_ENTITY), at: Vector3 (where the victim was last seen free), tick: int}.
+## The seize thump and the jail sound are played from these, once each per bust.
+func take_captures() -> Array[Dictionary]:
+	var out: Array[Dictionary] = _captures
+	_captures = []
+	return out
 
 ## The room key for a lift (PT14-6): the zone's id with a trailing `_a` / `_b`
 ## (the house side) taken off once, `bedroom_a` -> `bedroom`, `landing_a_b` ->
@@ -111,6 +122,7 @@ func lifts_by_room(team: StringName) -> Dictionary:
 	return (_lifts.get(team, {}) as Dictionary).duplicate()
 
 func reset() -> void:
+	_captures.clear()
 	_raids.clear()
 	_lifts.clear()
 	_lifted.clear()
@@ -233,6 +245,8 @@ func observe(world: SimWorld) -> void:
 		var captor: int = _captor_of(world, victim_id, ticks)
 		if captor != SimEntity.NO_ENTITY:
 			_add(captor, &"busts")
+		_captures.append({&"victim": victim_id, &"captor": captor, &"tick": world.tick,
+			&"at": _position.get(victim_id, world.get_entity(victim_id).position)})
 	# A raid ended.
 	if phase == SimWorld.MatchPhase.ROUND_END and _last_phase != SimWorld.MatchPhase.ROUND_END:
 		_raids.append(_raid_result(world))

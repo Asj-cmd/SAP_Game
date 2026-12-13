@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 796
+const EXPECTED_CHECKS: int = 801
 
 var _passed: int = 0
 var _failed: int = 0
@@ -456,18 +456,30 @@ func _test_tally() -> void:
 		rival.position = Vector3(150, 0, 500)
 		dad.position = Vector3(5500, 0, 500)
 		_jail(dad, 10.0))
+	# PT15-1: one capture record per bust (one thump, one jail sound), with the
+	# credited captor and where the victim was last seen free; taking empties it.
+	var caught: Array[Dictionary] = tally.take_captures()
+	_count(caught.size() == 1 and int(caught[0][&"victim"]) == dad.id
+		and int(caught[0][&"captor"]) == rival.id and caught[0][&"at"] == Vector3(180, 0, 500),
+		"capture records for the dad's bust: %s" % [caught])
+	_count(tally.take_captures().is_empty(), "capture records not emptied by take_captures")
 	# The rival walks off; the son is jailed with no rival in reach (nobody's
 	# bust), and later his time runs out (a timeout).
 	step.call(func() -> void: rival.position = Vector3(1500, 0, 500))
 	step.call(func() -> void:
 		son.position = Vector3(5600, 0, 500)
 		_jail(son, 0.1))
+	caught = tally.take_captures()
+	_count(caught.size() == 1 and int(caught[0][&"victim"]) == son.id
+		and int(caught[0][&"captor"]) == SimEntity.NO_ENTITY and caught[0][&"at"] == Vector3(0, 0, 500),
+		"capture record for the son, nobody in reach: %s" % [caught])
 	step.call(func() -> void: son.capture_ticks_remaining = 1)
 	step.call(func() -> void: son.is_captured = false)
 	# The mom walks into the jail (a teleport-sized move in one look is not walked)
 	# and lets the dad out early.
 	step.call(func() -> void: mom.position = Vector3(5450, 0, 500))
 	step.call(func() -> void: dad.is_captured = false)
+	_count(tally.take_captures().is_empty(), "a timeout or a rescue left a capture record")
 	# The mom lifts the rival's bundle, and the dad lifts it after her (both thefts);
 	# he drops it in our cash room: his stash.
 	step.call(func() -> void:
@@ -528,8 +540,12 @@ func _test_tally() -> void:
 		_count(MatchTally.room_key(zone) == case[1], "room key of '%s': %s" % [case[0], MatchTally.room_key(zone)])
 	_count(MatchTally.room_key(null) == &"elsewhere", "room key of no zone")
 	# A rematch (MATCH_END -> COUNTDOWN) starts the tally again.
-	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.MATCH_END)
+	# (The mom is seized on the last look: its record is dropped by the rematch.)
+	step.call(func() -> void:
+		world.match_phase = SimWorld.MatchPhase.MATCH_END
+		_jail(mom, 10.0))
 	step.call(func() -> void: world.match_phase = SimWorld.MatchPhase.COUNTDOWN)
+	_count(tally.take_captures().is_empty(), "a capture record survived the rematch")
 	_count(tally.stats_of(dad.id)[&"caught"] == 0 and tally.stats_of(dad.id)[&"metres"] == 0,
 		"tally after a rematch: %s" % [tally.stats_of(dad.id)])
 	_count(tally.raids().is_empty() and tally.stats_of(rival.id)[&"busts"] == 0

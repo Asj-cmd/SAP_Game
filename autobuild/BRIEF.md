@@ -7,57 +7,6 @@ results show the blue/orange pair, the team_b hatch on the HUD bar, Tab map hous
 nothing clipped; no REDO. -->
 <!-- Planner 2026-12-12: top PROGRESS entry is PA-7 (no frames task): no REDO step. -->
 
-## PT15-1 — Sound priority
-
-**Approach**
-1. In `game/audio/game_audio.gd`, give every `EVENTS` row (line 43) a `"class"` key: `&"key"` (seize,
-   jailed, free, grab, cash, drop, throw, spotted, sting, tick), `&"step"` (step, land), `&"minor"`
-   (bundle_land), `&"fixed"` (win, lose, win_scene, till, stamp). `ui` keeps its own `_ui` player.
-2. Split the voice choice from the nodes: a `static func pick_voice(voices: Array[Dictionary],
-   klass: StringName, db: float) -> int` over plain records `{busy, klass, db, started}` (index, or -1 to
-   drop). Keep `_voices: Array[Dictionary]` parallel to `_pool`; `play()` / `play_flat()` fill the record
-   and set `started` from a frame counter. PT15-10 later adds `pan` to the same record.
-3. Rules (in order): `step` below -40 dB final level -> drop; `step` when 4 step voices already busy ->
-   drop; any free voice -> take it, except that the last 3 free voices are reserved for `key` / `fixed`;
-   no free voice and class is `key` -> steal the oldest busy `step`, else the quietest busy `minor`, else
-   drop; `fixed` voices are never stolen. Raise `POOL_SIZE` 8 -> 12 (12 plain players is cheap).
-4. Seize thump: add to `MatchTally` a read-only list of captures since the last read:
-   `{victim, captor (or NO_ENTITY), at (the victim's last-seen spot), tick}` appended in `observe()`
-   where `_captor_of` runs (line 232), and a `take_captures() -> Array[Dictionary]` that returns and
-   clears it. `_captor_of` stays private.
-5. In `MatchRender._animate` (`match_render.gd` lines 512-518) stop playing `jailed` and calling
-   `_act_nearest` for seizures; after `main._tally.observe(truth)` (line 241) drain `take_captures()` and,
-   per record: play `jailed` at `at` (full level for the local victim), play `seize` at the captor's
-   position (or at `at` when nobody is credited; full level if captor or victim is mine), and fire the
-   captor's `interact` one-shot through `_act`'s animation part only (split `_act` so the sound is not
-   played twice). Keep `_feedback_body` and the `--capture-follow=on:jailed` / `on:seize` markers.
-   Frees keep `_act_nearest` as now.
-6. Tally resets (new link, rematch) must clear the pending list too (in `reset()`).
-
-**Already decided**
-- Class names, the 4-step cap, -40 dB floor, 3 reserved voices, pool 12, steal order as above. Log
-  "PT15-1 voice classes and reservation" in `DECISIONS.md` (plain log row, not REVIEW).
-- The thump follows the tally's credited captor on every machine (host and guest see the same confirmed
-  ticks through `on_confirmed_tick`), so no new sync.
-- Tests in audio overrule `godot/CLAUDE.md`'s "never test audio" for this task only (PLAN says so).
-
-**Files likely touched**: `godot/game/audio/game_audio.gd`, `godot/game/match/match_tally.gd`,
-`godot/game/match/match_render.gd`, `godot/tests/music_rule_test.gd`, `godot/tests/match_status_test.gd`
-(tally tests near line 445), `autobuild/test_baseline.json`, `DECISIONS.md`.
-
-**Done means**
-- `music_rule_test` gains a table on `pick_voice`: a 4v4 crowd (12 voices, all busy with steps / one
-  minor) still places a `key` sound; a 5th step is dropped at the cap; a -41 dB step is dropped; a
-  `fixed` voice is never stolen; reserved voices refuse a step. Raise its `EXPECTED_CHECKS` (59 -> N).
-- `match_status_test`: a tally fed a seizure records exactly one capture with the right captor, a seizure
-  with nobody in reach records one capture with captor NO_ENTITY, and `take_captures()` empties the list
-  (so one thump + one jail sound per bust). Raise `EXPECTED_CHECKS` (796 -> N).
-- Baselines raised in `autobuild/test_baseline.json`; each changed script parsed with `--check-only`.
-- Full `node autobuild/verify.mjs` once, at the end: healthy; bot match **identical** (presentation only).
-
-**Do NOT**: touch `sim/` or `net/`; add AudioStreamPlayer3D or pan (that is PT15-10); add ambience
-(PT15-11); swap or re-level sound files; write a new test file; capture frames or run sweeps.
-
 ## PT15-2 — Kid Swap and words
 
 **Approach**

@@ -239,6 +239,7 @@ func _render(alpha: float, delta: float) -> void:
 	if main.link != null and not main.link.on_confirmed_tick.is_valid():
 		main.link.on_confirmed_tick = main._tally.observe
 	main._tally.observe(truth)
+	_play_captures(truth, mine)
 	_animate(drawn, truth, mine, remote, delta)
 	_hold_carried(truth)
 	_show_reach(mine)
@@ -444,8 +445,9 @@ func _toggle_tell(option: StringName) -> void:
 ##
 ## One-shots are spotted from changes in that confirmed state between frames,
 ## never from drawn positions: a bundle let go and flying sideways is a throw; an
-## actor that becomes captured was seized by the nearest enemy, one released
-## before its sentence ran out was freed by the nearest teammate.
+## actor that becomes captured was seized by the captor the tally credits
+## (`_play_captures`, PT15-1), one released before its sentence ran out was freed
+## by the nearest teammate.
 func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: float) -> void:
 	if main._animators.is_empty():
 		return
@@ -510,11 +512,8 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 		animator.update(motion, entity.is_carrying(), entity.is_captured, move_speed, delta,
 			main.level.tuning.crouch_speed_scale)
 	for victim: int in seized:
-		# PT2-4: the jail "boink", where the victim was caught (it is already in jail
-		# in `truth`), so the captor hears it too; full level for the local victim.
-		var caught_at: Vector3 = _anim_last_seen.get(victim, truth.get_entity(victim).position)
-		main.audio.play(&"jailed", caught_at, victim == mine)
-		_act_nearest(truth, victim, false)
+		# The jail sound, the seize thump and the captor's reach are played from the
+		# tally's capture records (`_play_captures`, PT15-1), once per bust.
 		_feedback_body(truth, victim, mine, true)
 	for victim: int in freed:
 		_act_nearest(truth, victim, true)
@@ -657,14 +656,39 @@ func _act_nearest(truth: SimWorld, victim: int, ally: bool) -> void:
 	if best != SimEntity.NO_ENTITY:
 		_act(truth, best, &"free" if ally else &"seize")
 
+## Every capture the tally saw since the last frame (PT15-1), each once: the jail
+## "boink" where the victim was caught (PT2-4: it is already in jail in `truth`, so
+## the captor hears it too; full level for the local victim), the seize thump at
+## the captor the tally credits with the bust (at the catch spot when nobody is
+## credited; full level when the captor or the victim is mine), and the captor's
+## `interact` one-shot. Every machine's tally sees the same confirmed ticks, so all
+## of them credit the same captor.
+func _play_captures(truth: SimWorld, mine: int) -> void:
+	for record: Dictionary in main._tally.take_captures():
+		var victim: int = int(record[&"victim"])
+		var captor: int = int(record[&"captor"])
+		var at: Vector3 = record[&"at"]
+		main.audio.play(&"jailed", at, victim == mine)
+		var thump_at: Vector3 = at
+		var seizer: SimEntity = truth.get_entity(captor) if captor != SimEntity.NO_ENTITY else null
+		if seizer != null:
+			thump_at = seizer.position
+		main.audio.play(&"seize", thump_at, victim == mine or (seizer != null and captor == mine))
+		if seizer != null and main._animators.has(captor):
+			_act_anim(truth, captor, &"seize")
+
 ## Fires a one-shot on `entity_id`'s figure: `throw`, or `seize` / `free` (both
-## play `interact`). Logged under --anim-log.
+## play `interact`), with its sound at the actor. Logged under --anim-log.
 func _act(truth: SimWorld, entity_id: int, what: StringName) -> void:
-	main._animators[entity_id].act(&"throw" if what == &"throw" else &"interact")
-	main._anim_fired[what] = entity_id
+	_act_anim(truth, entity_id, what)
 	var actor: SimEntity = truth.get_entity(entity_id)
 	if actor != null:
 		main.audio.play(what, actor.position, entity_id == main._local_actor())
+
+## The one-shot of `_act` without its sound.
+func _act_anim(truth: SimWorld, entity_id: int, what: StringName) -> void:
+	main._animators[entity_id].act(&"throw" if what == &"throw" else &"interact")
+	main._anim_fired[what] = entity_id
 	if _anim_log:
 		var who: SimEntity = truth.get_entity(entity_id)
 		print("anim %s  %s:%d  t=%.1f" % [what, who.team, who.slot,

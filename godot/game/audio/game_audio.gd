@@ -14,7 +14,24 @@ const SFX_DIR: String = "res://art/audio/sfx/"
 ## The menu music (PT3-1). One file, so a swap is a rename (HOW_TO_PLAY.md,
 ## "Changing the menu music").
 const MUSIC_PATH: String = "res://content/music/menu.ogg"
-const POOL_SIZE: int = 8
+## Voices shared by `play` and `play_flat` (PT15-1: 8 -> 12; `pick_voice` shares them out).
+const POOL_SIZE: int = 12
+## PT15-1 voice classes (every EVENTS row has one, `class`):
+##   key    a game event a player must hear (seize, jailed, free, grab, cash, drop,
+##          throw, spotted, sting, tick): uses the reserved voices, steals a step
+##   step   footsteps and landings: capped, dropped when quiet, stolen first
+##   minor  small world sounds (bundle_land): never in the reserve, stolen after steps
+##   fixed  the jingles and the receipt's till and stamp: like key, never stolen
+const CLASS_KEY: StringName = &"key"
+const CLASS_STEP: StringName = &"step"
+const CLASS_MINOR: StringName = &"minor"
+const CLASS_FIXED: StringName = &"fixed"
+## At most this many step-class voices at once.
+const STEP_VOICES_MAX: int = 4
+## A step quieter than this (final volume_db) is not played.
+const STEP_FLOOR_DB: float = -40.0
+## The last this many free voices are kept for key and fixed sounds.
+const RESERVED_VOICES: int = 3
 ## Nothing farther than this (world units, 25 m) from the listener is heard.
 const HEARING_RANGE: float = 2500.0
 ## One footstep per this much ground travelled.
@@ -41,45 +58,50 @@ const DEFAULT_BUS: StringName = &"SFX"
 ## recording (HOW_TO_PLAY.md, "Changing the jail sound").
 const JAILED_PATH: String = "res://content/sfx/jailed.ogg"
 const EVENTS: Dictionary = {
-	&"step": {"files": ["step_wood_1", "step_wood_2", "step_wood_3"], "db": -8.0, "bus": &"Footsteps"},
-	&"grab": {"files": ["grab_1", "grab_2"], "db": 3.0},
-	&"throw": {"files": ["throw"], "db": -3.0},
-	&"seize": {"files": ["seize_thump", "seize_cloth"], "db": -2.0},
-	&"free": {"files": ["free"], "db": -3.0},
-	&"land": {"files": ["land"], "db": -6.0},
-	&"cash": {"files": ["cash_1", "cash_2"], "db": -11.0},
+	&"step": {"files": ["step_wood_1", "step_wood_2", "step_wood_3"], "db": -8.0, "bus": &"Footsteps", "class": &"step"},
+	&"grab": {"files": ["grab_1", "grab_2"], "db": 3.0, "class": &"key"},
+	&"throw": {"files": ["throw"], "db": -3.0, "class": &"key"},
+	&"seize": {"files": ["seize_thump", "seize_cloth"], "db": -2.0, "class": &"key"},
+	&"free": {"files": ["free"], "db": -3.0, "class": &"key"},
+	&"land": {"files": ["land"], "db": -6.0, "class": &"step"},
+	&"cash": {"files": ["cash_1", "cash_2"], "db": -11.0, "class": &"key"},
 	# PT3-2: paper, not metal. `grab` is a banknote flutter, `cash` (banked) and
 	# `drop` (let go straight down) a soft bundle thud, `bundle_land` a quieter one
 	# where a thrown or dropped bundle comes to rest. The dB levels bring each file to
 	# the loudness of the files they replaced (rms of the first 0.25 s, audio_probe).
-	&"drop": {"files": ["drop"], "db": -7.0},
-	&"bundle_land": {"files": ["bundle_land"], "db": -13.0},
-	&"sting": {"files": ["sting"], "db": -6.0},
+	&"drop": {"files": ["drop"], "db": -7.0, "class": &"key"},
+	&"bundle_land": {"files": ["bundle_land"], "db": -13.0, "class": &"minor"},
+	&"sting": {"files": ["sting"], "db": -6.0, "class": &"key"},
 	# PT2-4: match end, heard by the local seat's family only (Kenney pizzicato jingles,
 	# on the Music bus so the Music slider sets them), and the jail "boink" (REVIEW).
-	&"win": {"files": ["jingle_win"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_win.ogg"},
-	&"lose": {"files": ["jingle_lose"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_lose.ogg"},
+	&"win": {"files": ["jingle_win"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_win.ogg", "class": &"fixed"},
+	&"lose": {"files": ["jingle_lose"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_lose.ogg", "class": &"fixed"},
 	# PT13-2: the winners' scene of the end sequence. PT14-5: Kenney Music Jingles
 	# SAX10, 0.64 s, D-E-F#-G rising to the tonic (SAX07 was the losers' falling
 	# melody on sax; REVIEW). The losers' scene plays `lose`; both follow the
 	# SCENE for every viewer (`EndSequence.jingle_between`).
-	&"win_scene": {"files": ["jingle_winners"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg"},
-	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH},
+	&"win_scene": {"files": ["jingle_winners"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg", "class": &"fixed"},
+	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH, "class": &"key"},
 	# PT2-2: a carrier spotted by the family whose cash it holds. Placeholder: the
 	# sting, pitched up; PT2-4 may give it its own file.
-	&"spotted": {"files": ["sting"], "db": -5.0, "pitch": 1.25},
-	&"tick": {"files": ["tick"], "db": -8.0},
-	&"ui": {"files": ["ui_click"], "db": -8.0},
+	&"spotted": {"files": ["sting"], "db": -5.0, "pitch": 1.25, "class": &"key"},
+	&"tick": {"files": ["tick"], "db": -8.0, "class": &"key"},
+	&"ui": {"files": ["ui_click"], "db": -8.0, "class": &"fixed"},
 	# PT12-3: the results receipt. A small till bell (Kenney Impact Sounds
 	# impactBell_heavy_002, pitched up) as each raid line prints, and the seize
 	# thump as the WINNER stamp lands.
-	&"till": {"files": ["till_bell"], "db": -10.0, "pitch": 1.45},
-	&"stamp": {"files": ["seize_thump"], "db": -1.0, "pitch": 0.85},
+	&"till": {"files": ["till_bell"], "db": -10.0, "pitch": 1.45, "class": &"fixed"},
+	&"stamp": {"files": ["seize_thump"], "db": -1.0, "pitch": 0.85, "class": &"fixed"},
 }
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _streams: Dictionary[String, AudioStream] = {} # by res:// path
 var _pool: Array[AudioStreamPlayer] = []
+## One record per `_pool` voice, kept apart from the nodes (PT15-1; PT15-10 adds
+## pan here): {busy: bool, klass: StringName, db: float, started: int}.
+var _voices: Array[Dictionary] = []
+## Counts every voice started, so the oldest busy voice is the lowest `started`.
+var _voice_serial: int = 0
 var _ui: AudioStreamPlayer = null
 var _music: AudioStreamPlayer = null
 var _screen: StringName = &"menu"
@@ -104,6 +126,7 @@ func _ready() -> void:
 		player.bus = &"SFX"
 		add_child(player)
 		_pool.append(player)
+		_voices.append({"busy": false, "klass": CLASS_MINOR, "db": 0.0, "started": 0})
 	_ui = AudioStreamPlayer.new()
 	_ui.bus = &"SFX"
 	add_child(_ui)
@@ -234,17 +257,17 @@ func play(event: StringName, at: Vector3, own: bool = false) -> void:
 		distance = Vector2(at.x - _listener.x, at.z - _listener.z).length()
 		if distance > HEARING_RANGE:
 			return
-	var stream: AudioStream = _pick(event)
-	if stream == null:
-		return
-	var player: AudioStreamPlayer = _free_player()
-	if player == null:
-		return
 	var db: float = float(EVENTS[event]["db"])
 	if not own:
 		db += OTHER_BODY_DB
 	# Plain linear fall-off to silence at the edge of hearing.
 	db += linear_to_db(maxf(1.0 - distance / HEARING_RANGE, 0.001))
+	var stream: AudioStream = _pick(event)
+	if stream == null:
+		return
+	var player: AudioStreamPlayer = _take_voice(event, db)
+	if player == null:
+		return
 	player.stream = stream
 	player.bus = _bus_of(event)
 	player.volume_db = db
@@ -254,8 +277,10 @@ func play(event: StringName, at: Vector3, own: bool = false) -> void:
 ## A sound with no place: cash banked, the sting, the countdown.
 func play_flat(event: StringName) -> void:
 	var stream: AudioStream = _pick(event)
-	var player: AudioStreamPlayer = _free_player()
-	if stream == null or player == null:
+	if stream == null:
+		return
+	var player: AudioStreamPlayer = _take_voice(event, float(EVENTS[event]["db"]))
+	if player == null:
 		return
 	player.stream = stream
 	player.bus = _bus_of(event)
@@ -397,8 +422,69 @@ func _bus_of(event: StringName) -> StringName:
 	var row: Dictionary = EVENTS.get(event, {})
 	return StringName(row.get("bus", DEFAULT_BUS))
 
-func _free_player() -> AudioStreamPlayer:
-	for player: AudioStreamPlayer in _pool:
-		if not player.playing:
-			return player
-	return null
+## The voice class of `event` (EVENTS' `class`; `minor` if a row has none).
+static func class_of(event: StringName) -> StringName:
+	var row: Dictionary = EVENTS.get(event, {})
+	return StringName(row.get("class", CLASS_MINOR))
+
+## Which voice a new sound of class `klass` at final level `db` gets (PT15-1), as a
+## pure rule over the voice records ({busy, klass, db, started}); the index, or -1
+## to drop the sound. In order:
+## 1. A step quieter than STEP_FLOOR_DB is dropped.
+## 2. A step when STEP_VOICES_MAX step voices are busy is dropped.
+## 3. A free voice is taken (the first), except that a step or minor sound may not
+##    take one of the last RESERVED_VOICES free voices.
+## 4. Else a key or fixed sound steals the oldest busy step, else the quietest busy
+##    minor; a step or minor sound is dropped. Key and fixed voices are never stolen.
+static func pick_voice(voices: Array[Dictionary], klass: StringName, db: float) -> int:
+	var important: bool = klass == CLASS_KEY or klass == CLASS_FIXED
+	if klass == CLASS_STEP:
+		if db < STEP_FLOOR_DB:
+			return -1
+		var steps: int = 0
+		for voice: Dictionary in voices:
+			if bool(voice["busy"]) and voice["klass"] == CLASS_STEP:
+				steps += 1
+		if steps >= STEP_VOICES_MAX:
+			return -1
+	var first_free: int = -1
+	var free_count: int = 0
+	for i: int in voices.size():
+		if not bool(voices[i]["busy"]):
+			free_count += 1
+			if first_free < 0:
+				first_free = i
+	if first_free >= 0 and (important or free_count > RESERVED_VOICES):
+		return first_free
+	if not important:
+		return -1
+	var oldest_step: int = -1
+	var quietest_minor: int = -1
+	for i: int in voices.size():
+		var voice: Dictionary = voices[i]
+		if not bool(voice["busy"]):
+			continue
+		if voice["klass"] == CLASS_STEP:
+			if oldest_step < 0 or int(voice["started"]) < int(voices[oldest_step]["started"]):
+				oldest_step = i
+		elif voice["klass"] == CLASS_MINOR:
+			if quietest_minor < 0 or float(voice["db"]) < float(voices[quietest_minor]["db"]):
+				quietest_minor = i
+	return oldest_step if oldest_step >= 0 else quietest_minor
+
+## The player for a sound of `event` at final level `db`, or null to drop it: reads
+## which voices are still sounding, asks `pick_voice`, stops a stolen voice and
+## records the new one.
+func _take_voice(event: StringName, db: float) -> AudioStreamPlayer:
+	for i: int in _pool.size():
+		_voices[i]["busy"] = _pool[i].playing
+	var klass: StringName = class_of(event)
+	var index: int = pick_voice(_voices, klass, db)
+	if index < 0:
+		return null
+	var player: AudioStreamPlayer = _pool[index]
+	if player.playing:
+		player.stop()
+	_voice_serial += 1
+	_voices[index] = {"busy": true, "klass": klass, "db": db, "started": _voice_serial}
+	return player

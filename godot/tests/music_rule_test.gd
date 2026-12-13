@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/music_rule_test.gd
 
-const EXPECTED_CHECKS: int = 59
+const EXPECTED_CHECKS: int = 83
 ## Frames of the simulated game loop (60 fps).
 const DT: float = 1.0 / 60.0
 
@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_mid_fade_volume()
 	_self_heal()
 	_loop_wraps()
+	_voice_picks()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -131,6 +132,124 @@ func _self_heal() -> void:
 	# Silent screens leave a stopped player stopped.
 	var quiet: Dictionary = _drive({"volume_db": 0.0, "paused": false, "playing": false}, [[&"match", 2.0]])
 	_check(not bool(quiet["playing"]) or bool(quiet["paused"]), "a stopped player started under a match")
+
+## A voice record for `GameAudio.pick_voice`.
+func _voice(busy: bool, klass: StringName, db: float = -10.0, started: int = 0) -> Dictionary:
+	return {"busy": busy, "klass": klass, "db": db, "started": started}
+
+## `count` voices: the first `busy_steps` busy with steps (started 10, 11, ...),
+## then `busy_minor` busy minor sounds, then `busy_key` busy key sounds, the rest free.
+func _voices(count: int, busy_steps: int, busy_minor: int = 0, busy_key: int = 0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in count:
+		if i < busy_steps:
+			out.append(_voice(true, GameAudio.CLASS_STEP, -15.0, 10 + i))
+		elif i < busy_steps + busy_minor:
+			out.append(_voice(true, GameAudio.CLASS_MINOR, -20.0 - i, 5))
+		elif i < busy_steps + busy_minor + busy_key:
+			out.append(_voice(true, GameAudio.CLASS_KEY, -5.0, 1))
+		else:
+			out.append(_voice(false, GameAudio.CLASS_MINOR))
+	return out
+
+## PT15-1: who gets a voice. A 4v4 moment (8 runners, ~1.1 step voices each, plus
+## landings) can never leave a bust, a grab or a jingle without a voice.
+func _voice_picks() -> void:
+	var n: int = GameAudio.POOL_SIZE
+	var key: StringName = GameAudio.CLASS_KEY
+	var step: StringName = GameAudio.CLASS_STEP
+	var minor: StringName = GameAudio.CLASS_MINOR
+	var fixed: StringName = GameAudio.CLASS_FIXED
+	# Every voice busy: 4 steps (the cap), the rest key / minor sounds.
+	var full: Array[Dictionary] = _voices(n, 4, 1, n - 5)
+	var all_key: Array[Dictionary] = _voices(n, 0, 0, n)
+	var all_steps_plus: Array[Dictionary] = _voices(n, 4, n - 4)
+	# name, voices, class, db, expected index (-1 dropped)
+	var rows: Array[Array] = [
+		["empty pool, a step", _voices(n, 0), step, -13.0, 0],
+		["empty pool, a key sound", _voices(n, 0), key, -2.0, 0],
+		["3 steps busy, a 4th step", _voices(n, 3), step, -13.0, 3],
+		["4 steps busy, a 5th step is dropped (cap)", _voices(n, 4), step, -13.0, -1],
+		["a step at -41 dB is dropped", _voices(n, 0), step, -41.0, -1],
+		["a step at -39 dB plays", _voices(n, 0), step, -39.0, 0],
+		["a landing counts as a step at the cap", _voices(n, 4), step, -6.0, -1],
+		["4v4 crowd, every voice busy: a seize steals the oldest step", full, key, -2.0, 0],
+		["4v4 crowd, every voice busy: a jingle steals the oldest step", full, fixed, -3.0, 0],
+		["every voice busy, a step: dropped", full, step, -13.0, -1],
+		["every voice busy, a minor: dropped", full, minor, -13.0, -1],
+		["key / fixed voices are never stolen", all_key, key, -2.0, -1],
+		["no step busy: a key sound steals the quietest minor", _voices(n, 0, 3, n - 3), key, -2.0, 2],
+		["steps before minors", all_steps_plus, key, -2.0, 0],
+		["3 free voices are kept: a step is refused", _voices(n, 0, 0, n - 3), step, -13.0, -1],
+		["3 free voices are kept: a minor is refused", _voices(n, 0, 0, n - 3), minor, -13.0, -1],
+		["3 free voices: a key sound takes one", _voices(n, 0, 0, n - 3), key, -2.0, n - 3],
+		["1 free voice: a fixed sound takes it", _voices(n, 0, 0, n - 1), fixed, -1.0, n - 1],
+		["4 free voices: a minor takes one", _voices(n, 0, 0, n - 4), minor, -13.0, n - 4],
+	]
+	for row: Array in rows:
+		var got: int = GameAudio.pick_voice(row[1], row[2], row[3])
+		_check(got == int(row[4]), "voice: %s: got %d, expected %d" % [row[0], got, int(row[4])])
+	# Oldest, not first: the step at index 2 started first.
+	var mixed: Array[Dictionary] = _voices(n, 0, 0, n)
+	mixed[1] = _voice(true, step, -15.0, 30)
+	mixed[2] = _voice(true, step, -15.0, 7)
+	mixed[5] = _voice(true, step, -15.0, 19)
+	_check(GameAudio.pick_voice(mixed, key, -2.0) == 2, "voice: the oldest busy step is stolen")
+	# A crowded run: 8 runners stepping for 4 s at 60 fps (a step every 0.22 s each,
+	# 0.25 s long), a grab every second and a bust every 1.5 s. No important sound
+	# is ever dropped, and steps never pass the cap.
+	var pool: Array[Dictionary] = _voices(n, 0)
+	var ends: Array[float] = []
+	ends.resize(n)
+	ends.fill(0.0)
+	var dropped_key: int = 0
+	var worst_steps: int = 0
+	var serial: int = 0
+	for frame: int in 240:
+		var now: float = frame / 60.0
+		for i: int in n:
+			pool[i]["busy"] = ends[i] > now
+		var wanted: Array[Array] = []
+		for runner: int in 8:
+			if (frame + runner * 2) % 13 == 0:
+				wanted.append([step, -13.0 - runner * 2.0, 0.25])
+		if frame % 60 == 30:
+			wanted.append([key, 3.0, 0.4])
+		if frame % 90 == 45:
+			wanted.append([key, -2.0, 0.5])
+			wanted.append([key, -3.0, 0.9])
+		for sound: Array in wanted:
+			var at: int = GameAudio.pick_voice(pool, sound[0], sound[1])
+			if at < 0:
+				if sound[0] == key:
+					dropped_key += 1
+				continue
+			serial += 1
+			pool[at] = _voice(true, sound[0], sound[1], serial)
+			ends[at] = now + float(sound[2])
+		var steps_now: int = 0
+		for voice: Dictionary in pool:
+			if bool(voice["busy"]) and voice["klass"] == step:
+				steps_now += 1
+		worst_steps = maxi(worst_steps, steps_now)
+	_check(dropped_key == 0, "voice: crowded run dropped %d key sounds" % dropped_key)
+	_check(worst_steps <= GameAudio.STEP_VOICES_MAX, "voice: crowded run had %d step voices" % worst_steps)
+	# Every EVENTS row has a known class; the jingles and receipt sounds are fixed.
+	var classes: Array[StringName] = [key, step, minor, fixed]
+	var unclassed: PackedStringArray = PackedStringArray()
+	for event: StringName in GameAudio.EVENTS:
+		if not (GameAudio.EVENTS[event] as Dictionary).has("class") or not classes.has(GameAudio.class_of(event)):
+			unclassed.append(String(event))
+	_check(unclassed.is_empty(), "voice: events without a class: %s" % ", ".join(unclassed))
+	var expect: Dictionary = {&"seize": key, &"jailed": key, &"free": key, &"grab": key, &"cash": key,
+		&"drop": key, &"throw": key, &"spotted": key, &"sting": key, &"tick": key, &"step": step,
+		&"land": step, &"bundle_land": minor, &"win": fixed, &"lose": fixed, &"win_scene": fixed,
+		&"till": fixed, &"stamp": fixed}
+	var wrong: PackedStringArray = PackedStringArray()
+	for event: StringName in expect:
+		if GameAudio.class_of(event) != expect[event]:
+			wrong.append(String(event))
+	_check(wrong.is_empty(), "voice: wrong class for %s" % ", ".join(wrong))
 
 ## Three wraps at MUSIC_LOOP_END: still playing at full volume, back near the start.
 func _loop_wraps() -> void:
