@@ -729,7 +729,7 @@ otherwise.
   one record so neither plays twice (keep the interact animation). Presentation only. Tests: a crowded 4v4
   moment of footsteps never blocks a bust (a pure voice-allocation function, in `tests/music_rule_test.gd`);
   every bust plays exactly one thump and one jail sound (`tests/match_status_test.gd`). No frames.
-- [ ] **PT15-2 Kid Swap and words.** The user keeps Kid Swap and Identical + wristband (a challenge mode).
+- [x] **PT15-2 Kid Swap and words.** *(Done 2026-12-12: every name, body and icon asks `ArtTheme.member_of` (the active Kid Swap: `TeamTell.active_kid_swap`, the match's while one is live); `member_for` is called only by it. The host's Kid Swap travels in `LobbyState` v12; a guest's F8 / Settings box change only its saved setting. "Another feud" in words.cfg and the docs. `match_status_test` 801 -> 829, `lobby_test` 297 -> 307, `player_settings_test` 329 -> 340. No frames. See PROGRESS.md.)* The user keeps Kid Swap and Identical + wristband (a challenge mode).
   Bug: bodies use `member_for(team, slot, kid_swap)` but names use `member_for(..., false)`, so with Kid
   Swap on a "Daughter" is drawn as the son. Facts from the code: `ArtTheme.member_for` is in
   `game/art/art_theme.gd` (about line 548); the shipped theme swaps only family B
