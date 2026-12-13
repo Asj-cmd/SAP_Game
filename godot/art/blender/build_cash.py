@@ -1,3 +1,4 @@
+# SUPERSEDED by godot/tools/build_cash.gd (PT15-9, 2026-12-13); kept for reference only.
 """The cash bundle: a banded stack of notes.
 
 Built to FIFTY UNITS across, because that is the cube the greybox drew

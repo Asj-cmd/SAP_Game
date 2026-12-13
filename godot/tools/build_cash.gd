@@ -81,7 +81,9 @@ func _build() -> int:
 	for j: int in TOP_NOTES:
 		var shift_top: Vector3 = Vector3(rng.randf_range(-0.4, 0.4), y, rng.randf_range(-0.3, 0.3))
 		var place_top: Transform3D = Transform3D(Basis.IDENTITY, shift_top)
-		_slab(bent, TOP_T, place_top, deg_to_rad(TOP_FAN[j]), deg_to_rad(TOP_LIFT[j]), "NotePale", true)
+		# No bottom cap: it lies on the stack, and the lifted end shows at most a
+		# sliver from below (the approach view's triangle budget, PT15-9).
+		_slab(bent, TOP_T, place_top, deg_to_rad(TOP_FAN[j]), deg_to_rad(TOP_LIFT[j]), "NotePale", false)
 		reach_z = maxf(reach_z, _reach_z(place_top))
 		y += TOP_T
 	var band_top: float = y + BAND_GAP
@@ -212,8 +214,6 @@ func _band(top: float, half_in: float) -> void:
 	# Outer and inner section, front (-z) bottom round to back (+z) bottom.
 	var outer: Array[Vector2] = [Vector2(-zo, 0.0), Vector2(-zo, yo - bv), Vector2(-zo + bv, yo),
 		Vector2(zo - bv, yo), Vector2(zo, yo - bv), Vector2(zo, 0.0)]
-	var inner: Array[Vector2] = [Vector2(-half_in, 0.0), Vector2(-half_in, top - bv * 0.5), Vector2(-half_in + bv * 0.5, top),
-		Vector2(half_in - bv * 0.5, top), Vector2(half_in, top - bv * 0.5), Vector2(half_in, 0.0)]
 	var hx: float = BAND_W * 0.5
 	for i: int in outer.size() - 1:
 		var a: Vector2 = outer[i]
@@ -227,14 +227,9 @@ func _band(top: float, half_in: float) -> void:
 		var p1: Vector3 = Vector3(hx, a.y, a.x)
 		var p2: Vector3 = Vector3(hx, b.y, b.x)
 		var p3: Vector3 = Vector3(-hx, b.y, b.x)
+		# Only the outer face: the cut edges are 0.35 thick, never seen at play
+		# distances, and cost the approach view its triangle budget (PT15-9).
 		_quad(tool, p0, p1, p2, p3, out)
-		# The band's two cut edges (x = -hx and x = +hx): outer to inner.
-		var ia: Vector2 = inner[i]
-		var ib: Vector2 = inner[i + 1]
-		for side: float in [-1.0, 1.0]:
-			var x: float = hx * side
-			_quad(tool, Vector3(x, a.y, a.x), Vector3(x, b.y, b.x), Vector3(x, ib.y, ib.x), Vector3(x, ia.y, ia.x),
-				Vector3(side, 0.0, 0.0))
 
 ## A box without its back face (it sits on the band), for the seal.
 func _box(centre: Vector3, size: Vector3, material: String) -> void:

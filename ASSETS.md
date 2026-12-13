@@ -53,7 +53,7 @@ We use only the bodies. Hair, eyebrows, eyes and the skin textures are dropped p
 
 | Name | Source | Licence | Date | Modified? | Where |
 |---|---|---|---|---|---|
-| Cash bundle | Procedural, `godot/art/blender/build_cash.py` | Project's own | before autobuild | — | `godot/art/models/cash.glb` |
+| Cash bundle | Procedural, `godot/tools/build_cash.gd` (PT15-9, 2026-12-13; was `godot/art/blender/build_cash.py`) | Project's own | 2026-12-13 | — | `godot/art/models/cash.glb`: 6 rounded-corner note slabs, slightly offset and turned, 2 top notes fanned / lifted at one end, a paper band, a seal; 314 triangles, 44.2 x 17.1 x 25.6 cm, origin at the bottom; materials NotePale / Band / Seal dressed by the theme |
 | Room dressing (PT6-13): abstract framed pictures, clocks, wall shelves with jars / bottles / towels / books, rugs and runners, curtains, family banner and wall band, basket, boxes, shoes, fruit bowl, book stack | Built in code from boxes and prisms, `FurnitureDresser._dress` (`godot/game/art/furniture_dresser.gd`); placed by `godot/tools/build_house.gd` `_dress_rooms` | Project's own | 2026-12-04 | — (no file; vertex-coloured into the theme's `dressing_paint` / `dressing_cloth`) | built at load from `content/levels/house.tres` props |
 | Placeholder figures A/B (blocky voxel look) | Procedural, `godot/art/blender/` | Project's own | before autobuild | — | `godot/art/models/character_a.glb`, `character_b.glb`. Replaced by the P2-1 family; still the fallback when the theme's figures are missing |
 | Sky, ground, lighting, blockout | Code (`world_backdrop.gd`, `game_main.gd`) | Project's own | 2026-11-12 | — | No asset files |

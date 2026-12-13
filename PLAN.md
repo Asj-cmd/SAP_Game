@@ -814,7 +814,7 @@ otherwise.
   not while carrying. Bots now and then do one after a bust (from their seeded streams). Real animation
   clips (the Quaternius library first: its Universal Animation Library [Standard] is already in use,
   `ASSETS.md`; CC0 only). **Frames allowed: one per emote, at the end, at most one redo.**
-- [ ] **PT15-9 Cash bundle model.** The bundle is a striped box. Make a proper low-poly bundle: a slightly
+- [x] **PT15-9 Cash bundle model.** *(Done 2026-12-13: `godot/tools/build_cash.gd` (no Blender here) builds `cash.glb`: 6 rounded-corner note slabs, a little offset and turned, 2 top notes fanned / lifted at one end, a paper band, the seal; one green (the alternating greens were the stripes); 314 triangles, 44.2 x 17.1 x 25.6 cm (was 44.0 x 17.1 x 26.4), same 4 material names. Unmoved bundles are now drawn on the floor under their cash point (they hovered 20 cm, before this task too). Frames in `autobuild/frames/pt15_9/`, one redo. See PROGRESS.md.)* The bundle is a striped box. Make a proper low-poly bundle: a slightly
   uneven stack of notes with rounded edges, a paper band and a few fanned notes, in the cash green; same
   size and collision as now (the ending's `BUNDLE_SIZE` is 44 x 17.1 x 26.4 cm, `game/match/end_set.gd`
   about line 231, with its mesh from `EndFlow._end_bundle_mesh`, `end_flow.gd` about line 218; the sim's
