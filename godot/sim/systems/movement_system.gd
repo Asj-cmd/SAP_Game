@@ -38,7 +38,7 @@ func system_name() -> StringName:
 	return &"MovementSystem"
 
 func handles(kind: StringName) -> bool:
-	return kind == MoveCommand.KIND_MOVE 		or kind == StanceCommand.KIND_STANCE 		or kind == JumpCommand.KIND_JUMP
+	return kind == MoveCommand.KIND_MOVE 		or kind == StanceCommand.KIND_STANCE 		or kind == JumpCommand.KIND_JUMP 		or kind == EmoteCommand.KIND_EMOTE
 
 ## Records intent only. Nothing moves until step(), so every actor in a tick
 ## is integrated against the same world rather than against whatever the
@@ -65,6 +65,14 @@ func handle(world: SimWorld, command: SimCommand) -> void:
 		jumper.jump_intent = true
 		return
 
+	var emote: EmoteCommand = command as EmoteCommand
+	if emote != null:
+		var performer: SimEntity = world.get_entity(emote.actor_id)
+		if performer != null and performer.is_actor() and emote_allowed(performer, emote.emote, world.tick):
+			performer.emote_id = emote.emote
+			performer.emote_tick = world.tick
+		return
+
 	var move: MoveCommand = command as MoveCommand
 	if move == null:
 		return
@@ -85,6 +93,31 @@ func _clamp_intent(intent: Vector3) -> Vector3:
 		return intent
 	return intent.normalized()
 
+## PT15-8: may `actor` start emote `which` on `tick`? A known id, not carrying,
+## and at least EmoteCommand.COOLDOWN_TICKS since its last accepted emote (one
+## refused does not restart the wait). Allowed in jail. A body that is moving
+## may start one; the same tick's step cancels it (see `_settle_emote`).
+static func emote_allowed(actor: SimEntity, which: int, tick: int) -> bool:
+	if which < 1 or which > EmoteCommand.COUNT:
+		return false
+	if actor.carrying_id != SimEntity.NO_ENTITY:
+		return false
+	return actor.emote_tick < 0 or tick - actor.emote_tick >= EmoteCommand.COOLDOWN_TICKS
+
+## PT15-8: ends a playing emote when its clip has run out, or the body moves
+## (travel intent past the deadzone, in jail too), jumps, carries, or was seized
+## after the emote began (one started in jail plays on). No rule reads the
+## fields; this only keeps every machine agreeing on when presentation stops it.
+func _settle_emote(world: SimWorld, actor: SimEntity) -> void:
+	if actor.emote_id == SimEntity.NO_EMOTE:
+		return
+	var heading: Vector3 = Vector3(actor.move_intent.x, 0.0, actor.move_intent.z)
+	var done: bool = world.tick - actor.emote_tick >= EmoteCommand.duration_of(actor.emote_id)
+	if done or heading.length_squared() >= INTENT_DEADZONE_SQUARED or actor.jump_intent \
+		or actor.carrying_id != SimEntity.NO_ENTITY \
+		or (actor.is_captured and actor.emote_tick <= actor.captured_on_tick):
+		actor.emote_id = SimEntity.NO_EMOTE
+
 func step(world: SimWorld) -> void:
 	for entity_id: int in world.sorted_entity_ids():
 		var entity: SimEntity = world.entities[entity_id]
@@ -95,6 +128,7 @@ func _advance(world: SimWorld, actor: SimEntity) -> void:
 	var previous_state: SimEntity.MotionState = actor.motion_state
 	var previous_zone: StringName = actor.zone_id
 
+	_settle_emote(world, actor)
 	var next_state: SimEntity.MotionState = _resolve(world, actor)
 
 	if next_state != previous_state:

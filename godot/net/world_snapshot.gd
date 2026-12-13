@@ -33,7 +33,8 @@ extends RefCounted
 ## 3: forward_held and forward_ticks (the panic run, P4-1).
 ## 4: held_jumps (a jailed body hopping in place, P4-3).
 ## 5: forward_held / forward_ticks removed (the panic run is gone, PT2-2).
-const FORMAT: int = 5
+## 6: emote_id and emote_tick (PT15-8).
+const FORMAT: int = 6
 
 ## Captures everything step() can change. Content is NOT included - zones,
 ## teams, tuning and geometry are loaded locally from the same files, and
@@ -153,6 +154,8 @@ static func _put_entity(buffer: StreamPeerBuffer, entity: SimEntity) -> void:
 	buffer.put_utf8_string(String(entity.safe_zone_id))
 	buffer.put_32(entity.safe_ticks_remaining)
 	buffer.put_u8(1 if entity.safe_forfeited else 0)
+	buffer.put_u8(entity.emote_id)
+	buffer.put_32(entity.emote_tick)
 
 static func _take_entity(buffer: StreamPeerBuffer) -> SimEntity:
 	if buffer.get_available_bytes() < 5:
@@ -183,6 +186,10 @@ static func _take_entity(buffer: StreamPeerBuffer) -> SimEntity:
 	entity.safe_zone_id = StringName(buffer.get_utf8_string())
 	entity.safe_ticks_remaining = buffer.get_32()
 	entity.safe_forfeited = buffer.get_u8() == 1
+	if buffer.get_available_bytes() < 5:
+		return null
+	entity.emote_id = buffer.get_u8()
+	entity.emote_tick = buffer.get_32()
 	return entity
 
 ## 32-bit, matching how the simulation stores them. Widening here would be a

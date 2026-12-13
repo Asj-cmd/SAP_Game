@@ -214,6 +214,8 @@ func _reset_entities(world: SimWorld) -> void:
 			# The tally the escalating sentence reads. Cleared here so a bad
 			# round is never carried into the next one.
 			entity.captures_this_round = 0
+			# PT15-8: an emote does not carry over a reset; its cooldown does.
+			entity.emote_id = SimEntity.NO_EMOTE
 			entity.clear_safety()
 		else:
 			entity.carried_by = SimEntity.NO_ENTITY

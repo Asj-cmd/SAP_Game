@@ -14,7 +14,7 @@ extends SceneTree
 ##      lockstep harness established, and prediction that cannot reproduce it is
 ##      wrong however good it feels.
 
-const EXPECTED_CHECKS: int = 59 # +3 PT14-1 start on time, +5 PT14-2 unreliable ticks
+const EXPECTED_CHECKS: int = 60 # +3 PT14-1 start on time, +5 PT14-2 unreliable ticks, +1 PT15-8 emote
 
 var _passed: int = 0
 var _failed: int = 0
@@ -114,6 +114,8 @@ func _test_policy() -> void:
 		ThrowCommand.KIND_THROW,
 		CaptureCommand.KIND_CAPTURE, CaptureCommand.KIND_RELEASE,
 		MatchCommand.KIND_START_MATCH, MatchCommand.KIND_REMATCH,
+		# PT15-8: an emote is drawn from the confirmed world on every machine.
+		EmoteCommand.KIND_EMOTE,
 	]
 	for kind: StringName in outcomes:
 		_check("policy/%s waits for the host" % kind, PredictionPolicy.may_predict(kind), false)

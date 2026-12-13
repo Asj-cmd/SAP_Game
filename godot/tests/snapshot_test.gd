@@ -15,7 +15,7 @@ extends SceneTree
 ## as its default and matches by accident, which is exactly the omission worth
 ## catching.
 
-const EXPECTED_CHECKS: int = 18
+const EXPECTED_CHECKS: int = 19 # +1 PT15-8 emote
 
 var _passed: int = 0
 var _failed: int = 0
@@ -125,6 +125,8 @@ func _awkward_world() -> SimWorld:
 	world.rng.next_raw() # and the rng off its seed
 	# After invalidate_intent, which clears it.
 	actor.held_jumps = 201 # jailed hops (P4-3)
+	actor.emote_id = EmoteCommand.POINT # PT15-8
+	actor.emote_tick = 777
 	return world
 
 # ---- 1. completeness ----
@@ -145,6 +147,14 @@ func _test_round_trip_is_complete() -> void:
 		if restored.entities[entity_id].is_bot:
 			flagged += 1
 	_check("round trip/and carries the bot labels the digest ignores", flagged, 1)
+
+	# PT15-8: the emote fields travel (the digest covers them too).
+	var emotes: Array[String] = []
+	for entity_id: int in restored.sorted_entity_ids():
+		var who: SimEntity = restored.entities[entity_id]
+		if who.emote_id != SimEntity.NO_EMOTE:
+			emotes.append("%d@%d" % [who.emote_id, who.emote_tick])
+	_check("round trip/carries an emote", emotes, ["3@777"] as Array[String])
 
 	# A restored world must be able to CONTINUE, not merely look right once.
 	# This is what catches a next-entity-id that was dropped: two worlds agree

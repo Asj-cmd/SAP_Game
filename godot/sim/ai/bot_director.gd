@@ -91,6 +91,10 @@ var _progress_mark: Vector3 = Vector3.ZERO
 var _stuck_ticks: int = 0
 ## Ticks left of backing away to let somebody else through.
 var _yield_ticks: int = 0
+## PT15-8: the match seed (for the emote hash) and the capture an emote was
+## last considered for, so each bust is decided once.
+var _match_seed: int = 0
+var _emote_capture: int = -1
 
 ## Set by the crew before every drain (PT14-8, BotCrew._organise): this bot's
 ## role in its family's plan (TeamPlan.Role), whether it is the one staying by
@@ -115,6 +119,7 @@ static func for_actor(
 	director.profile = bot_profile
 	director.nav = graph
 	director._rng = SimRandom.new(SimWorld.hash_string("bot|%d|%d" % [match_seed, actor]))
+	director._match_seed = match_seed
 	director._task = BotTask.none()
 	return director
 
@@ -168,6 +173,11 @@ func drain(world: SimWorld, tick: int, claims: Dictionary[String, int]) -> Array
 		_route = PackedVector3Array()
 		commands.append_array(_crouch_if_wanted(world, me, tick))
 		commands.append_array(_stop_if_moving(tick))
+		if me.captured_on_tick != _emote_capture:
+			_emote_capture = me.captured_on_tick
+			var which: int = jail_emote(_match_seed, actor_id, me.captured_on_tick)
+			if which != SimEntity.NO_EMOTE:
+				commands.append(EmoteCommand.make(actor_id, which, tick))
 		return commands
 
 	var stamp: int = Time.get_ticks_usec() if timing else 0
@@ -192,6 +202,19 @@ func drain(world: SimWorld, tick: int, claims: Dictionary[String, int]) -> Array
 	if timing:
 		_cost("steer", stamp)
 	return commands
+
+## PT15-8, REVIEW: now and then a bot that has just been busted does one emote
+## in the pen (a shrug, a slow clap...). About 1 in 3 busts, decided by a hash of
+## (match seed, actor, capture tick), never by `_rng` or `world.rng`, so no other
+## draw moves; a jailed body is already standing still and the emote moves
+## nothing, so the bot match plays out exactly as without it. NO_EMOTE for no.
+static func jail_emote(match_seed: int, actor: int, captured_on_tick: int) -> int:
+	if captured_on_tick < 0:
+		return SimEntity.NO_EMOTE
+	var roll: int = SimWorld.hash_string("emote|%d|%d|%d" % [match_seed, actor, captured_on_tick])
+	if posmod(roll, 3) != 0:
+		return SimEntity.NO_EMOTE
+	return 1 + posmod(roll / 3, EmoteCommand.COUNT)
 
 ## Crouch (PT10-1): said only when the body's crouch differs from what the rule
 ## wants, so nothing is sent in a SNEAK match unless a body was left crouched (a

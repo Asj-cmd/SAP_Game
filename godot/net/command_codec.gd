@@ -33,6 +33,7 @@ const KINDS: Array[StringName] = [
 	StanceCommand.KIND_STANCE,
 	JumpCommand.KIND_JUMP,
 	ThrowCommand.KIND_THROW,
+	EmoteCommand.KIND_EMOTE,
 ]
 
 ## Ceiling on how many commands one batch may claim to hold.
@@ -73,6 +74,8 @@ static func encode(command: SimCommand) -> PackedByteArray:
 			buffer.put_float(aim.direction.x)
 			buffer.put_float(aim.direction.y)
 			buffer.put_float(aim.direction.z)
+		EmoteCommand.KIND_EMOTE:
+			buffer.put_u8((command as EmoteCommand).emote & 0xFF)
 		MatchCommand.KIND_START_MATCH, MatchCommand.KIND_REMATCH:
 			# The match seed (PT14-1), 0 = no reseed.
 			buffer.put_64((command as MatchCommand).seed_value)
@@ -216,6 +219,10 @@ static func decode(bytes: PackedByteArray) -> SimCommand:
 			return StanceCommand.new(actor, buffer.get_u8() != 0, tick)
 		JumpCommand.KIND_JUMP:
 			return JumpCommand.jump(actor, tick)
+		EmoteCommand.KIND_EMOTE:
+			if buffer.get_available_bytes() < 1:
+				return null
+			return EmoteCommand.make(actor, buffer.get_u8(), tick)
 		ThrowCommand.KIND_THROW:
 			if buffer.get_available_bytes() < 12:
 				return null

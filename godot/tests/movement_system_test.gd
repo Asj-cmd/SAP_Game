@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_test_actors_are_solid()
 	_test_stance()
 	_test_jump()
+	_test_emote()
 	_test_door_header()
 	_test_home_speed()
 	_test_held_actor()
@@ -763,6 +764,106 @@ func _test_jump() -> void:
 	low.step([StanceCommand.crouch(croucher.id)] as Array[SimCommand])
 	low.step([JumpCommand.jump(croucher.id)] as Array[SimCommand])
 	_check("jump/refused while crouched", croucher.is_grounded, true)
+
+## PT15-8: an emote is accepted, refused while carrying or within the 60-tick
+## cooldown, allowed in jail, and ended by its length, a move, a jump or a
+## seizure. Nothing else in the world changes.
+func _test_emote() -> void:
+	# The gate on its own: [emote, carrying, last emote tick, now, allowed].
+	var gate: Array = [
+		[EmoteCommand.CLAP, false, -1, 0, true],
+		[EmoteCommand.RUB, false, -1, 0, true],
+		[0, false, -1, 0, false],
+		[EmoteCommand.COUNT + 1, false, -1, 0, false],
+		[EmoteCommand.SHRUG, true, -1, 0, false],
+		[EmoteCommand.SHRUG, false, 100, 159, false],
+		[EmoteCommand.SHRUG, false, 100, 160, true],
+	]
+	for row: Array in gate:
+		var who: SimEntity = SimEntity.new(1, SimEntity.Kind.ACTOR)
+		who.carrying_id = 9 if row[1] else SimEntity.NO_ENTITY
+		who.emote_tick = row[2]
+		_check("emote/gate %s carrying=%s last=%d now=%d" % [row[0], row[1], row[2], row[3]],
+			MovementSystem.emote_allowed(who, row[0], row[3]), row[4])
+
+	# Accepted, and recorded on the tick it arrived.
+	var world: SimWorld = _verb_world()
+	var actor: SimEntity = _add_actor(world, Vector3(50, FLOOR + VERB_RADIUS, 100))
+	_settle(world)
+	var start: int = world.tick
+	var before: Vector3 = actor.position
+	world.step([EmoteCommand.make(actor.id, EmoteCommand.CLAP)] as Array[SimCommand])
+	_check("emote/accepted", [actor.emote_id, actor.emote_tick], [EmoteCommand.CLAP, start])
+	_check("emote/moves nothing", actor.position, before)
+	# Plays for its length, then ends by itself.
+	for i: int in EmoteCommand.duration_of(EmoteCommand.CLAP) - 1:
+		world.step([])
+	_check("emote/still playing one tick before its end", actor.emote_id, EmoteCommand.CLAP)
+	world.step([])
+	_check("emote/ends after its length", actor.emote_id, SimEntity.NO_EMOTE)
+	# 59 ticks after the first: refused; 60: accepted.
+	while world.tick < start + 59:
+		world.step([])
+	world.step([EmoteCommand.make(actor.id, EmoteCommand.SHRUG)] as Array[SimCommand])
+	_check("emote/refused 59 ticks after the last", [actor.emote_id, actor.emote_tick],
+		[SimEntity.NO_EMOTE, start])
+	world.step([EmoteCommand.make(actor.id, EmoteCommand.SHRUG)] as Array[SimCommand])
+	_check("emote/accepted at 60", [actor.emote_id, actor.emote_tick],
+		[EmoteCommand.SHRUG, start + 60])
+
+	# Ended by moving, and by a jump.
+	world.step([MoveCommand.move(actor.id, Vector3(1, 0, 0))] as Array[SimCommand])
+	_check("emote/cancelled by moving", actor.emote_id, SimEntity.NO_EMOTE)
+	world.step([MoveCommand.stop(actor.id)] as Array[SimCommand])
+	_settle(world)
+	_settle(world)
+	_settle(world)
+	world.step([EmoteCommand.make(actor.id, EmoteCommand.POINT)] as Array[SimCommand])
+	_check("emote/accepted again after the wait", actor.emote_id, EmoteCommand.POINT)
+	world.step([JumpCommand.jump(actor.id)] as Array[SimCommand])
+	_check("emote/cancelled by a jump", actor.emote_id, SimEntity.NO_EMOTE)
+
+	# Refused while carrying.
+	var laden: SimWorld = _verb_world()
+	var carrier: SimEntity = _add_actor(laden, Vector3(50, FLOOR + VERB_RADIUS, 100))
+	_settle(laden)
+	_hand_cash(laden, carrier)
+	laden.step([EmoteCommand.make(carrier.id, EmoteCommand.RUB)] as Array[SimCommand])
+	_check("emote/refused while carrying", [carrier.emote_id, carrier.emote_tick],
+		[SimEntity.NO_EMOTE, -1])
+
+	# Allowed in jail; and one begun before a seizure ends with it.
+	var pen: SimWorld = _verb_world()
+	var prisoner: SimEntity = _add_actor(pen, Vector3(50, FLOOR + VERB_RADIUS, 100))
+	_settle(pen)
+	prisoner.is_captured = true
+	prisoner.captured_on_tick = pen.tick - 5
+	pen.step([EmoteCommand.make(prisoner.id, EmoteCommand.SHRUG)] as Array[SimCommand])
+	pen.step([])
+	_check("emote/allowed in jail", prisoner.emote_id, EmoteCommand.SHRUG)
+	var caught: SimWorld = _verb_world()
+	var victim: SimEntity = _add_actor(caught, Vector3(50, FLOOR + VERB_RADIUS, 100))
+	_settle(caught)
+	caught.step([EmoteCommand.make(victim.id, EmoteCommand.CLAP)] as Array[SimCommand])
+	victim.is_captured = true
+	victim.captured_on_tick = victim.emote_tick
+	caught.step([])
+	_check("emote/ended by a seizure", victim.emote_id, SimEntity.NO_EMOTE)
+
+	# A busted bot's emote: a pure hash, about 1 in 3, ids 1..4, same answer twice.
+	var picked: int = 0
+	var in_range: bool = true
+	var stable: bool = true
+	for t: int in 300:
+		var which: int = BotDirector.jail_emote(12345, 7, t * 37)
+		if which != SimEntity.NO_EMOTE:
+			picked += 1
+			in_range = in_range and which >= 1 and which <= EmoteCommand.COUNT
+		stable = stable and which == BotDirector.jail_emote(12345, 7, t * 37)
+	_check("emote/bot: about 1 in 3 busts (of 300: %d)" % picked, picked >= 70 and picked <= 130, true)
+	_check("emote/bot: a real emote id", in_range, true)
+	_check("emote/bot: the same bust gives the same answer", stable, true)
+	_check("emote/bot: never without a capture", BotDirector.jail_emote(12345, 7, -1), SimEntity.NO_EMOTE)
 
 ## The door-header fixture (PT9-2), at the game's real body numbers: radius 20,
 ## drawn height 180, jump 900 against gravity 2000 (peak ~202). A wall at
