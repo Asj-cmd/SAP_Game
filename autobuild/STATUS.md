@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 2 ended (exit 0, new commits)
 - Task: PT15-2
 - Model: opus
 - Session: 2
-- Usage: 5-hour 42%, weekly 52%
-- Last commit: PT15-1 Sound priority: voice classes, 12 voices, reserved voices and stealing; one seize thump and jail sound per bust from the tally
-- Updated: 2026-12-13T04:22:39.391Z (Sat, Dec 12, 11:22 PM, New York)
+- Usage: 5-hour 70%, weekly 54%
+- Last commit: PT15-2 Kid Swap and words: names, bodies and icons from one member source; Kid Swap is the host's choice (LobbyState v12); Another feud
+- Updated: 2026-12-13T04:51:13.279Z (Sat, Dec 12, 11:51 PM, New York)
