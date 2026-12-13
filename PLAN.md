@@ -780,7 +780,7 @@ otherwise.
   crowding (`autobuild/layout_check.mjs`). A table test of the bill's lines and that every total adds up.
   New `DECISIONS.md` rows replace the PT14-6 receipt rows. **Frames allowed: the finished bill at 1366x768
   and 1920x1080, at the end, at most one redo.**
-- [ ] **PT15-5 Ping.** In the lobby, each player's ping in ms next to their name (green under 80, yellow
+- [x] **PT15-5 Ping.** In the lobby, each player's ping in ms next to their name (green under 80, yellow
   under 150, red above; bots show BOT). In multiplayer matches, a small connection dot near the timer with
   the ms on Tab, and a short notice when ping is over 200 ms or packets are being lost. Use ENet's
   round-trip time on the host and share it in the lobby state; guests measure their own to the host. Hidden

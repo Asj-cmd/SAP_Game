@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 307 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12)
+const EXPECTED_CHECKS: int = 352 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12), +45 PT15-5 ping (v13)
 const GRACE: int = 30
 
 var _passed: int = 0

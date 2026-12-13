@@ -8,60 +8,6 @@ nothing clipped; no REDO. -->
 <!-- Planner 2026-12-12: top PROGRESS entry is PA-7 (no frames task): no REDO step. -->
 <!-- Planner 2026-12-13: top PROGRESS entry is PT15-3 (no frames task): no REDO step. -->
 
-## PT15-5 — Ping
-
-**Approach**
-1. `SessionTransport` (`godot/net/session_transport.gd`) gets two methods with safe defaults:
-   `round_trip_ms(peer: int) -> int` (-1 = unknown) and `packet_loss(peer: int) -> float` (0..1).
-2. `ENetTransport`: from the peer's `ENetPacketPeer.get_statistic(PEER_ROUND_TRIP_TIME)` and
-   `PEER_PACKET_LOSS / ENetPacketPeer.PACKET_LOSS_SCALE`. `LoopbackTransport`: settable
-   `fake_round_trip_ms` / `fake_packet_loss` per peer (default 0 / 0). `SteamTransport`: -1 / 0 for now.
-3. `LobbyState` v13: each `Seat` gets `ping_ms` (uint16; 0xFFFF = unknown; bots and the host's own seat
-   unknown); the host fills it from `round_trip_ms` of that seat's peer in `lobby_view()`. Update the
-   layout comment and `lobby_test`'s hand-built bodies; v12 bodies refused.
-4. Lobby refresh: `publish_lobby` is called on events only today. Add a once-a-second host timer in the
-   lobby phase that republishes ONLY when some seat's shown ping changed by >= 5 ms or changed band.
-   Never during a match.
-5. `lobby_panel.gd`: ping next to each human name: "42 ms" green < 80, yellow < 150, red >= 150; bots
-   "BOT"; host's own seat shows nothing. A guest's own seat shows its own measured ping to the host.
-6. In-match (multiplayer only, not solo / practice): a small dot by the clock plate in `match_hud.gd`
-   (band colour), ms shown while Tab (map) is held. Guest: its RTT to the host. Host: the worst guest's.
-   A short event line / notice "Slow connection (240 ms)" or "Losing packets" when ping > 200 ms or loss
-   > 2 % held for 2 s, at most once per 10 s. Hidden after the match by PT15-3's rule.
-7. Pure statics for the rules (band of ms, notice yes/no from ms, loss, seconds held, seconds since last),
-   table-tested; then DECISIONS, verify once, commit.
-
-**Already decided**
-- Bands: green < 80, yellow 80-149, red >= 150; unknown shows "—" in grey. Notice thresholds 200 ms /
-  2 % loss, 2 s hold, 10 s repeat gap. Colours from the existing `UiTheme` palette, not new hues.
-  Colour-blind safe: the ms text is always next to the dot in the lobby. REVIEW (the in-match dot).
-- Ping is presentation only: never in `GameModeDef`, any digest, the sim, or rules.
-- Rules live as statics on `MatchLink` (no new class_name, avoiding the `--import` step).
-- Log in DECISIONS: LobbyState v13 + refresh rule; the dot/notice as REVIEW.
-
-**Files likely touched**
-`godot/net/session_transport.gd`, `godot/net/enet_transport.gd`, `godot/net/loopback_transport.gd`,
-`godot/net/steam_transport.gd`, `godot/net/lobby_state.gd`, `godot/game/match/match_link.gd`,
-`godot/game/match/lobby_panel.gd`, `godot/game/match/match_hud.gd`, `godot/game/match/match_hud_driver.gd`,
-`godot/content/words.cfg`, `godot/tests/lobby_test.gd`, `godot/tests/transport_test.gd`,
-`godot/tests/match_status_test.gd` (or `player_settings_test.gd`) for the rule table,
-`autobuild/test_baseline.json`, `DECISIONS.md`, `HOW_TO_PLAY.md` (one line), `PROGRESS.md`.
-
-**Done means**
-- `lobby_test`: ping round trip per seat, unknown, v13 minimal body decodes, v12 refused; the host's
-  `lobby_view` reads the loopback's fake ping per seat. Rule table: bands at 0 / 79 / 80 / 149 / 150 / -1,
-  notice at 199 vs 201 ms, 1.9 s vs 2.1 s held, loss 1 % vs 3 %, repeat gap; hidden for solo / practice.
-  Republish rule: unchanged pings -> no frame, a band change -> a frame.
-- `transport_test` still passes the contract on every backend (defaults hold).
-- Full `node autobuild/verify.mjs` ONCE at the end: healthy; net_smoke ticks agree, bot match identical.
-- No frames.
-
-**Do NOT**
-- Send lobby frames every tick or during a match; add ping to the per-tick channel.
-- Write a custom ping packet (ENet already measures RTT).
-- Touch `sim/`, prediction, reconcile or `NetStats` semantics (it stays debug only).
-- Bot work, sweeps, a new test file, frames.
-
 ## PT15-6 — Transitions
 
 **Approach**

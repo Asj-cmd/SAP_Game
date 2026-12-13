@@ -108,7 +108,10 @@ automatically. **Back to the street** (or F10) returns to the title screen. If t
 says "The host left." If a friend drops out mid-match, their member stands still and everyone sees
 "<name> dropped. A bot takes over in 8 s"; after 8 seconds a bot plays that member ("A bot took
 <name>'s place", and the lobby shows it as a bot) until they join again with the same code ("<name>
-is back"). Everyone needs the **same version** of the game: a friend on another version is told
+is back"). **Ping:** in the lobby each friend's card shows their ping ("42 ms", green under 80,
+yellow under 150, red above; bots say BOT). In a multiplayer raid a small dot in the clock's corner
+has the same colour (yours to the host; the host sees its slowest friend's), the ms shows while Tab
+is held, and "Slow connection (240 ms)" or "Losing packets" appears when it stays bad for 2 s. Everyone needs the **same version** of the game: a friend on another version is told
 "Different version: you have X, the host has Y" when they try to join.
 
 ### Mac players
