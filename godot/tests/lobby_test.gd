@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_test_host_arranging()
 	_test_build_versions()
 	_test_drops_and_versions()
+	_test_ping()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -332,8 +333,14 @@ func _test_lobby_state() -> void:
 	# names, request, family, notice, player, rule, title seed, locked, match seed, difficulty
 	var to_swap: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
 	# The same body with Kid Swap off and no seats decodes (the cases below each break one thing).
-	_check("lobby state/the minimal version-12 body decodes",
+	_check("lobby state/the minimal version-13 body decodes",
 		LobbyState.decode(to_swap + PackedByteArray([0, 0])) != null, true)
+	# PT15-5: one player seat with a 42 ms ping (little-endian), then one bot seat
+	# whose ping bytes say 300: only a player's seat keeps one.
+	var one_seat: LobbyState = LobbyState.decode(to_swap + PackedByteArray([0, 2, 0, 0, 1, 0, 42, 0, 0,
+		1, 0, 2, 0, 0x2C, 0x01, 0]))
+	_check("lobby state/a hand-built seat's ping reads back",
+		[one_seat.seats[0].ping_ms, one_seat.seats[1].ping_ms] if one_seat != null else [], [42, -1])
 	var malformed: Array[Array] = [
 		["empty body", PackedByteArray()],
 		["version only", PackedByteArray([v])],
@@ -378,8 +385,11 @@ func _test_lobby_state() -> void:
 		["no seat count", to_swap + PackedByteArray([0])],
 		["too many seats", to_swap + PackedByteArray([0, 9])],
 		["seat cut short", to_swap + PackedByteArray([0, 1, 0, 0])],
-		["seat of a third team", to_swap + PackedByteArray([0, 1, 2, 0, 1, 0, 0])],
-		["seat occupant unknown", to_swap + PackedByteArray([0, 1, 0, 0, 3, 0, 0])],
+		# PT15-5 (version 13): a seat is team, slot, occupant, flags, ping (2), name.
+		["seat of a third team", to_swap + PackedByteArray([0, 1, 2, 0, 1, 0, 0, 0, 0])],
+		["seat occupant unknown", to_swap + PackedByteArray([0, 1, 0, 0, 3, 0, 0, 0, 0])],
+		["seat ping cut short", to_swap + PackedByteArray([0, 1, 0, 0, 1, 0, 42])],
+		["version 12 (no seat ping)", PackedByteArray([12]) + to_swap.slice(1) + PackedByteArray([0, 1, 0, 0, 1, 0, 0])],
 		["trailing bytes", to_swap + PackedByteArray([0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
@@ -1053,3 +1063,122 @@ func _test_player_names() -> void:
 	rejoin.admit("p1", 31, "", 500)
 	_check("player name/a rejoin keeps the name", rejoin.seat_of("p1").display_name, "Sam")
 	_check("player name/and saying it again keeps it", rejoin.rename("p1", "Sam"), "Sam")
+
+# ---- 12. ping (PT15-5) ----
+
+## The ping rules (bands, the in-match notice, when the host sends the lobby
+## again), the seat tag in the lobby, and the host's lobby_view reading the
+## loopback's set round trips per seat, through the wire and back.
+func _test_ping() -> void:
+	var bands: Array[Array] = [
+		[-1, MatchLink.PingBand.UNKNOWN], [0, MatchLink.PingBand.GOOD], [79, MatchLink.PingBand.GOOD],
+		[80, MatchLink.PingBand.FAIR], [149, MatchLink.PingBand.FAIR], [150, MatchLink.PingBand.POOR],
+		[900, MatchLink.PingBand.POOR],
+	]
+	for row: Array in bands:
+		_check("ping/band of %d ms" % row[0], MatchLink.ping_band(row[0]), row[1])
+	_check("ping/band colours", [MatchLink.ping_colour(MatchLink.PingBand.GOOD), MatchLink.ping_colour(
+		MatchLink.PingBand.FAIR), MatchLink.ping_colour(MatchLink.PingBand.POOR),
+		MatchLink.ping_colour(MatchLink.PingBand.UNKNOWN)],
+		[UiTheme.CASH_GREEN, UiTheme.MUSTARD, UiTheme.ERROR, UiTheme.GREY])
+	_check("ping/texts", [MatchLink.ping_text(42), MatchLink.ping_text(-1)], ["42 ms", "—"])
+	_check("ping/shown only with another machine",
+		[MatchLink.ping_shows(MatchLink.Role.LOCAL), MatchLink.ping_shows(MatchLink.Role.HOST),
+		MatchLink.ping_shows(MatchLink.Role.GUEST)], [false, true, true])
+	# [ms, loss, bad?]
+	var bad: Array[Array] = [[199, 0.0, false], [200, 0.0, false], [201, 0.0, true], [-1, 0.0, false],
+		[50, 0.01, false], [50, 0.02, false], [50, 0.03, true]]
+	for row: Array in bad:
+		_check("ping/bad at %d ms, %.2f lost" % [row[0], row[1]], MatchLink.ping_bad(row[0], row[1]), row[2])
+	# [bad for s, last notice s ago (-1 never), due?]
+	var due: Array[Array] = [[1.9, -1.0, false], [2.0, -1.0, true], [2.1, -1.0, true], [2.1, 9.9, false],
+		[2.1, 10.0, true], [0.0, 30.0, false]]
+	for row: Array in due:
+		_check("ping/notice due after %.1f s bad, last %.1f s ago" % [row[0], row[1]],
+			MatchLink.ping_notice_due(row[0], row[1]), row[2])
+	_check("ping/notice words", [MatchLink.ping_notice_text(240, 0.0), MatchLink.ping_notice_text(60, 0.05),
+		MatchLink.ping_notice_text(240, 0.05), MatchLink.ping_notice_text(60, 0.0)],
+		["Slow connection (240 ms)", "Losing packets", "Slow connection (240 ms)", ""])
+
+	# The resend rule: seats matched by family and slot.
+	var before: LobbyState = LobbyState.new()
+	var after: LobbyState = LobbyState.new()
+	for state: LobbyState in [before, after]:
+		state.seats.append(LobbyState.Seat.make(&"team_a", 0, LobbyState.Occupant.HUMAN, true, "Host"))
+		state.seats.append(LobbyState.Seat.make(&"team_b", 0, LobbyState.Occupant.HUMAN, true, "Sam"))
+		state.seats.append(LobbyState.Seat.make(&"team_b", 1, LobbyState.Occupant.BOT, false, ""))
+	before.seats[1].ping_ms = 60
+	# [Sam's ping now, resend?]
+	var resend: Array[Array] = [[60, false], [63, false], [64, false], [65, true], [56, false], [55, true],
+		[79, true], [-1, true]]
+	for row: Array in resend:
+		after.seats[1].ping_ms = row[0]
+		_check("ping/resend when 60 ms becomes %d" % row[0], MatchLink.ping_needs_resend(before, after), row[1])
+	before.seats[1].ping_ms = 78
+	after.seats[1].ping_ms = 81
+	_check("ping/resend on a band change under 5 ms", MatchLink.ping_needs_resend(before, after), true)
+	_check("ping/resend with nothing sent before", MatchLink.ping_needs_resend(null, after), true)
+	_check("ping/no resend of nothing", MatchLink.ping_needs_resend(before, null), false)
+
+	# The seat tag in the lobby panel.
+	var human: LobbyState.Seat = LobbyState.Seat.make(&"team_a", 1, LobbyState.Occupant.HUMAN, true, "Sam")
+	human.ping_ms = 160
+	var tags: Array = [
+		LobbyPanel.seat_ping(human, false, -1),
+		LobbyPanel.seat_ping(human, true, 30),
+		LobbyPanel.seat_ping(human, true, -1),
+		LobbyPanel.seat_ping(LobbyState.Seat.make(&"team_a", 0, LobbyState.Occupant.BOT, false, ""), false, 30),
+		LobbyPanel.seat_ping(LobbyState.Seat.make(&"team_a", 2, LobbyState.Occupant.EMPTY, false, ""), false, 30),
+	]
+	var tags_seen: Array[String] = []
+	for tag: Dictionary in tags:
+		tags_seen.append("%s/%s" % [tag["text"], (tag["colour"] as Color).to_html(false)])
+	_check("ping/seat tags (other player, mine as a guest, mine as the host, bot, empty)", tags_seen, [
+		"160 ms/%s" % UiTheme.ERROR.to_html(false), "30 ms/%s" % UiTheme.CASH_GREEN.to_html(false),
+		"/%s" % UiTheme.GREY.to_html(false), "BOT/%s" % UiTheme.GREY.to_html(false),
+		"/%s" % UiTheme.GREY.to_html(false)])
+
+	# The host's lobby_view: each guest's round trip from the transport, the host's
+	# own seat and the bot unknown; through the wire as a guest hears it.
+	var host_end: LoopbackTransport = LoopbackTransport.new()
+	var handle: SessionHandle = host_end.host_session()
+	var guest_one: LoopbackTransport = LoopbackTransport.new()
+	var guest_two: LoopbackTransport = LoopbackTransport.new()
+	guest_one.join_session(handle)
+	guest_two.join_session(handle)
+	for end: LoopbackTransport in [host_end, guest_one, guest_two]:
+		end.poll()
+	_check("ping/the loopback reads 0 ms when nothing is set", host_end.round_trip_ms(guest_one.local_peer()), 0)
+	_check("ping/the loopback knows no stranger", host_end.round_trip_ms(9), -1)
+	host_end.fake_round_trip_ms[guest_one.local_peer()] = 42
+	host_end.fake_round_trip_ms[guest_two.local_peer()] = 180
+	host_end.fake_packet_loss[guest_two.local_peer()] = 0.04
+	guest_one.fake_round_trip_ms[SessionTransport.HOST_PEER] = 95
+	var lobby: Lobby = _lobby(true)
+	lobby.admit("host", SessionTransport.HOST_PEER, "Host", 0, 0)
+	# Families alternate as players arrive: host team_a, Ana team_b, Ben team_a.
+	lobby.admit("p2", guest_one.local_peer(), "Ana", 0, 0)
+	lobby.admit("p3", guest_two.local_peer(), "Ben", 0, 1)
+	lobby.note_fill([4] as Array[int], "")
+	var host_link: MatchLink = MatchLink.new()
+	host_link.role = MatchLink.Role.HOST
+	host_link.identity = "host"
+	host_link.lobby = lobby
+	host_link.transport = host_end
+	var heard: LobbyState = LobbyState.decode(host_link.lobby_view().encode())
+	var pings: Array[String] = []
+	if heard != null:
+		for seat: LobbyState.Seat in heard.seats:
+			pings.append("%s/%d:%s:%d" % [seat.team, seat.slot, seat.name, seat.ping_ms])
+	_check("ping/the host's lobby view through the wire", pings, [
+		"team_a/0:Host:-1", "team_a/1:Ben:180", "team_b/0:Ana:42", "team_b/1::-1"])
+	_check("ping/the host's HUD shows its worst guest",
+		[host_link.shown_ping_ms(), snappedf(host_link.shown_packet_loss(), 0.001)], [180, 0.04])
+	var guest_link: MatchLink = MatchLink.new()
+	guest_link.role = MatchLink.Role.GUEST
+	guest_link.transport = guest_one
+	_check("ping/a guest's HUD shows its own to the host", guest_link.shown_ping_ms(), 95)
+	var solo: MatchLink = MatchLink.new()
+	_check("ping/nothing solo", [solo.shown_ping_ms(), solo.follow_ping(5000)], [-1, ""])
+	for end: LoopbackTransport in [guest_one, guest_two, host_end]:
+		end.close()

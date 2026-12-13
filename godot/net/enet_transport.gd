@@ -125,6 +125,28 @@ func peers() -> PackedInt32Array:
 	found.sort()
 	return found
 
+## PT15-5: ENet measures the round trip itself (its pings), so nothing is sent
+## for it. A guest has one peer, the host.
+func round_trip_ms(peer: int) -> int:
+	var target: ENetPacketPeer = _enet_peer(peer)
+	if target == null:
+		return -1
+	return maxi(0, int(target.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)))
+
+func packet_loss(peer: int) -> float:
+	var target: ENetPacketPeer = _enet_peer(peer)
+	if target == null:
+		return 0.0
+	return clampf(target.get_statistic(ENetPacketPeer.PEER_PACKET_LOSS)
+		/ float(ENetPacketPeer.PACKET_LOSS_SCALE), 0.0, 1.0)
+
+func _enet_peer(peer: int) -> ENetPacketPeer:
+	if _state != State.READY:
+		return null
+	if not is_host():
+		return _server if peer == HOST_PEER else null
+	return _peers.get(peer, null)
+
 func send(peer: int, payload: PackedByteArray, delivery: Delivery = Delivery.RELIABLE) -> void:
 	if _state != State.READY:
 		return

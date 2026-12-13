@@ -984,7 +984,160 @@ func lobby_view() -> LobbyState:
 		title_seed, match_seed)
 	state.bot_difficulty = bot_difficulty()
 	state.kid_swap = TeamTell.active_kid_swap()
+	# PT15-5: each guest's ping as this host measures it; the host's own seat,
+	# bots and empty seats stay unknown.
+	if role == Role.HOST and transport != null and lobby != null:
+		for seat: LobbySeat in lobby.seats:
+			if seat.occupancy != LobbySeat.Occupancy.HUMAN or seat.identity == identity or seat.peer == 0:
+				continue
+			var shown: LobbyState.Seat = state.seat_at(seat.team, seat.slot)
+			if shown != null:
+				shown.ping_ms = transport.round_trip_ms(seat.peer)
 	return state
+
+# ---- ping (PT15-5) ----
+# Display only: nothing here reaches the sim, a digest or a rule. ENet measures
+# the round trip itself; the host shares each guest's in the lobby state, a guest
+# reads its own to the host.
+
+enum PingBand { UNKNOWN, GOOD, FAIR, POOR }
+## Under this many ms a ping is good (green), under PING_FAIR_UNDER fair (yellow).
+const PING_GOOD_UNDER: int = 80
+const PING_FAIR_UNDER: int = 150
+## The in-match notice: a ping over PING_SLOW_MS, or more than LOSS_NOTICE of
+## packets lost, held for NOTICE_HOLD_S, at most once every NOTICE_GAP_S.
+const PING_SLOW_MS: int = 200
+const LOSS_NOTICE: float = 0.02
+const NOTICE_HOLD_S: float = 2.0
+const NOTICE_GAP_S: float = 10.0
+## The host looks at the lobby's pings this often, and sends a lobby frame only
+## when one moved by PING_RESEND_MS or more, or changed band.
+const PING_REFRESH_MS: int = 1000
+const PING_RESEND_MS: int = 5
+
+static func ping_band(ms: int) -> PingBand:
+	if ms < 0:
+		return PingBand.UNKNOWN
+	if ms < PING_GOOD_UNDER:
+		return PingBand.GOOD
+	if ms < PING_FAIR_UNDER:
+		return PingBand.FAIR
+	return PingBand.POOR
+
+## The colour a band is shown in (the UiTheme palette).
+static func ping_colour(band: PingBand) -> Color:
+	match band:
+		PingBand.GOOD:
+			return UiTheme.CASH_GREEN
+		PingBand.FAIR:
+			return UiTheme.MUSTARD
+		PingBand.POOR:
+			return UiTheme.ERROR
+	return UiTheme.GREY
+
+## "42 ms", or "—" when nobody knows.
+static func ping_text(ms: int) -> String:
+	return "—" if ms < 0 else Words.fill(&"ping_ms", "%d ms", [ms])
+
+## Is the ping shown at all? Only in a game with another machine in it: never
+## solo or in practice (both LOCAL).
+static func ping_shows(link_role: Role) -> bool:
+	return link_role != Role.LOCAL
+
+## Is the connection bad enough to say so (before the hold)?
+static func ping_bad(ms: int, loss: float) -> bool:
+	return ms > PING_SLOW_MS or loss > LOSS_NOTICE
+
+## Is a notice due: bad for `bad_for_s`, the last notice `since_last_s` ago
+## (negative = never shown)?
+static func ping_notice_due(bad_for_s: float, since_last_s: float) -> bool:
+	return bad_for_s >= NOTICE_HOLD_S and (since_last_s < 0.0 or since_last_s >= NOTICE_GAP_S)
+
+## The notice's words: a slow ping names the ms; else the loss.
+static func ping_notice_text(ms: int, loss: float) -> String:
+	if ms > PING_SLOW_MS:
+		return Words.fill(&"ping_slow", "Slow connection (%d ms)", [ms])
+	if loss > LOSS_NOTICE:
+		return Words.say(&"ping_loss", "Losing packets")
+	return ""
+
+## Does the lobby need sending again for its pings: some seat's moved by
+## PING_RESEND_MS or more, or changed band (known <-> unknown too)? Seats are
+## matched by family and slot; a seat missing from `before` counts as changed.
+static func ping_needs_resend(before: LobbyState, after: LobbyState) -> bool:
+	if after == null:
+		return false
+	if before == null:
+		return true
+	for seat: LobbyState.Seat in after.seats:
+		var was: LobbyState.Seat = before.seat_at(seat.team, seat.slot)
+		if was == null:
+			return true
+		if ping_band(was.ping_ms) != ping_band(seat.ping_ms):
+			return true
+		if seat.ping_ms >= 0 and absi(seat.ping_ms - was.ping_ms) >= PING_RESEND_MS:
+			return true
+	return false
+
+## This machine's ping as the HUD shows it: a guest's round trip to the host; a
+## host's worst guest's. -1 = unknown (solo, nobody there yet).
+func shown_ping_ms() -> int:
+	if not ping_shows(role) or transport == null:
+		return -1
+	if role == Role.GUEST:
+		return transport.round_trip_ms(SessionTransport.HOST_PEER)
+	var worst: int = -1
+	for peer: int in transport.peers():
+		worst = maxi(worst, transport.round_trip_ms(peer))
+	return worst
+
+## As shown_ping_ms, for the share of packets lost (0 when unknown).
+func shown_packet_loss() -> float:
+	if not ping_shows(role) or transport == null:
+		return 0.0
+	if role == Role.GUEST:
+		return transport.packet_loss(SessionTransport.HOST_PEER)
+	var worst: float = 0.0
+	for peer: int in transport.peers():
+		worst = maxf(worst, transport.packet_loss(peer))
+	return worst
+
+var _ping_checked_ms: int = -PING_REFRESH_MS
+var _ping_bad_since_ms: int = -1
+var _ping_notice_ms: int = -1
+
+## Called every frame with the frame's clock. The host, while the lobby gathers,
+## looks at the pings once a second and sends the lobby again if one moved
+## (`ping_needs_resend`). During a raid, returns the notice line when one is due
+## ("" otherwise). Nothing at all solo.
+func follow_ping(now_ms: int) -> String:
+	if not ping_shows(role) or transport == null:
+		return ""
+	var world: SimWorld = outcome_world()
+	if world == null:
+		return ""
+	if world.match_phase == SimWorld.MatchPhase.WAITING:
+		_ping_bad_since_ms = -1
+		if role == Role.HOST and now_ms - _ping_checked_ms >= PING_REFRESH_MS:
+			_ping_checked_ms = now_ms
+			if ping_needs_resend(_seats_seen, lobby_view()):
+				publish_lobby()
+		return ""
+	if world.match_phase == SimWorld.MatchPhase.MATCH_END:
+		_ping_bad_since_ms = -1
+		return ""
+	var ms: int = shown_ping_ms()
+	var loss: float = shown_packet_loss()
+	if not ping_bad(ms, loss):
+		_ping_bad_since_ms = -1
+		return ""
+	if _ping_bad_since_ms < 0:
+		_ping_bad_since_ms = now_ms
+	var since_last: float = -1.0 if _ping_notice_ms < 0 else (now_ms - _ping_notice_ms) / 1000.0
+	if not ping_notice_due((now_ms - _ping_bad_since_ms) / 1000.0, since_last):
+		return ""
+	_ping_notice_ms = now_ms
+	return ping_notice_text(ms, loss)
 
 ## PT15-2: Kid Swap changes who a seat is, so it is the host's choice in a match.
 ## The host and a solo game follow their own saved setting (F8 and the Settings

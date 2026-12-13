@@ -139,6 +139,10 @@ func _update_hud() -> void:
 		var mine: SimEntity = truth.get_entity(main._local_actor())
 		main._status.text = MatchStatus.line(truth, main.level, mine)
 		if main._match_hud.visible:
+			# PT15-5: the connection dot, multiplayer only; the ms while Tab is held.
+			main._match_hud.ping_ms = main.link.shown_ping_ms() if MatchLink.ping_shows(main.link.role) \
+				else MatchHud.PING_HIDDEN
+			main._match_hud.ping_detail = main._tell_overlay.big
 			main._match_hud.refresh(truth, main.level, mine, main.players[0] if not main.players.is_empty() else null,
 				main.link.predicted_world().get_entity(main._local_actor()))
 		main._guide.visible = not main._debug_hud_visible and not behind and not sequence and not after

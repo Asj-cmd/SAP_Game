@@ -72,6 +72,8 @@ var _sel_slot: int = -1
 var _view: LobbyState = null
 var _my_slot: int = -1
 var _own_name: String = ""
+## PT15-5: this guest's own ping to the host, shown on its seat (-1 = none).
+var _own_ping: int = -1
 var _kick: Button = null
 var _lock: CheckBox = null
 var _locked_note: Label = null
@@ -338,7 +340,7 @@ func _card_pressed(team_id: StringName, slot: int) -> void:
 		_sel_team = team_id
 		_sel_slot = slot
 		_members_shown = ""
-		show_members(_view, _own_team, _my_slot, _member_note.text, _own_name)
+		show_members(_view, _own_team, _my_slot, _member_note.text, _own_name, _own_ping)
 		return
 	member_chosen.emit(team_id, slot)
 
@@ -381,10 +383,11 @@ func _copy_code() -> void:
 ## team size, who holds it, which the player may take. `my_slot` is the player's
 ## slot in `own_team`; `notice` why the last request was refused ("" = none).
 func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: String,
-		own_name: String = "") -> void:
+		own_name: String = "", own_ping: int = -1) -> void:
 	_view = view
 	_my_slot = my_slot
 	_own_name = own_name
+	_own_ping = own_ping
 	var locked: bool = view != null and view.locked
 	# A selected player who left (or was moved by a refresh) is no longer selected.
 	if _sel_slot >= 0:
@@ -398,7 +401,9 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 	if view != null:
 		key += "|bots%d" % view.bot_difficulty
 		for seat: LobbyState.Seat in view.seats:
-			key += "|%s:%d:%d:%d:%s" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name]
+			key += "|%s:%d:%d:%d:%s:%d" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name,
+				seat.ping_ms]
+	key += "|me%d" % own_ping
 	if key == _members_shown:
 		return
 	_members_shown = key
@@ -452,8 +457,23 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 			set_card(card, member.id if member != null else &"", colour,
 				words[i] if i < words.size() else "Member %d" % (i + 1), state["who"],
 				(mine and seat.chosen) or is_selected, mine, open,
-				seat.occupant == LobbyState.Occupant.EMPTY)
+				seat.occupant == LobbyState.Occupant.EMPTY, seat_ping(seat, mine, own_ping))
 	_random.set_pressed_no_signal(not mine_picked)
+
+## PT15-5: the ping tag in a seat card's corner: {text, colour}, text "" = none.
+## A player's seat shows the host's round trip to them ("42 ms", coloured by
+## `MatchLink.ping_band`); your own seat shows `own_ping` (a guest's to the host;
+## the host passes -1, so the host's own seat shows nothing); a bot "BOT"; an
+## empty seat, or a player nobody measured, nothing.
+static func seat_ping(seat: LobbyState.Seat, mine: bool, own_ping: int) -> Dictionary:
+	if seat.occupant == LobbyState.Occupant.BOT:
+		return {"text": Words.say(&"ping_bot", "BOT"), "colour": UiTheme.GREY}
+	if seat.occupant != LobbyState.Occupant.HUMAN:
+		return {"text": "", "colour": UiTheme.GREY}
+	var ms: int = own_ping if mine else seat.ping_ms
+	if ms < 0:
+		return {"text": "", "colour": UiTheme.GREY}
+	return {"text": MatchLink.ping_text(ms), "colour": MatchLink.ping_colour(MatchLink.ping_band(ms))}
 
 ## What one seat card says and whether the player may click it (PT8-4): `who` is
 ## the holder's name ("(you)" added on your own), "Bot" or "Empty"; `open` is
@@ -493,9 +513,9 @@ static func seat_card(node_name: String, size: Vector2 = CARD_SIZE) -> Button:
 ## `picked` gives it the mustard edge (this player's chosen member), `mine` the
 ## cream edge on the head, `open` whether it can be clicked, `faded` an empty seat.
 static func set_card(card: Button, member_id: StringName, colour: Color, role: String, who: String,
-		picked: bool, mine: bool, open: bool, faded: bool) -> void:
+		picked: bool, mine: bool, open: bool, faded: bool, ping: Dictionary = {}) -> void:
 	card.set_meta(&"seat", {"member": member_id, "colour": colour, "role": role, "who": who,
-		"mine": mine, "faded": faded})
+		"mine": mine, "faded": faded, "ping": ping})
 	card.disabled = not open
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if open else Control.CURSOR_ARROW
 	_card_styles(card, picked)
@@ -546,6 +566,17 @@ static func _draw_card(card: Button) -> void:
 	var who: String = _fit(String(shown["who"]), body, 13, size.x - 10.0)
 	card.draw_string(body, Vector2(5.0, size.y * 0.91), who, HORIZONTAL_ALIGNMENT_CENTER,
 		size.x - 10.0, 13, Color(UiTheme.CHARCOAL, 0.55 if dim else 0.8))
+	# PT15-5: the ping tag, top right: a dot in the band's colour and the ms
+	# beside it (the text is always there, so colour is never the only cue).
+	var ping: Dictionary = shown.get("ping", {})
+	var tag: String = String(ping.get("text", ""))
+	if tag != "":
+		var tag_colour: Color = ping.get("colour", UiTheme.GREY)
+		var tag_w: float = body.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x
+		var right: float = size.x - 6.0
+		card.draw_string(body, Vector2(right - tag_w, 16.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12,
+			Color(UiTheme.CHARCOAL, 0.55 if dim else 0.85))
+		card.draw_circle(Vector2(right - tag_w - 7.0, 11.5), 4.0, Color(tag_colour, alpha))
 
 ## `text` cut with "..." to fit `width` at `font_size`.
 static func _fit(text: String, font: Font, font_size: int, width: float) -> String:

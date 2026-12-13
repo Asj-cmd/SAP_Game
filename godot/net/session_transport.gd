@@ -97,6 +97,17 @@ func broadcast(payload: PackedByteArray, delivery: Delivery = Delivery.RELIABLE)
 	for peer: int in peers():
 		send(peer, payload, delivery)
 
+## PT15-5: the round trip to `peer` in milliseconds as the backend measures it,
+## or -1 when it does not know (no such peer, not ready, a backend that cannot
+## tell). For display only: nothing may decide a match on it.
+func round_trip_ms(_peer: int) -> int:
+	return -1
+
+## PT15-5: the share of packets to `peer` the backend reports lost, 0 to 1
+## (0 when it does not know). For display only.
+func packet_loss(_peer: int) -> float:
+	return 0.0
+
 ## Everything that happened since the last call. Never returns the same event
 ## twice.
 func poll() -> Array[NetEvent]:

@@ -624,6 +624,11 @@ func _process(delta: float) -> void:
 	for item: Array in link.seat_news:
 		feedback.add_line(MatchLink.news_line(item, roundi(level.tuning.reconnect_grace_seconds)))
 	link.seat_news.clear()
+	# PT15-5: the host re-sends the lobby when a ping moved; a slow or lossy
+	# connection during a raid says so once in a while.
+	var ping_notice: String = link.follow_ping(Time.get_ticks_msec())
+	if ping_notice != "":
+		feedback.add_line(ping_notice)
 	if link.rejoin_team_size > 0:
 		menus._rejoin_at(link.rejoin_team_size)
 		return

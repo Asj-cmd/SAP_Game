@@ -33,6 +33,10 @@ var _becomes_ready: bool = false
 var conditions: LinkConditions = null
 ## Packets in flight towards this end: {due, link, event}.
 var _pending: Array[Dictionary] = []
+## PT15-5: what round_trip_ms / packet_loss report per peer id, set by tests
+## (there is no wire to measure). A peer not listed reads 0 ms and no loss.
+var fake_round_trip_ms: Dictionary[int, int] = {}
+var fake_packet_loss: Dictionary[int, float] = {}
 
 func backend_name() -> StringName:
 	return _BACKEND
@@ -118,6 +122,16 @@ func send(peer: int, payload: PackedByteArray, delivery: Delivery = Delivery.REL
 					"event": NetEvent.payload_from(_local, payload.duplicate()),
 				})
 			return
+
+func round_trip_ms(peer: int) -> int:
+	if _state != State.READY or not peers().has(peer):
+		return -1
+	return maxi(0, int(fake_round_trip_ms.get(peer, 0)))
+
+func packet_loss(peer: int) -> float:
+	if _state != State.READY or not peers().has(peer):
+		return 0.0
+	return clampf(float(fake_packet_loss.get(peer, 0.0)), 0.0, 1.0)
 
 func poll() -> Array[NetEvent]:
 	if _becomes_ready:

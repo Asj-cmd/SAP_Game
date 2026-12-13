@@ -122,6 +122,13 @@ var _bar_frame: StyleBoxFlat = null
 var _plate_box: StyleBoxFlat = null
 var _plate_late: StyleBoxFlat = null
 var _chip_urgent: StyleBoxFlat = null
+## PT15-5: the connection dot in the clock plate's corner: PING_HIDDEN = not
+## drawn (solo, practice), -1 = not measured yet (grey), else this machine's ms
+## (MatchLink.shown_ping_ms). `ping_detail` (the map key held) writes the ms
+## under the target line.
+const PING_HIDDEN: int = -2
+var ping_ms: int = PING_HIDDEN
+var ping_detail: bool = false
 var _left_strip: Array[Dictionary] = []
 var _right_strip: Array[Dictionary] = []
 
@@ -447,6 +454,17 @@ func _draw() -> void:
 		_pip(Vector2(_bar_rect.position.x + PIP_RADIUS + i * PIP_RADIUS * 3.0, dot_y), i < _wins.x, first_colour)
 		_pip(Vector2(_bar_rect.end.x - PIP_RADIUS - i * PIP_RADIUS * 3.0, dot_y), i < _wins.y, second_colour)
 	draw_style_box(_plate_late if _late else _plate_box, _plate_rect)
+	if ping_ms != PING_HIDDEN:
+		var dot: Vector2 = Vector2(_plate_rect.end.x - 11.0, _plate_rect.position.y + 11.0)
+		draw_circle(dot, 5.0, UiTheme.CHARCOAL)
+		draw_circle(dot, 3.5, MatchLink.ping_colour(MatchLink.ping_band(ping_ms)))
+		if ping_detail:
+			var font: Font = UiTheme.body_bold()
+			var text: String = MatchLink.ping_text(ping_ms)
+			var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15).x
+			var at: Vector2 = Vector2(_plate_rect.get_center().x - w * 0.5, _plate_rect.end.y + 4.0 + 22.0 + 17.0)
+			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 4, UiTheme.CHARCOAL)
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, UiTheme.CREAM)
 	# A dark plate behind each strip, so the icons read on sky and lawn alike.
 	for left: bool in [true, false]:
 		var count: int = _left_strip.size() if left else _right_strip.size()

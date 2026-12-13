@@ -74,10 +74,19 @@ extends RefCounted
 ## machine names and draws the host's choice (TeamTell.match_kid_swap). A
 ## guest's own frames carry its saved setting, ignored.
 ##
-## Layout, version 12: as version 8 above up to the match seed; then the bot
+## Version 13 (PT15-5): each seat carries its player's ping (`ping_ms`) as two
+## bytes, little-endian, after the flags: the host's round trip to that seat's
+## peer, 0xFFFF = unknown (bots, empty seats, the host's own seat). Display only.
+##
+## Layout, version 13: as version 8 above up to the match seed; then the bot
 ## difficulty (one byte) and Kid Swap (one byte); then the seat count and the
-## seats, each seat's byte after the occupant being the flags of version 11.
-const VERSION: int = 12
+## seats: team index, slot, occupant, the flags of version 11, the ping (two
+## bytes), and the player's name as a length byte and UTF-8.
+const VERSION: int = 13
+## A seat's ping on the wire when nobody measured one.
+const _WIRE_NO_PING: int = 0xFFFF
+## The largest ping a seat can say (anything slower reads as this).
+const MAX_PING_MS: int = 0xFFFE
 ## Seat flags on the wire (the byte after the occupant).
 const _SEAT_CHOSEN: int = 1
 const _SEAT_AWAY: int = 2
@@ -132,6 +141,8 @@ class Seat:
 	var away: bool = false
 	## PA-3: a BOT seat kept for a player who dropped past the grace.
 	var held: bool = false
+	## PT15-5: the host's round trip to this seat's player in ms; -1 = unknown.
+	var ping_ms: int = -1
 
 	static func make(seat_team: StringName, seat_slot: int, who: Occupant,
 			picked: bool, shown: String, gone: bool = false, kept: bool = false) -> Seat:
@@ -269,6 +280,9 @@ func encode() -> PackedByteArray:
 		body.append(int(seat.occupant))
 		body.append((_SEAT_CHOSEN if seat.chosen else 0) | (_SEAT_AWAY if seat.away else 0)
 			| (_SEAT_HELD if seat.held else 0))
+		var ping: int = _WIRE_NO_PING if seat.ping_ms < 0 else mini(seat.ping_ms, MAX_PING_MS)
+		body.append(ping & 0xFF)
+		body.append((ping >> 8) & 0xFF)
 		_put_text(body, clean_text(seat.name, MAX_PLAYER))
 	return body
 
@@ -346,21 +360,25 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	if count > MAX_SEATS:
 		return null
 	for i: int in count:
-		if at[0] + 4 > body.size():
+		if at[0] + 6 > body.size():
 			return null
 		var team_index: int = body[at[0]]
 		var slot: int = body[at[0] + 1]
 		var who: int = body[at[0] + 2]
 		var picked: int = body[at[0] + 3]
-		at[0] += 4
+		var ping: int = body[at[0] + 4] | (body[at[0] + 5] << 8)
+		at[0] += 6
 		if team_index >= TEAMS.size() or slot > MAX_SLOT or who > Occupant.BOT \
 				or picked > (_SEAT_CHOSEN | _SEAT_AWAY | _SEAT_HELD):
 			return null
 		var shown: Variant = _take_text(body, at, MAX_PLAYER_BYTES)
 		if shown == null:
 			return null
-		state.seats.append(Seat.make(TEAMS[team_index], slot, who as Occupant, (picked & _SEAT_CHOSEN) != 0,
-			clean_text(String(shown), MAX_PLAYER), (picked & _SEAT_AWAY) != 0, (picked & _SEAT_HELD) != 0))
+		var seat: Seat = Seat.make(TEAMS[team_index], slot, who as Occupant, (picked & _SEAT_CHOSEN) != 0,
+			clean_text(String(shown), MAX_PLAYER), (picked & _SEAT_AWAY) != 0, (picked & _SEAT_HELD) != 0)
+		# A ping means something only on a player's seat.
+		seat.ping_ms = ping if ping != _WIRE_NO_PING and who == Occupant.HUMAN else -1
+		state.seats.append(seat)
 	if at[0] != body.size():
 		return null
 	return state

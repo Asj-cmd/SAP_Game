@@ -129,8 +129,10 @@ func _lobby_members() -> void:
 	var truth: SimWorld = main.link.outcome_world()
 	if truth != null and truth.has_entity(main.link.actor_id):
 		mine = truth.get_entity(main.link.actor_id).slot
+	# PT15-5: a guest's own seat shows its own round trip to the host.
+	var own_ping: int = main.link.shown_ping_ms() if main.link.role == MatchLink.Role.GUEST else -1
 	main._lobby.show_members(main.link.lobby_view(), main.link.own_team(), mine, main.link.member_notice,
-		PlayerSettings.current().shown_name())
+		PlayerSettings.current().shown_name(), own_ping)
 
 ## A name typed in the lobby (PT3-3). Only the player's own family on a guest
 ## (the host checks that too); the host may type either (PT7-1: a family of bots
