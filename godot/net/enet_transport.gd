@@ -50,6 +50,14 @@ var loss: float = 0.0
 ## Packets `loss` dropped.
 var dropped: int = 0
 var _loss_rng: RandomNumberGenerator = null
+## `--net-latency-ms=100` (PT16-7, debug builds only): every payload this end sends
+## waits that long before it leaves (a LinkConditions due time, so each peer's
+## reliable packets keep their order), and poll() sends the due ones before it
+## services the socket. Null (the default, and always in a release build) = sent at
+## once, exactly as before. The handshake and the disconnect are never delayed.
+var latency: LinkConditions = null
+## Payloads waiting for their due time: [due_ms, ENetPacketPeer, channel, bytes, flags].
+var _delayed: Array[Array] = []
 
 func _init() -> void:
 	if not OS.is_debug_build():
@@ -59,6 +67,11 @@ func _init() -> void:
 			loss = clampf(float(arg.trim_prefix("--net-loss=")), 0.0, 0.9)
 			_loss_rng = RandomNumberGenerator.new()
 			_loss_rng.randomize()
+		elif arg.begins_with("--net-latency-ms="):
+			var ms: int = clampi(int(arg.trim_prefix("--net-latency-ms=")), 0, 2000)
+			if ms > 0:
+				# Loss stays with `loss` above (unreliable only); this only delays.
+				latency = LinkConditions.new(ms, 0.0, 0, randi())
 
 func backend_name() -> StringName:
 	return _BACKEND
@@ -158,11 +171,28 @@ func send(peer: int, payload: PackedByteArray, delivery: Delivery = Delivery.REL
 		return
 	var framed: PackedByteArray = PackedByteArray([_TAG_PAYLOAD])
 	framed.append_array(payload)
-	target.send(
-		0 if delivery == Delivery.RELIABLE else 1,
-		framed,
-		ENetPacketPeer.FLAG_RELIABLE if delivery == Delivery.RELIABLE else 0
-	)
+	var channel: int = 0 if delivery == Delivery.RELIABLE else 1
+	var flags: int = ENetPacketPeer.FLAG_RELIABLE if delivery == Delivery.RELIABLE else 0
+	if latency != null:
+		_delayed.append([latency.due_for(peer, delivery == Delivery.RELIABLE), target, channel, framed, flags])
+		return
+	target.send(channel, framed, flags)
+
+## Sends the delayed payloads whose time has come, in the order they were sent
+## (`--net-latency-ms`, debug). A peer that went away meanwhile gets nothing.
+func _send_due() -> void:
+	if _delayed.is_empty():
+		return
+	var now: int = latency.now_ms()
+	var waiting: Array[Array] = []
+	for item: Array in _delayed:
+		if int(item[0]) > now:
+			waiting.append(item)
+			continue
+		var target: ENetPacketPeer = item[1]
+		if target != null and target.is_active():
+			target.send(int(item[2]), item[3], int(item[4]))
+	_delayed = waiting
 
 func poll() -> Array[NetEvent]:
 	# Before servicing, so a host is itself before it starts admitting anyone.
@@ -170,6 +200,8 @@ func poll() -> Array[NetEvent]:
 		_becomes_ready = false
 		_state = State.READY
 		_inbox.append(NetEvent.session_ready(_local))
+	if latency != null and _host != null:
+		_send_due()
 	if _host != null:
 		# Zero timeout: this is called from a loop that has its own pacing, and
 		# a transport that blocks would set the tick rate.
@@ -254,6 +286,7 @@ func _peer_id_of(peer: ENetPacketPeer) -> int:
 ## PA-3: tells every peer first (a guest: its host) and flushes, so the other end
 ## sees the disconnect at once instead of after ENet's ~30 s timeout.
 func close() -> void:
+	_delayed.clear()
 	if _host != null:
 		for peer: ENetPacketPeer in _peers.values():
 			peer.peer_disconnect()

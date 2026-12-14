@@ -155,6 +155,12 @@ var _results: ResultsPanel = null
 ## PT15-6: the screen fade (game/match/screen_fade.gd, preloaded: no class_name).
 const SCREEN_FADE := preload("res://game/match/screen_fade.gd")
 var _fade: SCREEN_FADE = null
+## PT16-7 (debug): the two-instance case driver (game/debug/net_case.gd, preloaded).
+const NET_CASE := preload("res://game/debug/net_case.gd")
+## PT16-7 (debug): when set, this machine's commands each tick come from it (called
+## with the drawn world) instead of the local seats' keys. Only `--net-smoke-case=`
+## sets it; empty in every normal run.
+var autopilot: Callable = Callable()
 ## PT15-8: the emote wheel (game/match/emote_wheel.gd, preloaded: no class_name),
 ## shown while seat 0 holds the emote key during live play.
 const EMOTE_WHEEL := preload("res://game/match/emote_wheel.gd")
@@ -292,6 +298,10 @@ func _ready() -> void:
 	# Hashes this end of a two-process session for autobuild/net_smoke.mjs (debug).
 	if NetSmoke.requested(OS.get_cmdline_user_args()):
 		add_child(NetSmoke.new(self))
+	# PT16-7 (debug): one two-instance case through the menu and lobby, for
+	# autobuild/mp_cases.mjs.
+	if NET_CASE.requested(OS.get_cmdline_user_args()):
+		add_child(NET_CASE.new(self))
 	# Real frame times from the lineup on, then quits (PT6-3, debug).
 	_frame_log = FrameLog.requested(OS.get_cmdline_user_args())
 	if _frame_log != null:
@@ -1118,8 +1128,11 @@ func _advance_one_tick() -> void:
 	_previous = _snapshot()
 	var drawn: SimWorld = link.predicted_world()
 	var commands: Array[SimCommand] = []
-	for player: LocalPlayerInput in players:
-		commands.append_array(player.drain(drawn, drawn.tick))
+	if autopilot.is_valid():
+		commands.append_array(autopilot.call(drawn))
+	else:
+		for player: LocalPlayerInput in players:
+			commands.append_array(player.drain(drawn, drawn.tick))
 	if _start_asked:
 		_start_asked = false
 		commands.append(MatchCommand.start(drawn.tick, link.match_seed, link.match_roster))
