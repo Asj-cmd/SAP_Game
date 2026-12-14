@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: planner session
+- Doing: planner session ended (exit 0, new commit)
 - Task: PT15-13
 - Model: opus
 - Session: before session 2
-- Usage: 5-hour 54%, weekly 3%
-- Last commit: PT15-12: realistic interior - oak veneer and linen normals on the shared furniture materials, Poly Haven display shelves (own maps, own LODs, unmerged), --keep-textures import, Low drops normal maps; verify healthy, bot match identical
-- Updated: 2026-12-14T13:56:19.650Z (Mon, Dec 14, 8:56 AM, New York)
+- Usage: 5-hour 67%, weekly 4%
+- Last commit: Brief: PT15-13, PT15-14, PT15-15
+- Updated: 2026-12-14T13:59:53.998Z (Mon, Dec 14, 8:59 AM, New York)
