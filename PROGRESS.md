@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**Unfinished (2026-12-14, usage wrap-up): PT15-13 not started; no code changed and the "before" frame set was not shot (the capture was stopped). The next session starts at BRIEF step 1.**
+
 ## 2026-12-14 — PT15-12 Realistic interior
 - **Shared materials (every Kenney piece at once, no draws, no triangles)**: theme `prop_wood` is now Poly Haven **oak veneer 01** (diffuse + normal, world-triplanar at 2.2 m, tinted 0.9/0.8/0.72) instead of the laminate FLOOR texture furniture wore; `prop_fabric` gets **rough linen**'s normal map over its existing weave colour. VRAM-compressed with mipmaps. REVIEW.
 - **Pieces**: `bookcase` (8 placements) -> Poly Haven **Wooden Display Shelves 01** (open oak cube shelves, grey baskets), its own colour + normal maps, 1,586 triangles, fits the 160x230x70 box almost uniformly. Every other id keeps its Kenney shape (Poly Haven has no kitchen units / appliances / wardrobe / modern bed, and its modern cabinets and desk would stretch 1.6-1.8x in the per-axis fit). A succulent (Potted Plant 04) for `plant_small` / `plant_small_2` was tried and dropped: decimated 8,929 -> 920 its leaves were gone (an empty pot).
