@@ -952,7 +952,7 @@ are.
 
 ## Playtest 15, continued (user, 2026-12-12): after PT16-7, in this order
 
-- [ ] **PT15-11 Ambience.** Matches are silent apart from effects. Add a subtle, realistic background:
+- [x] **PT15-11 Ambience.** *(Done 2026-12-14: `Ambience` (own players, own RNG, owned by GameAudio): wind bed outdoors, room tone indoors, the outdoors on an `AmbOutdoor` low-pass bus (20 kHz -> 800 Hz, -9 dB) inside; indoors = `zone_at` held 0.5 s, mixed over 1.5 s; far-off birds / dog / car one at a time every 12-30 s; match screen only. Birds and dog CC0 (OpenGameArt); wind, room tone and car generated (`tools/make_ambience.gd`). Levels by measurement, 18 dB+ under a default footstep (REVIEW). Settings "Background ambience" (on), `player_settings_test` 428 -> 434. No frames. See PROGRESS.md.)* Matches are silent apart from effects. Add a subtle, realistic background:
   outdoors light wind, distant birds, the odd far-off dog or car; indoors a quiet room tone with the
   outdoors muffled; crossfade as the listener goes in or out. Very low, never masking footsteps or busts; no
   music in matches. Settings: "Background ambience" on/off (on by default), on the Effects volume. CC0

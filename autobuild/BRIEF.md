@@ -14,53 +14,6 @@ cream band; the middle and far bundles sit on the carpet with a soft shadow; dad
 in all four views, band facing front/back, no hand through it. The fanned top notes are barely visible at
 this distance, which is fine. No REDO. -->
 
-## PT15-11 — Ambience
-
-**Approach**
-1. Sounds first. Look on OpenGameArt for CC0 (only CC0) birds, a distant dog bark, a distant car pass; fetch
-   with `autobuild/fetch_url.mjs`. Generate wind and room tone in a new `godot/tools/make_ambience.gd`
-   (filtered noise, fixed seed, seamless loop, written as WAV; encode with `autobuild/encode_ogg.mjs`).
-   If no CC0 dog, car or birds can be had without a login, write it in `BLOCKED.md` and ship wind + room tone only.
-2. Put the shipped files in `godot/content/ambience/` and alternates in `godot/content/ambience/candidates/`
-   (with a `.gdignore`; add `content/ambience/candidates/*` to BOTH `exclude_filter` lines in `export_presets.cfg`).
-   Measure levels with `tools/audio_probe.gd` / `decode_audio.gd`; record each file in `ASSETS.md`.
-3. New `godot/game/audio/ambience.gd` (own players, never PT15-1's pool), owned by `GameAudio` or `GameMain`:
-   an outdoor wind loop and a room-tone loop, plus outdoor one-shots (birds / dog / car) at random gaps.
-4. Indoor fraction: each frame ask `SimWorld.zone_at(point)` (`sim/core/sim_world.gd` about 298) and `ZoneDef.outdoor`
-   for the followed body (the same centre as PT15-10). A changed answer must hold 0.5 s before it counts;
-   then the fraction moves toward it over 1.5 s. Crossfade: outdoor bed = 1 - f, room tone = f, and the
-   outdoor bed's low-pass cutoff goes from 20 kHz (out) to 800 Hz (in) so indoors hears it muffled.
-5. Buses: add `AmbOutdoor` (with `AudioEffectLowPassFilter`, send SFX) in code at runtime, like PT15-10's
-   voice buses; room tone and one-shots play on `AmbOutdoor` or `SFX` so the Effects slider governs all of it.
-6. Only during the `match` screen (raids, countdown, jail); fade out over 0.5 s to the end sequence, results and
-   menus. Off in `--capture*` / `--pilot*` runs and headless.
-7. Setting: `PlayerSettings.ambience: bool = true`, saved as `audio/ambience`, old file without it -> true;
-   a "Background ambience" checkbox in `settings_panel.gd`'s audio section. Rows in `player_settings_test`
-   (default, save/load round trip, missing key -> on). Raise the count and baseline.
-8. `node autobuild/layout_check.mjs --screens=settings`: 0 off-screen / overlap at 900 px high.
-
-**Already decided** (log levels, hold/fade times and the one-shot gaps in DECISIONS as REVIEW)
-- Levels (on the SFX bus at full slider): outdoor wind bed about -34 dBFS RMS, room tone -44, one-shots
-  peaking at -30 and heard as far off; every bed at least 18 dB under a footstep's RMS (`audio_probe`).
-- One-shots: outdoors only (muffled when indoors via the same bus), one every 12-30 s, birds most often, dog
-  and car rarer; never two at once. Random from the audio's own `RandomNumberGenerator`, never `world.rng`.
-- Doorway gaps read as yard: handled by the 0.5 s hold, not by changing zones.
-- No music in matches (already so); no new Settings slider, just the checkbox.
-
-**Files likely touched**: new `godot/game/audio/ambience.gd`, new `godot/tools/make_ambience.gd`, new
-`godot/content/ambience/` (+ `candidates/.gdignore`), `godot/game/audio/game_audio.gd`,
-`godot/game/match/game_main.gd` or `match_render.gd` (the per-frame call), `godot/game/match/player_settings.gd`,
-`godot/game/match/settings_panel.gd`, `godot/export_presets.cfg`, `godot/tests/player_settings_test.gd`,
-`ASSETS.md`, `godot/content/credits.md` (if a credited source), `autobuild/test_baseline.json`, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**: `player_settings_test` passes at its new count; new class needs headless `--import` (memory
-note); changed scripts parse with `--check-only`; layout check 0 problems; full `node autobuild/verify.mjs`
-ONCE at the end: suites at counts, symmetry 190/190, bot match identical, network ok. No frames.
-
-**Do NOT**: use Freesound or any non-CC0 or login-only source; put ambience through the PT15-1 pool; add music
-to matches; touch `sim/` (only read `zone_at`); change zones or collision; make it loud enough to mask steps;
-sweeps or new test files.
-
 ## PT15-12 — Realistic interior
 
 **Approach**
