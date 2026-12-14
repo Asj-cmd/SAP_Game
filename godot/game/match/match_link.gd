@@ -905,7 +905,11 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 							% [host_size, host_size]
 					return
 				var was_seated: bool = actor_id != SimEntity.NO_ENTITY
+				var old_actor: int = actor_id
 				actor_id = MatchChannel.seat_of(body)
+				# PT16-3: nothing asked for by the old body stays waiting.
+				if session != null and was_seated and actor_id != old_actor:
+					session.reseat(actor_id)
 				# PT5-1: say what this player is called once seated (also after
 				# a reconnect, which is a new link).
 				if not was_seated and actor_id != SimEntity.NO_ENTITY and transport != null:

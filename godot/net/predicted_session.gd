@@ -237,9 +237,14 @@ func _rebase(target: int) -> void:
 	# yet; dropping it there loses exactly one tick of that input. It showed up
 	# as a misprediction of 14.67 units - one tick of travel at full speed - on a
 	# couple of percent of ticks, with everything else looking perfectly correct.
+	#
+	# PT16-3: once the match is over no action will ever be answered, so none is
+	# left waiting (presentation would wait on it forever).
+	var over: bool = confirmed.match_phase == SimWorld.MatchPhase.MATCH_END
 	var still_waiting: Array[SimCommand] = []
 	for command: SimCommand in _pending:
-		if command.issued_tick >= confirmed.tick:
+		if command.issued_tick >= confirmed.tick \
+				and not (over and not PredictionPolicy.may_predict(command.kind)):
 			still_waiting.append(command)
 	_pending = still_waiting
 
@@ -276,6 +281,17 @@ func pending() -> Array[SimCommand]:
 ## their input without anything ever being undone on screen.
 func pending_actions() -> Array[SimCommand]:
 	return PredictionPolicy.confirmed_only(_pending)
+
+## PT16-3: this machine's body changed to `actor` (the host re-seated it): every
+## waiting action is forgotten (it was asked for by, or about, the old body, and
+## the host refuses a command for an actor that is not the seat's), and so is any
+## other command not for `actor`. The new body's own moves stay.
+func reseat(actor: int) -> void:
+	var kept: Array[SimCommand] = []
+	for command: SimCommand in _pending:
+		if PredictionPolicy.may_predict(command.kind) and command.actor_id == actor:
+			kept.append(command)
+	_pending = kept
 
 ## True while the local player has asked for something the host has not answered.
 func is_awaiting_outcome() -> bool:

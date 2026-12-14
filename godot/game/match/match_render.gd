@@ -257,7 +257,7 @@ func _render(alpha: float, delta: float) -> void:
 	_play_captures(truth, mine)
 	_animate(drawn, truth, mine, remote, delta)
 	_hold_carried(truth)
-	_show_reach(mine)
+	_pre_reach(mine)
 	_update_tell(truth, mine)
 	_place_contact_shadows(truth)
 
@@ -730,7 +730,9 @@ func _act(truth: SimWorld, entity_id: int, what: StringName) -> void:
 
 ## The one-shot of `_act` without its sound.
 func _act_anim(truth: SimWorld, entity_id: int, what: StringName) -> void:
-	main._animators[entity_id].act(&"throw" if what == &"throw" else &"interact")
+	# PT16-3: a guest's own seize / free already reached on the press.
+	if what == &"throw" or not _pre_reach_fresh(entity_id):
+		main._animators[entity_id].act(&"throw" if what == &"throw" else &"interact")
 	main._anim_fired[what] = entity_id
 	if _anim_log:
 		var who: SimEntity = truth.get_entity(entity_id)
@@ -769,23 +771,38 @@ func _hold_carried(truth: SimWorld) -> void:
 		var drawn: float = main._view_heights.get(entity.carried_by, GameMain.ACTOR_HEIGHT)
 		view.position = carrier.position + Vector3(0.0, drawn * 0.5 + CARRY_GAP, 0.0)
 
-## The animation-on-input half of the split.
+## The animation-on-input half of the split (PT16-3; it replaces a yellow ball
+## drawn over the head while waiting).
 ##
-## The reach starts the instant the button is pressed and stops when the host
-## answers - which is what covers the latency on an outcome without ever
-## predicting one. The player sees an immediate response to their input, and
-## never sees a consequence undone.
-func _show_reach(mine: int) -> void:
-	if main._reach_marker == null:
+## A guest's seize or free starts its `interact` reach the instant the command
+## is issued, before the host answers - which covers the latency on an outcome
+## without ever predicting one. The confirmed bust or rescue then does not fire
+## the reach again on this body (`PRE_REACH_HOLD`). Empty on a host, which has
+## nothing to wait for.
+func _pre_reach(mine: int) -> void:
+	if not main._animators.has(mine):
 		return
-	var view: MeshInstance3D = main._actor_views.get(mine, null)
-	var waiting: bool = not main.link.awaiting().is_empty()
-	# PT15-3: match HUD, so never after the match.
-	var after: bool = MatchHudDriver.hud_hidden_after_match(main.link.outcome_world().match_phase,
-		main._end != null and main._end.running, main._results != null and main._results.visible)
-	main._reach_marker.visible = waiting and view != null and not after
-	if main._reach_marker.visible:
-		main._reach_marker.position = view.position + Vector3(0.0, GameMain.ACTOR_HEIGHT * 0.75, 0.0)
+	var newest: SimCommand = null
+	for command: SimCommand in main.link.awaiting():
+		if command.actor_id == mine and (command.kind == CaptureCommand.KIND_CAPTURE
+				or command.kind == CaptureCommand.KIND_RELEASE):
+			newest = command
+	if newest == null or newest == _pre_reached:
+		return
+	_pre_reached = newest
+	_pre_reached_ms = Time.get_ticks_msec()
+	main._animators[mine].act(&"interact")
+
+## The last waiting seize / free `_pre_reach` played, and when (msec).
+var _pre_reached: SimCommand = null
+var _pre_reached_ms: int = -100000
+## How long after a pre-reach the confirmed seize / free leaves this body's
+## reach alone: longer than a round trip, shorter than the clip.
+const PRE_REACH_HOLD_MS: int = 700
+
+func _pre_reach_fresh(entity_id: int) -> bool:
+	return entity_id == main._local_actor() \
+		and Time.get_ticks_msec() - _pre_reached_ms < PRE_REACH_HOLD_MS
 
 ## Turns a drawn body to face the way it is travelling.
 ##
@@ -1061,16 +1078,6 @@ func _rebuild_views() -> void:
 	main._facings.clear()
 	main._body_opacity.clear()
 	_figure_heights.clear()
-
-	if main._reach_marker == null:
-		main._reach_marker = MeshInstance3D.new()
-		var pip: SphereMesh = SphereMesh.new()
-		pip.radius = 22.0
-		pip.height = 44.0
-		main._reach_marker.mesh = pip
-		main._reach_marker.material_override = _flat(Color(1.0, 0.85, 0.2))
-		main._reach_marker.visible = false
-		main.add_child(main._reach_marker)
 
 	var theme: ArtTheme = ArtTheme.current()
 	for entity_id: int in main.world.sorted_entity_ids():

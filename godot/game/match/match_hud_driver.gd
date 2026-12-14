@@ -401,12 +401,10 @@ func _network_line() -> String:
 		MatchLink.Role.GUEST:
 			if not main.link.is_ready():
 				return "CONNECTING to the host...   [F10] cancel"
-			var waiting: String = "  REACHING..." if not main.link.awaiting().is_empty() else ""
-			return "JOINED   confirmed %d   predicting %+d   remote -%d ticks%s\n  net %s" % [
+			return "JOINED   confirmed %d   predicting %+d   remote -%d ticks\n  net %s" % [
 				main.link.outcome_world().tick,
 				main.link.predicted_world().tick - main.link.outcome_world().tick,
 				main.level.tuning.interpolation_delay_ticks,
-				waiting,
 				main.link.net_stats.describe(),
 			]
 	return "LOCAL   one machine, no network"

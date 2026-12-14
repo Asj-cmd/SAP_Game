@@ -118,11 +118,6 @@ var _shadow_extras: Array[Node3D] = []
 var _rematch_asked: bool = false
 ## Start was pressed (PT14-1): the start command goes out with the next tick.
 var _start_asked: bool = false
-## Marks that the local player has ASKED for something the host has not answered.
-## The animation-on-input half of the split: the reach starts now, the outcome
-## arrives when the host says so.
-var _reach_marker: MeshInstance3D = null
-
 ## Confirmed states, kept so remote bodies can be drawn BETWEEN them.
 ##
 ## A guest is told where everyone else was, whenever packets happen to arrive.

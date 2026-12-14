@@ -248,8 +248,6 @@ func _tear_down() -> void:
 	main._view_heights.clear()
 	main._facings.clear()
 	main._body_opacity.clear()
-	if main._reach_marker != null:
-		main._reach_marker.visible = false
 	main._banner.text = ""
 	# PT6-14: the hint line is match text; never left over the title screen.
 	main._hud_hint.text = ""
