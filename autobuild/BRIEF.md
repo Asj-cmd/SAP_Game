@@ -111,3 +111,137 @@ only the rooms fixed).
 **Do NOT**: change any collision shape, zone, door, route, `house.tres` placement or sim value; touch characters;
 use non-CC0 or another game's assets; import 5-60k-triangle models undecimated; put furniture outside room
 boxes; run render sweeps beyond the two `render_stats` runs; new test files; bot-balance work.
+
+<!-- Planner 2026-12-13 (4): top PROGRESS entry is PT16-1 (no frames task): no REDO step. Briefed PT16-2..4,
+the first three open tasks in file order (PT16-* sit above PT15-11/12 in PLAN.md). -->
+
+## PT16-2 — Empty seats and empty families
+
+**Approach**
+1. Start refusal first (the cheap half). Add a pure function on `Lobby` (`net/lobby.gd`), e.g.
+   `start_refusal() -> StringName`: `&""` when the match may start, else a words key. Rule: with
+   `bots_enabled` false, every family (`team` of `seats`) must have at least one seat counted by
+   `human_actor_ids()` (HUMAN or held). With bots on it is always allowed (the fill keeps teams even).
+2. The host's Start (lobby panel's Start feud button and whatever calls `GameMain._begin_match` from the
+   lobby) checks it before `link.start_from_lobby()`; refused = nothing starts, the lobby shows the line.
+   Solo/practice (no lobby wait, bots on) is unaffected.
+3. The guest: the host puts the same line into the lobby state it publishes (`LobbyState.notice` exists;
+   check what it carries today, and if it is per-guest refusal text add a separate short field rather than
+   overloading it), and the guest's lobby panel shows it under the seats. Cleared when the rule holds again.
+4. Only seated bodies with bots off. The host decides the roster at Start: every actor that is a human seat
+   or bot-driven after `fill_bots`. Carry it in the start `MatchCommand` (it already carries `seed_value`;
+   add a roster list, encode it in `net/command_codec.gd` next to the seed) so guests step the same thing.
+   In `MatchFlowSystem._begin_match` (`sim/systems/match_flow_system.gd:67`), when the roster is non-empty,
+   `world.remove_entity` every actor not in it (empty roster = everyone, so solo, old paths and bot matches
+   are unchanged). A rematch keeps the same roster.
+5. Walk every place that counts bodies against seats and make it cope with fewer bodies: scores and
+   targets, the receipt / results (`results_panel.gd` rosters), the map's head icons, the end line-up
+   (`end_sequence.gd`, `lineup`), jail/rescue (a team whose last free member is jailed), bot plans
+   (`sim/ai/`), the HUD strips. Look for `team_size` used as "number of bodies" and for loops over
+   `populate_roster` slots; switch them to the actors that exist. `get_entity` returning null must not crash.
+6. Tests (table-driven, in `tests/lobby_test.gd`): bots off spawns only seated bodies (2 humans in a 4v4,
+   one per family -> 2 actors after start); start refused with an empty family, allowed after a seat move,
+   allowed with bots on; plus one row in the match flow's existing suite that a roster removes the others.
+
+**Already decided**
+- Words in `content/words.cfg`: `start_empty_family = Each family needs at least one player: move someone or
+  turn on bots.` Read through `Words.say` with that text as the fallback.
+- Bodies are removed at the start command, deterministically in the sim, not hidden by the renderer and not
+  skipped at `populate_roster` (the host can't know seats when the world is built).
+- A guest who joins a match already running with bots off gets no body until the next feud from the lobby;
+  log that in `DECISIONS.md` (plain decision, not REVIEW).
+- The refusal line is a REVIEW item (wording the user will see): log it as REVIEW.
+
+**Files likely touched**: `godot/net/lobby.gd`, `godot/net/lobby_state.gd`, `godot/net/command_codec.gd`,
+`godot/sim/systems/match_command.gd`, `godot/sim/systems/match_flow_system.gd`,
+`godot/game/match/match_link.gd` (start_from_lobby ~1290, fill_bots ~1364), `godot/game/match/game_main.gd`
+(`_begin_match` ~476), `godot/game/match/menu_flow.gd` (lobby Start), the lobby panel script (find it from
+`main._lobby`), `godot/game/match/results_panel.gd`, `godot/game/match/end_sequence.gd`,
+`godot/content/words.cfg`, `godot/tests/lobby_test.gd`, `DECISIONS.md`.
+
+**Done means**: the new `lobby_test` rows pass and its count baseline is raised in
+`autobuild/test_baseline.json`; every changed script parses with `--check-only` (node spawnSync); the full
+`node autobuild/verify.mjs` run ONCE at the end, just before committing, is green (tests, symmetry, bot
+match with bots on unchanged, tick budget, net_smoke tick hashes agree). No frames.
+
+**Do NOT**: hide or freeze bodies in `game/` instead of removing them in the sim; change `BotCrew.fill_lobby`'s
+even-teams rule; touch bot balance or tuning; write a new test file; start PT16-7's two-instance test here;
+run sweeps or captures.
+
+## PT16-3 — Remove the yellow ball
+
+**Approach**
+1. Delete the reach marker: `_reach_marker` var (`game_main.gd:124`), its build (`match_render.gd` ~1059-1067),
+   `_show_reach` (~772) and its caller, and the hide in `menu_flow.gd:251`.
+2. Delete the "REACHING..." part of the guest's network line (`match_hud_driver.gd:404`). Update the
+   matching expected string in `tests/match_status_test.gd` if that test reads it (~1351 is the CONNECTING one).
+3. Feedback instead: when `link.awaiting()` gains an action on the guest, start that body's reach/grab one-shot
+   at once through the existing figure animator path (the same call the confirmed grab uses); do not add a
+   new animation. If that path is not reachable in a few lines, leave the feedback out; removing the ball is
+   the task.
+4. Make waiting always clear in `net/predicted_session.gd`: an entry in `_pending` the host has refused or
+   dropped (its tick is at or below `confirmed.tick` and no confirmed batch carried it) leaves `_pending`.
+   Also clear `_pending` when this guest's seat/actor changes (TAG_SEAT) and when the match ends.
+5. Test in `tests/prediction_test.gd` (table rows): an action clears once confirmed; once refused/dropped by
+   the host; after a seat change; at match end.
+
+**Already decided**: no marker of any kind replaces the ball (no pip, no icon, no HUD word). Plain decision,
+log it in `DECISIONS.md` (not REVIEW).
+
+**Files likely touched**: `godot/game/match/game_main.gd`, `godot/game/match/match_render.gd`,
+`godot/game/match/menu_flow.gd`, `godot/game/match/match_hud_driver.gd`, `godot/net/predicted_session.gd`,
+`godot/game/match/match_link.gd` (`awaiting` ~434, seat change), `godot/tests/prediction_test.gd`,
+maybe `godot/tests/match_status_test.gd`.
+
+**Done means**: `grep _reach_marker` and `REACHING` find nothing in `godot/game`; the new `prediction_test`
+rows pass and the baseline is raised; changed scripts parse with `--check-only`; full
+`node autobuild/verify.mjs` ONCE at the end, green (net_smoke hashes agree). **Frames (one set, one redo
+at most):** one guest view: host and guest through `autobuild/run_game.mjs` (host+guest timing pattern),
+the guest's own chase view mid-match about 20 s after the start while it grabs or reaches (`--capture-press`
+`LMB`); it must show the guest's body with nothing yellow over its head and no REACHING text. Describe it in
+`PROGRESS.md`.
+
+**Do NOT**: touch the bot fill (PT16-1 is done); change prediction policy beyond clearing `_pending`; add a
+new animation or VFX; new test files; more captures than the one view.
+
+## PT16-4 — Connecting screen
+
+**Approach**
+1. Add a "connecting" card to `MainMenu` (`main_menu.gd`), built like the Join card: title
+   "Connecting to the host...", the code in large letters, a small busy dots animation, a Cancel button.
+2. In `menu_flow.gd` `_on_join` / `_launch` for `Role.GUEST`: keep the menu up with the backdrop
+   (`_show_menu_backdrop(true)`, the orbiting houses) and show the connecting card instead of closing the menu.
+   The 3D match view (seat viewports, match HUD) stays hidden until `link.is_ready()`; then close the menu
+   and go on as today (lobby panel / match).
+3. Cancel (mouse, Esc, pad B / `ui_cancel`) tears the session down and returns to the Join card with the
+   code kept: `_return_to_menu("")` then `main._menu.show_join_problem("", code)` (same as `_return_to_join`
+   without a problem). F10 keeps working too.
+4. After the deadline (`MatchLink.JOIN_DEADLINE_MS`, 10 s, unchanged) the existing failure path
+   (`_return_to_join(UNREACHABLE)`) shows the Join card with the red `join_unreachable` line; that is the
+   "Couldn't reach the host" card. Put a short "what to check" second line under it (code right, host still in
+   the lobby, same network/Tailscale). PT16-5 rewrites the Tailscale wording; leave a placeholder sentence.
+5. Remove the debug "CONNECTING to the host... [F10] cancel" from `match_hud_driver.gd:403` (return "" or the
+   card's state) and update `tests/match_status_test.gd` ~1351 to match.
+
+**Already decided**
+- Words in `content/words.cfg`: `join_connecting = Connecting to the host...`, `join_cancel = Cancel`, and
+  `join_unreachable_check = Check the code with the host, that they are still in the lobby, and that you are
+  on the same network or tailnet.` Style the card like the Join card (same panel, fonts, button styles);
+  no new theme. Log the card look as REVIEW in `DECISIONS.md`.
+- No new timeout and no change to the transport's own timeout.
+
+**Files likely touched**: `godot/game/match/main_menu.gd`, `godot/game/match/menu_flow.gd`,
+`godot/game/match/match_hud_driver.gd`, `godot/game/match/game_main.gd` (only if the seat views must stay
+hidden), `godot/content/words.cfg`, `godot/tests/match_status_test.gd` (expected line), `DECISIONS.md`.
+
+**Done means**: changed scripts parse with `--check-only`; the full `node autobuild/verify.mjs` ONCE at the
+end, green (net_lobby / net_smoke still join). **Frames (one set, one redo at most):** two shots with no
+host running, `node autobuild/run_game.mjs -- --join=<a code that passes LobbyCode.looks_valid>
+--capture-path=...`: (a) `--capture-delay=3`: the connecting card over the orbiting houses, the code shown,
+Cancel visible, no under-ground view, no debug text; (b) `--capture-delay=13`: the Join card with the code
+kept and the red "Couldn't reach the host" line plus the check line, nothing clipped. If `--join` with
+`--capture` skips the menu (`menu_flow.gd:31`), make the capture path show the card rather than adding a new
+tool. Describe both in `PROGRESS.md`.
+
+**Do NOT**: write PT16-5's Tailscale/macOS text beyond the placeholder line; change `JOIN_DEADLINE_MS` or the
+ENet/Steam timeouts; restyle the other menu cards; new test files; more than the two shots.
