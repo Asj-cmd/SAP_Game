@@ -38,6 +38,10 @@ var _seats: Dictionary[int, Seat] = {}
 ## Why the last fill_lobby() placed fewer bots than asked for. Empty when it
 ## did what was requested.
 var declined_reason: String = ""
+## PT16-1: actors a person holds (on a host, every human seat of the lobby, guests
+## included). fill_lobby counts them as seated whatever list its caller hands it, so
+## no fill ever puts a bot on a person's body. Kept up to date by MatchLink.
+var reserved: Array[int] = []
 
 static func create(bot_profile: BotProfileDef, graph: NavGraph, seed_value: int) -> BotCrew:
 	var crew: BotCrew = BotCrew.new()
@@ -94,9 +98,9 @@ func fill_lobby(world: SimWorld, human_actor_ids: Array[int], max_bots: int) -> 
 	for team_id: StringName in team_ids:
 		occupied[team_id] = 0
 	var taken: Dictionary[int, bool] = {}
-	for actor_id: int in human_actor_ids:
+	for actor_id: int in human_actor_ids + reserved:
 		var actor: SimEntity = world.get_entity(actor_id)
-		if actor == null or not actor.is_actor():
+		if actor == null or not actor.is_actor() or taken.has(actor_id):
 			continue
 		taken[actor_id] = true
 		if occupied.has(actor.team):

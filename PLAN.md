@@ -848,7 +848,7 @@ the end. Where a task asks for tests, add the checks to the existing test files 
 asked for it. Stay inside the P1-1 budgets on the GT 730M, High and Low presets. The characters stay as they
 are.
 
-- [ ] **PT16-1 Bots drive a guest's body.** The guest joined and took a seat; the host turned on "Fill empty
+- [x] **PT16-1 Bots drive a guest's body.** *(Done 2026-12-13: cause confirmed: `_begin_match` and F3 filled with `_seated_actors()` (this machine's seats only). `BotCrew.reserved` (the lobby's human seats) is honoured by every `fill_lobby`; `MatchLink.fill_bots` is the one fill the game calls. `net_smoke` fails if a bot drives the guest. `bot_director_test` 122 -> 134 (all in that suite; lobby_test unchanged). No windowed two-instance run (PT16-7). See PROGRESS.md.)* The guest joined and took a seat; the host turned on "Fill empty
   seats with bots" and started; a bot drove the guest's body all match while the guest's inputs did nothing.
   With bots off the guest could play. Reproduce with two instances (host and guest on this PC), find the
   cause (look at `BotCrew.fill_lobby`, `crew.release`, seat changes after the bots filled, the guest's actor

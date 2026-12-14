@@ -48,6 +48,8 @@ var _guest_start: Vector3 = Vector3.ZERO
 var _guest_moved: float = 0.0
 var _peak_humans: int = 0
 var _peak_bots: int = 0
+## PT16-1: host frames on which a bot drove the guest's body (must stay 0).
+var _guest_bot_frames: int = 0
 var _done: bool = false
 ## `--net-smoke-digests`: every tick's full digest too, to find WHAT differs.
 var _digests: FileAccess = null
@@ -127,8 +129,13 @@ func _watch_host(link: MatchLink, truth: SimWorld) -> void:
 	elif truth.get_entity(_guest_actor) != null:
 		var at: Vector3 = truth.get_entity(_guest_actor).position
 		_guest_moved = maxf(_guest_moved, Vector2(at.x - _guest_start.x, at.z - _guest_start.z).length())
+		if link.crew.drives(_guest_actor):
+			_guest_bot_frames += 1
 	if truth.tick >= _ticks + HOST_EXTRA_TICKS:
-		_finish(_guest_actor != SimEntity.NO_ENTITY, "")
+		if _guest_bot_frames > 0:
+			_finish(false, "a bot drove the guest's body on %d frames" % _guest_bot_frames)
+		else:
+			_finish(_guest_actor != SimEntity.NO_ENTITY, "")
 
 func _walk_guest(link: MatchLink, truth: SimWorld) -> void:
 	if _seated_ms < 0:
@@ -164,6 +171,7 @@ func _finish(ok: bool, problem: String) -> void:
 		summary["guest_moved"] = roundi(_guest_moved)
 		summary["humans"] = _peak_humans
 		summary["bots"] = _peak_bots
+		summary["guest_bot_frames"] = _guest_bot_frames
 	else:
 		summary["seated_ms"] = _seated_ms
 	var truth: SimWorld = _game.link.outcome_world() if _game.link != null else null

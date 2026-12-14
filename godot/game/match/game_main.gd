@@ -477,11 +477,9 @@ func _begin_match() -> void:
 	# Random members are drawn now (PT4-3); this machine's body may have moved.
 	link.start_from_lobby()
 	_follow_seat()
-	if link.lobby.bots_enabled:
-		link.lobby.note_fill(
-			link.crew.fill_lobby(world, _seated_actors(), world.actor_ids().size()),
-			link.crew.declined_reason
-		)
+	# PT16-1: through the link, which reserves every person's seat (a guest's too;
+	# `_seated_actors` lists only this machine's).
+	link.fill_bots(_seated_actors())
 	# PT14-1: the start (with this match's seed) goes out with the next tick,
 	# through link.advance like every other command, so a seated guest steps it on
 	# the same tick. Stepped here on the host world directly, it never reached the
@@ -1483,10 +1481,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bots_enabled = not _bots_enabled
 			link.lobby.bots_enabled = _bots_enabled
 			if _bots_enabled:
-				link.lobby.note_fill(
-					link.crew.fill_lobby(world, _seated_actors(), world.actor_ids().size()),
-					link.crew.declined_reason
-				)
+				link.fill_bots(_seated_actors())
 			else:
 				for actor_id: int in link.crew.actor_ids():
 					link.crew.release(world, actor_id)

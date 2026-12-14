@@ -13,7 +13,7 @@ extends SceneTree
 ##   3. Filling a lobby is FAIR. A bot may never be the reason one side is
 ##      bigger, and declining to add one is a legitimate outcome.
 
-const EXPECTED_CHECKS: int = 122 # 87 + 9 PT14-1 match seed + 14 PT14-8 plans + 12 difficulty
+const EXPECTED_CHECKS: int = 134 # 87 + 9 PT14-1 match seed + 14 PT14-8 plans + 12 difficulty + 12 PT16-1
 
 const RADIUS: float = 10.0
 const FLOOR_TOP: float = 10.0
@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_test_match_seed()
 	_test_team_plans()
 	_test_difficulty()
+	_test_people_keep_their_bodies()
 
 	# Counted BEFORE the guard's own failure is added, or a suite that skipped a
 	# case reports the total it was supposed to reach and reads as a paradox.
@@ -198,6 +199,84 @@ func _scripts_under(directory: String) -> PackedStringArray:
 	for entry: String in DirAccess.get_directories_at(directory):
 		found.append_array(_scripts_under("%s/%s" % [directory, entry]))
 	return found
+
+# ---- PT16-1: a seat with a person is never driven ----
+
+## A host link over a 2v2 fixture world: the host and one guest admitted, bots on
+## or off. Returns [link, host actor, guest actor].
+func _hosted(bots: bool) -> Array:
+	var world: SimWorld = _world(2)
+	var lobby: Lobby = Lobby.create(0, bots)
+	lobby.seat_roster(world)
+	var host_seat: LobbySeat = lobby.admit("host", SessionTransport.HOST_PEER, "Host", 0).seat
+	var guest_seat: LobbySeat = lobby.admit("guest", 7, "Ana", 0).seat
+	var link: MatchLink = MatchLink.new()
+	link.role = MatchLink.Role.HOST
+	link.identity = "host"
+	link.lobby = lobby
+	link.crew = _crew(world)
+	link._authoritative = world
+	return [link, host_seat.actor_id if host_seat != null else -1,
+		guest_seat.actor_id if guest_seat != null else -1]
+
+## Who drives what, as "host:<bot?> guest:<bot?> bots:<n>".
+func _driven(link: MatchLink, host_actor: int, guest_actor: int) -> String:
+	return "host:%s guest:%s bots:%d" % [link.crew.drives(host_actor), link.crew.drives(guest_actor),
+		link.crew.count()]
+
+## The user's playtest 16: with "Fill empty seats with bots" on, a bot drove the
+## guest's body all match, because the game's own fill listed only the host's seats.
+func _test_people_keep_their_bodies() -> void:
+	# Teeth: the raw fill handed only the host's seat takes the guest's body.
+	var raw: Array = _hosted(true)
+	var raw_link: MatchLink = raw[0]
+	raw_link.crew.fill_lobby(raw_link._authoritative, [raw[1]] as Array[int], 4)
+	_check("people/teeth: a fill told only of the host's seat takes the guest's body",
+		raw_link.crew.drives(raw[2]), true)
+
+	# The game's fill at Start (host's own seats only), through the link.
+	var start: Array = _hosted(true)
+	var link: MatchLink = start[0]
+	_check("people/guest seated on the other family", link._authoritative.get_entity(start[1]).team
+		!= link._authoritative.get_entity(start[2]).team, true)
+	link.fill_bots([start[1]] as Array[int])
+	_check("people/the Start fill leaves both people's bodies alone",
+		_driven(link, start[1], start[2]), "host:false guest:false bots:2")
+	# A second fill (the F3 switch, or Start after the lobby's own refill) adds none.
+	link.fill_bots([start[1]] as Array[int])
+	_check("people/a second fill adds nothing", _driven(link, start[1], start[2]),
+		"host:false guest:false bots:2")
+	# Even the raw fill, once the link has reserved the seats.
+	link.crew.fill_lobby(link._authoritative, [] as Array[int], 4)
+	_check("people/a raw fill after the link reserved the seats", link.crew.drives(start[2]), false)
+
+	# After the fill the guest moves onto a bot's seat on the host's family: the bot
+	# lets go, and the seat the guest left gets one.
+	var host_team: StringName = link._authoritative.get_entity(start[1]).team
+	var guest_team: StringName = link._authoritative.get_entity(start[2]).team
+	var guest_slot: int = link._authoritative.get_entity(start[2]).slot
+	var bot_seat: LobbySeat = null
+	for seat: LobbySeat in link.lobby.seats:
+		if seat.team == host_team and seat.actor_id != start[1]:
+			bot_seat = seat
+	_check("people/the host's family has a bot seat after the fill",
+		bot_seat != null and link.crew.drives(bot_seat.actor_id), true)
+	if bot_seat != null:
+		link.host_move(guest_team, guest_slot, host_team, bot_seat.slot)
+		var moved: LobbySeat = link.lobby.seat_of("guest")
+		var now_at: int = moved.actor_id if moved != null else -1
+		_check("people/the guest is on the new seat", now_at, bot_seat.actor_id)
+		_check("people/its bot let go", link.crew.drives(now_at), false)
+		_check("people/the seat it left is filled", link.crew.drives(start[2]), true)
+		_check("people/two people, two bots", [link.crew.drives(start[1]), link.crew.count()], [false, 2])
+
+	# Bots off while the guest sat down, then the lobby switch turned on.
+	var late: Array = _hosted(false)
+	var late_link: MatchLink = late[0]
+	_check("people/bots off: no bot", late_link.crew.count(), 0)
+	late_link.set_bots(true)
+	_check("people/the switch turned on after the guest sat leaves it alone",
+		_driven(late_link, late[1], late[2]), "host:false guest:false bots:2")
 
 # ---- 2. filling a lobby fairly ----
 

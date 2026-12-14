@@ -1354,9 +1354,20 @@ func _after_seats_moved() -> void:
 	publish_lobby()
 
 func _refill() -> void:
+	fill_bots()
+
+## The bot fill (PT16-1), the one way any caller fills seats: bots (when on) take
+## only seats no person holds. Every human seat of the lobby, a guest's included,
+## is reserved on the crew first, plus `local_seats` (this machine's own seats, e.g.
+## the debug split's second player), so a caller that knows only its own seats
+## can no longer hand a guest's body to a bot.
+func fill_bots(local_seats: Array[int] = []) -> void:
+	if lobby == null or crew == null or _authoritative == null:
+		return
+	crew.reserved = lobby.human_actor_ids()
 	if lobby.bots_enabled:
 		lobby.note_fill(
-			crew.fill_lobby(_authoritative, lobby.human_actor_ids(), _authoritative.actor_ids().size()),
+			crew.fill_lobby(_authoritative, local_seats, _authoritative.actor_ids().size()),
 			crew.declined_reason
 		)
 
