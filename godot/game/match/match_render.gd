@@ -245,6 +245,11 @@ func _render(alpha: float, delta: float) -> void:
 		# turned with the camera's yaw.
 		var chase: ChaseCamera = main._cameras[0]
 		main.audio.set_listener(chase.world_position(), chase.rig.position, chase.right())
+		# PT15-11: indoors (a room's zone) or out (a yard, or no zone) at the body the
+		# camera follows; the ambience holds a changed answer before it counts.
+		if main.audio.ambience != null:
+			var zone: ZoneDef = truth.zone_at(chase.rig.position)
+			main.audio.ambience.set_indoors(zone != null and not zone.outdoor)
 	var own_body: SimEntity = truth.get_entity(mine) if mine != SimEntity.NO_ENTITY else null
 	main.audio.match_state(truth, own_body.team if own_body != null else &"")
 	_feedback_scores(truth)

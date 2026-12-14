@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 428 # +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 434 # +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_kid_swap_setting()
 	_test_screen_fade()
 	_test_performance()
+	_test_ambience()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -583,6 +584,35 @@ func _test_crouch_rule() -> void:
 # PA-1: Settings "Colours", saved by name under [video]; missing or unknown is
 # standard. The pick puts the safe pair (Okabe-Ito blue #0072B2 / orange #E69F00,
 # contrast >= 2.0) into the theme in place and gives the standard set back exactly.
+## PT15-11: Settings "Background ambience": on by default and for an older file
+## without it; a saved value reads back.
+func _test_ambience() -> void:
+	var saved: Array[Array] = [
+		# name, file text, ambience
+		["no file", null, true],
+		["old file without it", "[audio]\nmaster=0.5\nfootsteps=0.4\n", true],
+		["saved off", "[audio]\nambience=false\n", false],
+		["saved on", "[audio]\nambience=true\n", true],
+	]
+	for case: Array in saved:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("ambience, %s" % case[0], settings.ambience, case[2])
+	for value: bool in [false, true]:
+		_remove()
+		var written: PlayerSettings = PlayerSettings.new()
+		written.ambience = value
+		written.save_to(TEST_PATH)
+		var read: PlayerSettings = PlayerSettings.new()
+		read.load_from(TEST_PATH)
+		_check("ambience round trip %s" % value, read.ambience, value)
+	_remove()
+
 ## PT16-6: the three Performance values (saved, old file, hand-edited values), the
 ## first-launch preset by graphics chip, the 3D scale product and its floor, and
 ## the Mac renderer override file.

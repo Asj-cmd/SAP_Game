@@ -65,6 +65,11 @@ func _init() -> void:
 		func(v: float) -> void: PlayerSettings.current().set_volume(&"SFX", v))
 	_slider(left, "Footsteps (0 = off)", settings.footsteps_volume, 0.0, 1.0,
 		func(v: float) -> void: PlayerSettings.current().set_volume(&"Footsteps", v))
+	# PT15-11: the match background (on the Effects volume).
+	var ambience_box: CheckBox = CheckBox.new()
+	ambience_box.button_pressed = settings.ambience
+	ambience_box.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_ambience(on))
+	_row(left, Words.say(&"settings_ambience", "Background ambience"), ambience_box)
 
 	left.add_child(_heading("Picture"))
 	var quality_box: OptionButton = OptionButton.new()

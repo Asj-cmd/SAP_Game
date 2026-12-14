@@ -124,6 +124,8 @@ var _screen: StringName = &"menu"
 ## The music's state as `music_step` last left it (PT13-2): volume_db, paused,
 ## playing (has a playback, running or paused), position (seconds).
 var _music_state: Dictionary = {}
+## PT15-11: the match background (wind, room tone, far-off one-shots), own players.
+var ambience: Ambience = null
 var _listener: Vector3 = Vector3.ZERO
 var _has_listener: bool = false
 ## PT15-10: the body the camera follows (pan is measured from it) and the camera's
@@ -169,6 +171,8 @@ func _ready() -> void:
 		_music.volume_db = MUSIC_MENU_DB
 		_music.play()
 		_music_state = {"volume_db": MUSIC_MENU_DB, "paused": false, "playing": true, "position": 0.0}
+	ambience = Ambience.new()
+	add_child(ambience)
 	# Every button in every panel clicks, whoever builds it.
 	get_tree().node_added.connect(_on_node_added)
 
@@ -188,6 +192,8 @@ func _on_node_added(node: Node) -> void:
 func _process(delta: float) -> void:
 	_collect_warm(false)
 	_step_music(delta)
+	if ambience != null:
+		ambience.step(delta, _screen == &"match", PlayerSettings.current().ambience)
 
 ## One frame of the music (PT13-2): read what the player is really doing, step it
 ## with `music_step` toward what `_screen` wants, and copy the result onto the

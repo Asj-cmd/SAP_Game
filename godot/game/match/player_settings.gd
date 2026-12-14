@@ -83,6 +83,10 @@ var music_volume: float = 0.6
 ## Footsteps have their own bus and slider (PT2-3); 0 turns them off.
 const FOOTSTEPS_DEFAULT: float = 0.4
 var footsteps_volume: float = FOOTSTEPS_DEFAULT
+## Settings "Background ambience" (PT15-11): wind, room tone and far-off sounds in a
+## match, on the Effects volume. Saved as `[audio] ambience`; an older file without it
+## reads as on.
+var ambience: bool = true
 var keys: Dictionary[StringName, int] = DEFAULT_KEYS.duplicate()
 ## The first-run guide has been finished (or skipped) on this machine.
 var guide_done: bool = false
@@ -282,6 +286,10 @@ func set_player_name(text: String) -> void:
 ## The name this player is shown as: the typed one, or "Player".
 func shown_name() -> String:
 	return player_name if player_name != "" else LobbyState.DEFAULT_PLAYER
+
+func set_ambience(on: bool) -> void:
+	ambience = on
+	save()
 
 func set_hints(on: bool) -> void:
 	hints = on
@@ -525,6 +533,7 @@ func load_from(path: String) -> bool:
 	effects_volume = clampf(float(file.get_value("audio", "effects", effects_volume)), 0.0, 1.0)
 	music_volume = clampf(float(file.get_value("audio", "music", music_volume)), 0.0, 1.0)
 	footsteps_volume = clampf(float(file.get_value("audio", "footsteps", footsteps_volume)), 0.0, 1.0)
+	ambience = bool(file.get_value("audio", "ambience", ambience))
 	guide_done = bool(file.get_value("firstrun", "guide_done", guide_done))
 	hints = bool(file.get_value("firstrun", "hints", hints))
 	first_round_done = bool(file.get_value("firstrun", "first_round_done", first_round_done))
@@ -579,6 +588,7 @@ func save_to(path: String) -> void:
 	file.set_value("audio", "effects", effects_volume)
 	file.set_value("audio", "music", music_volume)
 	file.set_value("audio", "footsteps", footsteps_volume)
+	file.set_value("audio", "ambience", ambience)
 	file.set_value("firstrun", "guide_done", guide_done)
 	file.set_value("firstrun", "hints", hints)
 	file.set_value("firstrun", "first_round_done", first_round_done)
