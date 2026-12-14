@@ -31,44 +31,6 @@ blades in a white pot. Bedroom: oak wardrobes and bed frame fine; the duvet and 
 visible. Walls, carpet, floors unchanged. Shapes are still Kenney boxes (the worker said no CC0 fit; accepted), but
 the flat fabric and worktop surfaces are cheap to fix: REDO items at the top of PT15-13. Briefed PT15-13..15. -->
 
-## PT15-13 — Realistic exterior
-
-REDO (from PT15-12):
-REDO: Rugs (kitchen, back-hall runner, landing, any `rug` / `doormat`) are flat colour cards with a cream border. Give their theme fabric row a woven-textile COLOUR texture (Poly Haven / ambientCG CC0 fabric or rug texture, 512², VRAM-compressed, mipmaps), keeping today's colours as the tint and the border.
-REDO: The bed's duvet and pillows read as one flat grey (the linen normal map is invisible at play distance). Give the bed fabric a visible weave in its colour texture (same CC0 fabric family as the rugs) and a slightly lighter pillow tint.
-REDO: Kitchen worktops are flat navy: give the worktop row a CC0 stone/granite colour texture (dark grey-brown, not navy); the fridge / microwave / hob get a faint brushed-metal or enamel roughness variation instead of flat white. Theme rows only, no new meshes. Check all three in the PT15-13 "after" set (add `room_a_gf_kitchen`, `room_a_up_bedroom`, `room_a_up_landing_se`).
-
-**Approach**
-1. Shoot the "before" set FIRST, before any change (see Done means): `node autobuild/verify.mjs --frames-only --views=ext_` plus `lot_overview`, saved to `autobuild/frames/pt15_13/before/`.
-2. Do the three REDO items above (theme rows in `art/theme/default_theme.tres` / `ArtTheme`, textures via `autobuild/fetch_texture.mjs` or `fetch_polyhaven.mjs`). Low keeps working (normal maps already off there).
-3. Ground: lawn gets low-frequency variation (a second, large-scale tint/detail texture or a noise term in the ground material: patches of drier and greener grass); road gets a CC0 asphalt texture, pavements a concrete-slab texture, gravel a real gravel texture. All world-triplanar or world-UV like PT15-12's oak.
-4. Hedges (`_hedge`, `_garden_hedge`): keep the boxes and their extents; dress them with a CC0 leaf/hedge colour + normal texture (world-triplanar, ~1.5 m repeat) and a slightly irregular top edge only if it is a cheap vertex jitter on the drawn mesh.
-5. Trees (`_tree`, today blob crowns): check Poly Haven's model list (`fetch_polyhaven.mjs`) for a CC0 tree that decimates to ≤ 3,000 triangles with alpha-scissor leaf cards; use 2-3 variants instanced (MultiMesh per variant), no shadow casting for the belt trees. If none survives decimation (look at it), keep the trunk + crown layout and give crowns a leaf texture with alpha-scissor cards and trunks a bark texture.
-6. Cars (`STREET_CARS` / `ALL_CARS`, Kenney car kit): look for a CC0 realistic car that fits the Kenney boxes (Poly Haven first); if none, keep the shapes and dress them through theme rows: metallic paint (low roughness, one colour per car), dark tinted glass, rubber tyres, chrome trim. Same rule for street furniture (lamps, mailbox, bins, hydrant, sign).
-7. Fences / railings: timber fence panels a CC0 weathered-plank texture; railings painted metal. Keep `fence_cutaway.gdshader` working on them.
-8. The pool exists only in the end set (`EndSet._pool`, `end_set.gd` ~line 1475). Here: a shared water material (new `game/art/water.gdshader`: two scrolling normal maps, depth-tinted blue-green, Compatibility-safe) and a CC0 pool-tile texture on the coping; `_pool` uses them. PT15-15 reuses them; do not restage the end set.
-9. render_stats on the ext_ views and the three gate views; then the after set; then verify once.
-
-**Already decided**
-- Shapes and positions of every exterior piece stay; only materials/meshes change. Collision, zones, routes and `SimWorld` untouched (exterior pieces are presentation; the blocker boxes come from the level, not from these meshes).
-- Realism through shared theme materials first, per-piece models only where a CC0 model fits its box (the PT15-12 rule, DECISIONS 2026-12-14). Imports through `tools/import_asset.gd` (`--keep-textures` for pieces with their own maps), recorded in `ASSETS.md`.
-- Textures 512² (1024² only for the lawn/road), VRAM-compressed, mipmaps. No new lights.
-- Log as REVIEW in DECISIONS: the tree choice (model or textured cards), the car choice, the water look. Plain log: texture picks, the redo rows.
-- Gate tripwires may be raised by at most what is measured + ~3 % (logged), like PT15-12; draws must stay within 1000 / triangles 300k per view.
-
-**Files likely touched**
-`godot/game/art/exterior_builder.gd`, `godot/game/art/art_theme.gd`, `godot/art/theme/default_theme.tres`, `godot/game/match/world_backdrop.gd` (`ground`, only if the lawn material lives there), `godot/game/match/end_set.gd` (`_pool` materials only), `godot/game/art/water.gdshader` (new), `godot/art/props/polyhaven/` (new models if any), `godot/art/textures/` (new textures; check the folder PT15-12 used), `ASSETS.md`, `DECISIONS.md`, `autobuild/render_budget.json` (gate numbers only if needed), `PROGRESS.md`.
-
-**Done means**
-- Full `node autobuild/verify.mjs` ONCE at the end, just before committing: healthy; suites at their counts; symmetry 190/190; bot match identical to PT15-12's (3v3 team_b 49 / 433 s; 1v1 team_b 9 / 382 s) since nothing in the sim changes; render gates pass.
-- ONE capture set, before/after: `before/` and `after/` of the `ext_` views + `lot_overview` (after also `room_a_gf_kitchen`, `room_a_up_bedroom`, `room_a_up_landing_se` for the REDO, and one end-set pool frame: `--capture-stage=end --capture-end-at=7` from a winner's seat). Each after frame must show: textured lawn with visible variation, asphalt road, textured hedges, trees that are not blobs, cars with glossy paint and dark glass, nothing floating, no z-fighting on ground layers, fence cutaway still working in `cam_fence_backed`; rugs/duvet with a visible weave, a stone worktop; the pool water not a flat colour. At most one redo of the frames that fail. Describe what each frame shows in PROGRESS.md.
-
-**Do NOT**
-- Move, resize or remove any hedge, fence, railing, gate, car or tree position; touch collision, zones, `content/` numbers or the sim.
-- Re-stage the end set, its roles or camera (PT15-15's job); build lighting changes (PT15-14).
-- Run sweeps, bot-balance work, or extra frame sets; write new test files.
-- Use a non-CC0 or login-only source; use any paid credits.
-
 ## PT15-14 — Lighting trial
 
 **Approach**

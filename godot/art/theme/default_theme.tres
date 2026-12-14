@@ -148,7 +148,7 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="ext_hedge_base"]
 resource_name = "ext_hedge_base"
-albedo_color = Color(0.32, 0.44, 0.46, 1)
+albedo_color = Color(0.44, 0.57, 0.54, 1)
 albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
 uv1_scale = Vector3(0.0067, 0.0067, 1)
@@ -156,7 +156,7 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="ext_hedge_hi"]
 resource_name = "ext_hedge_hi"
-albedo_color = Color(0.74, 0.88, 0.86, 1)
+albedo_color = Color(0.58, 0.72, 0.65, 1)
 albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
 uv1_scale = Vector3(0.0067, 0.0067, 1)
@@ -164,7 +164,7 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="ext_hedge_top"]
 resource_name = "ext_hedge_top"
-albedo_color = Color(1.02, 1.02, 0.9, 1)
+albedo_color = Color(0.72, 0.82, 0.7, 1)
 albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
 uv1_scale = Vector3(0.0067, 0.0067, 1)
@@ -379,7 +379,7 @@ albedo_texture = ExtResource("t_linen")
 roughness = 1.0
 normal_enabled = true
 normal_texture = ExtResource("t_linen_nor")
-uv1_scale = Vector3(0.03, 0.03, 0.03)
+uv1_scale = Vector3(0.008, 0.008, 0.008)
 uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 5
@@ -426,7 +426,7 @@ resource_name = "dressing_cloth"
 albedo_color = Color(1.95, 2.0, 2.09, 1)
 albedo_texture = ExtResource("t_herringbone")
 roughness = 1.0
-uv1_scale = Vector3(0.022, 0.022, 0.022)
+uv1_scale = Vector3(0.007, 0.007, 0.007)
 uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 5

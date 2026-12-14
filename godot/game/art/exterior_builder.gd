@@ -787,9 +787,9 @@ static func street_material(key: StringName, theme: ArtTheme) -> Material:
 		# touch of metal; everything else in the street stays satin.
 		made.vertex_color_use_as_albedo = true
 		made.vertex_color_is_srgb = true
-		made.roughness = 0.2
-		made.metallic = 0.25
-		made.metallic_specular = 0.7
+		made.roughness = 0.12
+		made.metallic = 0.45
+		made.metallic_specular = 0.8
 	else:
 		made.vertex_color_use_as_albedo = true
 		made.vertex_color_is_srgb = true

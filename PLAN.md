@@ -976,7 +976,7 @@ are.
   dressed believably. Keep every collision shape, door and route so bots and players move as before
   (`verify.mjs`). Decimate and use LODs to stay in budget; Low may use simpler versions. **Frames allowed:
   one before/after set of every room (the "before" half shot before the first change), at most one redo.**
-- [ ] **PT15-13 Realistic exterior.** The same outside (built in `game/art/exterior_builder.gd`): trees
+- [x] **PT15-13 Realistic exterior.** *(Done 2026-12-14: no CC0 tree or car model fits, so the shapes stay and the materials change: tree crowns are a dark leafy core plus 50 alpha-scissor beech-leaf spray cards each (ambientCG LeafSet024, composed by `tools/make_foliage.gd`); every hedge band wears a seamless beech-leaf tile; the lawn gets large dry / lush patches (detail layer); car bodies a clear-coat surface; pool water `water.gdshader`, tiled wall, paving coping; REDO: granite worktop (fixed), linen bed and herringbone dressing cloth (their weave still not visible). Approach 438 draws / 254,970 triangles. Frames in `autobuild/frames/pt15_13/`, one redo. See PROGRESS.md.)* The same outside (built in `game/art/exterior_builder.gd`): trees
   (today cartoon blobs), hedges, fences, cars (today the Kenney car kit), street furniture, ground variation
   and the pool, realistic CC0 models and textures matching the house. Keep collision and routes. **Frames
   allowed: one before/after set (the "before" half shot before the first change), at most one redo.**

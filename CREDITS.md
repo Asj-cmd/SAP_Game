@@ -13,7 +13,7 @@ Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Ken
 Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), and two samples, Wooden Table 02 and Arm Chair 01.
 
 ## Surfaces
-Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, asphalt, bark, pavement, gravel and weathered planks.
+Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, wool herringbone, granite, asphalt, bark, pavement, gravel and weathered planks; the trees' and hedges' leaves are made from ambientCG's LeafSet024 beech leaves.
 
 ## Sound effects
 Footsteps, impacts, cloth, paper, leather, clicks, bell and the results till bell: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
