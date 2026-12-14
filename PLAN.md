@@ -889,7 +889,7 @@ are.
   once the host confirms or refuses it, after a seat change, and at the end of the match (in
   `tests/prediction_test.gd` or the session's existing test).
 
-- [ ] **PT16-4 Connecting screen.** While a guest connects, the camera shows the empty world from under the
+- [x] **PT16-4 Connecting screen.** *(Done 2026-12-14: a connecting card on the menu (title, code, busy dots, Cancel) over the menu backdrop, the match view hidden until seated; Cancel / Esc / B / F10 back to the Join card with the code; a failed join shows "Couldn't reach the host." and a check line (placeholder for PT16-5). Two frames. See PROGRESS.md.)* While a guest connects, the camera shows the empty world from under the
   ground, with "CONNECTING to the host... [F10] cancel" in debug text. Show a proper connecting card over
   the menu backdrop: "Connecting to the host...", the code, a Cancel button, and after about 10 s the clear
   "Couldn't reach the host" message with what to check. Frames allowed. Facts: the line is
