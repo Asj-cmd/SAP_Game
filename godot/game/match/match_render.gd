@@ -246,9 +246,11 @@ func _render(alpha: float, delta: float) -> void:
 		var chase: ChaseCamera = main._cameras[0]
 		main.audio.set_listener(chase.world_position(), chase.rig.position, chase.right())
 		# PT15-11: indoors (a room's zone) or out (a yard, or no zone) at the body the
-		# camera follows; the ambience holds a changed answer before it counts.
+		# camera follows; the ambience holds a changed answer before it counts. The rig
+		# sits at the body's feet: half a metre up keeps a landing dip or a floor-level
+		# box edge from reading as outdoors.
 		if main.audio.ambience != null:
-			var zone: ZoneDef = truth.zone_at(chase.rig.position)
+			var zone: ZoneDef = truth.zone_at(chase.rig.position + Vector3(0.0, 50.0, 0.0))
 			main.audio.ambience.set_indoors(zone != null and not zone.outdoor)
 	var own_body: SimEntity = truth.get_entity(mine) if mine != SimEntity.NO_ENTITY else null
 	main.audio.match_state(truth, own_body.team if own_body != null else &"")

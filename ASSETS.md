@@ -150,6 +150,22 @@ Proof: the saved OpenGameArt pages and `SOURCE.txt` in `autobuild/Incoming/music
 | `godot/content/music/candidates/deliberate_concealment.ogg` | "Deliberate Concealment", northivanastan | CC0 | https://opengameart.org/content/deliberate-concealment | **Candidate, not shipped.** No (157.0 s, sound to 155.9 s) | 237269cf…cb2b |
 | `godot/content/music/candidates/sneaking_around.ogg` | "Sneaking Around", Umplix | CC0 | https://opengameart.org/content/sneaking-around | **Candidate, not shipped.** The site's own .ogg rendition of the .wav (88.0 s, sound 0.3..85.9 s) | da948cd5…9ba0 |
 
+## Match ambience (PT15-11), fetched / made 2026-12-14
+Recordings fetched from OpenGameArt with a generic client (licence read on each page: CC0 1.0); sources kept outside the repo (`C:/Users/Jampa/cg_scratch/oga/`, sha256 below). Cut, summed to mono, low-passed (far off), faded and levelled by `godot/tools/make_ambience.gd cut`, encoded with `autobuild/encode_ogg.mjs` q4. Wind, room tone and the car pass are **generated** by `godot/tools/make_ambience.gd` (filtered noise and tones, fixed seeds; the project's own, CC0 like the rest of our work). Beds are made at -24 dBFS RMS, one-shots at a -12 dBFS loudest 100 ms (peaks capped at -1 dBFS); `Ambience` sets the heard level. `godot/content/ambience/candidates/` has a `.gdignore` and is in both presets' `exclude_filter`.
+
+| File | Name / author | Licence | URL | Modified? | sha256 of the file |
+|---|---|---|---|---|---|
+| `godot/content/ambience/wind.ogg` | Generated, seed 1511 (24 s seamless loop) | Own (CC0) | — | `make_ambience wind … -24 24 1511` | 1984b485…0c9f |
+| `godot/content/ambience/room_tone.ogg` | Generated, seed 1511 (20 s seamless loop, faint 50/100 Hz hum) | Own (CC0) | — | `make_ambience room … -24 20 1511` | d9ba0b66…7187 |
+| `godot/content/ambience/car_pass.ogg` | Generated distant car pass (7 s) | Own (CC0) | — | `make_ambience car … -12 7 1511` | 817a0b23…94de |
+| `godot/content/ambience/birds_1.ogg`, `birds_2.ogg`, `birds_3.ogg` | "Ambient Bird Sounds" `birds-isaiah658.ogg`, isaiah658 (source 359e4e3f…e35f) | CC0 | https://opengameart.org/content/ambient-bird-sounds | Yes: 0.5-5.0 s, 9.5-13.5 s, 23-29 s; mono, 5 kHz low-pass, 150 ms fades | 825c4595…741f, 974d8377…7886, 3e0ec0e3…e0c1 |
+| `godot/content/ambience/dog_bark.ogg` | "Dog barking mono" `dog_barking_mono.wav`, HaelDB (source bbd0f908…9451) | CC0 | https://opengameart.org/content/dog-barking-mono | Yes: whole 2.04 s, 2 kHz low-pass, 20 ms fades | ecba094f…60e8 |
+| `godot/content/ambience/candidates/wind_gusty.ogg` | Generated, seed 2207, stronger gusts | Own (CC0) | — | **Candidate, not shipped** | ebc8e9ea…f8ae |
+| `godot/content/ambience/candidates/room_tone_hum.ogg` | Generated, seed 1511, louder hum | Own (CC0) | — | **Candidate, not shipped** | cc9582f9…ee87 |
+| `godot/content/ambience/candidates/car_pass_van.ogg` | Generated, seed 4409, lower and slower | Own (CC0) | — | **Candidate, not shipped** | 185edfe2…52f7 |
+| `godot/content/ambience/candidates/dog_bark_long.ogg` | "Dog barking mono" page's `dog_barking.wav`, HaelDB (source 94b91809…0701) | CC0 | https://opengameart.org/content/dog-barking-mono | **Candidate, not shipped.** 1-4 s, 2 kHz low-pass | a86c1b96…0b9d |
+| `godot/content/ambience/candidates/birds_chirp.ogg` | "Bird chirping sounds" `birdchirping071414.wav`, syncopika (source bc6e28bd…eb08) | CC0 | https://opengameart.org/content/bird-chirping-sounds | **Candidate, not shipped.** 0-3 s, 5 kHz low-pass | f4b2c690…380c |
+
 ## UI fonts and icons (PT2-6), fetched 2026-11-18
 Fonts from the Google Fonts repository on GitHub (`google/fonts`, `ofl/<family>/`), each with its OFL.txt shipped beside it (the export's `include_filter` takes `art/ui/fonts/*.txt`). Icons from Kenney's Game Icons (`node autobuild/fetch_kenney.mjs game-icons`; zip sha256 7a86d8d58e0b851e22004b3c70bf90b003632bbf9ac633424daa3bb17d9e7e4e; licence file and SOURCE.txt in gitignored `autobuild/Incoming/kenney/game-icons/`; `Kenney-License.txt` copied beside the icons).
 

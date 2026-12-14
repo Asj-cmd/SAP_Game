@@ -2,6 +2,12 @@
 
 The loop adds entries here: what, why, what you must do, and what it did instead.
 
+## 2026-12-14 — No CC0 recording of a distant car pass (PT15-11; not blocking)
+- **What:** the match ambience's occasional passing car is generated (`godot/tools/make_ambience.gd car`), not a recording. OpenGameArt has no CC0 single car pass without a login (its CC0 "High traffic road sounds" is continuous traffic); Freesound needs a login. The birds and the dog are CC0 recordings.
+- **Why it needs you:** only if you want a real recording: a login-only site, or your ears to judge the generated one (sessions cannot hear).
+- **What you could do:** listen in a match (Settings > Background ambience is on by default). If the car sounds fake, drop a CC0 recording (a few seconds, far off) over `godot/content/ambience/car_pass.ogg`, or try `candidates/car_pass_van.ogg`. Same for any file there.
+- **What the loop did instead:** shipped the generated car with the recordings; levels set by measurement (DECISIONS PT15-11, REVIEW).
+
 ## 2026-12-11 — The release workflow has never run (PA-6; not blocking)
 - **What:** `.github/workflows/release.yml` builds `CashGrab.exe` and `CashGrab-mac.zip` on GitHub's Windows machine, on a `v*` tag (makes a release) or the **Run workflow** button (makes a downloadable artifact). It has never been run: the loop may not push tags or start workflows (publishing).
 - **Why it needs you:** starting it publishes a build, and two repository settings only you can see or change.

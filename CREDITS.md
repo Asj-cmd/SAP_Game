@@ -18,6 +18,7 @@ Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0:
 ## Sound effects
 Footsteps, impacts, cloth, paper, leather, clicks, bell and the results till bell: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
 Jail "boink": "Boings" by EZduzziteh (opengameart.org/node/183317), CC0.
+Background birds: "Ambient Bird Sounds" by isaiah658 (opengameart.org/content/ambient-bird-sounds), CC0. Distant dog: "Dog barking mono" by HaelDB (opengameart.org/content/dog-barking-mono), CC0. Wind, room tone and the passing car are our own.
 
 ## Music
 Menu music: "Trouble in the Garden" by HaelDB, opengameart.org/content/trouble-in-the-garden, CC0.

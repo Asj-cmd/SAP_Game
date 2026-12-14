@@ -64,6 +64,8 @@ var _mix: Dictionary = {"fraction": 0.0, "counted": false, "seen": false, "held"
 var _level: float = 0.0
 var _gap: float = 0.0
 var _indoors: bool = false
+## `--ambience-log` (debug): prints when the mix turns in or out and each one-shot.
+var _log: bool = OS.get_cmdline_user_args().has("--ambience-log")
 
 func _ready() -> void:
 	_rng.randomize()
@@ -82,10 +84,13 @@ func _ready() -> void:
 				streams.append(stream)
 		_shots.append(streams)
 
-## Capture, pilot and net-smoke runs and headless runs make no ambience at all.
+## Capture, pilot and net-smoke runs and headless runs make no ambience at all
+## (`--ambience-log` keeps it on in a pilot run, to log it).
 static func allowed() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
+	if OS.get_cmdline_user_args().has("--ambience-log"):
+		return true
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture") or arg.begins_with("--pilot") or arg.begins_with("--net-smoke"):
 			return false
@@ -109,7 +114,10 @@ func step(delta: float, in_match: bool, enabled: bool) -> void:
 			if player.playing:
 				player.stop()
 		return
+	var was: bool = bool(_mix["counted"])
 	_mix = mix_step(_mix, _indoors, delta)
+	if _log and bool(_mix["counted"]) != was:
+		print("AMBIENCE %s" % ("indoors" if bool(_mix["counted"]) else "outdoors"))
 	var f: float = float(_mix["fraction"])
 	# Equal-power-ish: the room tone comes up as a sine, the outdoors drops by
 	# OUTDOOR_INSIDE_DB and closes its low-pass (log-spaced) as the listener goes in.
@@ -170,6 +178,8 @@ func _play_one_shot() -> void:
 			_shot.pitch_scale = _rng.randf_range(0.95, 1.05)
 			_shot.volume_db = ONE_SHOT_DB + linear_to_db(maxf(_level, 0.0001))
 			_shot.play()
+			if _log:
+				print("AMBIENCE one-shot %s at %.1f dB" % [_shot.stream.resource_path.get_file(), _shot.volume_db])
 			return
 
 ## Plays a bed at `db` (starting it if it stopped), or stops it when silent.
@@ -184,6 +194,8 @@ func _bed(player: AudioStreamPlayer, db: float) -> void:
 	if not player.playing:
 		# Each bed starts somewhere new in its loop, so no two matches open alike.
 		player.play(_rng.randf_range(0.0, maxf(player.stream.get_length() - 1.0, 0.0)))
+		if _log:
+			print("AMBIENCE start %s at %.1f dB on %s" % [player.stream.resource_path.get_file(), db, player.bus])
 
 func _player(stream: AudioStream, bus: StringName) -> AudioStreamPlayer:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()

@@ -114,11 +114,11 @@ func _init() -> void:
 	var full: CheckBox = CheckBox.new()
 	full.button_pressed = settings.fullscreen
 	full.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_fullscreen(on))
-	_row(left, "Fullscreen", full)
 	var sync: CheckBox = CheckBox.new()
 	sync.button_pressed = settings.vsync
 	sync.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_vsync(on))
-	_row(left, "VSync", sync)
+	# PT15-11: two to a row, so the column keeps room for Background ambience at 900 px.
+	_pair_row(left, "Fullscreen", full, "VSync", sync)
 	# PA-1: this machine's family colours (never sent to other players).
 	var palette_box: OptionButton = OptionButton.new()
 	palette_box.add_item("Standard")
@@ -288,6 +288,21 @@ func _row(parent: Container, text: String, control: Control) -> void:
 	row.add_child(label)
 	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, 40.0 if control is CheckBox else 150.0)
 	row.add_child(control)
+	parent.add_child(row)
+
+## Two checkboxes on one row, each half like a `_row`: "Fullscreen [x]   VSync [x]".
+func _pair_row(parent: Container, text_a: String, box_a: CheckBox, text_b: String,
+		box_b: CheckBox) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for pair: Array in [[text_a, box_a], [text_b, box_b]]:
+		var label: Label = Label.new()
+		label.text = String(pair[0])
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var box: CheckBox = pair[1]
+		box.custom_minimum_size.x = maxf(box.custom_minimum_size.x, 40.0)
+		row.add_child(box)
 	parent.add_child(row)
 
 ## "Error log  [Open log folder] [Copy log]"; the copy button says "Copied" (or

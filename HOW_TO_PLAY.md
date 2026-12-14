@@ -503,3 +503,14 @@ The music is **one file**: `godot/content/music/menu.ogg`. To use another track:
    without a rebuild.
 
 If the file is missing the menu is silent. Its volume follows the Music slider.
+
+### Background ambience
+
+In a match you hear a very quiet background: outdoors a light wind and now and then a far-off bird,
+dog or passing car; indoors a quiet room tone with the outdoors muffled. It follows the **Effects**
+slider and turns off with **Settings > Background ambience**. The files are in
+`godot/content/ambience/` (`wind.ogg`, `room_tone.ogg`, `birds_1..3.ogg`, `dog_bark.ogg`,
+`car_pass.ogg`). To try an alternate, copy one from `godot/content/ambience/candidates/` over the
+shipped file of the same kind (for example `wind_gusty.ogg` over `wind.ogg`), keeping the shipped
+name. Nothing in `candidates/` ships in the exe. The levels are set in
+`godot/game/audio/ambience.gd` (`WIND_DB`, `ROOM_DB`, `ONE_SHOT_DB`).
