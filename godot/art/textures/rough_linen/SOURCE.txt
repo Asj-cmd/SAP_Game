@@ -2,4 +2,5 @@ source: https://polyhaven.com/a/rough_linen
 licence: CC0 (https://polyhaven.com/license)
 fetched: 2026-12-14
 real size (mm): [270.7081392676629,271.29998803138733]
+diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg md5 663db789fb075462b685c1f740e58930
 nor: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_gl_1k.jpg md5 3350269a2e9c472aa406bd3cc1eaf2c8

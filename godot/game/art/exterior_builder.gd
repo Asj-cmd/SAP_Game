@@ -623,7 +623,7 @@ func _park(f: Frame, mesh: Mesh, along: float, outward: float, facing: Vector3, 
 
 func _append_model(mesh: Mesh, place: Transform3D, paint: Color) -> void:
 	append_street_model(mesh, place, paint, _theme, _tool(&"street", &"street_paint"),
-		_tool(&"street", &"street_glass"))
+		_tool(&"street", &"street_glass"), _tool(&"street", &"street_gloss"))
 
 ## The imported mesh at `path` (cached), or null if it is missing: art stays
 ## optional, a missing car is simply not drawn.
@@ -654,8 +654,10 @@ static func street_colour(theme: ArtTheme, name: StringName) -> Color:
 ## `glass`. Each source surface is coloured by its name: car_paint takes
 ## `paint_colour`, car_tyre and street_metal the theme's colours, anything else
 ## (lamps, grilles, the sign's plate) keeps its baked swatch colour, muted.
+## PT15-13: given `gloss`, the car body (car_paint) goes there instead, for the
+## `street_gloss` material (smooth, a clear-coat highlight).
 static func append_street_model(mesh: Mesh, place: Transform3D, paint_colour: Color, theme: ArtTheme,
-		paint: SurfaceTool, glass: SurfaceTool) -> void:
+		paint: SurfaceTool, glass: SurfaceTool, gloss: SurfaceTool = null) -> void:
 	var turn: Basis = place.basis
 	for s: int in mesh.get_surface_count():
 		var material: Material = mesh.surface_get_material(s)
@@ -671,6 +673,8 @@ static func append_street_model(mesh: Mesh, place: Transform3D, paint_colour: Co
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
 			else PackedInt32Array()
 		var into: SurfaceTool = glass if name == "car_glass" else paint
+		if name == "car_paint" and gloss != null:
+			into = gloss
 		var fixed: Color = Color(-1, 0, 0)
 		match name:
 			"car_paint": fixed = paint_colour
@@ -691,7 +695,81 @@ static func append_street_model(mesh: Mesh, place: Transform3D, paint_colour: Co
 			into.set_uv(Vector2.ZERO)
 			into.add_vertex(place * verts[i])
 
-## The street group's two materials (also the menu car's).
+## One car on its own (the menu's passing car, the end set's): `mesh` placed by
+## `place`, its body in `paint_colour`, as paint, glass and gloss surfaces.
+static func car_mesh(mesh: Mesh, place: Transform3D, paint_colour: Color, theme: ArtTheme) -> ArrayMesh:
+	var tools: Array[SurfaceTool] = []
+	for i: int in 3:
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools.append(tool)
+	append_street_model(mesh, place, paint_colour, theme, tools[0], tools[1], tools[2])
+	var built: ArrayMesh = ArrayMesh.new()
+	var keys: Array[StringName] = [&"street_paint", &"street_glass", &"street_gloss"]
+	for i: int in 3:
+		var arrays: Array = tools[i].commit_to_arrays()
+		var points: Variant = arrays[Mesh.ARRAY_VERTEX]
+		if points == null or (points as PackedVector3Array).is_empty():
+			continue
+		built.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		built.surface_set_material(built.get_surface_count() - 1, street_material(keys[i], theme))
+	return built
+
+const WATER: Shader = preload("res://game/art/water.gdshader")
+const POOL_TILE_TEXTURE: String = "res://art/textures/interior_tiles/interior_tiles_diff_1k.jpg"
+const POOL_STONE_TEXTURE: String = "res://art/textures/concrete_pavement/concrete_pavement_diff_1k.jpg"
+static var _pool_materials: Dictionary[StringName, Material] = {}
+
+## PT15-13: the pool's shared materials by the end set's keys: `water` (the
+## water shader, its ripples a seamless noise normal map), `tile` (the inner
+## wall: square tiles tinted pale aqua) and `stone` (the coping: paving
+## concrete, warm grey). World-triplanar, so a mesh needs no UVs. Null for any
+## other key. Built once; PT15-15 reuses them.
+static func pool_material(key: StringName) -> Material:
+	if _pool_materials.has(key):
+		return _pool_materials[key]
+	var made: Material = null
+	match key:
+		&"water":
+			var noise: FastNoiseLite = FastNoiseLite.new()
+			noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+			noise.seed = 31
+			noise.frequency = 0.02
+			noise.fractal_octaves = 3
+			var ripples: NoiseTexture2D = NoiseTexture2D.new()
+			ripples.width = 256
+			ripples.height = 256
+			ripples.seamless = true
+			ripples.as_normal_map = true
+			ripples.bump_strength = 6.0
+			ripples.generate_mipmaps = true
+			ripples.noise = noise
+			var water: ShaderMaterial = ShaderMaterial.new()
+			water.shader = WATER
+			water.set_shader_parameter(&"ripples", ripples)
+			made = water
+		&"tile", &"stone":
+			var tiled: StandardMaterial3D = StandardMaterial3D.new()
+			var path: String = POOL_TILE_TEXTURE if key == &"tile" else POOL_STONE_TEXTURE
+			if ResourceLoader.exists(path):
+				tiled.albedo_texture = load(path) as Texture2D
+			# sRGB tints over the textures' own means (tiles 0.67 / 0.59 / 0.52, paving
+			# 0.50 / 0.46 / 0.40, `tools/texture_mean.gd`), so the products are the end
+			# set's old flat colours: tile (0.78, 0.88, 0.9), stone (0.72, 0.69, 0.63).
+			tiled.albedo_color = Color(1.17, 1.48, 1.74) if key == &"tile" else Color(1.45, 1.52, 1.58)
+			tiled.roughness = 0.3 if key == &"tile" else 0.85
+			tiled.uv1_triplanar = true
+			tiled.uv1_world_triplanar = true
+			# Tiles a 1 m texture square; the coping's paving at 1.8 m.
+			var scale: float = 0.01 if key == &"tile" else 0.0056
+			tiled.uv1_scale = Vector3(scale, scale, scale)
+			tiled.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			made = tiled
+	if made != null:
+		_pool_materials[key] = made
+	return made
+
+## The street group's materials (also the menu car's).
 static func street_material(key: StringName, theme: ArtTheme) -> Material:
 	var listed: StandardMaterial3D = theme.exterior_materials.get(key, null) if theme != null else null
 	if listed != null:
@@ -704,10 +782,18 @@ static func street_material(key: StringName, theme: ArtTheme) -> Material:
 		made.albedo_color = Color(0.06, 0.07, 0.085)
 		made.roughness = 0.35
 		made.metallic_specular = 0.25
+	elif key == &"street_gloss":
+		# PT15-13: car paint, smooth with a strong specular (a clear coat) and a
+		# touch of metal; everything else in the street stays satin.
+		made.vertex_color_use_as_albedo = true
+		made.vertex_color_is_srgb = true
+		made.roughness = 0.2
+		made.metallic = 0.25
+		made.metallic_specular = 0.7
 	else:
 		made.vertex_color_use_as_albedo = true
 		made.vertex_color_is_srgb = true
-		made.roughness = 0.5
+		made.roughness = 0.65
 	return made
 
 ## A plain quad into the street paint, wound to face along `normal`.
@@ -868,6 +954,10 @@ func _tree(f: Frame, along: float, outward: float, trunk: float, radius: float) 
 		_quad(group, &"bark", corners, ((n0 + n1) * 0.5).normalized())
 	var heart: Vector3 = foot + Vector3.UP * (trunk + radius * 0.8)
 	var tint: float = _rng.randf_range(0.86, 1.06)
+	# PT15-13: with the theme's leaf-cluster cards the lumps are a smaller dark
+	# core (the crown's shadowed inside, so it never reads see-through) and the
+	# outline is made of leaf sprays; without them, the P3-7 lumpy blobs.
+	var cards: bool = _theme.exterior_materials.has(&"leaves")
 	var lumps: int = 5
 	for i: int in lumps:
 		var angle: float = TAU * float(i) / float(lumps - 1) + _rng.randf_range(-0.4, 0.4)
@@ -882,8 +972,50 @@ func _tree(f: Frame, along: float, outward: float, trunk: float, radius: float) 
 			# The last lump is the top of the crown.
 			offset = Vector3(0.0, radius * 0.3, 0.0)
 			size = radius * 0.62
-			detail = 2
-		_blob(group, &"crown", heart + offset, Vector3(size, size * 0.86, size), heart, detail, tint)
+			detail = 1 if cards else 2
+		if not cards:
+			_blob(group, &"crown", heart + offset, Vector3(size, size * 0.86, size), heart, detail, tint)
+			continue
+		_blob(group, &"crown", heart + offset, Vector3(size, size * 0.86, size) * 0.8, heart, detail, tint * 0.8)
+		_leaf_cards(group, heart + offset, size, heart, radius, 14 if i == lumps - 1 else 9, tint)
+
+## PT15-13: `count` leaf-spray cards over a crown lump (centre, size): each a
+## square of the theme's `leaves` (alpha-scissor, both sides) standing out of
+## the lump's surface, turned at random about its own facing. Its normal leans
+## out from the crown's `heart`, so the sprays shade as one mass; vertex colour
+## darkens toward the crown's underside.
+func _leaf_cards(group: StringName, centre: Vector3, size: float, heart: Vector3, radius: float,
+		count: int, tint: float) -> void:
+	var tool: SurfaceTool = _tool(group, &"leaves")
+	for k: int in count:
+		# A direction over the lump, kept off straight down (nobody sees under).
+		var dir: Vector3 = Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.55, 1.0),
+			_rng.randf_range(-1.0, 1.0)).normalized()
+		var at: Vector3 = centre + dir * size * _rng.randf_range(0.7, 0.95)
+		var half: float = radius * _rng.randf_range(0.26, 0.36)
+		# The card's own frame: facing about `dir`, rolled at random.
+		var facing: Vector3 = (dir + Vector3(_rng.randf_range(-0.5, 0.5), _rng.randf_range(-0.3, 0.3),
+			_rng.randf_range(-0.5, 0.5))).normalized()
+		var side: Vector3 = facing.cross(Vector3.UP)
+		if side.length_squared() < 0.01:
+			side = Vector3.RIGHT
+		side = side.normalized()
+		var rise: Vector3 = side.cross(facing).normalized()
+		var roll: float = _rng.randf() * TAU
+		var u: Vector3 = side * cos(roll) + rise * sin(roll)
+		var v: Vector3 = facing.cross(u).normalized()
+		var normal: Vector3 = ((at - heart).normalized() * 0.75 + Vector3.UP * 0.25).normalized()
+		var low: float = clampf((at.y - heart.y) / radius * 0.5 + 0.5, 0.0, 1.0)
+		var shade: float = lerpf(0.62, 1.08, low) * tint
+		var colour: Color = Color(shade, shade, shade)
+		var corners: Array[Vector3] = [at - u * half - v * half, at + u * half - v * half,
+			at + u * half + v * half, at - u * half + v * half]
+		var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for index: int in [0, 1, 2, 0, 2, 3]:
+			tool.set_color(colour)
+			tool.set_normal(normal)
+			tool.set_uv(uvs[index])
+			tool.add_vertex(corners[index])
 
 ## A lumpy ball: an icosphere pushed in and out by noise. Its normals lean
 ## toward `heart` -> surface (when given), so a crown of several lumps shades as
@@ -1057,7 +1189,7 @@ func _material(group: StringName, key: StringName) -> Material:
 	var id: StringName = StringName("%s/%s" % [group, key]) if group == &"fence" else key
 	if _materials.has(id):
 		return _materials[id]
-	if key == &"street_paint" or key == &"street_glass":
+	if key == &"street_paint" or key == &"street_glass" or key == &"street_gloss":
 		_materials[id] = street_material(key, _theme)
 		return _materials[id]
 	var source: StandardMaterial3D = null

@@ -1,0 +1,4 @@
+source: https://ambientcg.com/view?id=Granite004A
+licence: CC0 (https://ambientcg.com/license)
+fetched: 2026-12-14
+file: Granite004A_1K-JPG.zip, Color map only

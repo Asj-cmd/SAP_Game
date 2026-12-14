@@ -217,16 +217,7 @@ func _paint_car() -> bool:
 	var colours: Array[Color] = theme.car_colours
 	var paint_colour: Color = colours[_rng.randi() % colours.size()] if not colours.is_empty() \
 		else Color(0.6, 0.6, 0.6)
-	var paint: SurfaceTool = SurfaceTool.new()
-	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glass: SurfaceTool = SurfaceTool.new()
-	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ExteriorBuilder.append_street_model(mesh, Transform3D.IDENTITY, paint_colour, theme, paint, glass)
-	var built: ArrayMesh = ArrayMesh.new()
-	paint.set_material(ExteriorBuilder.street_material(&"street_paint", theme))
-	paint.commit(built)
-	glass.set_material(ExteriorBuilder.street_material(&"street_glass", theme))
-	glass.commit(built)
+	var built: ArrayMesh = ExteriorBuilder.car_mesh(mesh, Transform3D.IDENTITY, paint_colour, theme)
 	_car.mesh = built
 	return built.get_surface_count() > 0
 

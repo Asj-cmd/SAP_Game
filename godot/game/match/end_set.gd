@@ -399,7 +399,7 @@ var kind: Kind = Kind.SQUALOR
 ## Per slot (0..3): {at: Vector3 world feet, face: Vector3 world direction, role}.
 var spots: Array[Dictionary] = []
 
-var _materials: Dictionary[StringName, StandardMaterial3D] = {}
+var _materials: Dictionary[StringName, Material] = {}
 var _tools: Dictionary[StringName, SurfaceTool] = {}
 var _flames: Array[MeshInstance3D] = []
 var _smoke: Array[MeshInstance3D] = []
@@ -1226,18 +1226,9 @@ func _squalor() -> void:
 	if car_mesh != null:
 		var theme: ArtTheme = ArtTheme.current()
 		var colours: Array[Color] = theme.car_colours
-		var paint: SurfaceTool = SurfaceTool.new()
-		paint.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var glass: SurfaceTool = SurfaceTool.new()
-		glass.begin(Mesh.PRIMITIVE_TRIANGLES)
 		# Facing +x, the way it drives.
-		ExteriorBuilder.append_street_model(car_mesh, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO),
-			colours[1 % colours.size()] if not colours.is_empty() else Color(0.6, 0.6, 0.6), theme, paint, glass)
-		var built: ArrayMesh = ArrayMesh.new()
-		paint.set_material(ExteriorBuilder.street_material(&"street_paint", theme))
-		paint.commit(built)
-		glass.set_material(ExteriorBuilder.street_material(&"street_glass", theme))
-		glass.commit(built)
+		var built: ArrayMesh = ExteriorBuilder.car_mesh(car_mesh, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO),
+			colours[1 % colours.size()] if not colours.is_empty() else Color(0.6, 0.6, 0.6), theme)
 		_car = MeshInstance3D.new()
 		_car.name = "Car"
 		_car.mesh = built
@@ -1581,8 +1572,13 @@ func _plain_bundle() -> Mesh:
 
 # ---- merging ----
 
-func _material(key: StringName) -> StandardMaterial3D:
+func _material(key: StringName) -> Material:
 	if not _materials.has(key):
+		# PT15-13: the pool's water, tiles and coping are the shared exterior ones.
+		var shared: Material = ExteriorBuilder.pool_material(key)
+		if shared != null:
+			_materials[key] = shared
+			return shared
 		var spec: Array = COLOURS[key]
 		var made: StandardMaterial3D = StandardMaterial3D.new()
 		made.albedo_color = spec[0]

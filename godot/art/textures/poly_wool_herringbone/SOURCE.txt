@@ -1,0 +1,5 @@
+source: https://polyhaven.com/a/poly_wool_herringbone
+licence: CC0 (https://polyhaven.com/license)
+fetched: 2026-12-14
+real size (mm): [270.0788548673393,275.70000290870667]
+diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg md5 5c0981092ba0129d5951720ea23d50c2

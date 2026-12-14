@@ -20,6 +20,11 @@
 [ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_diff_1k.jpg" id="t_veneer"]
 [ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_nor_1k.jpg" id="t_veneer_nor"]
 [ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_nor_1k.jpg" id="t_linen_nor"]
+[ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_diff_1k.jpg" id="t_linen"]
+[ext_resource type="Texture2D" path="res://art/textures/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg" id="t_herringbone"]
+[ext_resource type="Texture2D" path="res://art/textures/granite_004a/granite_004a_diff_1k.jpg" id="t_granite"]
+[ext_resource type="Texture2D" path="res://art/textures/foliage/hedge_leaves.png" id="t_hedge_leaves"]
+[ext_resource type="Texture2D" path="res://art/textures/foliage/leaf_cluster.png" id="t_leaf_cluster"]
 
 [sub_resource type="Gradient" id="weave_ramp"]
 offsets = PackedFloat32Array(0, 1)
@@ -54,6 +59,23 @@ height = 256
 seamless = true
 color_ramp = SubResource("ceiling_ramp")
 noise = SubResource("ceiling_noise")
+
+[sub_resource type="Gradient" id="lawn_patch_ramp"]
+offsets = PackedFloat32Array(0, 0.42, 0.58, 1)
+colors = PackedColorArray(0.8, 0.9, 0.76, 1, 0.97, 0.98, 0.96, 1, 0.98, 0.97, 0.93, 1, 1, 0.87, 0.58, 1)
+
+[sub_resource type="FastNoiseLite" id="lawn_patch_noise"]
+noise_type = 1
+seed = 23
+frequency = 0.012
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="lawn_patches"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("lawn_patch_ramp")
+noise = SubResource("lawn_patch_noise")
 
 [sub_resource type="StandardMaterial3D" id="ext_pavement"]
 resource_name = "ext_pavement"
@@ -118,20 +140,56 @@ roughness = 0.9
 
 [sub_resource type="StandardMaterial3D" id="ext_hedge"]
 resource_name = "ext_hedge"
-albedo_color = Color(0.95, 1, 0.9, 1)
-albedo_texture = ExtResource("t_foliage")
+albedo_color = Color(0.52, 0.66, 0.6, 1)
+albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
-uv1_scale = Vector3(0.008, 0.008, 1)
+uv1_scale = Vector3(0.0067, 0.0067, 1)
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="ext_hedge_base"]
+resource_name = "ext_hedge_base"
+albedo_color = Color(0.32, 0.44, 0.46, 1)
+albedo_texture = ExtResource("t_hedge_leaves")
+roughness = 1.0
+uv1_scale = Vector3(0.0067, 0.0067, 1)
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="ext_hedge_hi"]
+resource_name = "ext_hedge_hi"
+albedo_color = Color(0.74, 0.88, 0.86, 1)
+albedo_texture = ExtResource("t_hedge_leaves")
+roughness = 1.0
+uv1_scale = Vector3(0.0067, 0.0067, 1)
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="ext_hedge_top"]
+resource_name = "ext_hedge_top"
+albedo_color = Color(1.02, 1.02, 0.9, 1)
+albedo_texture = ExtResource("t_hedge_leaves")
+roughness = 1.0
+uv1_scale = Vector3(0.0067, 0.0067, 1)
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="ext_crown"]
 resource_name = "ext_crown"
 vertex_color_use_as_albedo = true
-albedo_color = Color(1.25, 1.3, 1.1, 1)
-albedo_texture = ExtResource("t_foliage")
+albedo_color = Color(0.44, 0.62, 0.52, 1)
+albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
 uv1_scale = Vector3(0.006, 0.006, 0.006)
 uv1_triplanar = true
 uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="ext_leaves"]
+resource_name = "ext_leaves"
+transparency = 2
+alpha_scissor_threshold = 0.5
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.66, 0.9, 0.76, 1)
+albedo_texture = ExtResource("t_leaf_cluster")
+roughness = 1.0
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="ext_bark"]
 resource_name = "ext_bark"
@@ -281,10 +339,17 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="lawn"]
 resource_name = "lawn"
-albedo_color = Color(1.0, 0.92, 1.1, 1)
+albedo_color = Color(1.03, 0.95, 1.12, 1)
 albedo_texture = ExtResource("t_lawn")
 roughness = 1.0
+detail_enabled = true
+detail_blend_mode = 3
+detail_uv_layer = 1
+detail_albedo = SubResource("lawn_patches")
 uv1_scale = Vector3(0.0025, 0.0025, 1)
+uv2_scale = Vector3(0.00042, 0.00042, 0.00042)
+uv2_triplanar = true
+uv2_world_triplanar = true
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="path"]
@@ -309,12 +374,12 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="prop_fabric"]
 resource_name = "fabric"
-albedo_color = Color(0.58, 0.56, 0.53, 1)
-albedo_texture = SubResource("weave")
+albedo_color = Color(0.94, 0.79, 0.62, 1)
+albedo_texture = ExtResource("t_linen")
 roughness = 1.0
 normal_enabled = true
 normal_texture = ExtResource("t_linen_nor")
-uv1_scale = Vector3(0.012, 0.012, 0.012)
+uv1_scale = Vector3(0.03, 0.03, 0.03)
 uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 5
@@ -337,8 +402,8 @@ roughness = 0.8
 
 [sub_resource type="StandardMaterial3D" id="prop_worktop"]
 resource_name = "worktop"
-albedo_color = Color(0.36, 0.35, 0.34, 1)
-albedo_texture = ExtResource("t_concrete")
+albedo_color = Color(0.54, 0.55, 0.6, 1)
+albedo_texture = ExtResource("t_granite")
 roughness = 0.3
 uv1_scale = Vector3(0.006, 0.006, 0.006)
 uv1_triplanar = true
@@ -347,8 +412,24 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="prop_enamel"]
 resource_name = "enamel"
-albedo_color = Color(0.88, 0.88, 0.86, 1)
-roughness = 0.3
+albedo_color = Color(0.92, 0.92, 0.9, 1)
+albedo_texture = SubResource("ceiling_grain")
+roughness = 0.22
+metallic_specular = 0.6
+uv1_scale = Vector3(0.008, 0.008, 0.008)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="dressing_cloth"]
+resource_name = "dressing_cloth"
+albedo_color = Color(1.95, 2.0, 2.09, 1)
+albedo_texture = ExtResource("t_herringbone")
+roughness = 1.0
+uv1_scale = Vector3(0.022, 0.022, 0.022)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="prop_rug"]
 resource_name = "rug"
@@ -589,6 +670,7 @@ by_source_name = Dictionary[String, StandardMaterial3D]({
 })
 cash = SubResource("cash_note")
 prop = SubResource("prop_default")
+dressing_cloth = SubResource("dressing_cloth")
 blockout = SubResource("blockout")
 wall_colour = Color(0.86, 0.83, 0.77, 1)
 floor_colour = Color(0.55, 0.4, 0.27, 1)
@@ -672,7 +754,11 @@ exterior_materials = Dictionary[StringName, StandardMaterial3D]({
 &"fence_steel": SubResource("ext_fence_steel"),
 &"fence_cap": SubResource("ext_fence_cap"),
 &"hedge": SubResource("ext_hedge"),
+&"hedge_base": SubResource("ext_hedge_base"),
+&"hedge_hi": SubResource("ext_hedge_hi"),
+&"hedge_top": SubResource("ext_hedge_top"),
 &"crown": SubResource("ext_crown"),
+&"leaves": SubResource("ext_leaves"),
 &"bark": SubResource("ext_bark"),
 &"render": SubResource("ext_render"),
 &"door": SubResource("ext_door")
