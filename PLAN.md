@@ -864,7 +864,7 @@ are.
   the host. Tests in `tests/bot_director_test.gd` and `tests/lobby_test.gd`: a fill with a guest seated, a
   fill then a seat change, the bots switch turned on after a guest sat down.
 
-- [ ] **PT16-2 Empty seats and empty families.** With bots off a 4v4 spawned all 8 bodies and the empty ones
+- [x] **PT16-2 Empty seats and empty families.** *(Done 2026-12-13: the start / rematch command carries a roster and `MatchFlowSystem.keep_roster` removes every other actor in the sim (none sent when every seat has someone); Start refused for a family with nobody, bots off ("Each family needs at least one player: move someone or turn on bots.", host and guests, `LobbyState` v14); lineup, ending and receipt follow the bodies that exist; a late arrival is told, not seated on nothing. `lobby_test` 352 -> 371, `command_codec_test` 31 -> 33, `scoring_flow_test` 54 -> 56. No windowed run (PT16-7). See PROGRESS.md.)* With bots off a 4v4 spawned all 8 bodies and the empty ones
   stood frozen all match; it also started with both humans on one family and nobody on the other. With bots
   off, only seated players get bodies. "Start feud" is refused with a clear message when a family would have
   nobody ("Each family needs at least one player: move someone or turn on bots"). Tests. Facts: the match

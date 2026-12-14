@@ -74,7 +74,11 @@ networks are enough for Tailscale and home networks). Without that, the friend's
    your friend (chat, message, read it out: it is made to survive being read aloud).
 3. Type your family's name in your family's column; you may also name the other family. Click a
    member card to play that member (or leave it on Random).
-4. Turn on **Fill empty seats with bots** if there are fewer people than seats.
+4. Turn on **Fill empty seats with bots** if there are fewer people than seats. With it off, only
+   seated players get a body (a 4v4 with two people is one against one in a big house), and
+   **Start feud** is refused while a family has nobody: "Each family needs at least one player: move
+   someone or turn on bots." (your friend sees the same line). A friend who joins after the feud has
+   started with bots off has no body to take and is told so; start a new feud for them.
 5. Arrange the teams if you like (PT11-7). Each friend's name is on their card as soon as they
    connect. Click a friend's card (it gets a mustard edge), then:
    - click an empty or bot card, in either family, to **move** them there;

@@ -115,59 +115,6 @@ boxes; run render sweeps beyond the two `render_stats` runs; new test files; bot
 <!-- Planner 2026-12-13 (4): top PROGRESS entry is PT16-1 (no frames task): no REDO step. Briefed PT16-2..4,
 the first three open tasks in file order (PT16-* sit above PT15-11/12 in PLAN.md). -->
 
-## PT16-2 — Empty seats and empty families
-
-**Approach**
-1. Start refusal first (the cheap half). Add a pure function on `Lobby` (`net/lobby.gd`), e.g.
-   `start_refusal() -> StringName`: `&""` when the match may start, else a words key. Rule: with
-   `bots_enabled` false, every family (`team` of `seats`) must have at least one seat counted by
-   `human_actor_ids()` (HUMAN or held). With bots on it is always allowed (the fill keeps teams even).
-2. The host's Start (lobby panel's Start feud button and whatever calls `GameMain._begin_match` from the
-   lobby) checks it before `link.start_from_lobby()`; refused = nothing starts, the lobby shows the line.
-   Solo/practice (no lobby wait, bots on) is unaffected.
-3. The guest: the host puts the same line into the lobby state it publishes (`LobbyState.notice` exists;
-   check what it carries today, and if it is per-guest refusal text add a separate short field rather than
-   overloading it), and the guest's lobby panel shows it under the seats. Cleared when the rule holds again.
-4. Only seated bodies with bots off. The host decides the roster at Start: every actor that is a human seat
-   or bot-driven after `fill_bots`. Carry it in the start `MatchCommand` (it already carries `seed_value`;
-   add a roster list, encode it in `net/command_codec.gd` next to the seed) so guests step the same thing.
-   In `MatchFlowSystem._begin_match` (`sim/systems/match_flow_system.gd:67`), when the roster is non-empty,
-   `world.remove_entity` every actor not in it (empty roster = everyone, so solo, old paths and bot matches
-   are unchanged). A rematch keeps the same roster.
-5. Walk every place that counts bodies against seats and make it cope with fewer bodies: scores and
-   targets, the receipt / results (`results_panel.gd` rosters), the map's head icons, the end line-up
-   (`end_sequence.gd`, `lineup`), jail/rescue (a team whose last free member is jailed), bot plans
-   (`sim/ai/`), the HUD strips. Look for `team_size` used as "number of bodies" and for loops over
-   `populate_roster` slots; switch them to the actors that exist. `get_entity` returning null must not crash.
-6. Tests (table-driven, in `tests/lobby_test.gd`): bots off spawns only seated bodies (2 humans in a 4v4,
-   one per family -> 2 actors after start); start refused with an empty family, allowed after a seat move,
-   allowed with bots on; plus one row in the match flow's existing suite that a roster removes the others.
-
-**Already decided**
-- Words in `content/words.cfg`: `start_empty_family = Each family needs at least one player: move someone or
-  turn on bots.` Read through `Words.say` with that text as the fallback.
-- Bodies are removed at the start command, deterministically in the sim, not hidden by the renderer and not
-  skipped at `populate_roster` (the host can't know seats when the world is built).
-- A guest who joins a match already running with bots off gets no body until the next feud from the lobby;
-  log that in `DECISIONS.md` (plain decision, not REVIEW).
-- The refusal line is a REVIEW item (wording the user will see): log it as REVIEW.
-
-**Files likely touched**: `godot/net/lobby.gd`, `godot/net/lobby_state.gd`, `godot/net/command_codec.gd`,
-`godot/sim/systems/match_command.gd`, `godot/sim/systems/match_flow_system.gd`,
-`godot/game/match/match_link.gd` (start_from_lobby ~1290, fill_bots ~1364), `godot/game/match/game_main.gd`
-(`_begin_match` ~476), `godot/game/match/menu_flow.gd` (lobby Start), the lobby panel script (find it from
-`main._lobby`), `godot/game/match/results_panel.gd`, `godot/game/match/end_sequence.gd`,
-`godot/content/words.cfg`, `godot/tests/lobby_test.gd`, `DECISIONS.md`.
-
-**Done means**: the new `lobby_test` rows pass and its count baseline is raised in
-`autobuild/test_baseline.json`; every changed script parses with `--check-only` (node spawnSync); the full
-`node autobuild/verify.mjs` run ONCE at the end, just before committing, is green (tests, symmetry, bot
-match with bots on unchanged, tick budget, net_smoke tick hashes agree). No frames.
-
-**Do NOT**: hide or freeze bodies in `game/` instead of removing them in the sim; change `BotCrew.fill_lobby`'s
-even-teams rule; touch bot balance or tuning; write a new test file; start PT16-7's two-instance test here;
-run sweeps or captures.
-
 ## PT16-3 — Remove the yellow ball
 
 **Approach**
