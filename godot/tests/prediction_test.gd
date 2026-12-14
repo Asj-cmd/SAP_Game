@@ -14,7 +14,7 @@ extends SceneTree
 ##      lockstep harness established, and prediction that cannot reproduce it is
 ##      wrong however good it feels.
 
-const EXPECTED_CHECKS: int = 60 # +3 PT14-1 start on time, +5 PT14-2 unreliable ticks, +1 PT15-8 emote
+const EXPECTED_CHECKS: int = 66 # +3 PT14-1 start on time, +5 PT14-2 unreliable ticks, +1 PT15-8 emote, +6 PT16-3 waiting clears
 
 var _passed: int = 0
 var _failed: int = 0
@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_test_rollback_restores_exactly()
 	_test_zero_latency_matches_lockstep()
 	_test_outcomes_wait()
+	_test_waiting_always_clears()
 	_test_delayed_input_is_not_lost()
 	_test_float_drift_is_corrected()
 	_test_seeded_start_on_time()
@@ -308,6 +309,46 @@ func _test_outcomes_wait() -> void:
 	_check("outcome/the host's answer is what makes it real",
 		session.outcome_state(actor).is_carrying(), true)
 	_check("outcome/and nothing is left waiting", session.is_awaiting_outcome(), false)
+
+## PT16-3: a waiting action always stops waiting. A guest's seize made with
+## input delay 2 (and a move of its own body, which is not an action) goes
+## through one of these, then the waiting actions and everything pending are
+## counted: [case, waiting actions, pending].
+func _test_waiting_always_clears() -> void:
+	var cases: Array = [
+		["confirmed by the host", 0, 0],
+		["refused or dropped (its tick passed without it)", 0, 0],
+		["still waiting while its tick is ahead", 1, 2],
+		["the guest re-seated on another body", 0, 0],
+		["re-seated: the new body's own move stays", 0, 1],
+		["the match ended before the host answered", 0, 1],
+	]
+	for case: Array in cases:
+		var session: PredictedSession = PredictedSession.create(_world(), _world(), 2)
+		var mine: int = session.confirmed.actor_ids()[1]
+		var other: int = session.confirmed.actor_ids()[0]
+		var seize: SimCommand = session.submit(CaptureCommand.capture(mine, other))
+		session.submit(MoveCommand.move(mine, Vector3(1, 0, 0), 0))
+		match case[0]:
+			"confirmed by the host":
+				while session.confirmed.tick < seize.issued_tick:
+					session.confirm([] as Array[SimCommand])
+				session.confirm([seize] as Array[SimCommand])
+			"refused or dropped (its tick passed without it)":
+				while session.confirmed.tick <= seize.issued_tick:
+					session.confirm([] as Array[SimCommand])
+			"still waiting while its tick is ahead":
+				session.confirm([] as Array[SimCommand])
+			"the guest re-seated on another body":
+				session.reseat(other)
+			"re-seated: the new body's own move stays":
+				session.reseat(other)
+				session.submit(MoveCommand.move(other, Vector3(0, 0, 1), 0))
+			"the match ended before the host answered":
+				session.confirmed.match_phase = SimWorld.MatchPhase.MATCH_END
+				session.confirm([] as Array[SimCommand])
+		_check("waiting/%s" % case[0],
+			[session.pending_actions().size(), session.pending().size()], [case[1], case[2]])
 
 # ---- 5. input delay ----
 
