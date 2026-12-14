@@ -558,6 +558,8 @@ func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 		into.normal_scale = source.normal_scale
 	into.roughness = clampf(source.roughness, 0.35, 1.0) if source.roughness_texture != null else source.roughness
 	into.metallic = source.metallic if source.metallic_texture == null else minf(source.metallic, 0.2)
+	# glTF doubleSided (thin leaves, cards): drawn from both sides as in the source.
+	into.cull_mode = source.cull_mode
 	if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		into.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		into.alpha_scissor_threshold = 0.5

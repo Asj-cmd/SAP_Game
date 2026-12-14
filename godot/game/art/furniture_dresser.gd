@@ -51,7 +51,9 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 					piece = _model(placement, theme, ground_y)
 		if piece == null:
 			continue
-		if not merge:
+		if not merge or _keeps_own_lods(placement, theme):
+			if merge:
+				_no_shadow(piece)
 			root.add_child(piece)
 			continue
 		var centre: Vector3 = placement.box.get_center() if placement.box.size.x > 0.0 else placement.box.position
@@ -63,7 +65,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 	for cell: Vector2i in order:
 		var pieces: Array[Node3D] = []
 		pieces.assign(cells[cell])
-		var mesh: ArrayMesh = MeshMerge.with_lods(MeshMerge.of_trees(pieces))
+		var mesh: ArrayMesh = MeshMerge.of_trees(pieces)
 		for piece: Node3D in pieces:
 			piece.free()
 		if mesh == null:
@@ -74,6 +76,23 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		root.add_child(view)
 	_add_dressing(root, dressing, theme, merge, ground_y)
 	return root
+
+## PT15-12: the realistic pieces (`res://art/props/polyhaven/`, 0.9-1.6k
+## triangles each, their own textures) are NOT merged: a merged square's LOD is
+## chosen by the distance to the nearest point of the whole square, so seen from
+## the street it drew every piece at full detail. Alone, each piece drops to its
+## imported LODs with distance. A draw each, no shadow (indoors, like the dressing).
+const OWN_LOD_DIR: String = "res://art/props/polyhaven/"
+
+static func _keeps_own_lods(placement: PropPlacement, theme: ArtTheme) -> bool:
+	return String(theme.furniture_models.get(placement.model, "")).begins_with(OWN_LOD_DIR)
+
+static func _no_shadow(node: Node) -> void:
+	var shown: GeometryInstance3D = node as GeometryInstance3D
+	if shown != null:
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child: Node in node.get_children():
+		_no_shadow(child)
 
 # ---- PT6-13 dressing built in code ----
 #
