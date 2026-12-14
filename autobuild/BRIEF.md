@@ -115,42 +115,6 @@ boxes; run render sweeps beyond the two `render_stats` runs; new test files; bot
 <!-- Planner 2026-12-13 (4): top PROGRESS entry is PT16-1 (no frames task): no REDO step. Briefed PT16-2..4,
 the first three open tasks in file order (PT16-* sit above PT15-11/12 in PLAN.md). -->
 
-## PT16-3 — Remove the yellow ball
-
-**Approach**
-1. Delete the reach marker: `_reach_marker` var (`game_main.gd:124`), its build (`match_render.gd` ~1059-1067),
-   `_show_reach` (~772) and its caller, and the hide in `menu_flow.gd:251`.
-2. Delete the "REACHING..." part of the guest's network line (`match_hud_driver.gd:404`). Update the
-   matching expected string in `tests/match_status_test.gd` if that test reads it (~1351 is the CONNECTING one).
-3. Feedback instead: when `link.awaiting()` gains an action on the guest, start that body's reach/grab one-shot
-   at once through the existing figure animator path (the same call the confirmed grab uses); do not add a
-   new animation. If that path is not reachable in a few lines, leave the feedback out; removing the ball is
-   the task.
-4. Make waiting always clear in `net/predicted_session.gd`: an entry in `_pending` the host has refused or
-   dropped (its tick is at or below `confirmed.tick` and no confirmed batch carried it) leaves `_pending`.
-   Also clear `_pending` when this guest's seat/actor changes (TAG_SEAT) and when the match ends.
-5. Test in `tests/prediction_test.gd` (table rows): an action clears once confirmed; once refused/dropped by
-   the host; after a seat change; at match end.
-
-**Already decided**: no marker of any kind replaces the ball (no pip, no icon, no HUD word). Plain decision,
-log it in `DECISIONS.md` (not REVIEW).
-
-**Files likely touched**: `godot/game/match/game_main.gd`, `godot/game/match/match_render.gd`,
-`godot/game/match/menu_flow.gd`, `godot/game/match/match_hud_driver.gd`, `godot/net/predicted_session.gd`,
-`godot/game/match/match_link.gd` (`awaiting` ~434, seat change), `godot/tests/prediction_test.gd`,
-maybe `godot/tests/match_status_test.gd`.
-
-**Done means**: `grep _reach_marker` and `REACHING` find nothing in `godot/game`; the new `prediction_test`
-rows pass and the baseline is raised; changed scripts parse with `--check-only`; full
-`node autobuild/verify.mjs` ONCE at the end, green (net_smoke hashes agree). **Frames (one set, one redo
-at most):** one guest view: host and guest through `autobuild/run_game.mjs` (host+guest timing pattern),
-the guest's own chase view mid-match about 20 s after the start while it grabs or reaches (`--capture-press`
-`LMB`); it must show the guest's body with nothing yellow over its head and no REACHING text. Describe it in
-`PROGRESS.md`.
-
-**Do NOT**: touch the bot fill (PT16-1 is done); change prediction policy beyond clearing `_pending`; add a
-new animation or VFX; new test files; more captures than the one view.
-
 ## PT16-4 — Connecting screen
 
 **Approach**

@@ -400,6 +400,9 @@ func _capture_follow(request: FrameCapture) -> void:
 		target = main._anim_fired.get(what, SimEntity.NO_ENTITY)
 		if only_mine and target != main._local_actor():
 			target = SimEntity.NO_ENTITY
+	elif request.follow == "me":
+		# PT16-3: this machine's own body, whichever seat it was given (a guest).
+		target = main._local_actor()
 	for entity_id: int in main.world.sorted_entity_ids():
 		var entity: SimEntity = main.world.entities[entity_id]
 		if entity.is_actor() and entity.team == team and entity.slot == slot:

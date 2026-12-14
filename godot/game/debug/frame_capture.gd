@@ -173,7 +173,9 @@ func path_for(index: int) -> String:
 ##                             `on:throw` (grab, seize, free, jailed) for team:slot
 ##                             waits for that one-shot and follows whoever fires it;
 ##                             `on:grab:me` waits for YOUR body (with --pilot=carry,
-##                             `on:jailed:me` with --pilot=jail). Following your own
+##                             `on:jailed:me` with --pilot=jail). `me` follows your
+##                             own body from the start, whatever seat (a guest's,
+##                             PT16-3). Following your own
 ##                             body also writes <path stem>_chase.png at the end,
 ##                             through your own chase camera
 ##   --capture-press=KEY@seconds[+hold]   during a follow, press KEY (Space, W,

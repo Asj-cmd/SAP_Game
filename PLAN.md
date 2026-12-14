@@ -876,7 +876,7 @@ are.
   `tests/lobby_test.gd`: bots off spawns only seated bodies; the start is refused for an empty family and
   allowed once someone moves or bots are on.
 
-- [ ] **PT16-3 Remove the yellow ball.** On the guest a big yellow ball flashed over the guest's head all
+- [x] **PT16-3 Remove the yellow ball.** *(Done 2026-12-13: the ball and "REACHING..." are deleted with nothing in their place; a guest's own seize / free starts its `interact` reach on the press. Waiting actions clear when their tick passes (taken or refused), on a re-seat (`PredictedSession.reseat`) and at MATCH_END. `prediction_test` 60 -> 66. One guest chase frame: nothing yellow, no REACHING. See PROGRESS.md.)* On the guest a big yellow ball flashed over the guest's head all
   match. It is `main._reach_marker` (`match_render._show_reach`), a placeholder shown while an action waits
   for the host. Remove it; if feedback is needed, start the reach or grab animation at once instead. Check
   that `awaiting()` always clears. Frames allowed: one guest view. Facts: the ball is built in
