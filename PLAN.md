@@ -935,7 +935,7 @@ are.
   is running now. Tests in `tests/player_settings_test.gd`: the saved values, the preset pick, the high-DPI
   scale. Check the GT 730M budgets are unchanged on Windows (the high-DPI scale is 1 there).
 
-- [ ] **PT16-7 A real multiplayer test.** PT10-7's walkthrough missed all of this. Make a repeatable
+- [x] **PT16-7 A real multiplayer test.** *(Done 2026-12-14: `node autobuild/mp_cases.mjs` (+ `game/debug/net_case.gd`): headless host + guest over ENet, `--net-latency-ms` (new, debug only) 100 ms + 2 % loss, through the menu, lobby, Start, results, Another feud and leaving; each end's own body driven by a private bot brain (`GameMain.autopilot`). All eight cases ok, about 10 min, not in verify; table in `godot/PLAYTEST.md`. No game bug found; three harness faults fixed. See PROGRESS.md.)* PT10-7's walkthrough missed all of this. Make a repeatable
   two-instance test (host and guest on this PC through the real ENet transport, with the lag simulator at
   100 ms + 2% loss) that checks every human controls their own body, no bot ever drives a human's seat, no
   frozen bodies, and the match reaches the results, for: (1) opposite families, bots on; (2) same family,

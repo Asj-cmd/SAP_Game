@@ -232,6 +232,32 @@ The Steam buttons appear only when the add-on is installed. Not tested live.
 Known and not worth reporting: the blank faces (deliberate), bot behaviour, and
 Steam buttons missing (they need the add-on).
 
+## Two-instance cases (PT16-7)
+
+`node autobuild/mp_cases.mjs` plays a headless host and a headless guest of the real game on one PC,
+through the real ENet transport with 100 ms of lag each way (in game time) and 2 % loss on unreliable
+packets, the way players do: Multiplayer > Host, Join with the printed code, seats and the bots switch
+in the lobby, Start, play, results, Another feud, leaving. Each side's own body is driven by a private
+bot brain whose commands go where the keys' would. Checked every tick: no bot ever drives a person's
+seat; no free body stands still 20 s in play (bots holding a guard or ambush post excepted); each
+person's body moves in every raid; the guest's confirmed world keeps arriving; the match reaches the
+results on both ends. 2v2, clocks x4. Run 2026-12-14, after the fixes (all ok):
+
+| Case | Result | Host ticks | Wall | What it does |
+|---|---|---|---|---|
+| `opposite_bots` | ok | 11,274 | 102 s | one family each, bots on, to the results (3 raids) |
+| `same_bots` | ok | 15,536 | 137 s | the guest moves onto the host's family, bots fill the other, to the results |
+| `opposite_nobots` | ok | 10,284 | 93 s | bots off: a 1v1 on two bodies, to the results |
+| `same_nobots` | ok | 1,257 | 18 s | bots off, both on one family: Start refused on both ends, nothing starts |
+| `reseat_after_fill` | ok | 3,054 | 34 s | the guest takes a bot's seat after the fill; the old seat gets a bot; 60 s of play |
+| `rematch` | ok | 14,639 | 130 s | a whole feud, Another feud, 60 s of the next |
+| `guest_rejoin` | ok | 4,127 | 42 s | the guest leaves mid-raid, a bot holds the seat after 8 s, a new guest process gets the same body back and the bot lets go |
+| `host_leaves` | ok | 1,785 | 24 s | the host leaves mid-raid; the guest lands on the title with "The host left." |
+
+Repeat one: `node autobuild/mp_cases.mjs --case=same_bots` (`--verbose` prints every step;
+`--team-size=3`, `--speed=`, `--latency=`, `--loss=` change the setup). All eight take about 10 minutes;
+they share UDP port 24545, so never run them beside `verify.mjs` or `net_smoke`.
+
 ## Performance on the dev machine
 
 Measured windowed on a **GeForce GT 730M** laptop (Compatibility renderer, 1600x900, 4v4, bots running),
