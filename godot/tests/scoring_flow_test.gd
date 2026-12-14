@@ -210,6 +210,26 @@ func _test_phase_transitions() -> void:
 	_step(world, [MatchCommand.start()])
 	_check("phase/start is refused mid-match", world.match_phase, SimWorld.MatchPhase.PLAYING)
 
+	# PT16-2: a start that names its bodies removes every other actor (bots off,
+	# empty seats), on the tick it takes effect; the cash stays. A refused start's
+	# roster removes nobody.
+	var seated: SimWorld = _build_world()
+	_stock_vaults(seated)
+	var bodies: Array[int] = []
+	for team_id: StringName in [&"team_a", &"team_b"]:
+		for slot: int in 2:
+			var actor: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.ACTOR)
+			actor.team = team_id
+			actor.slot = slot
+			bodies.append(seated.add_entity(actor).id)
+	var kept: Array[int] = [bodies[0], bodies[3]]
+	_step(seated, [MatchCommand.start(0, 0, kept)])
+	_check("phase/a start's roster keeps only those bodies",
+		[seated.actor_ids(), seated.sorted_entity_ids().size(), seated.match_phase],
+		[kept, CASH_PER_TEAM * 2 + 2, SimWorld.MatchPhase.COUNTDOWN])
+	_step(seated, [MatchCommand.start(0, 0, [kept[0]] as Array[int])])
+	_check("phase/a refused start's roster removes nobody", seated.actor_ids(), kept)
+
 # ---- round outcomes ----
 
 func _test_round_outcomes() -> void:

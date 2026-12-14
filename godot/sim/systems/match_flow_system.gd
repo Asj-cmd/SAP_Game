@@ -38,10 +38,12 @@ func handle(world: SimWorld, command: SimCommand) -> void:
 			# wipe a losing scoreline.
 			if world.match_phase == SimWorld.MatchPhase.WAITING:
 				_reseed(world, command)
+				keep_roster(world, command as MatchCommand)
 				_begin_match(world)
 		MatchCommand.KIND_REMATCH:
 			if world.match_phase == SimWorld.MatchPhase.MATCH_END:
 				_reseed(world, command)
+				keep_roster(world, command as MatchCommand)
 				_begin_match(world)
 
 func step(world: SimWorld) -> void:
@@ -63,6 +65,17 @@ func _reseed(world: SimWorld, command: SimCommand) -> void:
 	var seeded: MatchCommand = command as MatchCommand
 	if seeded != null and seeded.seed_value != 0:
 		world.rng.state = seeded.seed_value
+
+## PT16-2: a start or rematch that names its bodies removes every other actor, so
+## an empty seat (bots off) has no body standing frozen all match. Only actors go;
+## the cash, the teams and the scores are untouched. No roster = everyone plays.
+## Static so the table tests can call it on a bare world.
+static func keep_roster(world: SimWorld, command: MatchCommand) -> void:
+	if command == null or command.roster.is_empty():
+		return
+	for actor_id: int in world.actor_ids():
+		if not command.roster.has(actor_id):
+			world.remove_entity(actor_id)
 
 func _begin_match(world: SimWorld) -> void:
 	world.round_number = 1

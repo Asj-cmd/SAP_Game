@@ -56,6 +56,17 @@ var locked: bool = false
 ## Identities the host removed (PT11-7). Not admitted again while this lobby
 ## lives (the host leaving the lobby ends it).
 var kicked: PackedStringArray = PackedStringArray()
+## PT16-2: actors the match was started WITHOUT (bots off, nobody seated): they were
+## removed from the world at the start, so no draw or arriving player may be put on
+## one. Set by the host at Start (`MatchLink.settle_roster`); empty = every seat has
+## a body.
+var bodiless: Array[int] = []
+
+## What Start is refused with when a family would have nobody (PT16-2), a words key.
+const START_EMPTY_FAMILY: StringName = &"start_empty_family"
+const START_EMPTY_FAMILY_TEXT: String = "Each family needs at least one player: move someone or turn on bots."
+## What a player arriving at a running match with no free body is told (PT16-2).
+const NO_BODY_REFUSAL: String = "the feud started without bots; join the next one"
 
 ## What a seat change is refused with while the teams are locked.
 const LOCKED_REFUSAL: String = "the host has locked the teams"
@@ -119,7 +130,8 @@ func admit(identity: String, peer: int, display_name: String, tick: int,
 
 	var seat: LobbySeat = _next_open_seat()
 	if seat == null:
-		return LobbyEvent.about(LobbyEvent.Kind.SEAT_FREED, null, "the match is full")
+		return LobbyEvent.about(LobbyEvent.Kind.SEAT_FREED, null,
+			"the match is full" if bodiless.is_empty() else NO_BODY_REFUSAL)
 
 	seat.clear_occupant()
 	seat.identity = identity
@@ -162,7 +174,8 @@ func _emptiest_where(want_empty: bool) -> LobbySeat:
 		var eligible: bool = seat.is_open() if want_empty else (
 			seat.occupancy == LobbySeat.Occupancy.BOT and seat.held_for == ""
 		)
-		if not eligible:
+		# PT16-2: a seat whose body was removed at the start has nothing to play.
+		if not eligible or bodiless.has(seat.actor_id):
 			continue
 		if best == null or occupied[seat.team] < occupied[best.team]:
 			best = seat
@@ -353,6 +366,9 @@ func _draw_random(rng: RandomNumberGenerator) -> void:
 			var seat: LobbySeat = seat_at(team_id, slot)
 			if seat.is_persons() and (seat.chosen or not seat.is_played()):
 				continue
+			# PT16-2: never onto a body the match was started without (a rematch).
+			if bodiless.has(seat.actor_id):
+				continue
 			places.append(seat)
 			if seat.is_persons():
 				var copy: LobbySeat = LobbySeat.new()
@@ -363,6 +379,44 @@ func _draw_random(rng: RandomNumberGenerator) -> void:
 			var at: int = rng.randi_range(0, places.size() - 1)
 			places[at].copy_occupant_from(drawer)
 			places.remove_at(at)
+
+## Why Start may not go yet (PT16-2): `START_EMPTY_FAMILY` when bots are off and
+## a family has nobody seated (a person, or a seat held for one), else &"". With
+## bots on the fill brings every family up to full, so it never refuses.
+func start_refusal() -> StringName:
+	if bots_enabled:
+		return &""
+	var teams: Array[StringName] = []
+	for seat: LobbySeat in seats:
+		if not teams.has(seat.team):
+			teams.append(seat.team)
+	var seated: Array[int] = human_actor_ids()
+	for team_id: StringName in teams:
+		var anyone: bool = false
+		for seat: LobbySeat in seats:
+			if seat.team == team_id and seated.has(seat.actor_id):
+				anyone = true
+				break
+		if not anyone:
+			return START_EMPTY_FAMILY
+	return &""
+
+## The bodies a match starts with (PT16-2): every seat a person holds (or is held
+## for) and every actor in `driven` (the bots), sorted; the rest are recorded in
+## `bodiless`. Empty when every seat has someone, so a full match carries no list
+## and plays exactly as before.
+func body_roster(driven: Array[int]) -> Array[int]:
+	var keep: Array[int] = human_actor_ids()
+	for actor_id: int in driven:
+		if not keep.has(actor_id):
+			keep.append(actor_id)
+	keep.sort()
+	bodiless.clear()
+	for seat: LobbySeat in seats:
+		if not keep.has(seat.actor_id):
+			bodiless.append(seat.actor_id)
+	bodiless.sort()
+	return [] as Array[int] if bodiless.is_empty() else keep
 
 ## The match has started: choices are fixed from here on.
 func begin() -> void:

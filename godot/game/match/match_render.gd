@@ -190,6 +190,12 @@ func _render(alpha: float, delta: float) -> void:
 	var mine: int = main._local_actor()
 	var remote: bool = main.link.role == MatchLink.Role.GUEST
 
+	# PT16-2: a body the match was started without (bots off, an empty seat) is
+	# gone from the world; its drawn figure goes too, rather than standing frozen.
+	for entity_id: int in main._actor_views:
+		if not truth.has_entity(entity_id):
+			main._actor_views[entity_id].visible = false
+
 	for entity_id: int in truth.sorted_entity_ids():
 		var entity: SimEntity = truth.entities[entity_id]
 		var view: MeshInstance3D = main._actor_views.get(entity_id, null)

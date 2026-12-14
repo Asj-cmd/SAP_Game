@@ -140,6 +140,9 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		shots.append({"centre": frame["centre"], "out": frame["out"],
 			"side": (frame["out"] as Vector3).cross(Vector3.UP)})
 		for slot: int in size:
+			# PT16-2: only members who played (bots off: empty seats had no body).
+			if not _has_body(team.id, slot):
+				continue
 			_cast_end_figure(team.id, slot, made.spots[slot % made.spots.size()], made, shot, bundle)
 	for view: MeshInstance3D in main._actor_views.values():
 		view.visible = false
@@ -156,7 +159,12 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		int(close[&"close_at_most"]))
 	var theme: ArtTheme = ArtTheme.current()
 	# PT5-1: the winners by name, under their shot.
-	var players: String = "   ".join(PackedStringArray(main._roster_of(winner)))
+	var named: Array[String] = []
+	var roster: Array[String] = main._roster_of(winner)
+	for slot: int in roster.size():
+		if _has_body(winner, slot):
+			named.append(roster[slot])
+	var players: String = "   ".join(PackedStringArray(named))
 	main._end.begin(main._cameras[0].rig.get_parent(), shots, winner == own_team, picked[&"win"],
 		picked[&"loss"], theme.family_colour(winner), theme.family_colour(lost.id), players)
 	_animate_end_cast()
@@ -167,6 +175,15 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	# PT13-2: the jingles follow the scene (`EndSequence.jingle_between`), so every
 	# viewer hears the losers' jingle now and the winners' one at the cut.
 	_play_end_jingle(EndSequence.jingle_between(-1.0, main._end.elapsed))
+
+## PT16-2: does member `slot` of `team_id` have a body in the confirmed world?
+func _has_body(team_id: StringName, slot: int) -> bool:
+	var truth: SimWorld = main.link.outcome_world()
+	for actor_id: int in truth.actor_ids():
+		var actor: SimEntity = truth.get_entity(actor_id)
+		if actor.team == team_id and actor.slot == slot:
+			return true
+	return false
 
 func _play_end_jingle(event: StringName) -> void:
 	if event != &"":

@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 352 # +7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12), +45 PT15-5 ping (v13)
+const EXPECTED_CHECKS: int = 371 #+7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12), +45 PT15-5 ping (v13), +19 PT16-2 empty seats (v14)
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -38,6 +38,7 @@ func _initialize() -> void:
 	_test_build_versions()
 	_test_drops_and_versions()
 	_test_ping()
+	_test_empty_seats()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -284,7 +285,7 @@ func _test_lobby_state() -> void:
 		_check("lobby state/bot difficulty %d round trip" % level,
 			LobbyState.decode(host_copy.encode()).bot_difficulty, mini(level, 2))
 	var too_hard: PackedByteArray = LobbyState.of_names(names).encode()
-	too_hard[too_hard.size() - 3] = 200 # the difficulty byte, before Kid Swap and a seat count of 0
+	too_hard[too_hard.size() - 4] = 200 # the difficulty byte, before Kid Swap, start blocked and a seat count of 0
 	var read_back: LobbyState = LobbyState.decode(too_hard)
 	_check("lobby state/an out-of-range difficulty reads as Hard",
 		read_back.bot_difficulty if read_back != null else -1, 2)
@@ -318,8 +319,8 @@ func _test_lobby_state() -> void:
 		dirty.append(raw.size())
 		dirty.append_array(raw)
 	# ... request, family, notice, player, rule, title seed, locked, match seed,
-	# difficulty (v10), kid swap (v12), seat count.
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]))
+	# difficulty (v10), kid swap (v12), start blocked (v14), seat count.
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
 	# Version 7 bodies below carry the request's family byte (0) after the request
@@ -333,11 +334,12 @@ func _test_lobby_state() -> void:
 	# names, request, family, notice, player, rule, title seed, locked, match seed, difficulty
 	var to_swap: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
 	# The same body with Kid Swap off and no seats decodes (the cases below each break one thing).
-	_check("lobby state/the minimal version-13 body decodes",
-		LobbyState.decode(to_swap + PackedByteArray([0, 0])) != null, true)
+	# PT16-2 (version 14): the start-blocked byte follows Kid Swap.
+	_check("lobby state/the minimal version-14 body decodes",
+		LobbyState.decode(to_swap + PackedByteArray([0, 0, 0])) != null, true)
 	# PT15-5: one player seat with a 42 ms ping (little-endian), then one bot seat
 	# whose ping bytes say 300: only a player's seat keeps one.
-	var one_seat: LobbyState = LobbyState.decode(to_swap + PackedByteArray([0, 2, 0, 0, 1, 0, 42, 0, 0,
+	var one_seat: LobbyState = LobbyState.decode(to_swap + PackedByteArray([0, 0, 2, 0, 0, 1, 0, 42, 0, 0,
 		1, 0, 2, 0, 0x2C, 0x01, 0]))
 	_check("lobby state/a hand-built seat's ping reads back",
 		[one_seat.seats[0].ping_ms, one_seat.seats[1].ping_ms] if one_seat != null else [], [42, -1])
@@ -382,15 +384,19 @@ func _test_lobby_state() -> void:
 		["version 11 (no kid swap)", PackedByteArray([11, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
 		["no kid swap byte", to_swap],
 		["kid swap out of range", to_swap + PackedByteArray([2, 0])],
-		["no seat count", to_swap + PackedByteArray([0])],
-		["too many seats", to_swap + PackedByteArray([0, 9])],
-		["seat cut short", to_swap + PackedByteArray([0, 1, 0, 0])],
+		# PT16-2 (version 14): the start-blocked byte, 0 or 1, after Kid Swap.
+		["no start blocked byte", to_swap + PackedByteArray([0])],
+		["start blocked out of range", to_swap + PackedByteArray([0, 2, 0])],
+		["version 13 (no start blocked byte)", PackedByteArray([13]) + to_swap.slice(1) + PackedByteArray([0, 0])],
+		["no seat count", to_swap + PackedByteArray([0, 0])],
+		["too many seats", to_swap + PackedByteArray([0, 0, 9])],
+		["seat cut short", to_swap + PackedByteArray([0, 0, 1, 0, 0])],
 		# PT15-5 (version 13): a seat is team, slot, occupant, flags, ping (2), name.
-		["seat of a third team", to_swap + PackedByteArray([0, 1, 2, 0, 1, 0, 0, 0, 0])],
-		["seat occupant unknown", to_swap + PackedByteArray([0, 1, 0, 0, 3, 0, 0, 0, 0])],
-		["seat ping cut short", to_swap + PackedByteArray([0, 1, 0, 0, 1, 0, 42])],
+		["seat of a third team", to_swap + PackedByteArray([0, 0, 1, 2, 0, 1, 0, 0, 0, 0])],
+		["seat occupant unknown", to_swap + PackedByteArray([0, 0, 1, 0, 0, 3, 0, 0, 0, 0])],
+		["seat ping cut short", to_swap + PackedByteArray([0, 0, 1, 0, 0, 1, 0, 42])],
 		["version 12 (no seat ping)", PackedByteArray([12]) + to_swap.slice(1) + PackedByteArray([0, 1, 0, 0, 1, 0, 0])],
-		["trailing bytes", to_swap + PackedByteArray([0, 0, 7])],
+		["trailing bytes", to_swap + PackedByteArray([0, 0, 0, 7])],
 		["name longer than allowed", too_long],
 		["not UTF-8", bad_utf8],
 	]
@@ -1182,3 +1188,102 @@ func _test_ping() -> void:
 	_check("ping/nothing solo", [solo.shown_ping_ms(), solo.follow_ping(5000)], [-1, ""])
 	for end: LoopbackTransport in [guest_one, guest_two, host_end]:
 		end.close()
+
+# ---- 13. empty seats and empty families (PT16-2) ----
+
+## A 4v4's eight bodies, two families of four, and a lobby seated from them.
+func _four_a_side(allow_bots: bool) -> Array:
+	var world: SimWorld = SimWorld.new(1)
+	for team_id: StringName in [&"team_a", &"team_b"]:
+		for slot: int in 4:
+			var actor: SimEntity = SimEntity.new(SimEntity.NO_ENTITY, SimEntity.Kind.ACTOR)
+			actor.team = team_id
+			actor.slot = slot
+			world.add_entity(actor)
+	var lobby: Lobby = Lobby.create(GRACE, allow_bots)
+	lobby.seat_roster(world)
+	return [world, lobby]
+
+## Start is refused while a family has nobody (bots off), allowed once someone
+## moves or bots are on; with bots off only the seated people's bodies stay; no
+## draw and no late arrival lands on a body the match started without.
+func _test_empty_seats() -> void:
+	var refused: StringName = Lobby.START_EMPTY_FAMILY
+	# [case, bots on, host moves after joining as [identity, team, slot], refusal]
+	var starts: Array[Array] = [
+		["one per family", false, [], &""],
+		["both on one family", false, [["p2", &"team_a", 1]], refused],
+		["both on one family, bots on", true, [["p2", &"team_a", 1]], &""],
+		["moved back", false, [["p2", &"team_a", 1], ["p2", &"team_b", 2]], &""],
+	]
+	for row: Array in starts:
+		var lobby: Lobby = _four_a_side(row[1])[1]
+		lobby.admit("p1", 11, "Ana", 0)
+		lobby.admit("p2", 12, "Ben", 0)
+		for move: Array in row[2]:
+			lobby.host_move(move[0], move[1], move[2])
+		_check("empty seats/start: %s" % row[0], lobby.start_refusal(), row[3])
+	var alone: Lobby = _four_a_side(false)[1]
+	alone.admit("p1", 11, "Ana", 0)
+	_check("empty seats/start: the host alone, bots off", alone.start_refusal(), refused)
+	alone.bots_enabled = true
+	_check("empty seats/start: the host alone, bots on", alone.start_refusal(), &"")
+	# A seat a bot holds for a player who dropped still counts as theirs.
+	var held: Lobby = _four_a_side(false)[1]
+	held.admit("p1", 11, "Ana", 0)
+	held.admit("p2", 12, "Ben", 0)
+	held.note_absence(12, 0)
+	held.advance(GRACE)
+	_check("empty seats/start: a held seat counts", held.start_refusal(), &"")
+	# The guest hears it: the host's view says so, through the wire.
+	var host_link: MatchLink = MatchLink.new()
+	host_link.role = MatchLink.Role.HOST
+	for blocked: bool in [false, true]:
+		var shown: Lobby = _four_a_side(false)[1]
+		shown.admit("p1", 11, "Ana", 0)
+		if not blocked:
+			shown.admit("p2", 12, "Ben", 0)
+		host_link.lobby = shown
+		var heard: LobbyState = LobbyState.decode(host_link.lobby_view().encode())
+		_check("empty seats/a guest hears start blocked %s" % blocked,
+			heard.start_blocked if heard != null else null, blocked)
+
+	# Bots off, one person a family in a 4v4: two bodies, six removed at the start.
+	var made: Array = _four_a_side(false)
+	var world: SimWorld = made[0]
+	var lobby: Lobby = made[1]
+	lobby.admit("p1", 11, "Ana", 0)
+	lobby.admit("p2", 12, "Ben", 0)
+	var seated: Array[int] = [lobby.seat_of("p1").actor_id, lobby.seat_of("p2").actor_id]
+	seated.sort()
+	var roster: Array[int] = lobby.body_roster([])
+	_check("empty seats/the roster is the seated people", roster, seated)
+	_check("empty seats/the rest have no body", lobby.bodiless.size(), 6)
+	MatchFlowSystem.keep_roster(world, MatchCommand.start(0, 0, roster))
+	_check("empty seats/bots off spawns only seated bodies", world.actor_ids(), seated)
+	var everyone: Lobby = _four_a_side(true)[1]
+	everyone.admit("p1", 11, "Ana", 0)
+	var bots: Array[int] = []
+	for seat: LobbySeat in everyone.seats:
+		if seat.identity == "":
+			bots.append(seat.actor_id)
+	_check("empty seats/a full match carries no roster", [everyone.body_roster(bots), everyone.bodiless],
+		[[], []])
+	var untouched: SimWorld = _four_a_side(true)[0]
+	MatchFlowSystem.keep_roster(untouched, MatchCommand.start(0, 0, [] as Array[int]))
+	_check("empty seats/no roster keeps every body", untouched.actor_ids().size(), 8)
+
+	# Rematches: a Random player is never drawn onto a body that is gone.
+	lobby.begin()
+	var draws: RandomNumberGenerator = RandomNumberGenerator.new()
+	var stayed: bool = true
+	for draw_seed: int in 30:
+		draws.seed = draw_seed
+		lobby.redraw_random(draws)
+		stayed = stayed and roster.has(lobby.seat_of("p1").actor_id) \
+			and roster.has(lobby.seat_of("p2").actor_id)
+	_check("empty seats/a rematch draw stays on bodies", stayed, true)
+	# Nor does a player arriving mid-match.
+	var late: LobbyEvent = lobby.admit("p3", 13, "Cal", 0)
+	_check("empty seats/a late arrival gets no bodiless seat", [late.kind, late.reason],
+		[LobbyEvent.Kind.SEAT_FREED, Lobby.NO_BODY_REFUSAL])

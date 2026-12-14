@@ -480,6 +480,9 @@ func _begin_match() -> void:
 	# PT16-1: through the link, which reserves every person's seat (a guest's too;
 	# `_seated_actors` lists only this machine's).
 	link.fill_bots(_seated_actors())
+	# PT16-2: the bodies the match keeps (seated people and bots), carried in the
+	# start command; with bots off the empty seats' bodies are removed in the sim.
+	link.settle_roster()
 	# PT14-1: the start (with this match's seed) goes out with the next tick,
 	# through link.advance like every other command, so a seated guest steps it on
 	# the same tick. Stepped here on the host world directly, it never reached the
@@ -912,12 +915,16 @@ func _update_lineup() -> void:
 			by_slot[entity.team][entity.slot] = entity
 
 	# PT15-2: the stand-ins are cast again if the match's Kid Swap changes.
-	var key: String = "%d/%d/%s" % [truth.round_number, size, TeamTell.active_kid_swap()]
+	# PT16-2: only members with a body (bots off leaves empty seats without one).
+	var key: String = "%d/%d/%s/%d" % [truth.round_number, size, TeamTell.active_kid_swap(),
+		truth.actor_ids().size()]
 	if key != _lineup_key:
 		_clear_lineup_cast()
 		_lineup_key = key
 		for team: TeamDef in level.teams:
 			for slot: int in size:
+				if by_slot[team.id][slot] == null:
+					continue
 				_cast_lineup_figure(team.id, slot,
 					_lineup_foot(stand[team.id], along[team.id], slot, size, spacing), facing[team.id])
 
@@ -1112,14 +1119,14 @@ func _advance_one_tick() -> void:
 		commands.append_array(player.drain(drawn, drawn.tick))
 	if _start_asked:
 		_start_asked = false
-		commands.append(MatchCommand.start(drawn.tick, link.match_seed))
+		commands.append(MatchCommand.start(drawn.tick, link.match_seed, link.match_roster))
 	if _rematch_asked:
 		_rematch_asked = false
 		# PT6-1: Random members are drawn again for every match, not once a session
 		# (and PT14-1: a fresh match seed with them).
 		link.redraw_members()
 		_follow_seat()
-		commands.append(MatchCommand.rematch(drawn.tick, link.match_seed))
+		commands.append(MatchCommand.rematch(drawn.tick, link.match_seed, link.match_roster))
 	# Handed over whole. Bots, remote players and this one all end up in one
 	# list with no marker and no precedence - which is exactly the guarantee
 	# that none of them can be given a privilege by accident.

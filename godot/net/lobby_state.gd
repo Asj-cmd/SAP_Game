@@ -82,7 +82,11 @@ extends RefCounted
 ## difficulty (one byte) and Kid Swap (one byte); then the seat count and the
 ## seats: team index, slot, occupant, the flags of version 11, the ping (two
 ## bytes), and the player's name as a length byte and UTF-8.
-const VERSION: int = 13
+##
+## Version 14 (PT16-2): one byte after Kid Swap, `start_blocked` (0 or 1): the
+## host's Start is refused because a family has nobody (bots off). A guest's lobby
+## shows why the match has not started. A guest's own frames carry 0.
+const VERSION: int = 14
 ## A seat's ping on the wire when nobody measured one.
 const _WIRE_NO_PING: int = 0xFFFF
 ## The largest ping a seat can say (anything slower reads as this).
@@ -175,6 +179,8 @@ var match_seed: int = 0
 var bot_difficulty: int = DEFAULT_BOT_DIFFICULTY
 ## The host's Kid Swap (PT15-2); only the host's copy means anything.
 var kid_swap: bool = false
+## PT16-2: the host's Start is refused (a family has nobody, bots off).
+var start_blocked: bool = false
 var seats: Array[Seat] = []
 
 static func of_names(typed: Dictionary[StringName, String], typed_player: String = "") -> LobbyState:
@@ -271,6 +277,7 @@ func encode() -> PackedByteArray:
 		body.append((match_seed >> shift) & 0xFF)
 	body.append(clampi(bot_difficulty, 0, MAX_BOT_DIFFICULTY))
 	body.append(1 if kid_swap else 0)
+	body.append(1 if start_blocked else 0)
 	var count: int = mini(seats.size(), MAX_SEATS)
 	body.append(count)
 	for i: int in count:
@@ -352,6 +359,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	if at[0] >= body.size() or body[at[0]] > 1:
 		return null
 	state.kid_swap = body[at[0]] == 1
+	at[0] += 1
+	if at[0] >= body.size() or body[at[0]] > 1:
+		return null
+	state.start_blocked = body[at[0]] == 1
 	at[0] += 1
 	if at[0] >= body.size():
 		return null

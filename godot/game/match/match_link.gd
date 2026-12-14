@@ -122,6 +122,9 @@ var match_seed: int = 0
 ## `--seed=N` (PT14-1): every match of this session plays seed N, for replays.
 ## 0 = a fresh draw each match.
 var fixed_seed: int = 0
+## PT16-2: the bodies this host's match plays with, sent in the start and every
+## rematch command (`MatchCommand.roster`); empty = every seat has someone.
+var match_roster: Array[int] = []
 ## Called with outcome_world() after EVERY tick the confirmed world steps
 ## (PT10-8), so a watcher sees each tick even when a frame runs several (a host
 ## at speed, a guest receiving a burst). The results tally hangs off it: per-tick
@@ -984,6 +987,9 @@ func lobby_view() -> LobbyState:
 		title_seed, match_seed)
 	state.bot_difficulty = bot_difficulty()
 	state.kid_swap = TeamTell.active_kid_swap()
+	# PT16-2: a guest sees why the host's Start is refused.
+	state.start_blocked = lobby != null and lobby.phase == Lobby.Phase.GATHERING \
+		and lobby.start_refusal() != &""
 	# PT15-5: each guest's ping as this host measures it; the host's own seat,
 	# bots and empty seats stay unknown.
 	if role == Role.HOST and transport != null and lobby != null:
@@ -1355,6 +1361,24 @@ func _after_seats_moved() -> void:
 
 func _refill() -> void:
 	fill_bots()
+
+## PT16-2: Start's refusal for this lobby (a words key), &"" when it may start.
+## Only while gathering; a guest's comes from the host's state.
+func start_refusal() -> StringName:
+	if role == Role.GUEST:
+		var view: LobbyState = lobby_view()
+		return Lobby.START_EMPTY_FAMILY if view != null and view.start_blocked else &""
+	if lobby == null or lobby.phase != Lobby.Phase.GATHERING:
+		return &""
+	return lobby.start_refusal()
+
+## PT16-2: after Start's fill, which bodies the match keeps: the seated people and
+## the bots (`Lobby.body_roster`). Host and solo; the start command carries it.
+func settle_roster() -> void:
+	match_roster = []
+	if role == Role.GUEST or lobby == null or crew == null:
+		return
+	match_roster = lobby.body_roster(crew.actor_ids())
 
 ## The bot fill (PT16-1), the one way any caller fills seats: bots (when on) take
 ## only seats no person holds. Every human seat of the lobby, a guest's included,

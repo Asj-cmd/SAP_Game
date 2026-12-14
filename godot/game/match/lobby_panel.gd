@@ -56,6 +56,7 @@ var _code_row: HBoxContainer = null
 var _start: Button = null
 var _random: Button = null
 var _waiting: Label = null
+var _start_note: Label = null
 var _name_boxes: Dictionary[StringName, FamilyNameBox] = {}
 ## Seat cards per family, slot order; those past the team size are hidden.
 var _cards: Dictionary[StringName, Array] = {}
@@ -232,6 +233,14 @@ func _ready() -> void:
 	_start.custom_minimum_size = Vector2(0.0, 70.0)
 	_start.pressed.connect(func() -> void: start_pressed.emit(_bots.button_pressed))
 	column.add_child(_start)
+	# PT16-2: why Start is refused (a family has nobody, bots off), host and guest.
+	_start_note = Label.new()
+	_start_note.name = "StartNote"
+	_start_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_start_note.add_theme_color_override("font_color", UiTheme.ERROR)
+	_start_note.text = Words.say(Lobby.START_EMPTY_FAMILY, Lobby.START_EMPTY_FAMILY_TEXT)
+	_start_note.visible = false
+	column.add_child(_start_note)
 	_waiting = Label.new()
 	_waiting.text = Words.say(&"lobby_wait", "Waiting for the host to start")
 	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -399,7 +408,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 		locked, _sel_team, _sel_slot]
 	key += "|palette%d" % ArtTheme.palette_revision
 	if view != null:
-		key += "|bots%d" % view.bot_difficulty
+		key += "|bots%d|blocked%d" % [view.bot_difficulty, int(view.start_blocked)]
 		for seat: LobbyState.Seat in view.seats:
 			key += "|%s:%d:%d:%d:%s:%d" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name,
 				seat.ping_ms]
@@ -411,6 +420,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 		_set_rights(own_team)
 	_member_note.text = notice
 	_member_note.visible = notice != ""
+	_start_note.visible = view != null and view.start_blocked
 	_locked_note.visible = locked
 	_lock.set_pressed_no_signal(locked)
 	if view != null:

@@ -754,9 +754,12 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 	var names: Dictionary = {}
 	for team_id: StringName in members:
 		var lines: Array = rosters.get(team_id, [])
-		var words: Array[String] = FamilyLineup.slot_words(team_id, (members[team_id] as Array).size())
-		for i: int in (members[team_id] as Array).size():
-			names[members[team_id][i]] = str(lines[i]) if i < lines.size() else words[i]
+		# PT16-2: by the body's slot (the roster lines are in slot order), since with
+		# bots off a family may have bodies on some slots only.
+		for entity_id: Variant in members[team_id]:
+			var slot: int = world.get_entity(int(entity_id)).slot
+			var words: Array[String] = FamilyLineup.slot_words(team_id, slot + 1)
+			names[entity_id] = str(lines[slot]) if slot < lines.size() else words[slot]
 	var raid_list: Array[Dictionary] = counted.raids()
 	if raid_list.is_empty() and not capture_raids.is_empty():
 		raid_list = capture_raids

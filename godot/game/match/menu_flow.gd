@@ -345,10 +345,15 @@ func _orbit_menu_camera(delta: float) -> void:
 func _lobby_start(bots: bool) -> void:
 	if main.link == null or not main._lobby_wait:
 		return
-	main._lobby_wait = false
-	main._lobby.close()
 	main._bots_enabled = bots
 	main.link.lobby.bots_enabled = bots
+	# PT16-2: with bots off every family needs someone; refused = nothing starts
+	# and the lobby says why (its note shows it from the lobby state).
+	if main.link.start_refusal() != &"":
+		main.link.publish_lobby()
+		return
+	main._lobby_wait = false
+	main._lobby.close()
 	main._capture_mouse(not main._split_screen)
 	main._begin_match()
 

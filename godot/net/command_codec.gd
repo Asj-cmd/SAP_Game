@@ -78,7 +78,14 @@ static func encode(command: SimCommand) -> PackedByteArray:
 			buffer.put_u8((command as EmoteCommand).emote & 0xFF)
 		MatchCommand.KIND_START_MATCH, MatchCommand.KIND_REMATCH:
 			# The match seed (PT14-1), 0 = no reseed.
-			buffer.put_64((command as MatchCommand).seed_value)
+			var started: MatchCommand = command as MatchCommand
+			buffer.put_64(started.seed_value)
+			# PT16-2: the roster, a count byte and an id each; nothing = everyone.
+			if not started.roster.is_empty():
+				var count: int = mini(started.roster.size(), MatchCommand.MAX_ROSTER)
+				buffer.put_u8(count)
+				for i: int in count:
+					buffer.put_32(started.roster[i])
 		_:
 			pass # Drop and jump carry only the header
 	return buffer.data_array
@@ -212,7 +219,15 @@ static func decode(bytes: PackedByteArray) -> SimCommand:
 		MatchCommand.KIND_START_MATCH, MatchCommand.KIND_REMATCH:
 			if buffer.get_available_bytes() < 8:
 				return null
-			return MatchCommand.new(kind, tick, buffer.get_64())
+			var seed_value: int = buffer.get_64()
+			var bodies: Array[int] = []
+			if buffer.get_available_bytes() >= 1:
+				var count: int = buffer.get_u8()
+				if count > MatchCommand.MAX_ROSTER or buffer.get_available_bytes() < count * 4:
+					return null
+				for i: int in count:
+					bodies.append(buffer.get_32())
+			return MatchCommand.new(kind, tick, seed_value, bodies)
 		StanceCommand.KIND_STANCE:
 			if buffer.get_available_bytes() < 1:
 				return null
