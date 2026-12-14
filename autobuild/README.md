@@ -85,5 +85,6 @@ permission checks; only use it in this throwaway copy, with no secrets in it.
 | `autobuild/verify.mjs` | Tests + bot match + screenshots, with pinned counts that can only tighten |
 | `autobuild/loop.mjs` | The loop |
 | `autobuild/run_tool.mjs` | Runs one `godot/tools/*.gd` script headless, e.g. `node autobuild/run_tool.mjs bot_match --team-size=4` |
+| `autobuild/mp_cases.mjs` | PT16-7: the two-instance multiplayer test (headless host + guest over ENet on this PC, 100 ms lag, 2 % loss, through the menu and lobby): eight cases, one line each, e.g. `node autobuild/mp_cases.mjs --case=same_bots`. Not in verify (minutes per case); never beside verify or net_smoke (one UDP port) |
 | `autobuild/run_test.mjs` | Runs `godot/tests/<name>_test.gd` suites headless and prints their summary, e.g. `node autobuild/run_test.mjs lobby capture_system` |
 | `autobuild/PROMPT.md` | What every session is told |

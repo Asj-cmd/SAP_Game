@@ -77,11 +77,14 @@ var _raid_free: Dictionary[int, int] = {}
 var _raid_at: Dictionary[int, Vector3] = {}
 var _raid_gap: Dictionary[int, bool] = {}
 var _was_live: bool = false
+var _checked_tick: int = -1
+var _last_span: int = 1
 var _raids_checked: int = 0
 ## Live ticks counted from a mark (the step machine's clock).
 var _live_ticks: int = 0
 var _first_actor: int = SimEntity.NO_ENTITY
 var _guest_actor: int = SimEntity.NO_ENTITY
+var _guest_identity: String = ""
 var _takeover_seen: bool = false
 var _reclaimed: bool = false
 var _results_seen: int = 0
@@ -218,9 +221,11 @@ func _host_gather(link: MatchLink) -> void:
 			if same:
 				_finish(false, "the guest was seated in the host's family")
 				return
-	_guest_actor = guest.actor_id
+	_guest_identity = guest.identity
 	print("MPCASE host starting lobby=%s" % _describe_lobby(link))
 	_game.menus._lobby_start(_bots_on())
+	# Start draws Random players' members, so the guest's body may move here.
+	_guest_actor = _guest_body(link)
 	if case_name == "same_nobots":
 		if link.start_refusal() != Lobby.START_EMPTY_FAMILY:
 			_finish(false, "Start with an empty family was not refused (refusal '%s')" % link.start_refusal())
@@ -240,7 +245,7 @@ func _host_play(link: MatchLink, truth: SimWorld) -> void:
 			_game._ask_rematch()
 			_set_phase("rematch")
 			return
-		if case_name in ["opposite_bots", "same_bots", "opposite_nobots"]:
+		if case_name in ["opposite_bots", "same_bots", "opposite_nobots", "reseat_after_fill"]:
 			_set_phase("wait_guest")
 			return
 	match case_name:
@@ -280,7 +285,14 @@ func _host_checks(link: MatchLink, truth: SimWorld) -> bool:
 	for seat: LobbySeat in link.lobby.seats:
 		if seat.is_played():
 			people.append(seat.actor_id)
-	return _body_checks(truth, people)
+	return _body_checks(truth, people, crew)
+
+## The body the guest's seat holds now (by its identity), or NO_ENTITY.
+func _guest_body(link: MatchLink) -> int:
+	if link == null or link.lobby == null or _guest_identity == "":
+		return SimEntity.NO_ENTITY
+	var seat: LobbySeat = link.lobby.seat_of(_guest_identity)
+	return seat.actor_id if seat != null else SimEntity.NO_ENTITY
 
 # ---- the guest ----
 
@@ -338,10 +350,9 @@ func _guest_step() -> void:
 		var mine: Array[int] = [link.actor_id]
 		if not _body_checks(truth, mine):
 			return
-		if truth.is_live():
-			_live_ticks += 1
-		elif _phase == "refused":
-			_live_ticks += 1
+		# Every tick the confirmed world stepped this frame, not one per frame.
+		if truth.is_live() or _phase == "refused":
+			_live_ticks += _last_span
 	elif _last_tick_ms > 0 and now_ms - _last_tick_ms > STALL_MS:
 		_finish(false, "tick %d: the confirmed world stood still for %d ms" % [truth.tick, now_ms - _last_tick_ms])
 		return
@@ -386,7 +397,7 @@ func _guest_play(link: MatchLink, truth: SimWorld) -> void:
 	if _game._results.visible and _results_seen == 0:
 		_results_seen = 1
 		print("MPCASE guest results tick=%d winner=%s" % [truth.tick, truth.match_winner])
-		if case_name in ["opposite_bots", "same_bots", "opposite_nobots"]:
+		if case_name in ["opposite_bots", "same_bots", "opposite_nobots", "reseat_after_fill"]:
 			_finish(true, "")
 			return
 		if case_name == "rematch":
@@ -422,18 +433,34 @@ static func _other_team(world: SimWorld, team: StringName) -> StringName:
 ## Frozen bodies (any free body standing still FROZEN_TICKS in live play) and the
 ## raid check for `people` (the bodies persons drive: each covers RAID_MOVE_MIN in
 ## a raid it was free in for RAID_FREE_MIN ticks). False when the case failed.
-func _body_checks(truth: SimWorld, people: Array[int]) -> bool:
+func _body_checks(truth: SimWorld, people: Array[int], crew: BotCrew = null) -> bool:
 	var live: bool = truth.is_live()
+	# A guest's confirmed world can step several ticks in one frame: count them all.
+	var span: int = clampi(truth.tick - _checked_tick, 1, 30) if _checked_tick >= 0 else 1
+	_checked_tick = truth.tick
+	_last_span = span
 	for actor_id: int in truth.actor_ids():
 		var body: SimEntity = truth.get_entity(actor_id)
 		var free: bool = live and not body.is_captured
+		# Only bodies this end can judge: every person's; on the host also every bot
+		# except one holding a post on purpose (its family plan's vault guard or an
+		# ambusher waits there). A guest judges its own body; the rest of its world
+		# is the host's (net_smoke compares them) and its arrival is the stall check.
+		if not people.has(actor_id):
+			var brain: BotDirector = crew.director_for(actor_id) if crew != null else null
+			if crew == null or (brain != null and (brain.guard or brain.role == TeamPlan.Role.AMBUSHER)):
+				free = false
 		var seen: Array = _still.get(actor_id, [])
 		if not free or seen.is_empty() or (seen[0] as Vector3).distance_to(body.position) > 1.0:
 			_still[actor_id] = [body.position, truth.tick]
 		elif truth.tick - int(seen[1]) > FROZEN_TICKS:
-			_finish(false, "tick %d: %s body %d (%s[%d]) stood still for %d s while free in play" % [
+			var doing: String = ""
+			var bot: BotDirector = crew.director_for(actor_id) if crew != null else null
+			if bot != null:
+				doing = " (bot role %d, task %s)" % [bot.role, BotTask.Kind.keys()[bot.current_task().kind]]
+			_finish(false, "tick %d: %s body %d (%s[%d]) stood still for %d s while free in play%s" % [
 				truth.tick, "a person's" if people.has(actor_id) else "a bot's", actor_id, body.team,
-				body.slot, roundi(FROZEN_TICKS * SimWorld.SECONDS_PER_TICK)])
+				body.slot, roundi(FROZEN_TICKS * SimWorld.SECONDS_PER_TICK), doing])
 			return false
 	if live:
 		for actor_id: int in people:
@@ -448,7 +475,7 @@ func _body_checks(truth: SimWorld, people: Array[int]) -> bool:
 			if not body.is_captured:
 				var step: Vector3 = body.position - _raid_at[actor_id]
 				_raid_moved[actor_id] += Vector2(step.x, step.z).length()
-				_raid_free[actor_id] += 1
+				_raid_free[actor_id] += span
 			_raid_at[actor_id] = body.position
 		for actor_id: int in _raid_at.keys():
 			if not people.has(actor_id):
@@ -504,6 +531,8 @@ func _finish(ok: bool, problem: String) -> void:
 	_game.autopilot = Callable()
 	var link: MatchLink = _game.link
 	var truth: SimWorld = link.outcome_world() if link != null else null
+	if _role == "host" and _guest_body(link) != SimEntity.NO_ENTITY:
+		_guest_actor = _guest_body(link)
 	var summary: Dictionary = {
 		"role": _role, "case": case_name, "ok": ok, "problem": problem, "phase": _phase,
 		"tick": truth.tick if truth != null else _last_tick,
