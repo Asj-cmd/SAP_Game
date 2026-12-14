@@ -1348,7 +1348,7 @@ func _test_wall_nudge() -> void:
 ## the network line). No F1-off case may show debug words.
 func _test_hint_text() -> void:
 	print("=== Hint line ===")
-	var connecting: String = "CONNECTING to the host...   [F10] cancel"
+	var connecting: String = "CONNECTING to the host"
 	var local: MatchLink.Role = MatchLink.Role.LOCAL
 	var host: MatchLink.Role = MatchLink.Role.HOST
 	var guest: MatchLink.Role = MatchLink.Role.GUEST
@@ -1358,7 +1358,7 @@ func _test_hint_text() -> void:
 		["F1 off, host", false, host, true, "HOSTING   code 05ZG-0001-W5FG   1 connected   tick 900", ""],
 		["F1 off, host before ready", false, host, false, "HOSTING   code 05ZG-0001-W5FG   0 connected   tick 0", ""],
 		["F1 off, guest ready", false, guest, true, "JOINED   confirmed 880   predicting +4   remote -6 ticks", ""],
-		["F1 off, guest connecting", false, guest, false, connecting, connecting],
+		["F1 off, guest connecting (PT16-4: the card says it)", false, guest, false, connecting, ""],
 		["F1 on, local", true, local, true, "LOCAL   one machine, no network", ""],
 		["F1 on, host", true, host, true, "HOSTING   code 05ZG-0001-W5FG   1 connected   tick 900", ""],
 		["F1 on, guest ready", true, guest, true, "JOINED   confirmed 880   predicting +4   remote -6 ticks", ""],

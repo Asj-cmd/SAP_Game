@@ -51,14 +51,10 @@ static func headline(world: SimWorld, level: MatchLevel, can_rematch: bool) -> S
 
 ## PT8-5: the small hint line at the top left. Debug text (the network status,
 ## "[F1] debug HUD") never shows unless the debug HUD is on, in every build; with
-## it on, the hint hides and the HUD's first line carries the network status. The
-## one exception is a guest still connecting: no match exists yet, so its
-## "connecting ... [F10] cancel" line (`network`) overlaps nothing.
-static func hint_text(debug_on: bool, role: MatchLink.Role, link_ready: bool, network: String) -> String:
-	if debug_on:
-		return ""
-	if role == MatchLink.Role.GUEST and not link_ready:
-		return network
+## it on, the hint hides and the HUD's first line carries the network status.
+## PT16-4: a guest still connecting no longer shows its line here either; the
+## menu's connecting card says it (so the hint is always empty now).
+static func hint_text(_debug_on: bool, _role: MatchLink.Role, _link_ready: bool, _network: String) -> String:
 	return ""
 
 ## The first family's share of the top bar: 0.5 when both have nothing banked,

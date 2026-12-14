@@ -178,7 +178,9 @@ func _launch(role: MatchLink.Role, code: String, address: String) -> void:
 	main._join_code = code
 	main._advertise = address
 	main._from_menu = true
-	main._menu.close()
+	# PT16-4: a guest keeps the menu up; `_start` puts the connecting card on it.
+	if role != MatchLink.Role.GUEST:
+		main._menu.close()
 	main._lobby_wait = role == MatchLink.Role.HOST
 	main._capture_mouse(not main._split_screen and not main._lobby_wait)
 	main._start(MatchLevel.SafeVariant.B)
@@ -218,6 +220,44 @@ func _return_to_join(failure: String) -> void:
 	_return_to_menu("")
 	main._menu.show_join_problem(MainMenu.join_problem(failure), code)
 
+## PT16-4: a guest waiting for its seat sees the connecting card over the menu
+## backdrop, never the match view (it showed the empty world from under the
+## ground). True from `begin_connecting` until seated, cancelled or failed.
+var connecting: bool = false
+
+## Called by `GameMain._start` for a guest whose link is not seated yet. Not in a
+## headless run (nobody sees it; net_smoke's guest keeps its timing).
+func begin_connecting() -> void:
+	if DisplayServer.get_name() == "headless" or main._split_screen:
+		return
+	connecting = true
+	_show_menu_backdrop(true)
+	main._capture_mouse(false)
+	main._menu.show_connecting(main._join_code)
+
+## Every frame of a session: once seated, the card goes and the match view comes
+## back (the lobby panel or the match, as before).
+func connecting_tick() -> void:
+	if not connecting or main.link == null or not main.link.is_ready():
+		return
+	connecting = false
+	_show_menu_backdrop(false)
+	if main._seats != null:
+		main._seats.visible = true
+		for view: Node in main._seats.find_children("*", "SubViewport", true, false):
+			(view as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	main._menu.close()
+	main._capture_mouse(true)
+
+## Cancel, Esc, the pad's B or F10 on the connecting card: the session closes and
+## the Join card comes back with the code still typed.
+func cancel_connecting() -> void:
+	if not connecting:
+		return
+	var code: String = main._join_code
+	_return_to_menu("")
+	main._menu.show_join_problem("", code)
+
 ## A guest that built its world at a different team size from the host's
 ## cannot play: the rules (round length, jail time) come from the mode file for
 ## that size. It is told the host's size with its seat; this closes the session
@@ -230,6 +270,7 @@ func _rejoin_at(team_size: int) -> void:
 
 ## Closes the session and drops everything drawn for it.
 func _tear_down() -> void:
+	connecting = false
 	main._lobby_wait = false
 	main._practice = false
 	if main._lobby != null:

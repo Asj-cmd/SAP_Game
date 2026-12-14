@@ -309,8 +309,8 @@ func _update_hud() -> void:
 	_hud.visible = main._debug_hud_visible and not behind
 	main._hud_hint.visible = not main._debug_hud_visible and not behind
 	if not main._debug_hud_visible:
-		# PT8-5: no debug text unless F1 is on, in every build; only a guest still
-		# connecting sees its line (MatchStatus.hint_text).
+		# PT8-5: no debug text unless F1 is on, in every build (MatchStatus.hint_text;
+		# PT16-4: a guest still connecting sees the menu's connecting card instead).
 		main._hud_hint.text = MatchStatus.hint_text(false, main.link.role, main.link.is_ready(), _network_line())
 		return
 	var zone: ZoneDef = main.level.sheltered_zone()
@@ -400,7 +400,7 @@ func _network_line() -> String:
 			]
 		MatchLink.Role.GUEST:
 			if not main.link.is_ready():
-				return "CONNECTING to the host...   [F10] cancel"
+				return "CONNECTING to the host"
 			return "JOINED   confirmed %d   predicting %+d   remote -%d ticks\n  net %s" % [
 				main.link.outcome_world().tick,
 				main.link.predicted_world().tick - main.link.outcome_world().tick,

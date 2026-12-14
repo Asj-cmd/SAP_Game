@@ -237,6 +237,7 @@ func _ready() -> void:
 	_menu.practice_chosen.connect(menus._on_practice)
 	_menu.host_chosen.connect(menus._on_host)
 	_menu.join_chosen.connect(menus._on_join)
+	_menu.connect_cancelled.connect(menus.cancel_connecting)
 	_menu.host_steam_chosen.connect(menus._on_host_steam)
 	SteamTransport.on_join_requested(menus._on_steam_invite)
 	PlayerSettings.current().apply_audio()
@@ -458,6 +459,9 @@ func _start(variant: MatchLevel.SafeVariant) -> void:
 	drawing._rebuild_views()
 	_previous = _snapshot()
 	_accumulator = 0.0
+	# PT16-4: a guest shows the connecting card, not the world, until seated.
+	if link.role == MatchLink.Role.GUEST and not link.is_ready():
+		menus.begin_connecting()
 
 	# Only the authority starts a match, and only the authority fills it with
 	# bots. A guest is told that both happened, like everything else.
@@ -655,7 +659,8 @@ func _process(delta: float) -> void:
 		# PT11-7: back on the Join card, with the code kept and clear words; a
 		# guest the host removed from the lobby goes there too.
 		# PA-3: another version is said on the Join card too, seated or not.
-		if _from_menu and link.role == MatchLink.Role.GUEST and (link.actor_id == SimEntity.NO_ENTITY
+		# PT16-4: a command-line `--join` that showed the connecting card too.
+		if (_from_menu or menus.connecting) and link.role == MatchLink.Role.GUEST and (link.actor_id == SimEntity.NO_ENTITY
 				or link.failure == MatchLink.KICKED or link.failure.begins_with(MatchLink.WRONG_VERSION)):
 			menus._return_to_join(link.failure)
 			return
@@ -667,6 +672,7 @@ func _process(delta: float) -> void:
 		_banner.text = "NETWORK   %s\n[F10] back to the menu" % link.failure
 		return
 	_follow_seat()
+	menus.connecting_tick()
 	menus._guest_lobby()
 	menus._lobby_members()
 	_record_confirmed()
@@ -1405,6 +1411,14 @@ func _blockout_solid(blocker: AABB, theme: ArtTheme, lot_ground: AABB, roof_top:
 # ---- input that is not a player's ----
 
 func _unhandled_input(event: InputEvent) -> void:
+	# PT16-4: Esc, the pad's B (ui_cancel) or F10 cancel a join still connecting.
+	if menus.connecting:
+		var pressed: InputEventKey = event as InputEventKey
+		if event.is_action_pressed(&"ui_cancel") or (pressed != null and pressed.pressed
+				and not pressed.is_echo() and pressed.keycode == KEY_F10):
+			menus.cancel_connecting()
+			get_viewport().set_input_as_handled()
+			return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
 		if not players.is_empty() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:

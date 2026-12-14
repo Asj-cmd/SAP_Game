@@ -29,6 +29,8 @@ signal practice_chosen(member: int)
 signal host_chosen(address: String, team_size: int)
 signal join_chosen(code: String)
 signal host_steam_chosen(team_size: int)
+## PT16-4: Cancel on the connecting card (MenuFlow also cancels on Esc, B, F10).
+signal connect_cancelled
 
 const PANEL_WIDTH: float = 480.0
 const LEFT_WIDTH: float = 540.0
@@ -85,10 +87,41 @@ var _settings: SettingsPanel = null
 var _settings_card: PanelContainer = null
 var _howto: PanelContainer = null
 var _credits: PanelContainer = null
+## PT16-4: "Connecting to the host...", the code, busy dots and Cancel, while a
+## guest waits for its seat (REVIEW).
+var _connecting: PanelContainer = null
+var _connecting_code: Label = null
+var _connecting_dots: Label = null
+var _dots_clock: float = 0.0
+## The busy dots step this often (s): ".", "..", "...", then empty again.
+const DOTS_STEP: float = 0.4
 
 func _ready() -> void:
 	layer = 10
 	_build()
+
+func _process(delta: float) -> void:
+	if _connecting == null or not _connecting.visible or not visible:
+		return
+	_dots_clock += delta
+	var shown: int = int(_dots_clock / DOTS_STEP) % 4
+	_connecting_dots.text = "• ".repeat(shown).strip_edges()
+
+## PT16-4: the connecting card over the menu backdrop, for `code`.
+func show_connecting(code: String) -> void:
+	var was_open: bool = visible
+	visible = true
+	_error.visible = false
+	_connecting_code.text = code
+	_dots_clock = 0.0
+	_connecting_dots.text = ""
+	_show(_connecting)
+	if not was_open:
+		UiTheme.open_layer(self, _root)
+
+## Is the connecting card up (PT16-4)?
+func is_connecting() -> bool:
+	return visible and _connecting != null and _connecting.visible
 
 ## Shows the title screen, optionally with the reason the last attempt failed.
 func open(problem: String = "") -> void:
@@ -140,8 +173,10 @@ static func join_problem(failure: String) -> String:
 	if failure == MatchLink.NOT_A_CODE:
 		return Words.say(&"join_bad_code", "That code doesn't look right. Check it with the host and try again.")
 	if failure == MatchLink.UNREACHABLE:
-		return Words.say(&"join_unreachable",
-			"Couldn't reach the host. Check the code, and that the host is still in the lobby.")
+		# PT16-4: what to check on a second line (PT16-5 writes the Tailscale words).
+		return "%s\n%s" % [Words.say(&"join_unreachable", "Couldn't reach the host."),
+			Words.say(&"join_unreachable_check", "Check the code with the host, that they are still "
+				+ "in the lobby, and that you are on the same network or tailnet.")]
 	if failure == MatchLink.KICKED:
 		return Words.say(&"join_kicked", "The host removed you from the lobby.")
 	# PA-3
@@ -166,7 +201,7 @@ func show_credits() -> void:
 
 ## One card on the right at a time; `card` null = the title screen's buttons.
 func _show(card: Control) -> void:
-	for each: Control in [_setup, _multi, _join, _settings_card, _howto, _credits]:
+	for each: Control in [_setup, _multi, _join, _settings_card, _howto, _credits, _connecting]:
 		if each != null:
 			each.visible = each == card
 	if _title_box != null:
@@ -182,7 +217,7 @@ func _show(card: Control) -> void:
 ## PT15-6: which card is up, for the screen fade (a change of card fades in).
 func card_name() -> StringName:
 	var cards: Dictionary[StringName, Control] = {&"setup": _setup, &"multi": _multi, &"join": _join,
-		&"settings": _settings_card, &"howto": _howto, &"credits": _credits}
+		&"settings": _settings_card, &"howto": _howto, &"credits": _credits, &"connecting": _connecting}
 	for key: StringName in cards:
 		if cards[key] != null and cards[key].visible:
 			return key
@@ -242,6 +277,8 @@ func _build() -> void:
 	stack.add_child(_howto)
 	_credits = UiTheme.card(_build_credits())
 	stack.add_child(_credits)
+	_connecting = UiTheme.card(_build_connecting())
+	stack.add_child(_connecting)
 	_show(null)
 
 	UiTheme.animate_buttons(_root)
@@ -481,6 +518,33 @@ func _build_join() -> VBoxContainer:
 	column.add_child(join)
 	column.add_child(_back_button(show_multi))
 	return column
+
+## PT16-4 (REVIEW): the connecting card, styled like the Join card: the title, the
+## code in large letters, busy dots, and Cancel.
+func _build_connecting() -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	column.add_child(_title_label(Words.say(&"join_connecting", "Connecting to the host...")))
+	column.add_child(_note_label(Words.say(&"join_code", "Code from the host")))
+	_connecting_code = Label.new()
+	_connecting_code.theme_type_variation = UiTheme.TITLE
+	_connecting_code.add_theme_font_size_override("font_size", CODE_SIZE)
+	_connecting_code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_connecting_code)
+	_connecting_dots = Label.new()
+	_connecting_dots.theme_type_variation = UiTheme.TITLE
+	_connecting_dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Fixed height, so the card does not jump as the dots come and go.
+	_connecting_dots.custom_minimum_size = Vector2(0.0, 48.0)
+	column.add_child(_connecting_dots)
+	var cancel: Button = _button(Words.say(&"join_cancel", "Cancel"))
+	cancel.name = "ConnectCancel"
+	cancel.pressed.connect(func() -> void: connect_cancelled.emit())
+	column.add_child(cancel)
+	return column
+
+## The code on the connecting card: a 14-character code fits PANEL_WIDTH.
+const CODE_SIZE: int = 34
 
 ## A team size picker: every size, the default selected.
 static func _size_picker() -> OptionButton:
