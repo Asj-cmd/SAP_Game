@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Mon, Dec 14, 9:43 AM New York time
 
-- Doing: session 21 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 77% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT15-12
 - Model: opus
 - Session: 21
-- Usage: 5-hour 75%, weekly 95%
-- Last commit: PT15-11: match ambience (wind, room tone, far-off birds/dog/car, muffled indoors), Background ambience setting
-- Updated: 2026-12-14T10:56:20.486Z (Mon, Dec 14, 5:56 AM, New York)
+- Usage: 5-hour 77%, weekly 95%
+- Last commit: PT15-12 (part): note that the task is not started (usage wrap-up)
+- Updated: 2026-12-14T10:56:36.164Z (Mon, Dec 14, 5:56 AM, New York)
