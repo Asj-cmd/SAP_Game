@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- 2026-12-14 (usage wrap-up): PT15-12 Realistic interior is not started (session stopped at the 75% usage limit right after reading the docs); nothing changed in the code, take it from the top with its BRIEF.md section.
+
 ## 2026-12-14 — PT15-11 Ambience
 - **Sound files** (`godot/content/ambience/`, ASSETS.md): `wind.ogg` (24 s seamless loop), `room_tone.ogg` (20 s loop, faint 50/100 Hz hum) and `car_pass.ogg` (7 s: tyre noise swelling and brightening, a gliding engine note, drifting across) are **generated** by the new `godot/tools/make_ambience.gd` (filtered noise, fixed seeds; the loop seam is an equal-power crossfade, encoded with `--fade-ms=0`). `birds_1..3.ogg` are cut from isaiah658's CC0 "Ambient Bird Sounds"; `dog_bark.ogg` is HaelDB's CC0 "Dog barking mono" (mono, low-passed to sound far off). Alternates in `candidates/` (gusty wind, hum room tone, van, longer dog, other birds), with a `.gdignore` and in both presets' `exclude_filter`. OpenGameArt has no CC0 single car pass without a login, so the car is generated (BLOCKED.md, not blocking). Credits updated.
 - **Levels (measured, not heard)** with the tool's `level` mode. A player's own footstep at the default Footsteps slider is about -36.5 dBFS RMS (file -20.5, event -8, bus 0.4 = -8), so the brief's -34 dB wind would have been louder than the steps, breaking the brief's own 18 dB rule. Heard at full Effects: wind about -55 dBFS RMS, room tone -62, a one-shot's loudest 100 ms -46 (REVIEW; three constants in `ambience.gd`).
