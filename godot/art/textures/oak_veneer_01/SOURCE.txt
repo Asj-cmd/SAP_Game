@@ -1,0 +1,6 @@
+source: https://polyhaven.com/a/oak_veneer_01
+licence: CC0 (https://polyhaven.com/license)
+fetched: 2026-12-14
+real size (mm): [1830.0000429153442,1830.0000429153442]
+diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_diff_1k.jpg md5 39a99df4e328d62d74f3122722a64a95
+nor: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_01/oak_veneer_01_nor_gl_1k.jpg md5 d05406f5fdaf51f0d7b115b35d9af1b7

@@ -63,7 +63,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 	for cell: Vector2i in order:
 		var pieces: Array[Node3D] = []
 		pieces.assign(cells[cell])
-		var mesh: ArrayMesh = MeshMerge.of_trees(pieces)
+		var mesh: ArrayMesh = MeshMerge.with_lods(MeshMerge.of_trees(pieces))
 		for piece: Node3D in pieces:
 			piece.free()
 		if mesh == null:

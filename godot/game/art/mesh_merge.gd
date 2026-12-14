@@ -57,6 +57,23 @@ static func _collect(node: Node, to_space: Transform3D, tools: Dictionary[Materi
 		_collect(child, to_space * (spatial.transform if spatial != null else Transform3D.IDENTITY),
 			tools, order)
 
+## PT15-12: the same mesh with distance LODs (the engine's own simplifier, as
+## the importer runs it), so a merged square of furniture seen through a window
+## from the street draws a fraction of its triangles while a room's own view is
+## unchanged. Surfaces are indexed first: the simplifier skips unindexed ones.
+static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh == null:
+		return null
+	var lods: ImporterMesh = ImporterMesh.new()
+	for surface: int in mesh.get_surface_count():
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.create_from(mesh, surface)
+		tool.index()
+		lods.add_surface(Mesh.PRIMITIVE_TRIANGLES, tool.commit_to_arrays(), [], {},
+			mesh.surface_get_material(surface), "s%d" % surface)
+	lods.generate_lods(25.0, 60.0, [])
+	return lods.get_mesh()
+
 static func _commit(tools: Dictionary[Material, SurfaceTool], order: Array[Material]) -> ArrayMesh:
 	if order.is_empty():
 		return null

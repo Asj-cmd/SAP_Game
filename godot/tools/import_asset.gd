@@ -40,7 +40,8 @@ extends SceneTree
 ##        --yaw=<deg> --pivot=base|centre|keep --role=prop|hero|cash|street
 ##        --max-tris=N --material=name|src:name,... --dry (report only, write nothing)
 ##        --colormap=<png, relative to the source's folder> [--colormap-report]
-##        --round=<node name prefix>
+##        --round=<node name prefix> --keep-textures[=diff] (PT15-12: the source's own
+##        colour + normal maps, 1k max, instead of a theme material)
 ##
 ## PT9-6: Kenney's newer kits (car kit, city kits) paint a whole model with ONE
 ## material whose texture is a palette of colour swatches (`colormap.png`).
@@ -492,6 +493,8 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 			placeholder.albedo_color = base.albedo_color
 			placeholder.roughness = base.roughness
 			placeholder.metallic = base.metallic
+			if _opts.has("keep-textures"):
+				_keep_textures(base, placeholder)
 		surfaces.append([groups[key][1], placeholder])
 
 	var total: int = 0
@@ -538,6 +541,41 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface[0])
 		mesh.surface_set_material(mesh.get_surface_count() - 1, surface[1])
 	return mesh
+
+## PT15-12 `--keep-textures`: the source's own colour map (and normal map, unless
+## `--keep-textures=diff`) ride along, at most 1024 px, with the roughness and
+## metal values but not their maps (one texture fetch fewer each). The material
+## keeps its source name, so ArtTheme.dress leaves it alone (no `by_source_name`
+## row) and the theme's Low preset can turn the normal map off.
+func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
+	var colour: Texture2D = _capped(source.albedo_texture)
+	if colour != null:
+		into.albedo_texture = colour
+		into.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if source.normal_enabled and source.normal_texture != null and _opts["keep-textures"] != "diff":
+		into.normal_enabled = true
+		into.normal_texture = _capped(source.normal_texture)
+		into.normal_scale = source.normal_scale
+	into.roughness = clampf(source.roughness, 0.35, 1.0) if source.roughness_texture != null else source.roughness
+	into.metallic = source.metallic if source.metallic_texture == null else minf(source.metallic, 0.2)
+	if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		into.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		into.alpha_scissor_threshold = 0.5
+		into.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_notes.append("kept %s's textures (colour%s)" % [into.resource_name, ", normal" if into.normal_enabled else ""])
+
+static func _capped(texture: Texture2D) -> Texture2D:
+	if texture == null:
+		return null
+	var image: Image = texture.get_image()
+	if image == null:
+		return texture
+	if image.is_compressed():
+		image.decompress()
+	if maxi(image.get_width(), image.get_height()) > 1024:
+		var k: float = 1024.0 / float(maxi(image.get_width(), image.get_height()))
+		image.resize(maxi(1, int(image.get_width() * k)), maxi(1, int(image.get_height() * k)), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(image)
 
 ## `--material=wood` names every surface's material "wood"; `--material=Seat:fabric,Legs:wood`
 ## renames by source name (unlisted ones keep theirs). The names are the ones
@@ -619,6 +657,6 @@ func _modified_summary(box: AABB, tris: int, source_tris: int) -> String:
 		parts.append(note)
 	parts.append("pivot %s" % _opts.get("pivot", "base"))
 	parts.append("merged to one mesh")
-	parts.append("textures dropped, materials from the ArtTheme")
+	parts.append("own textures kept (1k max)" if _opts.has("keep-textures") else "textures dropped, materials from the ArtTheme")
 	parts.append("%.0f x %.0f x %.0f cm" % [box.size.x, box.size.y, box.size.z])
 	return "; ".join(parts)

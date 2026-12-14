@@ -17,6 +17,9 @@
 [ext_resource type="Texture2D" path="res://art/textures/gravel_floor/gravel_floor_diff_1k.jpg" id="t_gravel"]
 [ext_resource type="Texture2D" path="res://art/textures/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg" id="t_planks"]
 [ext_resource type="Texture2D" path="res://art/textures/bark_brown_02/bark_brown_02_diff_1k.jpg" id="t_bark"]
+[ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_diff_1k.jpg" id="t_veneer"]
+[ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_nor_1k.jpg" id="t_veneer_nor"]
+[ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_nor_1k.jpg" id="t_linen_nor"]
 
 [sub_resource type="Gradient" id="weave_ramp"]
 offsets = PackedFloat32Array(0, 1)
@@ -294,10 +297,12 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="prop_wood"]
 resource_name = "wood"
-albedo_color = Color(0.74, 0.58, 0.46, 1)
-albedo_texture = ExtResource("t_oak")
+albedo_color = Color(0.9, 0.8, 0.72, 1)
+albedo_texture = ExtResource("t_veneer")
 roughness = 0.5
-uv1_scale = Vector3(0.008, 0.008, 0.008)
+normal_enabled = true
+normal_texture = ExtResource("t_veneer_nor")
+uv1_scale = Vector3(0.0045, 0.0045, 0.0045)
 uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 5
@@ -307,6 +312,8 @@ resource_name = "fabric"
 albedo_color = Color(0.58, 0.56, 0.53, 1)
 albedo_texture = SubResource("weave")
 roughness = 1.0
+normal_enabled = true
+normal_texture = ExtResource("t_linen_nor")
 uv1_scale = Vector3(0.012, 0.012, 0.012)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -625,9 +632,9 @@ furniture_models = Dictionary[StringName, String]({
 &"dining_table": "res://art/props/kenney/table.glb",
 &"microwave": "res://art/props/kenney/microwave.glb",
 &"toaster": "res://art/props/kenney/toaster.glb",
-&"plant_small": "res://art/props/kenney/plant_small.glb",
+&"plant_small": "res://art/props/polyhaven/succulent.glb",
 &"potted_plant": "res://art/props/kenney/potted_plant.glb",
-&"plant_small_2": "res://art/props/kenney/plant_small_2.glb",
+&"plant_small_2": "res://art/props/polyhaven/succulent.glb",
 &"console": "res://art/props/kenney/console.glb",
 &"coat_stand": "res://art/props/kenney/coat_stand.glb",
 &"coat_rack": "res://art/props/kenney/coat_rack.glb",
@@ -636,7 +643,7 @@ furniture_models = Dictionary[StringName, String]({
 &"table_lamp": "res://art/props/kenney/table_lamp.glb",
 &"sideboard": "res://art/props/kenney/sideboard.glb",
 &"dresser": "res://art/props/kenney/sideboard.glb",
-&"bookcase": "res://art/props/kenney/bookcase.glb",
+&"bookcase": "res://art/props/polyhaven/display_shelves.glb",
 &"shelf_open": "res://art/props/kenney/shelf_open.glb",
 &"washer": "res://art/props/kenney/washer.glb",
 &"dryer": "res://art/props/kenney/dryer.glb",

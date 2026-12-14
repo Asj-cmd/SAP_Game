@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/polyhaven/wooden_display_shelves_01/gltf/wooden_display_shelves_01_1k.gltf",
+  "url": "https://polyhaven.com/a/wooden_display_shelves_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/display_shelves.glb",
+    "--units=130",
+    "--yaw=90",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

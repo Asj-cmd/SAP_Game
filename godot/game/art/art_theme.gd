@@ -973,9 +973,36 @@ func dress(root: Node, fallback: StandardMaterial3D) -> void:
 			var named: StandardMaterial3D = null
 			if own != null:
 				named = by_source_name.get(own.resource_name, null)
+			var kept: BaseMaterial3D = own as BaseMaterial3D
+			if named == null and kept != null and kept.albedo_texture != null:
+				# PT15-12: a prop imported with --keep-textures wears its own maps.
+				_note_normal_map(kept)
+				mesh_view.set_surface_override_material(surface, kept)
+				continue
 			mesh_view.set_surface_override_material(surface, named if named != null else fallback)
 	for child: Node in root.get_children():
 		dress(child, fallback)
+
+## PT15-12: every material drawn with a normal map (the theme's own and the
+## props' kept ones), so the Low preset can switch them all off at once. Shared
+## resources: one toggle changes every piece that wears them.
+static var _normal_mapped: Array[BaseMaterial3D] = []
+static var normal_maps_on: bool = true
+
+func _note_normal_map(material: BaseMaterial3D) -> void:
+	if material.normal_texture == null or _normal_mapped.has(material):
+		return
+	_normal_mapped.append(material)
+	material.normal_enabled = normal_maps_on
+
+## Normal maps on (High, Medium) or off (Low): one texture fetch fewer per pixel
+## on every furniture surface.
+func set_normal_maps(on: bool) -> void:
+	normal_maps_on = on
+	for material: StandardMaterial3D in by_source_name.values():
+		_note_normal_map(material)
+	for material: BaseMaterial3D in _normal_mapped:
+		material.normal_enabled = on
 
 ## An imported prop (a `res://art/props/*.glb` written by tools/import_asset.gd),
 ## instanced and dressed from the theme; null when the file is not there, so the

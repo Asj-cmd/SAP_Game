@@ -122,11 +122,12 @@ var colour_palette: String = "standard"
 ## count, 0 = off in every preset. PT8-1 measured 2x on the GT 730M: +2.2 to
 ## 2.8 ms seat GPU, kitchen 8.7 -> 11.5 ms against the 9 ms budget (D6), so it
 ## stays off; a faster PC may set 2 here. `--msaa=0|2|4` overrides it (debug).
+## `normal_maps` (PT15-12): the furniture's normal maps, off on Low.
 const QUALITY_NAMES: Array[String] = ["low", "medium", "high"]
 const QUALITY: Dictionary = {
-	"high": {"shadow_size": -1, "scale": 1.0, "msaa": 0},
-	"medium": {"shadow_size": 1024, "scale": 1.0, "msaa": 0},
-	"low": {"shadow_size": 0, "scale": 0.75, "msaa": 0},
+	"high": {"shadow_size": -1, "scale": 1.0, "msaa": 0, "normal_maps": true},
+	"medium": {"shadow_size": 1024, "scale": 1.0, "msaa": 0, "normal_maps": true},
+	"low": {"shadow_size": 0, "scale": 0.75, "msaa": 0, "normal_maps": false},
 }
 const MSAA_MODES: Dictionary = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}
 
@@ -495,6 +496,8 @@ func apply_render_scale() -> void:
 ## settings are left alone in capture / pilot / net-smoke runs.
 func apply_video() -> void:
 	WorldBackdrop.apply_quality(shadow_size(ArtTheme.current().sun_shadow_size))
+	# PT15-12: Low draws the furniture without its normal maps.
+	ArtTheme.current().set_normal_maps(bool(QUALITY[quality].get("normal_maps", true)))
 	apply_render_scale()
 	if _transient():
 		return
