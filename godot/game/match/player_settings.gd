@@ -141,6 +141,13 @@ func msaa_mode() -> Viewport.MSAA:
 const MAX_FPS_CHOICES: Array[int] = [0, 30, 60, 120]
 
 var quality: String = "high"
+## PT15-14: Settings "Lighting", Standard or Rich (WorldBackdrop.apply_lighting:
+## darker seams and corners, patches under furniture, window light). Saved by name
+## as `[video] lighting`; missing or anything else reads as LIGHTING_DEFAULT.
+## `--lighting=standard|rich` wins (capture runs).
+const LIGHTING_NAMES: Array[String] = ["standard", "rich"]
+const LIGHTING_DEFAULT: String = "rich"
+var lighting: String = LIGHTING_DEFAULT
 var fullscreen: bool = false
 var vsync: bool = true
 
@@ -385,6 +392,14 @@ func set_quality(value: String) -> void:
 		apply_video()
 		save()
 
+func set_lighting(value: String) -> void:
+	lighting = lighting_named(value)
+	apply_video()
+	save()
+
+static func lighting_named(text: String) -> String:
+	return text if LIGHTING_NAMES.has(text) else LIGHTING_DEFAULT
+
 func set_fullscreen(value: bool) -> void:
 	fullscreen = value
 	apply_video()
@@ -449,6 +464,8 @@ func _quality_override() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--quality=") and QUALITY.has(arg.substr(10)):
 			quality = arg.substr(10)
+		if arg.begins_with("--lighting=") and LIGHTING_NAMES.has(arg.substr(11)):
+			lighting = arg.substr(11)
 
 ## Sun shadow atlas size for the current preset (0 = off).
 func shadow_size(theme_size: int) -> int:
@@ -498,6 +515,7 @@ func apply_video() -> void:
 	WorldBackdrop.apply_quality(shadow_size(ArtTheme.current().sun_shadow_size))
 	# PT15-12: Low draws the furniture without its normal maps.
 	ArtTheme.current().set_normal_maps(bool(QUALITY[quality].get("normal_maps", true)))
+	WorldBackdrop.apply_lighting(lighting == "rich")
 	apply_render_scale()
 	if _transient():
 		return
@@ -548,6 +566,7 @@ func load_from(path: String) -> bool:
 	colour_palette = palette_named(str(file.get_value("video", "colours", colour_palette)))
 	var q: String = str(file.get_value("video", "quality", quality))
 	quality = q if QUALITY.has(q) else "high"
+	lighting = lighting_named(str(file.get_value("video", "lighting", lighting)))
 	fullscreen = bool(file.get_value("video", "fullscreen", fullscreen))
 	vsync = bool(file.get_value("video", "vsync", vsync))
 	max_fps = int(file.get_value("video", "max_fps", max_fps))
@@ -600,6 +619,7 @@ func save_to(path: String) -> void:
 	file.set_value("match", "bot_difficulty", MatchLevel.BOT_DIFFICULTIES[bot_difficulty])
 	file.set_value("video", "colours", colour_palette)
 	file.set_value("video", "quality", quality)
+	file.set_value("video", "lighting", lighting)
 	file.set_value("video", "fullscreen", fullscreen)
 	file.set_value("video", "vsync", vsync)
 	file.set_value("video", "max_fps", max_fps)

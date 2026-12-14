@@ -247,6 +247,17 @@ func _init() -> void:
 		PlayerSettings.current().set_bot_difficulty(i))
 	_row(right, "Bots", bots_box)
 
+	# PT15-14: Standard or Rich lighting (darker corners, patches under furniture,
+	# window light), applied at once. In this column: the Picture block is full at 900 px.
+	right.add_child(_heading(Words.say(&"settings_look", "Look")))
+	var lighting_box: OptionButton = OptionButton.new()
+	for choice: String in PlayerSettings.LIGHTING_NAMES:
+		lighting_box.add_item(Words.say(StringName("settings_lighting_" + choice), choice.capitalize()))
+	lighting_box.select(maxi(PlayerSettings.LIGHTING_NAMES.find(settings.lighting), 0))
+	lighting_box.item_selected.connect(func(i: int) -> void:
+		PlayerSettings.current().set_lighting(PlayerSettings.LIGHTING_NAMES[i]))
+	_row(right, Words.say(&"settings_lighting", "Lighting"), lighting_box)
+
 	# PT16-6: on a Mac, the OpenGL driver for the next start; the one running now
 	# is marked "(running)".
 	if OS.get_name() == "macOS" or OS.get_cmdline_user_args().has("--show-mac-settings"):

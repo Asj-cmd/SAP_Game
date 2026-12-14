@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 434 # +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 442 # +8 PT15-14 lighting; +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_screen_fade()
 	_test_performance()
 	_test_ambience()
+	_test_lighting()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -611,6 +612,38 @@ func _test_ambience() -> void:
 		var read: PlayerSettings = PlayerSettings.new()
 		read.load_from(TEST_PATH)
 		_check("ambience round trip %s" % value, read.ambience, value)
+	_remove()
+
+## PT15-14: Settings "Lighting": the default for no file, an older file and a
+## hand-edited value; a saved name reads back.
+func _test_lighting() -> void:
+	var fallback: String = PlayerSettings.LIGHTING_DEFAULT
+	var saved: Array[Array] = [
+		# name, file text, lighting
+		["no file", null, fallback],
+		["old file without it", "[video]\nquality=\"high\"\n", fallback],
+		["saved standard", "[video]\nlighting=\"standard\"\n", "standard"],
+		["saved rich", "[video]\nlighting=\"rich\"\n", "rich"],
+		["garbage", "[video]\nlighting=\"glow\"\n", fallback],
+		["wrong case", "[video]\nlighting=\"Standard\"\n", fallback],
+	]
+	for case: Array in saved:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("lighting, %s" % case[0], settings.lighting, case[2])
+	for value: String in PlayerSettings.LIGHTING_NAMES:
+		_remove()
+		var written: PlayerSettings = PlayerSettings.new()
+		written.lighting = value
+		written.save_to(TEST_PATH)
+		var read: PlayerSettings = PlayerSettings.new()
+		read.load_from(TEST_PATH)
+		_check("lighting round trip %s" % value, read.lighting, value)
 	_remove()
 
 ## PT16-6: the three Performance values (saved, old file, hand-edited values), the

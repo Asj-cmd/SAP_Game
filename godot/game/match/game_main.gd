@@ -1316,13 +1316,24 @@ func _build_geometry() -> void:
 
 	# The textured shell (P3-2): every blocker but the lot's ground, merged per
 	# house and material. The ground keeps its lawn box below.
+	# PT15-14: the Rich lighting's fake layers, fed by the shell (seams, openings)
+	# and the furniture boxes; hidden while the lighting is Standard.
+	var shading: RoomShading = null
 	if theme.shell:
 		var started: int = Time.get_ticks_usec()
-		var shells: Array[MeshInstance3D] = ShellBuilder.build(level, theme, blockers.find(lot_ground))
+		shading = RoomShading.new()
+		var shells: Array[MeshInstance3D] = ShellBuilder.build(level, theme, blockers.find(lot_ground),
+			shading)
 		for shell: MeshInstance3D in shells:
 			_geometry.add_child(shell)
-		print("shell: %d meshes in %.0f ms" % [shells.size(),
-			float(Time.get_ticks_usec() - started) / 1000.0])
+		if level.level != null:
+			shading.furniture(level.level.furniture, level.zones, lot_ground.end.y,
+				ShellBuilder.GROUND_LIFT)
+		for layer: MeshInstance3D in shading.nodes():
+			_geometry.add_child(layer)
+		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows)" % [
+			shells.size(), float(Time.get_ticks_usec() - started) / 1000.0,
+			shading.seams, shading.patches, shading.windows])
 
 	# What surrounds the houses (P3-4): fences, streets, neighbours, trees, and
 	# the lot's flat finishes. Drawn only; the bounds are still the wall.

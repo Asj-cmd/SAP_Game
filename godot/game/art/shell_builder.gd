@@ -79,13 +79,17 @@ var _rooms: Array[ZoneDef] = []
 var _houses: Array[House] = []
 var _lot: House = null
 var _materials: Dictionary[StringName, StandardMaterial3D] = {}
+var _shading: RoomShading = null
 var quads: int = 0
 
 ## The shell for `level`: one node per house plus one for anything outside
 ## the houses. `skip` is the index of a blocker drawn elsewhere (the lot's
-## ground, which keeps its lawn box and its outdoor render layer).
-static func build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance3D]:
+## ground, which keeps its lawn box and its outdoor render layer). `shading`,
+## when given, is told every room wall cell and exterior opening (PT15-14).
+static func build(level: MatchLevel, theme: ArtTheme, skip: int,
+		shading: RoomShading = null) -> Array[MeshInstance3D]:
 	var builder: ShellBuilder = ShellBuilder.new()
+	builder._shading = shading
 	return builder._build(level, theme, skip)
 
 func _build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance3D]:
@@ -285,6 +289,9 @@ func _face(index: int, box: AABB, house: House, shape: Shape, axis: int, sign: f
 			_quad(house, key, corners, normal, shade)
 			if shape == Shape.WALL and axis != 1 and room != null:
 				_skirting(house, corners, normal, axis, plane, sign)
+			if _shading != null and axis != 1 and room != null and house != _lot \
+					and String(key).begins_with("wall:"):
+				_shade_cell(corners, axis, sign, plane, shape == Shape.WALL)
 
 static func _cut(cuts: Array[float], lo: float, hi: float, from: float, to: float) -> void:
 	for value: float in [lo, hi]:
@@ -346,6 +353,58 @@ func _skirting(house: House, corners: Array[Vector3], normal: Vector3, axis: int
 	size[axis] = _theme.skirting_depth
 	at[axis] = plane if sign > 0.0 else plane - _theme.skirting_depth
 	_box(house, &"trim", AABB(at, size), true)
+
+## PT15-14: one room wall cell for RoomShading's seam and corner strips: whether a
+## floor stands under its foot (and where that floor is drawn), whether a ceiling
+## meets its top, and what each end meets at foot, top and mid height.
+func _shade_cell(corners: Array[Vector3], axis: int, sign: float, plane: float,
+		skirted: bool) -> void:
+	var along: int = 2 if axis == 0 else 0
+	var lo: float = minf(corners[0][along], corners[2][along])
+	var hi: float = maxf(corners[0][along], corners[2][along])
+	var low: float = minf(corners[0].y, corners[2].y)
+	var high: float = maxf(corners[0].y, corners[2].y)
+	var middle: Vector3 = Vector3.ZERO
+	middle[axis] = plane + sign * 5.0
+	middle[along] = (lo + hi) * 0.5
+	var floor_y: float = NAN
+	var below: Vector3 = middle
+	below.y = low - PROBE
+	for i: int in _blockers.size():
+		if _blockers[i].has_point(below):
+			floor_y = low + (GROUND_LIFT if i == _skip else 0.0)
+			break
+	var above: Vector3 = middle
+	above.y = high + PROBE
+	var ceiling: bool = _solid_at(above)
+	var foot_y: float = low + 10.0
+	var top_y: float = high - 10.0
+	var mid_y: float = (low + high) * 0.5
+	var foot: Vector2i = Vector2i(_end_kind(axis, sign, plane, along, lo, -1.0, foot_y),
+		_end_kind(axis, sign, plane, along, hi, 1.0, foot_y))
+	var top: Vector2i = Vector2i(_end_kind(axis, sign, plane, along, lo, -1.0, top_y),
+		_end_kind(axis, sign, plane, along, hi, 1.0, top_y))
+	var mid: Vector2i = Vector2i(_end_kind(axis, sign, plane, along, lo, -1.0, mid_y),
+		_end_kind(axis, sign, plane, along, hi, 1.0, mid_y))
+	var skirting: float = _theme.skirting_depth if skirted and _theme.skirting_height > 0.0 else 0.0
+	_shading.wall_cell(axis, sign, plane, along, lo, hi, low, high, floor_y, ceiling,
+		foot, top, mid, skirting)
+
+## What lies just past a wall cell's end at `edge` (going `outward` along
+## `along`) at height `y`: a wall across it in the room (an inside corner), the
+## same wall going on behind the face, or nothing (RoomShading.END_*).
+func _end_kind(axis: int, sign: float, plane: float, along: int, edge: float, outward: float,
+		y: float) -> int:
+	var beyond: Vector3 = Vector3.ZERO
+	beyond[axis] = plane + sign * 5.0
+	beyond[along] = edge + outward * 5.0
+	beyond.y = y
+	if _solid_at(beyond):
+		return RoomShading.END_CORNER
+	beyond[axis] = plane - sign * 5.0
+	if _solid_at(beyond):
+		return RoomShading.END_CONTINUES
+	return RoomShading.END_OPEN
 
 func _solid_at(point: Vector3) -> bool:
 	for i: int in _blockers.size():
@@ -416,6 +475,24 @@ func _dress_opening(house: House, lintel: AABB, thin: int, along: int, floor_y: 
 			_box(house, key, AABB(at, size), false)
 		if exterior and indoor[s] and house != _lot:
 			_leaves(house, paint, o0, o1, floor_y, head, thin, along, plane, sign)
+			if _shading != null:
+				_shade_opening(o0, o1, along, thin, plane, sign, floor_y, head, mid)
+
+## PT15-14: the light through an exterior opening, onto the floor of the room on
+## its `sign` side (RoomShading.window), kept inside that room's footprint.
+func _shade_opening(o0: float, o1: float, along: int, thin: int, plane: float, sign: float,
+		floor_y: float, head: float, mid: Vector3) -> void:
+	var probe: Vector3 = mid
+	probe[thin] = plane + sign * 40.0
+	var room: ZoneDef = _room_at(probe)
+	if room == null:
+		return
+	var drawn: float = floor_y
+	if _skip >= 0 and absf(floor_y - _blockers[_skip].end.y) < TINY:
+		drawn += GROUND_LIFT
+	var footprint: Rect2 = Rect2(room.bounds.position.x, room.bounds.position.z,
+		room.bounds.size.x, room.bounds.size.z)
+	_shading.window(o0, o1, along, thin, plane, sign, drawn, head, footprint)
 
 ## Two glazed door leaves standing open flat against the inside wall, one each
 ## side of the opening, hinged at its edges. A leaf that would run into

@@ -54,6 +54,30 @@ const GROUND_DROP: float = 1.5
 const SHADE_ABOVE_LAMP: float = 13.0
 
 static var _sun: DirectionalLight3D = null
+static var _holder: WorldEnvironment = null
+static var _mood: Mood = Mood.MATCH
+
+## PT15-14: Settings "Lighting: Standard / Rich". Rich shows RoomShading's fake
+## layers (darker seams and corners, contact patches under furniture, window
+## light) and takes the match's ambient light down to RICH_AMBIENT_GAIN, so the
+## rooms read less flat. Standard is the look before PT15-14, exactly.
+static var rich_lighting: bool = false
+const RICH_AMBIENT_GAIN: float = 0.9
+
+## Shows or hides the Rich layers in every world and sets the ambient light for it.
+static func apply_lighting(rich: bool) -> void:
+	rich_lighting = rich
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null:
+		for node: Node in tree.get_nodes_in_group(RoomShading.GROUP):
+			(node as Node3D).visible = rich
+	if is_instance_valid(_holder) and _holder.environment != null:
+		_holder.environment.ambient_light_energy = _ambient_energy(ArtTheme.current(), _mood)
+
+static func _ambient_energy(theme: ArtTheme, mood: Mood) -> float:
+	if mood == Mood.MENU:
+		return theme.ambient_energy * MENU_AMBIENT_GAIN
+	return theme.ambient_energy * (RICH_AMBIENT_GAIN if rich_lighting else 1.0)
 
 ## Quality preset hook (P7-2): `size` 0 turns the sun shadow off, else sets the atlas.
 static func apply_quality(size: int) -> void:
@@ -135,7 +159,7 @@ static func environment(far: float, theme: ArtTheme) -> Array[Node]:
 	# predictable on the Compatibility renderer and on a GT 730M.
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	settings.ambient_light_color = theme.ambient_colour
-	settings.ambient_light_energy = theme.ambient_energy
+	settings.ambient_light_energy = _ambient_energy(theme, Mood.MATCH)
 	settings.tonemap_mode = theme.tonemap
 	settings.tonemap_exposure = theme.exposure
 	settings.tonemap_white = theme.tonemap_white
@@ -150,6 +174,8 @@ static func environment(far: float, theme: ArtTheme) -> Array[Node]:
 
 	var holder: WorldEnvironment = WorldEnvironment.new()
 	holder.environment = settings
+	_holder = holder
+	_mood = Mood.MATCH
 	return [sun, fill, sky_fill, holder] as Array[Node]
 
 ## Behind the main menu (PT4-7) the haze starts only MENU_HAZE_BAND short of the
@@ -178,6 +204,7 @@ enum Mood { MATCH, MENU }
 ## `environment()` built.
 static func apply_mood(holder: WorldEnvironment, far: float, theme: ArtTheme, mood: Mood) -> void:
 	var menu: bool = mood == Mood.MENU
+	_mood = mood
 	if is_instance_valid(_sun):
 		_sun.rotation_degrees = MENU_SUN_ROTATION_DEG if menu else SUN_ROTATION_DEG
 		_sun.light_color = MENU_SUN_COLOUR if menu else theme.sun_colour
@@ -186,7 +213,7 @@ static func apply_mood(holder: WorldEnvironment, far: float, theme: ArtTheme, mo
 		return
 	var settings: Environment = holder.environment
 	settings.ambient_light_color = MENU_AMBIENT_COLOUR if menu else theme.ambient_colour
-	settings.ambient_light_energy = theme.ambient_energy * (MENU_AMBIENT_GAIN if menu else 1.0)
+	settings.ambient_light_energy = _ambient_energy(theme, mood)
 	var end: float = far - HAZE_SHORT_OF_FAR
 	settings.fog_depth_begin = end - MENU_HAZE_BAND if menu else minf(theme.haze_from, end - 1.0)
 
