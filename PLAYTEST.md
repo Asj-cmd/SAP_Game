@@ -104,6 +104,10 @@ Tick each on a real Mac; tell the user which failed and what the screen said.
 4. **Join a Windows host.** Both on Tailscale; the Windows player hosts, the Mac joins with the code
    and plays a whole feud (both raids, the end sequence, the bill). Then the Mac hosts and a Windows
    player joins. macOS asks to accept incoming connections when hosting: Allow.
+   **Host from the Mac (PT16-5):** before pressing Host, does Multiplayer → **Advanced** show a
+   **100.x** address? Does the Windows friend get in? If not: is Cash Grab allowed in System Settings →
+   Network → Firewall → Options? And if Tailscale was a *shared machine* rather than one tailnet, only
+   the side it was shared TO can join (sharing is one-way): who shared with whom?
 5. **Trackpad throw.** Carry a bundle and **two-finger click**: it is thrown. (If two-finger click is
    off in System Settings → Trackpad → Secondary click, use Q.)
 6. **Q throws.** Carry a bundle and press **Q**: it is thrown.

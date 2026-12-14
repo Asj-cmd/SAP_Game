@@ -227,6 +227,9 @@ func _pose_screen(screen: String) -> void:
 			main._menu.show_multi()
 		"join":
 			main._menu.show_join()
+		"join_unreachable":
+			# PT16-5: the Join card after a failed join, for layout_check.
+			main._menu.show_join_problem(MainMenu.join_problem(MatchLink.UNREACHABLE), "05ZG-0001-W5FG")
 		"howto":
 			main._menu.show_howto()
 		"credits":

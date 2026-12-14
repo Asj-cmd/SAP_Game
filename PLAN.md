@@ -902,7 +902,7 @@ are.
   code still typed. The "what to check" text is PT16-5's. Frames: the connecting card and the "Couldn't
   reach the host" card.
 
-- [ ] **PT16-5 Joining a Mac host.** The user couldn't join when the Mac friend hosted. Tailscale machine
+- [x] **PT16-5 Joining a Mac host.** *(Done 2026-12-14: the picker already preferred 100.x and skipped IPv6; it is now a pure `NetworkAddress.best_of` with a strict IPv4 guard (four numbers 0-255, no `:` / `%`), so a Mac's list (IPv6 Tailscale, scoped link-local, utun, 169.254, garbage) picks the 100.x in any order. `transport_test` 52 -> 63. The unreachable card's two check lines name the one-way sharing; HOW_TO_PLAY "Which network" and "Hosting from a Mac" (Allow prompt, Firewall > Options, Advanced shows 100.x), godot/PLAYTEST.md and the Mac checklist. No frames. See PROGRESS.md.)* The user couldn't join when the Mac friend hosted. Tailscale machine
   sharing is one-way: a shared machine can receive connections but cannot start them, so whoever was shared
   TO can't be joined unless they share their machine back. Say this in `HOW_TO_PLAY.md` and in the "Couldn't
   reach the host" message. Also document the macOS "allow incoming connections" prompt for the host (System

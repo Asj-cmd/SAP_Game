@@ -23,6 +23,13 @@ need router settings changed, and it can be uninstalled afterwards.
    Tailscale admin page.*
 3. Open the Tailscale window. You should see the other machine listed.
 
+> **Shared machine instead of one tailnet? It only works one way.** If one of
+> you *shared their computer* with the other (Tailscale's "Share" button)
+> rather than both signing in to the same tailnet, only the person it was
+> shared TO can start a connection. So **the computer that was shared hosts**
+> and the other one joins. For the other way round, share back, or both join
+> the same tailnet.
+
 That is the whole setup. Leave it running in the background.
 
 > **Why not just play over the internet?** The proper answer is Steam, which
@@ -208,7 +215,7 @@ Press `F12` when something looks wrong. Screenshots land in
 | What you see | What it means |
 |---|---|
 | `that is not a session code` | Mistyped. `0` is a zero; there is no letter O in a code. |
-| `could not reach the host` | The host has not pressed Host yet, the code is wrong, or the host used a home-network address and you are in a different house. Ask them to host with Tailscale running, and check both machines are listed in the Tailscale window. |
+| `could not reach the host` | The host has not pressed Host yet, the code is wrong, or the host used a home-network address and you are in a different house. Ask them to host with Tailscale running, and check both machines are listed in the Tailscale window. With a shared machine (not one tailnet), the one it was shared to can only JOIN: the shared machine hosts (section 1). A Mac host: macOS must allow Cash Grab incoming connections (System Settings > Network > Firewall > Options > + Cash Grab > Allow incoming connections), and Multiplayer > Advanced must show a `100.x` address. |
 | `NETWORK the host left` | Host closed the game. The match ends — there is no host migration yet. |
 | Frozen for a second, then fine | A dropped packet. Expected; it repairs itself. Tell us if it happens a lot. |
 | You stop moving but others carry on | Tell us. That one matters. |

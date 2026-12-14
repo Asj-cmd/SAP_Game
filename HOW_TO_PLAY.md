@@ -62,6 +62,11 @@ finds (Multiplayer > **Advanced** shows it and lets you change it):
 - **Tailscale** (an address starting 100.x): friends on your tailnet can join from their own homes.
   This is the way to play with someone in another house: both install Tailscale (free) and join the
   same tailnet.
+  **Machine sharing is one-way.** If, instead of joining one tailnet, one of you *shares their
+  computer* with the other (Tailscale's "Share" button), only the person who RECEIVED the share can
+  reach the other one. So the computer that was shared must be the **host**: the person it was
+  shared to joins. If the other person wants to host, they must share their computer back too, or
+  you both join the same tailnet (simplest: one of you invites the other to theirs).
 - **Home network** (192.168.x / 10.x): only computers in the same house.
 - **127.0.0.1**: only a second window on the same computer.
 
@@ -101,7 +106,8 @@ networks are enough for Tailscale and home networks). Without that, the friend's
 3. If something goes wrong you stay on the Join screen with the code still typed and one line
    saying what: "That code doesn't look right" (a mistyped code; nothing was tried),
    "Couldn't reach the host" (no answer within 10 s: wrong code, the host left the lobby, or the
-   network; see "Which network" above), or "The host removed you from the lobby".
+   network: on Tailscale the host's computer must be shared with you, or you must be on the same
+   tailnet; see "Which network" above), or "The host removed you from the lobby".
 
 **In the feud.** Raid 1 opens with the lineup (both families at the fence, then your own); raids 2
 and 3 count down in the live view under "RAID 2" / "RAID 3". After the last raid comes the end
@@ -134,8 +140,18 @@ the host's game decides everything, whichever computer it is on.
    to the line about "Cash Grab", and press **Open Anyway**. Then open the game again.
 5. From then on it opens with a normal double-click.
 
-When a Mac player hosts, macOS may ask whether Cash Grab may accept incoming network connections:
-press **Allow**, or friends can't join.
+**Hosting from a Mac.**
+1. The first time you host, macOS may ask whether Cash Grab may accept incoming network
+   connections: press **Allow**, or friends can't join.
+2. If you pressed Deny, or the question never showed and friends can't get in: open **System
+   Settings > Network > Firewall > Options**, press **+**, add **Cash Grab** from Applications, and set
+   it to **Allow incoming connections**. (If the Firewall is off, nothing needs doing here.)
+3. Playing with someone in another house: before you press Host, open **Multiplayer > Advanced**. The
+   address there must start with **100.** (your Tailscale address). If it starts with 192.168 or 10.,
+   Tailscale is not running on the Mac: start it, then quit and reopen Cash Grab (or type the
+   100.x address from the Tailscale menu into that box).
+4. If you got Tailscale by someone *sharing their computer with you*, you can join them but they
+   can't join you (sharing is one-way, see "Which network"): let them host, or share your Mac back.
 
 To play with someone in another house you both need **Tailscale** (see "Which network" above).
 Tailscale for Mac comes from the **Mac App Store** or from **tailscale.com/download**.

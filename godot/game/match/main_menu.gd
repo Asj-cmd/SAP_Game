@@ -173,10 +173,11 @@ static func join_problem(failure: String) -> String:
 	if failure == MatchLink.NOT_A_CODE:
 		return Words.say(&"join_bad_code", "That code doesn't look right. Check it with the host and try again.")
 	if failure == MatchLink.UNREACHABLE:
-		# PT16-4: what to check on a second line (PT16-5 writes the Tailscale words).
-		return "%s\n%s" % [Words.say(&"join_unreachable", "Couldn't reach the host."),
-			Words.say(&"join_unreachable_check", "Check the code with the host, that they are still "
-				+ "in the lobby, and that you are on the same network or tailnet.")]
+		# PT16-4 / PT16-5: what to check, two lines (Tailscale machine sharing is one-way).
+		return "%s\n%s\n%s" % [Words.say(&"join_unreachable", "Couldn't reach the host."),
+			Words.say(&"join_unreachable_check", "Check the code, and that the host is still in the lobby."),
+			Words.say(&"join_unreachable_tailscale", "On Tailscale, the host's computer must be shared "
+				+ "with you, or you must be on the same tailnet.")]
 	if failure == MatchLink.KICKED:
 		return Words.say(&"join_kicked", "The host removed you from the lobby.")
 	# PA-3

@@ -20,8 +20,15 @@ extends RefCounted
 ## can overwrite it.
 
 static func best() -> Dictionary:
+	return best_of(IP.get_local_addresses())
+
+## The pick from a given address list (PT16-5: pure, so a Mac's list can be
+## tested). IPv4 only: IPv6 (Tailscale's fd7a:115c:a1e0::/48 too), scoped
+## link-local (fe80::1%en0, utun tunnels), 169.254.x.x and anything that is not
+## four numbers 0-255 are never picked. The order of the list does not matter.
+static func best_of(addresses: PackedStringArray) -> Dictionary:
 	var lan: String = ""
-	for address: String in IP.get_local_addresses():
+	for address: String in addresses:
 		if not _is_ipv4(address):
 			continue
 		if _is_tailscale(address):
@@ -43,8 +50,18 @@ static func best() -> Dictionary:
 	}
 
 static func _is_ipv4(address: String) -> bool:
-	return address.count(".") == 3 and not address.contains(":")
+	if address.count(".") != 3 or address.contains(":") or address.contains("%"):
+		return false
+	for part: String in address.split("."):
+		if part == "" or part.length() > 3 or not part.is_valid_int() \
+				or part.contains("-") or part.contains("+"):
+			return false
+		var n: int = part.to_int()
+		if n < 0 or n > 255:
+			return false
+	return true
 
+## Four numbers; only called on what _is_ipv4 passed.
 static func _octets(address: String) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	for part: String in address.split("."):

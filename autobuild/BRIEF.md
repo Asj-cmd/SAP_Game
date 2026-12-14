@@ -121,54 +121,6 @@ three dots and a full-width dark Cancel; no under-ground view, no debug text. Th
 FEUD card with the code still in the box, the red two-part message over three lines, green Join and Back;
 nothing clipped. No REDO. Briefed PT16-5..7. -->
 
-## PT16-5 — Joining a Mac host
-
-**Approach**
-1. `godot/game/match/network_address.gd`: split `best()` into a pure `static func best_of(addresses:
-   PackedStringArray) -> Dictionary`; `best()` just calls it with `IP.get_local_addresses()`. Keep the
-   preference (Tailscale 100.64/10 > private LAN > 127.0.0.1). Make sure IPv6 (`fd7a:115c:a1e0::...`,
-   `fe80::...%utun3`, `::1`) and link-local 169.254.x.x are never picked, and that a `%scope` suffix or an
-   odd string never crashes `_octets` (guard: 4 numeric parts, else skip).
-2. Add a table-driven block to `godot/tests/transport_test.gd` (no new file): a Mac-like list
-   (`::1`, `127.0.0.1`, `fe80::1%lo0`, `fe80::aede:48ff:fe00:1122%en0`, `169.254.12.7`, `192.168.1.20`,
-   `fd7a:115c:a1e0::9a01:2b3c`, `fe80::..%utun3`, `100.101.102.103`) -> the 100.x; the same with the
-   Tailscale entry LAST -> still the 100.x; no Tailscale -> 192.168.1.20; only loopback + link-local ->
-   127.0.0.1; edges 100.63.0.1 / 100.128.0.1 not Tailscale, 100.64.0.1 / 100.127.255.254 are; a garbage
-   entry ("", "abc", "1.2.3") skipped. Raise the count in `autobuild/test_baseline.json`.
-3. Words: rewrite `join_unreachable_check` in `godot/content/words.cfg` (line 43) AND the fallback string in
-   `main_menu.gd` (about line 178) to the text decided below. `join_unreachable` stays.
-4. `HOW_TO_PLAY.md`: in "Which network" (lines 60-69) add that Tailscale **machine sharing is one-way**: a
-   computer shared TO you can be joined by you, but cannot join you, so the person who received the share
-   must host, or the other must share their machine back, or both join the same tailnet. In "Mac players"
-   (lines 137-138) replace the one-liner with the firewall steps: the Allow prompt; if it was refused or never
-   showed, System Settings > Network > Firewall > Options, add Cash Grab (+) and set "Allow incoming
-   connections"; and Multiplayer > Advanced must show a 100.x address when hosting for another house.
-5. `godot/PLAYTEST.md`: section 1 (Tailscale) gets the one-way sharing note; section 6's
-   `could not reach the host` row (line 211) gets "shared machine: the one it was shared to hosts" and the
-   macOS firewall step. Root `PLAYTEST.md` "Mac checklist" (line 94): add "host from the Mac: does Advanced show
-   100.x? does the Windows friend get in?".
-6. Check the unreachable card still fits with the new words: `node autobuild/layout_check.mjs` on the screen
-   that shows the Join card (pick the matching `--screens=` name from the tool): 0 off-screen / overlap.
-
-**Already decided** (log the message wording as REVIEW in `DECISIONS.md`)
-- Message, two lines under "Couldn't reach the host.": "Check the code, and that the host is still in the
-  lobby." / "On Tailscale, the host's computer must be shared with you, or you must be on the same tailnet."
-  (one `join_unreachable_check` value with a `\n`, or two keys if words.cfg can't hold a newline; the worker picks).
-- No address-picker behaviour change beyond the guards: IPv4 only, Tailscale first. No IPv6 hosting.
-- No in-game detection of which way a share goes (impossible from the game); it is words only.
-
-**Files likely touched**: `godot/game/match/network_address.gd`, `godot/tests/transport_test.gd`,
-`godot/content/words.cfg`, `godot/game/match/main_menu.gd`, `HOW_TO_PLAY.md`, `godot/PLAYTEST.md`, `PLAYTEST.md`,
-`autobuild/test_baseline.json`, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**: `transport_test` passes at its new count; `network_address.gd` and `main_menu.gd` parse with
-`--check-only`; layout check 0 problems; full `node autobuild/verify.mjs` ONCE at the end: suites at counts,
-symmetry 190/190, bot match identical (3v3 team_b 49 / 433 s; 1v1 team_b 9 / 382 s), network ok. No frames.
-
-**Do NOT**: add a new test file; touch `ENetTransport`, the port, timeouts or the 10 s join deadline; add
-STUN/relay/UPnP; promise in the docs that Tailscale sharing works both ways; make the in-game message longer
-than two lines; anything in `sim/`.
-
 ## PT16-6 — Mac performance
 
 **Approach**

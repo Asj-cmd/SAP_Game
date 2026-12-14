@@ -18,7 +18,7 @@ extends SceneTree
 ## implementation honours is not a contract, and the loopback reference in
 ## particular must not be easier than reality or it teaches habits that break.
 
-const EXPECTED_CHECKS: int = 52 # +2 PA-3 the host closing tells the guest (loopback, enet)
+const EXPECTED_CHECKS: int = 63 # +2 PA-3 the host closing tells the guest (loopback, enet); +11 PT16-5 address pick
 
 ## Time for the link-conditions rows, driven by hand.
 var _fake_ms: int = 0
@@ -34,6 +34,7 @@ func _initialize() -> void:
 		_test_contract(backend)
 	_test_steam_missing()
 	_test_link_conditions()
+	_test_address_pick()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -198,6 +199,39 @@ func _test_link_conditions() -> void:
 		for transport: LoopbackTransport in pair:
 			transport.conditions = null
 			transport.close()
+
+# ---- the host's address (PT16-5) ----
+
+## Which address goes into the join code, from lists like a Mac reports (IPv6,
+## scoped link-local, utun tunnels, 169.254) and garbage. One row per list.
+func _test_address_pick() -> void:
+	var mac_noise: PackedStringArray = PackedStringArray([
+		"::1", "127.0.0.1", "fe80::1%lo0", "fe80::aede:48ff:fe00:1122%en0", "169.254.12.7",
+		"192.168.1.20", "fd7a:115c:a1e0::9a01:2b3c", "fe80::9a3c:1d2e:4f5a:6b7c%utun3"])
+	var with_ts_first: PackedStringArray = PackedStringArray(["100.101.102.103"])
+	with_ts_first.append_array(mac_noise)
+	var with_ts_last: PackedStringArray = mac_noise.duplicate()
+	with_ts_last.append("100.101.102.103")
+	var rows: Array = [
+		["mac list, tailscale first", with_ts_first, "100.101.102.103"],
+		["mac list, tailscale last", with_ts_last, "100.101.102.103"],
+		["mac list, no tailscale", mac_noise, "192.168.1.20"],
+		["only loopback and link-local", PackedStringArray(["::1", "127.0.0.1", "fe80::1%lo0",
+			"169.254.12.7"]), "127.0.0.1"],
+		["100.63.0.1 is not tailscale", PackedStringArray(["100.63.0.1"]), "127.0.0.1"],
+		["100.128.0.1 is not tailscale", PackedStringArray(["100.128.0.1"]), "127.0.0.1"],
+		["100.64.0.1 is tailscale", PackedStringArray(["192.168.1.20", "100.64.0.1"]), "100.64.0.1"],
+		["100.127.255.254 is tailscale", PackedStringArray(["10.0.0.5", "100.127.255.254"]),
+			"100.127.255.254"],
+		["garbage is skipped", PackedStringArray(["", "abc", "1.2.3", "1.2.3.4.5", "192.168.1.x",
+			"100.64.0.1%utun3", "300.64.0.1", "100.-64.0.1", "10.0.0.5"]), "10.0.0.5"],
+		["empty list", PackedStringArray(), "127.0.0.1"],
+	]
+	for row: Array in rows:
+		var pick: Dictionary = NetworkAddress.best_of(row[1])
+		_check("address/%s" % row[0], pick.get("address", ""), row[2])
+	_check("address/tailscale pick says so",
+		String(NetworkAddress.best_of(with_ts_last).get("note", "")).begins_with("Tailscale"), true)
 
 func _make(backend: String) -> SessionTransport:
 	match backend:
