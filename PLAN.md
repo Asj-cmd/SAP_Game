@@ -915,7 +915,7 @@ are.
   "on Tailscale, the host's computer must be shared with you, or you must be on the same tailnet"); the full
   steps go in `HOW_TO_PLAY.md` and `godot/PLAYTEST.md`.
 
-- [ ] **PT16-6 Mac performance.** The Mac friend's game lagged even in single player (probably integrated
+- [x] **PT16-6 Mac performance.** *(Done 2026-12-14: (a) measured: on Retina the 3D already renders at the screen's point count (2880x1800 at scale 2 -> 1440x900, the seat views are in the 2D layer's units), so no extra factor; (b) first-launch preset from the chip (Apple Medium, Intel / software Low, else High), only when no preset is saved; (c) "Show FPS" (no node when off) and "3D resolution" 50-100 % in Settings → Picture; (d) Mac-only "Renderer (next start)" OpenGL / ANGLE through a user override file (checked on Windows: ANGLE started); (e) PLAYTEST.md Mac speed report. `player_settings_test` 375 -> 428. No frames. See PROGRESS.md.)* The Mac friend's game lagged even in single player (probably integrated
   graphics on a Retina screen, about 4x the pixels). (a) On high-DPI screens render the 3D at a lower
   internal resolution by default (UI stays sharp); (b) on first launch pick the graphics preset from the
   graphics chip (integrated Intel or Apple: Medium or Low); (c) Settings: an FPS counter toggle and a 3D

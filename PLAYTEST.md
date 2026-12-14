@@ -117,3 +117,14 @@ Tick each on a real Mac; tell the user which failed and what the screen said.
    jingles.
 9. **Speed.** A 3v3 solo match plays smoothly; on an older Intel Mac try Settings → Graphics quality →
    Low.
+10. **Speed report (PT16-6).** Send the user:
+   - the Mac model and chip (Apple menu → **About This Mac**: e.g. "MacBook Air (M1, 2020)", or an Intel
+     "Iris Plus Graphics"), and the screen (built-in Retina or an external monitor, and its size);
+   - which Graphics quality the game picked on its first start (Settings → Graphics quality; Apple chips
+     start on Medium, Intel on Low);
+   - with Settings → **Show FPS** on, the number in the top-right corner standing in the **kitchen** and
+     in the **yard**, on **Low**, **Medium** and **High**, first with Renderer **OpenGL** and then with
+     **ANGLE** (Settings → Renderer (next start) → ANGLE, quit and reopen the game; the one in use says
+     "(running)");
+   - whether **3D resolution** at 70 % or lower makes it smooth, and how it looks;
+   - whether the text looks sharp (it should, at any 3D resolution).

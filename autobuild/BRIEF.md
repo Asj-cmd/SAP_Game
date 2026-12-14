@@ -121,65 +121,6 @@ three dots and a full-width dark Cancel; no under-ground view, no debug text. Th
 FEUD card with the code still in the box, the red two-part message over three lines, green Join and Back;
 nothing clipped. No REDO. Briefed PT16-5..7. -->
 
-## PT16-6 — Mac performance
-
-**Approach**
-1. High-DPI: `PlayerSettings.apply_render_scale` multiplies in a new static `dpi_factor` = `1 / clamp(screen
-   scale, 1, 2)` (set beside `render_fit` in `MatchHudDriver._apply_ui_scale`, `match_hud_driver.gd` line 24,
-   from the same `screen` value; `--ui-scale=2` is the stand-in to try it on Windows). The 2D keeps
-   `content_scale_factor` as now, so text stays sharp. Make the factor a pure static func with table rows.
-2. 3D resolution: new `render_resolution: float = 1.0` (0.5..1.0, step 0.05), saved `[video] render_resolution`,
-   multiplied in too. Final scale = preset scale x render_fit x dpi_factor x render_resolution, clamped >= 0.35.
-3. First-launch preset: pure `static func preset_for_adapter(name: String, vendor: String) -> String`. Used only
-   when `load_from(PATH)` returns false (no settings file), then saved so it never re-picks. Adapter strings from
-   `RenderingServer.get_video_adapter_name()` / `_vendor()` (as `error_log.gd` line 97).
-4. FPS counter: `show_fps: bool = false`, saved `[video] show_fps`. A small Label (top-right, UiTheme,
-   under any HUD block it would overlap) that updates twice a second from `Engine.get_frames_per_second()`.
-   When off the node does not exist (create on toggle on, free on off): zero cost.
-5. Mac renderer: `mac_renderer: String = "opengl3"` ("opengl3" | "opengl3_angle"), saved `[video] mac_renderer`.
-   Apply at next start through Godot's `application/config/project_settings_override` pointed at a user file
-   (e.g. `user://renderer_override.cfg` holding `rendering/gl_compatibility/driver.macos`); if that setting
-   cannot read a `user://` path in 4.7, instead relaunch once at boot with `--rendering-driver <choice>` via
-   `OS.create_process(OS.get_executable_path(), ...)` when the saved choice differs from
-   `RenderingServer.get_current_rendering_driver_name()` and the flag is not already on the command line (no
-   loop). Check the mechanism on Windows with a harmless value; the Mac itself is the user's.
-6. Settings (`settings_panel.gd`, Graphics column near "Graphics quality", line 76): "Show FPS" checkbox,
-   "3D resolution" slider (50-100 %), and on macOS only (`OS.get_name() == "macOS"`, or a debug
-   `--show-mac-settings` so layout_check can see it) "Renderer (next start)" OpenGL / ANGLE with the current
-   driver named, e.g. "Running: OpenGL".
-7. `PLAYTEST.md` (root) "Mac checklist": what a Mac player reports: Mac model (Apple menu > About This Mac),
-   chip, screen, FPS on Low / Medium / High with OpenGL and with ANGLE (Show FPS on, standing in the kitchen and
-   in the yard), and whether text looks sharp.
-8. Rows in `tests/player_settings_test.gd`: round trip of the three new values; old file without them -> defaults;
-   out-of-range values clamped / unknown renderer -> opengl3; preset table; dpi table (1 -> 1, 2 -> 0.5,
-   1.5 -> 0.667, 3 -> 0.5, 0.5 -> 1). Raise the count and baseline.
-9. `node autobuild/layout_check.mjs --screens=settings` (with `--show-mac-settings` if the tool passes args, else
-   by eye in the size matrix): 0 off-screen / overlap at 900 px high.
-
-**Already decided** (log the adapter table, the dpi rule and the override mechanism in DECISIONS as REVIEW)
-- Adapter table, first match wins on name+vendor lowercased: "apple" -> medium; "intel" (Iris, UHD, HD
-  Graphics) -> low; "llvmpipe" / "swiftshader" / "software" -> low; anything else (NVIDIA, AMD/Radeon,
-  unknown, empty) -> high (today's default, so Windows players with a discrete chip see no change).
-- The dpi factor halves linear resolution on Retina (3D at the screen's point count); Windows screen scale 1
-  -> factor 1, so the GT 730M budgets and every render gate number are unchanged.
-- The renderer row is Mac only; Windows keeps its driver untouched.
-- No new graphics preset; Low / Medium / High values unchanged.
-
-**Files likely touched**: `godot/game/match/player_settings.gd`, `godot/game/match/match_hud_driver.gd`,
-`godot/game/match/settings_panel.gd`, `godot/game/match/game_main.gd` (boot: first-launch pick, renderer
-override/relaunch, FPS label owner), `godot/project.godot` (only if the override setting is used),
-`godot/content/words.cfg` (labels), `godot/tests/player_settings_test.gd`, `PLAYTEST.md`, `HOW_TO_PLAY.md`
-(one line in "Mac players"), `autobuild/test_baseline.json`, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**: `player_settings_test` passes at its new count; changed scripts parse with `--check-only`;
-layout check 0 problems; full `node autobuild/verify.mjs` ONCE at the end: suites at counts, symmetry 190/190,
-bot match identical, network ok, **render gate unchanged** (approach_from_south <= 445 draws / 262,000 tris;
-kitchen <= 371 / 194,000), tick budget within limit. No frames.
-
-**Do NOT**: change the Windows rendering driver or `renderer/rendering_method`; change QUALITY presets; re-pick
-the preset when a settings file exists; leave an FPS node running when off; make a relaunch that can loop;
-render-scale the 2D/UI; render sweeps; new test files; anything in `sim/`.
-
 ## PT16-7 — A real multiplayer test
 
 **Approach**

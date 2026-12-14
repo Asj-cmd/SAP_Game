@@ -24,6 +24,8 @@ for (const size of sizes) {
         ? ["--solo", "--team-size=3", "--layout-screen=results", "--layout-report=14"]
         : ["--menu", "--layout-report=4", ...(screen === "title" ? [] : [`--layout-screen=${screen}`])];
     if (scale) game.push(`--ui-scale=${scale}`);
+    // PT16-6: the Mac-only Settings rows, on any machine.
+    if (process.argv.includes("--show-mac-settings")) game.push("--show-mac-settings");
     game.push(`--layout-size=${pixels}`);
     const r = spawnSync(GODOT, ["--headless", "--path", "godot", "--", ...game],
       { encoding: "utf8", timeout: 120000, killSignal: "SIGKILL", maxBuffer: 1 << 26 });

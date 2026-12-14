@@ -156,6 +156,11 @@ the host's game decides everything, whichever computer it is on.
 To play with someone in another house you both need **Tailscale** (see "Which network" above).
 Tailscale for Mac comes from the **Mac App Store** or from **tailscale.com/download**.
 
+**If the game is slow on a Mac:** Settings → **Show FPS** shows the frame rate in the top-right
+corner. Try a lower **Graphics quality**, then lower **3D resolution** (the 3D gets softer, the text
+stays sharp). **Renderer (next start)** switches between OpenGL and ANGLE: pick one, quit and reopen
+the game, and keep whichever is faster.
+
 On a **trackpad**, a two-finger click is a right click, so it throws; or press **Q** to throw (it is
 under your left hand next to W). The title screen shows the game's version (under the How to play / Credits / Quit links, "v0.1.0"):
 everyone in a feud should have the same one. What to try on a Mac the first time is in
