@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**Unfinished (2026-12-14 wrap-up):** PT15-14 Lighting trial not started; the session stopped on the usage limit while reading the docs, with no code changed.
+
 ## 2026-12-14 — PT15-13 Realistic exterior
 - **Models checked first**: Poly Haven has no tree under 1.7 million triangles and no car except a covered one, so no exterior shape changed (positions, collision, zones and sim untouched). Realism is through materials and leaf cards.
 - **Trees** (REVIEW): `_tree` keeps trunk + five lumps, now a dark leafy core at 0.8 size (all 80 faces, no 320-face top) plus 50 alpha-scissor leaf-spray cards per tree (`_leaf_cards`, theme `leaves`, both sides, normals out from the crown's heart, darker underneath). Leaf art: ambientCG **LeafSet024** (CC0, beech leaves) composed by the new `godot/tools/make_foliage.gd` into `art/textures/foliage/leaf_cluster.png` (RGBA spray) and `hedge_leaves.png` (seamless). Without the theme row the old blobs come back.
