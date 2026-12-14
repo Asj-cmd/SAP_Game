@@ -17,6 +17,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="Cash Grab"
 config/version="0.1.0"
 run/main_scene="res://game/match/game_main.tscn"
+config/project_settings_override="user://renderer_override.cfg"
 config/features=PackedStringArray("4.7")
 
 [debug]

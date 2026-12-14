@@ -138,6 +138,28 @@ const MAX_FPS_CHOICES: Array[int] = [0, 30, 60, 120]
 var quality: String = "high"
 var fullscreen: bool = false
 var vsync: bool = true
+
+## PT16-6: Settings "3D resolution", a multiplier on the 3D render scale (the 2D
+## stays sharp), 50-100 % in 5 % steps; saved as `[video] render_resolution`.
+const RENDER_RESOLUTION_MIN: float = 0.5
+const RENDER_RESOLUTION_MAX: float = 1.0
+const RENDER_RESOLUTION_STEP: float = 0.05
+## The 3D render scale never goes below this, whatever the multipliers.
+const RENDER_SCALE_FLOOR: float = 0.35
+var render_resolution: float = 1.0
+## PT16-6: Settings "Show FPS", a small counter in the top-right corner (FpsCounter);
+## saved as `[video] show_fps`. Off = no node at all.
+var show_fps: bool = false
+## PT16-6: the Mac's OpenGL driver, used from the NEXT start (Godot picks the driver
+## before any script runs). Saved as `[video] mac_renderer` and written into
+## RENDERER_OVERRIDE (project.godot's `application/config/project_settings_override`)
+## as `rendering/gl_compatibility/driver.macos`, so other platforms never read it.
+const MAC_RENDERERS: Array[String] = ["opengl3", "opengl3_angle"]
+const RENDERER_OVERRIDE: String = "user://renderer_override.cfg"
+var mac_renderer: String = "opengl3"
+## Whether the file read last had a graphics preset in it; without one, this is the
+## first launch on this machine and the preset is picked from the graphics chip.
+var quality_saved: bool = false
 var max_fps: int = 0
 
 static var _current: PlayerSettings = null
@@ -369,6 +391,50 @@ func set_max_fps(value: int) -> void:
 	apply_video()
 	save()
 
+func set_render_resolution(value: float) -> void:
+	render_resolution = clean_render_resolution(value)
+	apply_render_scale()
+	save()
+
+func set_show_fps(value: bool) -> void:
+	show_fps = value
+	FpsCounter.sync()
+	save()
+
+## Saved now, used from the next start (the override file is written by save()).
+func set_mac_renderer(value: String) -> void:
+	mac_renderer = value if MAC_RENDERERS.has(value) else MAC_RENDERERS[0]
+	save()
+
+## 0.5..1.0 in 5 % steps; anything else (a hand-edited file) is pulled in.
+static func clean_render_resolution(value: float) -> float:
+	var stepped: float = snappedf(value, RENDER_RESOLUTION_STEP)
+	return clampf(stepped, RENDER_RESOLUTION_MIN, RENDER_RESOLUTION_MAX)
+
+## The seat views' 3D render scale: the preset's, times the window's fit, times
+## the player's 3D resolution, never under RENDER_SCALE_FLOOR. No high-DPI factor:
+## the seat views are laid out in the 2D layer's units, so on a Retina screen the
+## 3D already renders at the screen's point count (2880x1800 at scale 2 -> 1440x900,
+## measured PT16-6) while the 2D draws at full pixels.
+static func render_scale_for(preset_scale: float, fit: float, resolution: float) -> float:
+	return maxf(preset_scale * fit * resolution, RENDER_SCALE_FLOOR)
+
+## PT16-6: the graphics preset for a machine's first launch, from the chip's name and
+## vendor (RenderingServer.get_video_adapter_name / _vendor), first match wins:
+## Apple -> medium; Intel (Iris, UHD, HD Graphics) -> low; a software renderer -> low;
+## anything else (NVIDIA, AMD, unknown, empty) -> high, today's default.
+const ADAPTER_PRESETS: Array[Array] = [
+	["apple", "medium"],
+	["intel", "low"], ["iris", "low"], ["uhd graphics", "low"], ["hd graphics", "low"],
+	["llvmpipe", "low"], ["swiftshader", "low"], ["software", "low"],
+]
+static func preset_for_adapter(adapter: String, vendor: String) -> String:
+	var both: String = (adapter + " " + vendor).to_lower()
+	for row: Array in ADAPTER_PRESETS:
+		if both.contains(String(row[0])):
+			return String(row[1])
+	return "high"
+
 ## `--quality=low|medium|high` wins over the saved value, also in capture runs.
 func _quality_override() -> void:
 	for arg: String in OS.get_cmdline_user_args():
@@ -406,9 +472,9 @@ static func ui_fit(window_pixels: Vector2, screen_scale: float) -> float:
 	var points: Vector2 = window_pixels / maxf(screen_scale, 1.0)
 	return minf(1.0, minf(points.x / DESIGN_SIZE.x, points.y / DESIGN_SIZE.y))
 
-## The seat views' 3D render scale: the preset's times the window's fit.
+## The seat views' 3D render scale (render_scale_for).
 func apply_render_scale() -> void:
-	var scale: float = float(QUALITY[quality]["scale"]) * render_fit
+	var scale: float = render_scale_for(float(QUALITY[quality]["scale"]), render_fit, render_resolution)
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null:
 		for node: Node in tree.get_nodes_in_group(&"seat_viewport"):
@@ -435,14 +501,22 @@ func _load() -> void:
 		_quality_override()
 		return
 	load_from(PATH)
+	# PT16-6: first launch on this machine (no preset saved yet): pick it from the
+	# graphics chip once and save it, so it is never picked again.
+	if not quality_saved and DisplayServer.get_name() != "headless":
+		quality = preset_for_adapter(RenderingServer.get_video_adapter_name(),
+			RenderingServer.get_video_adapter_vendor())
+		save()
 	_quality_override()
 
 ## Reads every saved value from `path`; a missing file leaves the defaults. Returns
 ## whether the file was read. Separate from `_load` so a test can use its own file.
 func load_from(path: String) -> bool:
 	var file: ConfigFile = ConfigFile.new()
+	quality_saved = false
 	if file.load(path) != OK:
 		return false
+	quality_saved = file.has_section_key("video", "quality")
 	sensitivity = clampf(float(file.get_value("controls", "sensitivity", sensitivity)),
 		SENSITIVITY_MIN, SENSITIVITY_MAX)
 	stick_sensitivity = clampf(float(file.get_value("controls", "stick_sensitivity", stick_sensitivity)),
@@ -465,6 +539,11 @@ func load_from(path: String) -> bool:
 	fullscreen = bool(file.get_value("video", "fullscreen", fullscreen))
 	vsync = bool(file.get_value("video", "vsync", vsync))
 	max_fps = int(file.get_value("video", "max_fps", max_fps))
+	render_resolution = clean_render_resolution(float(file.get_value("video", "render_resolution",
+		render_resolution)))
+	show_fps = bool(file.get_value("video", "show_fps", show_fps))
+	var driver: String = str(file.get_value("video", "mac_renderer", mac_renderer))
+	mac_renderer = driver if MAC_RENDERERS.has(driver) else MAC_RENDERERS[0]
 	for action: StringName in ACTIONS:
 		keys[action] = int(file.get_value("keys", String(action), keys[action]))
 	return true
@@ -473,6 +552,22 @@ func save() -> void:
 	if _transient():
 		return
 	save_to(PATH)
+	write_renderer_override(RENDERER_OVERRIDE)
+
+## PT16-6: the Mac driver for the next start, in the file project.godot points
+## `application/config/project_settings_override` at. Only the `.macos` key, so no
+## other platform's driver changes; nothing is written while it is the default and
+## no file exists yet.
+func write_renderer_override(path: String) -> void:
+	if mac_renderer == MAC_RENDERERS[0] and not FileAccess.file_exists(path):
+		return
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("rendering", "gl_compatibility/driver.macos", mac_renderer)
+	file.save(path)
+
+## The driver running now, as the Settings row names it ("OpenGL" / "ANGLE").
+static func renderer_label(driver: String) -> String:
+	return "ANGLE" if driver == "opengl3_angle" else "OpenGL"
 
 ## Writes every value to `path`, keeping the file's other sections (TeamTell's).
 func save_to(path: String) -> void:
@@ -495,6 +590,9 @@ func save_to(path: String) -> void:
 	file.set_value("video", "fullscreen", fullscreen)
 	file.set_value("video", "vsync", vsync)
 	file.set_value("video", "max_fps", max_fps)
+	file.set_value("video", "render_resolution", render_resolution)
+	file.set_value("video", "show_fps", show_fps)
+	file.set_value("video", "mac_renderer", mac_renderer)
 	for action: StringName in ACTIONS:
 		file.set_value("keys", String(action), keys[action])
 	for retired: String in RETIRED_ACTIONS:

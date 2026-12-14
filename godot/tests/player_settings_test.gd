@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 375 # +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 428 # +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_test_error_log()
 	_test_kid_swap_setting()
 	_test_screen_fade()
+	_test_performance()
 	_remove()
 
 	var ran: int = _passed + _failed
@@ -582,6 +583,91 @@ func _test_crouch_rule() -> void:
 # PA-1: Settings "Colours", saved by name under [video]; missing or unknown is
 # standard. The pick puts the safe pair (Okabe-Ito blue #0072B2 / orange #E69F00,
 # contrast >= 2.0) into the theme in place and gives the standard set back exactly.
+## PT16-6: the three Performance values (saved, old file, hand-edited values), the
+## first-launch preset by graphics chip, the 3D scale product and its floor, and
+## the Mac renderer override file.
+func _test_performance() -> void:
+	var saved: Array[Array] = [
+		# name, file text, render_resolution, show_fps, mac_renderer, quality_saved
+		["no file", null, 1.0, false, "opengl3", false],
+		["old file without them", "[video]\nquality=\"low\"\n", 1.0, false, "opengl3", true],
+		["no preset in the file", "[audio]\nmaster=0.5\n", 1.0, false, "opengl3", false],
+		["saved values", "[video]\nrender_resolution=0.7\nshow_fps=true\nmac_renderer=\"opengl3_angle\"\n",
+			0.7, true, "opengl3_angle", false],
+		["too low, unknown driver", "[video]\nrender_resolution=0.1\nmac_renderer=\"metal\"\n",
+			0.5, false, "opengl3", false],
+		["too high, off step", "[video]\nrender_resolution=1.7\n", 1.0, false, "opengl3", false],
+		["between steps", "[video]\nrender_resolution=0.83\n", 0.85, false, "opengl3", false],
+	]
+	for case: Array in saved:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("performance, %s: resolution" % case[0], is_equal_approx(settings.render_resolution, case[2]), true)
+		_check("performance, %s: fps" % case[0], settings.show_fps, case[3])
+		_check("performance, %s: renderer" % case[0], settings.mac_renderer, case[4])
+		_check("performance, %s: preset saved" % case[0], settings.quality_saved, case[5])
+	_remove()
+	var written: PlayerSettings = PlayerSettings.new()
+	written.render_resolution = 0.65
+	written.show_fps = true
+	written.mac_renderer = "opengl3_angle"
+	written.save_to(TEST_PATH)
+	var read: PlayerSettings = PlayerSettings.new()
+	read.load_from(TEST_PATH)
+	_check("performance round trip: resolution", is_equal_approx(read.render_resolution, 0.65), true)
+	_check("performance round trip: fps", read.show_fps, true)
+	_check("performance round trip: renderer", read.mac_renderer, "opengl3_angle")
+	_check("performance round trip: preset saved", read.quality_saved, true)
+
+	# The first-launch preset: name, vendor -> preset.
+	var chips: Array[Array] = [
+		["Apple M1", "Apple", "medium"],
+		["ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)", "Google Inc. (Apple)", "medium"],
+		["Intel(R) Iris(TM) Plus Graphics 655", "Intel Inc.", "low"],
+		["Intel(R) UHD Graphics 630", "Intel", "low"],
+		["Mesa Intel(R) HD Graphics 520", "", "low"],
+		["llvmpipe (LLVM 15.0.7, 256 bits)", "Mesa", "low"],
+		["SwiftShader Device", "Google", "low"],
+		["NVIDIA - GeForce GT 730M", "NVIDIA", "high"],
+		["AMD Radeon Pro 5500M", "ATI Technologies Inc.", "high"],
+		["", "", "high"],
+	]
+	for chip: Array in chips:
+		_check("first preset for %s" % chip[0], PlayerSettings.preset_for_adapter(chip[0], chip[1]), chip[2])
+
+	# The 3D scale: preset x window fit x 3D resolution, floored.
+	var scales: Array[Array] = [
+		[1.0, 1.0, 1.0, 1.0], [0.75, 1.0, 1.0, 0.75], [1.0, 0.9, 1.0, 0.9],
+		[1.0, 1.0, 0.5, 0.5], [0.75, 0.854, 0.5, 0.35], [0.75, 0.9, 0.6, 0.405],
+	]
+	for row: Array in scales:
+		_check("3D scale %s x %s x %s" % [row[0], row[1], row[2]],
+			is_equal_approx(PlayerSettings.render_scale_for(row[0], row[1], row[2]), row[3]), true)
+
+	# The renderer override: nothing written for the default; only the .macos key.
+	var override_path: String = "user://renderer_override_test.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(override_path))
+	var plain: PlayerSettings = PlayerSettings.new()
+	plain.write_renderer_override(override_path)
+	_check("override: default writes no file", FileAccess.file_exists(override_path), false)
+	plain.mac_renderer = "opengl3_angle"
+	plain.write_renderer_override(override_path)
+	var override_text: String = FileAccess.get_file_as_string(override_path)
+	_check("override: the macos driver key", override_text.contains("gl_compatibility/driver.macos=\"opengl3_angle\""), true)
+	_check("override: no other platform", override_text.contains("driver.windows") or override_text.contains("driver.linux"), false)
+	plain.mac_renderer = "opengl3"
+	plain.write_renderer_override(override_path)
+	_check("override: back to OpenGL is written", FileAccess.get_file_as_string(override_path).contains(
+		"driver.macos=\"opengl3\""), true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(override_path))
+	_check("renderer label", [PlayerSettings.renderer_label("opengl3"), PlayerSettings.renderer_label("opengl3_angle")],
+		["OpenGL", "ANGLE"])
+
 func _test_palette() -> void:
 	var saved: Array[Array] = [
 		["no file", null, "standard"],

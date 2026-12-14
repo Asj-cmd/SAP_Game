@@ -241,6 +241,8 @@ func _ready() -> void:
 	_menu.host_steam_chosen.connect(menus._on_host_steam)
 	SteamTransport.on_join_requested(menus._on_steam_invite)
 	PlayerSettings.current().apply_audio()
+	# PT16-6: the FPS counter, only when Settings "Show FPS" is on.
+	FpsCounter.sync()
 	_lobby = LobbyPanel.new()
 	add_child(_lobby)
 	_lobby.start_pressed.connect(menus._lobby_start)

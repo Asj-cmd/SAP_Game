@@ -217,6 +217,46 @@ func _init() -> void:
 		PlayerSettings.current().set_bot_difficulty(i))
 	_row(right, "Bots", bots_box)
 
+	# PT16-6: for slow graphics chips (a Mac's integrated graphics): an FPS counter,
+	# a 3D resolution multiplier (the 2D stays sharp), and on a Mac the OpenGL
+	# driver for the next start.
+	right.add_child(_heading(Words.say(&"settings_performance", "Performance")))
+	var fps_check: CheckBox = CheckBox.new()
+	fps_check.button_pressed = settings.show_fps
+	fps_check.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_show_fps(on))
+	_row(right, Words.say(&"settings_show_fps", "Show FPS"), fps_check)
+	var resolution_title: String = Words.say(&"settings_resolution", "3D resolution")
+	var resolution_row: HBoxContainer = HBoxContainer.new()
+	var resolution_label: Label = Label.new()
+	resolution_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resolution_label.text = "%s %d %%" % [resolution_title, roundi(settings.render_resolution * 100.0)]
+	resolution_row.add_child(resolution_label)
+	var resolution: HSlider = HSlider.new()
+	resolution.min_value = PlayerSettings.RENDER_RESOLUTION_MIN
+	resolution.max_value = PlayerSettings.RENDER_RESOLUTION_MAX
+	resolution.step = PlayerSettings.RENDER_RESOLUTION_STEP
+	resolution.value = settings.render_resolution
+	resolution.custom_minimum_size = Vector2(200.0, 30.0)
+	resolution.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	resolution.value_changed.connect(func(v: float) -> void:
+		PlayerSettings.current().set_render_resolution(v)
+		resolution_label.text = "%s %d %%" % [resolution_title, roundi(v * 100.0)])
+	resolution_row.add_child(resolution)
+	right.add_child(resolution_row)
+	if OS.get_name() == "macOS" or OS.get_cmdline_user_args().has("--show-mac-settings"):
+		var driver_box: OptionButton = OptionButton.new()
+		driver_box.add_item("OpenGL")
+		driver_box.add_item("ANGLE")
+		driver_box.select(maxi(PlayerSettings.MAC_RENDERERS.find(settings.mac_renderer), 0))
+		driver_box.item_selected.connect(func(i: int) -> void:
+			PlayerSettings.current().set_mac_renderer(PlayerSettings.MAC_RENDERERS[i]))
+		_row(right, Words.say(&"settings_renderer", "Renderer (next start)"), driver_box)
+		var running: Label = Label.new()
+		running.text = Words.fill(&"settings_renderer_now", "Running: %s",
+			[PlayerSettings.renderer_label(RenderingServer.get_current_rendering_driver_name())])
+		running.theme_type_variation = UiTheme.NOTE
+		right.add_child(running)
+
 	add_child(HSeparator.new())
 	var back: Button = Button.new()
 	back.text = "Back"

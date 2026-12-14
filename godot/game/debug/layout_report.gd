@@ -50,6 +50,10 @@ func _report() -> void:
 	var screen: Rect2 = get_viewport().get_visible_rect()
 	var scale: float = window.content_scale_factor
 	print("LAYOUT window=%s logical=%s content_scale=%.2f" % [window.size, screen.size, scale])
+	# PT16-6: the 3D seat views' pixel size and render scale (high-DPI check).
+	for node: Node in get_tree().get_nodes_in_group(&"seat_viewport"):
+		var seat: SubViewport = node as SubViewport
+		print("LAYOUT seat_viewport size=%s scaling_3d_scale=%.3f" % [seat.size, seat.scaling_3d_scale])
 	var texts: Array[Control] = []
 	_collect(get_tree().root, texts)
 	var smallest: float = INF
