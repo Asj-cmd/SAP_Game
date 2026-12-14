@@ -969,7 +969,7 @@ are.
   sound, and if no CC0 dog, car or birds can be had without a login, write it in `BLOCKED.md`. Measuring the
   files' levels (`godot/tools/audio_probe.gd`, `decode_audio.gd`) is part of this task, not a banned probe.
   No frames.
-- [ ] **PT15-12 Realistic interior.** Make the house interior look realistic (characters stay as they are).
+- [x] **PT15-12 Realistic interior.** *(Done 2026-12-14: oak veneer (diffuse + normal) and linen normals on the shared furniture materials; bookcases -> Poly Haven display shelves with their own maps (`--keep-textures`), unmerged with their own LODs; Low drops normal maps; other pieces keep their Kenney shapes (no CC0 fit). Gates approach 272k / railing 259k triangles. See PROGRESS.md.)* Make the house interior look realistic (characters stay as they are).
   Replace flat-coloured low-poly furniture and appliances (the Kenney kit) with textured, realistic CC0
   models (Poly Haven and similar, as already used for the armchair and table: `ASSETS.md`, imported with
   `autobuild/fetch_polyhaven.mjs` and `tools/import_asset.gd`): consistent scale and materials, rooms
