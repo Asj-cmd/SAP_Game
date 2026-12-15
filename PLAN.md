@@ -1026,7 +1026,7 @@ are.
   the paths, or encode with `autobuild/encode_ogg.mjs`). These sounds are the user's explicit ask and
   override the "no meme audio" notes (D2, Playtest 2) for the ending only: log that in `DECISIONS.md`.
   Credit the new files as the project's own in `ASSETS.md` and `CREDITS.md`. No frames.
-- [ ] **PT15-17 App icon and splash.** The window title bar and the .exe still show the Godot logo, and the
+- [x] **PT15-17 App icon and splash.** *(Done 2026-12-15: `godot/art/icon/` (CG icon 16-1024 px, icon.ico, splash.png) drawn by `node autobuild/make_icon.mjs`; project.godot and both presets point at them; the built exe carries the icon, the Mac app an icns that is not the template's. See PROGRESS.md.)* The window title bar and the .exe still show the Godot logo, and the
   game opens on Godot's splash (`project.godot` has `config/icon="res://icon.svg"`, a file that does not
   exist, and no boot splash; both export presets have `application/icon=""`). Make a Cash Grab app icon (a
   cash bundle or the logo's "CG", readable at 16 px) as PNG, ICO (Windows exe and window) and the Mac app
