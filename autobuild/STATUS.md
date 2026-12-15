@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Mon, Dec 14, 11:23 PM New York time
 
-- Doing: session 6 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 76% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT15-15
 - Model: opus
 - Session: 6
-- Usage: 5-hour 75%, weekly 15%
-- Last commit: PT15-14: lighting trial - Rich look (seams, corners, furniture patches, window light), default Rich, no bake possible here
-- Updated: 2026-12-15T00:23:46.893Z (Mon, Dec 14, 7:23 PM, New York)
+- Usage: 5-hour 76%, weekly 15%
+- Last commit: PT15-15 (part): end sequence as four cuts and a front page (untested): shot table, FrontPage, shader fire/smoke, leaf-blower cannon, roles by family size
+- Updated: 2026-12-15T00:24:04.836Z (Mon, Dec 14, 7:24 PM, New York)
