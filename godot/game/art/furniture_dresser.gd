@@ -105,8 +105,24 @@ static func _no_shadow(node: Node) -> void:
 # indoors, under the house's own shadow). A model id is "<kind>" or
 # "<kind>/<variant>"; a placement with a `family` takes that family's palette.
 
-const DRESSING_KINDS: Array[String] = ["art", "clock", "curtains", "banner", "shelf",
-	"rug", "band", "boxes", "basket", "shoes", "fruit", "books"]
+const DRESSING_KINDS: Array[String] = ["art", "clock", "curtains", "portrait", "certificate",
+	"shelf", "rug", "boxes", "basket", "shoes", "fruit", "books"]
+
+## PT17-3: every picture on the walls is one region of ONE texture, the paint
+## material's (`ArtTheme.dressing_paint`), drawn by tools/make_portraits.gd; a
+## plain-coloured face samples the white block, so the dressing stays two draws
+## a house. Index 0 of each pair is House A (team_a, classic), 1 House B
+## (team_b, modern). Pictures 0-2 are A's paintings, 3-5 B's photos.
+const ATLAS_PATH: String = "res://art/props/dressing/dressing_atlas.png"
+const ATLAS_SIZE: Vector2i = Vector2i(2048, 1536)
+const ATLAS_WHITE: Rect2i = Rect2i(1536, 384, 64, 64)
+const ATLAS_PORTRAITS: Array[Rect2i] = [Rect2i(0, 0, 512, 640), Rect2i(512, 0, 512, 640)]
+const ATLAS_CERTIFICATES: Array[Rect2i] = [Rect2i(1024, 0, 512, 384), Rect2i(1536, 0, 512, 384)]
+const ATLAS_CLOCKS: Array[Rect2i] = [Rect2i(1024, 384, 256, 256), Rect2i(1280, 384, 256, 256)]
+const ATLAS_PICTURES: Array[Rect2i] = [Rect2i(0, 640, 512, 384), Rect2i(512, 640, 512, 384),
+	Rect2i(1024, 640, 512, 384), Rect2i(1536, 640, 512, 384), Rect2i(0, 1024, 512, 384),
+	Rect2i(512, 1024, 512, 384)]
+const PICTURES_PER_HOUSE: int = 3
 ## Rug variants: [field, border] colour names. `family` = the family's main / dark.
 const RUGS: Array[Array] = [[&"rust", &"cream"], [&"navy", &"linen"], [&"sage", &"cream"],
 	[&"ochre", &"rust"], [&"slate", &"linen"], [&"rose", &"plum"]]
@@ -127,6 +143,9 @@ static func _add_dressing(root: Node3D, pieces: Array[PropPlacement], theme: Art
 		lo = minf(lo, placement.box.get_center().x)
 		hi = maxf(hi, placement.box.get_center().x)
 	var middle: float = (lo + hi) * 0.5
+	var houses: Dictionary[PropPlacement, int] = {}
+	for placement: PropPlacement in pieces:
+		houses[placement] = house_of(placement, middle)
 	var groups: Array[Array] = [[], []]
 	if merge:
 		for placement: PropPlacement in pieces:
@@ -140,12 +159,35 @@ static func _add_dressing(root: Node3D, pieces: Array[PropPlacement], theme: Art
 			continue
 		var into: DressingMesh = DressingMesh.new(theme)
 		for placement: PropPlacement in groups[i]:
+			into.house = houses[placement]
 			_dress(into, placement, theme, ground_y)
 		var view: MeshInstance3D = MeshInstance3D.new()
 		view.name = "dressing_%d" % i if merge else String(groups[i][0].model)
 		view.mesh = into.commit(theme)
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(view)
+
+## PT17-3: which house's style a piece takes, 0 (A, classic) or 1 (B, modern):
+## a cash-room piece by its family (team_a lives in House A), any other by the
+## side of the lot it is on (`middle` = between the two houses).
+static func house_of(placement: PropPlacement, middle: float) -> int:
+	if placement.family != &"":
+		return 0 if placement.family == &"team_a" else 1
+	return 0 if placement.box.get_center().x < middle else 1
+
+## The part of atlas region `rect` a face of `aspect` (width / height) shows,
+## in UV: the middle of the region, cropped to the face's shape (no stretching),
+## one texel in from its edges.
+static func atlas_uv(rect: Rect2i, aspect: float) -> Rect2:
+	var size: Vector2 = Vector2(rect.size) - Vector2(2.0, 2.0)
+	var shown: Vector2 = size
+	if aspect > size.x / size.y:
+		shown.y = size.x / aspect
+	else:
+		shown.x = size.y * aspect
+	var at: Vector2 = Vector2(rect.position) + Vector2.ONE + (size - shown) * 0.5
+	var whole: Vector2 = Vector2(ATLAS_SIZE)
+	return Rect2(at / whole, shown / whole)
 
 ## Builds one piece in model space (front +z, width along x, floor at y 0,
 ## centred on x / z, its back on the wall) and places it like `_placed`.
@@ -165,69 +207,61 @@ static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme
 		"art": _art(into, w, h, d, int(variant))
 		"clock": _clock(into, w, d)
 		"curtains": _curtains(into, w, h, d, StringName(variant) if variant != "" else &"linen")
-		"banner": _banner(into, w, h, d)
+		"portrait": _portrait(into, w, h, d)
+		"certificate": _certificate(into, w, h, d)
 		"shelf": _shelf(into, w, h, d, variant)
 		"rug": _rug(into, w, d, variant, floor_lift(box.position.y, ground_y))
-		"band": into.box(false, Vector3(0.0, h * 0.5, 0.0), Vector3(w, h, d), &"main")
 		"boxes": _boxes(into, w, h, d)
 		"basket": _basket(into, w, h, d)
 		"shoes": _shoes(into, w, d)
 		"fruit": _fruit(into, w, h)
 		"books": _book_stack(into, w, h, d)
 
-## A framed picture: a frame of four bars, a recessed canvas and an abstract
-## design on it (colour fields, stripes, a landscape of blocks, a sun, a grid).
-## No copied paintings and no text.
+## A framed picture (PT17-3: a landscape from the atlas, no abstract art).
+## House A: a classic moulded frame (gilt or dark wood) round a painting.
+## House B: a thin black frame, a white mat, a photo.
 static func _art(into: DressingMesh, w: float, h: float, d: float, variant: int) -> void:
-	var f: float = clampf(minf(w, h) * 0.07, 3.0, 7.0)
-	var frame: StringName = [&"frame_wood", &"frame_black", &"frame_gold"][variant % 3]
-	into.box(false, Vector3(0.0, h - f * 0.5, 0.0), Vector3(w, f, d), frame)
-	into.box(false, Vector3(0.0, f * 0.5, 0.0), Vector3(w, f, d), frame)
+	var picture: int = into.house * PICTURES_PER_HOUSE + variant % PICTURES_PER_HOUSE
+	if into.house == 0:
+		var f: float = clampf(minf(w, h) * 0.09, 4.0, 9.0)
+		var frame: StringName = [&"frame_gold", &"frame_wood", &"frame_gold"][variant % 3]
+		_frame_bars(into, w, h, d, f, frame, &"brass" if frame == &"frame_gold" else &"frame_black")
+		into.picture(Vector3(0.0, h * 0.5, d * 0.2), w - f * 2.0, h - f * 2.0,
+			atlas_uv(ATLAS_PICTURES[picture], (w - f * 2.0) / (h - f * 2.0)))
+	else:
+		var f: float = 2.2
+		_frame_bars(into, w, h, d, f, &"frame_black", &"frame_black")
+		var mat: float = minf(w, h) * 0.12
+		into.box(false, Vector3(0.0, h * 0.5, -d * 0.1), Vector3(w - f * 2.0, h - f * 2.0, d * 0.6), &"white")
+		var pw: float = w - f * 2.0 - mat * 2.0
+		var ph: float = h - f * 2.0 - mat * 2.0
+		into.picture(Vector3(0.0, h * 0.5, d * 0.2 + 0.1), pw, ph, atlas_uv(ATLAS_PICTURES[picture], pw / ph))
+
+## Four frame bars (`f` wide, `d` deep, the box's full size), a raised outer lip
+## on a classic frame, and a thin inner bead in `bead`.
+static func _frame_bars(into: DressingMesh, w: float, h: float, d: float, f: float, colour: StringName,
+		bead: StringName) -> void:
+	into.box(false, Vector3(0.0, h - f * 0.5, 0.0), Vector3(w, f, d), colour)
+	into.box(false, Vector3(0.0, f * 0.5, 0.0), Vector3(w, f, d), colour)
 	for side: float in [-1.0, 1.0]:
-		into.box(false, Vector3(side * (w - f) * 0.5, h * 0.5, 0.0), Vector3(f, h - f * 2.0, d), frame)
+		into.box(false, Vector3(side * (w - f) * 0.5, h * 0.5, 0.0), Vector3(f, h - f * 2.0, d), colour)
+	if f < 4.0:
+		return
+	# A lip round the outside, standing proud of the bars, and a bead inside.
+	var lip: float = f * 0.3
+	var z: float = d * 0.5 + 0.6
+	into.box(false, Vector3(0.0, h - lip * 0.5, z), Vector3(w, lip, 1.2), colour)
+	into.box(false, Vector3(0.0, lip * 0.5, z), Vector3(w, lip, 1.2), colour)
+	for side: float in [-1.0, 1.0]:
+		into.box(false, Vector3(side * (w - lip) * 0.5, h * 0.5, z), Vector3(lip, h - lip * 2.0, 1.2), colour)
+	var b: float = 0.9
 	var iw: float = w - f * 2.0
 	var ih: float = h - f * 2.0
-	into.box(false, Vector3(0.0, h * 0.5, -d * 0.25), Vector3(iw, ih, d * 0.5), &"canvas")
-	var z: float = 0.4
-	var c: Vector3 = Vector3(0.0, h * 0.5, z)
-	var flat: float = 0.8
-	match variant % 6:
-		0: # two colour fields
-			into.box(false, c + Vector3(0.0, ih * 0.18, 0.0), Vector3(iw * 0.8, ih * 0.48, flat), &"ochre")
-			into.box(false, c + Vector3(0.0, -ih * 0.26, 0.0), Vector3(iw * 0.8, ih * 0.3, flat), &"rust")
-		1: # three upright stripes
-			var stripes: Array[StringName] = [&"teal", &"mustard", &"navy"]
-			for i: int in 3:
-				into.box(false, c + Vector3(iw * 0.27 * float(i - 1), 0.0, 0.0),
-					Vector3(iw * 0.2, ih * 0.82, flat), stripes[i])
-		2: # a landscape: sky, two hills of blocks, a sun
-			into.box(false, c + Vector3(0.0, ih * 0.2, 0.0), Vector3(iw, ih * 0.6, flat), &"sky")
-			into.box(false, c + Vector3(-iw * 0.2, -ih * 0.3, z), Vector3(iw * 0.6, ih * 0.4, flat), &"hill")
-			into.box(false, c + Vector3(iw * 0.22, -ih * 0.22, z * 2.0), Vector3(iw * 0.56, ih * 0.56, flat), &"sage")
-			into.prism(false, c + Vector3(iw * 0.28, ih * 0.28, z * 3.0), ih * 0.09, flat, 12, &"mustard")
-		3: # one big disc over a dark bar
-			into.prism(false, c + Vector3(0.0, ih * 0.08, 0.0), minf(iw, ih) * 0.3, flat, 16, &"rust")
-			into.box(false, c + Vector3(0.0, -ih * 0.36, 0.0), Vector3(iw * 0.7, ih * 0.08, flat), &"charcoal")
-		4: # level stripes
-			var bands: Array[StringName] = [&"sage", &"cream", &"slate", &"rose"]
-			for i: int in 4:
-				into.box(false, c + Vector3(0.0, ih * (0.3 - 0.2 * float(i)), 0.0),
-					Vector3(iw * 0.86, ih * 0.16, flat), bands[i])
-		_: # a grid of four squares
-			var squares: Array[StringName] = [&"teal", &"ochre", &"rose", &"navy"]
-			for i: int in 4:
-				var cell: Vector3 = Vector3((float(i % 2) - 0.5) * iw * 0.44, (0.5 - float(i / 2)) * ih * 0.44, 0.0)
-				into.box(false, c + cell, Vector3(iw * 0.38, ih * 0.38, flat), squares[i])
-
-## A round wall clock: dark rim, white face, two hands.
-static func _clock(into: DressingMesh, w: float, d: float) -> void:
-	var r: float = w * 0.5
-	var c: Vector3 = Vector3(0.0, r, 0.0)
-	into.prism(false, c, r, d, 20, &"charcoal")
-	into.prism(false, c + Vector3(0.0, 0.0, d * 0.5), r - 3.0, 1.0, 20, &"white")
-	var front: float = d * 0.5 + 1.0
-	into.box(false, c + Vector3(0.0, r * 0.25, front), Vector3(2.0, r * 0.5, 0.8), &"charcoal")
-	into.box(false, c + Vector3(r * 0.3, 0.0, front + 0.4), Vector3(r * 0.6, 2.0, 0.8), &"charcoal")
+	z = d * 0.5 + 0.3
+	into.box(false, Vector3(0.0, h - f - b * 0.5, z), Vector3(iw + b * 2.0, b, 0.8), bead)
+	into.box(false, Vector3(0.0, f + b * 0.5, z), Vector3(iw + b * 2.0, b, 0.8), bead)
+	for side: float in [-1.0, 1.0]:
+		into.box(false, Vector3(side * (iw + b) * 0.5, h * 0.5, z), Vector3(b, ih, 0.8), bead)
 
 ## Curtains: a rod with end knobs, a pelmet, and a folded panel hanging each
 ## side (folds = narrow strips stepped in and out). `w` spans both panels.
@@ -247,28 +281,68 @@ static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: 
 			into.box(true, Vector3(x, (h - 8.0) * 0.5 + 2.0, d * 0.5 - 6.0 + out),
 				Vector3(strip + 1.0, h - 8.0 - 2.0, 3.0), colour)
 
-## The cash rooms' family banner: a gold rod, a cloth in the family's main
-## colour with a dark band, an emblem disc in its second colour, a gold fringe.
-static func _banner(into: DressingMesh, w: float, h: float, d: float) -> void:
-	into.box(false, Vector3(0.0, h - 2.0, d * 0.5 - 2.0), Vector3(w, 3.0, 3.0), &"frame_gold")
-	var cw: float = w * 0.8
-	var ch: float = h - 10.0
-	into.box(true, Vector3(0.0, 6.0 + ch * 0.5, 0.0), Vector3(cw, ch, 2.0), &"main")
-	into.box(true, Vector3(0.0, 6.0 + ch * 0.24, 1.2), Vector3(cw, ch * 0.08, 0.6), &"dark")
-	into.prism(false, Vector3(0.0, 6.0 + ch * 0.6, 1.4), cw * 0.24, 0.8, 16, &"second")
-	into.prism(false, Vector3(0.0, 6.0 + ch * 0.6, 2.0), cw * 0.12, 0.8, 16, &"dark")
-	into.box(false, Vector3(0.0, 3.5, 0.0), Vector3(cw, 5.0, 2.4), &"frame_gold")
+## PT17-3: the family portrait over a vault's safe: the house's own family (the
+## atlas portrait rendered from their real figures, blank faces). House A: an
+## oval canvas in a gilt oval frame with a moulded profile. House B: a box
+## canvas print, the image on the front, its sides plain.
+static func _portrait(into: DressingMesh, w: float, h: float, d: float) -> void:
+	var rect: Rect2i = ATLAS_PORTRAITS[into.house]
+	var c: Vector3 = Vector3(0.0, h * 0.5, 0.0)
+	if into.house == 1:
+		into.box(false, c, Vector3(w, h, d), &"print_edge", atlas_uv(rect, w / h))
+		return
+	var rx: float = w * 0.5
+	var ry: float = h * 0.5
+	# The moulding's profile across the frame, outside to inside: (share of the
+	# radii, height over the wall as a share of `d`, colour).
+	var profile: Array[Array] = [[1.0, 0.0, &"frame_gold"], [1.0, 0.45, &"frame_gold"],
+		[0.975, 0.85, &"frame_gold"], [0.95, 1.0, &"frame_gold"], [0.925, 0.85, &"frame_gold"],
+		[0.905, 0.55, &"brass"], [0.895, 0.66, &"brass"], [0.882, 0.4, &"frame_gold"],
+		[0.875, 0.22, &"frame_gold"]]
+	into.oval_moulding(c, rx, ry, d, profile, 48)
+	var uv: Rect2 = atlas_uv(rect, w / h)
+	into.oval_picture(c + Vector3(0.0, 0.0, d * 0.22), rx * 0.885, ry * 0.885, 48, uv)
+
+## PT17-3: a framed certificate over the study's safe (gilt frame in A, a thin
+## silver one in B), the paper from the atlas.
+static func _certificate(into: DressingMesh, w: float, h: float, d: float) -> void:
+	var f: float = 6.0 if into.house == 0 else 2.0
+	var colour: StringName = &"frame_gold" if into.house == 0 else &"silver"
+	_frame_bars(into, w, h, d, f, colour, &"brass")
+	into.picture(Vector3(0.0, h * 0.5, d * 0.15), w - f * 2.0, h - f * 2.0,
+		atlas_uv(ATLAS_CERTIFICATES[into.house], (w - f * 2.0) / (h - f * 2.0)))
+
+## A round wall clock: a rim (dark wood in A, black in B) and the face from the
+## atlas (roman numerals in A, bars in B), hands drawn on it.
+static func _clock(into: DressingMesh, w: float, d: float) -> void:
+	var r: float = w * 0.5
+	var c: Vector3 = Vector3(0.0, r, 0.0)
+	var rim: float = 3.5 if into.house == 0 else 2.0
+	into.prism(false, c, r, d, 28, &"frame_wood" if into.house == 0 else &"charcoal")
+	var uv: Rect2 = atlas_uv(ATLAS_CLOCKS[into.house], 1.0)
+	into.oval_picture(c + Vector3(0.0, 0.0, d * 0.5 + 0.2), r - rim, r - rim, 28, uv)
 
 ## A wall shelf: a board on two brackets, with books, jars or laundry things
 ## standing on it. The box's bottom is the board's underside.
 static func _shelf(into: DressingMesh, w: float, h: float, d: float, what: String) -> void:
-	into.box(false, Vector3(0.0, 1.5, 0.0), Vector3(w, 3.0, d), &"shelf")
+	var board: StringName = &"shelf"
+	if what == "trophies":
+		board = &"frame_wood" if into.house == 0 else &"white"
+	into.box(false, Vector3(0.0, 1.5, 0.0), Vector3(w, 3.0, d), board)
 	for side: float in [-1.0, 1.0]:
-		into.box(false, Vector3(side * w * 0.36, -6.0, -d * 0.2), Vector3(2.5, 12.0, d * 0.6), &"charcoal")
+		into.box(false, Vector3(side * w * 0.36, -6.0, -d * 0.2), Vector3(2.5, 12.0, d * 0.6),
+			&"brass" if what == "trophies" and into.house == 0 else &"charcoal")
 	var x: float = -w * 0.5 + 4.0
 	var room: float = h - 3.0
 	var i: int = 0
 	match what:
+		"trophies":
+			# PT17-3: three cups on dark plinths, the middle one tallest: gold in
+			# House A, silver in House B.
+			var metal: StringName = &"gold" if into.house == 0 else &"silver"
+			var cups: Array[Vector2] = [Vector2(-w * 0.3, 0.72), Vector2(0.0, 1.0), Vector2(w * 0.3, 0.82)]
+			for cup: Vector2 in cups:
+				_trophy(into, Vector3(cup.x, 3.0, 0.0), room * cup.y, metal)
 		"jars":
 			var jars: Array[StringName] = [&"cream", &"rust", &"white", &"ochre", &"sage"]
 			while x < w * 0.5 - 12.0:
@@ -302,6 +376,27 @@ static func _shelf(into: DressingMesh, w: float, h: float, d: float, what: Strin
 			for s: int in 3:
 				into.box(false, Vector3(w * 0.36, 3.0 + 2.0 + 4.0 * float(s), 0.0),
 					Vector3(22.0 - float(s) * 3.0, 3.8, d * 0.7), BOOK_COLOURS[(s * 3 + 1) % BOOK_COLOURS.size()])
+
+## A trophy cup `tall` high standing at `at`: a dark square plinth, then a
+## turned stem, knot, bowl with a rolled rim and two loop handles in `metal`.
+static func _trophy(into: DressingMesh, at: Vector3, tall: float, metal: StringName) -> void:
+	var k: float = tall / 34.0
+	into.box(false, at + Vector3(0.0, 2.5 * k, 0.0), Vector3(11.0 * k, 5.0 * k, 11.0 * k), &"charcoal")
+	into.box(false, at + Vector3(0.0, 5.6 * k, 0.0), Vector3(8.0 * k, 1.2 * k, 8.0 * k), &"charcoal")
+	# (radius, height) from the foot up the outside, over the rim and down the inside.
+	var outline: Array[Vector2] = [Vector2(4.2, 6.2), Vector2(4.2, 7.2), Vector2(1.4, 8.8),
+		Vector2(1.0, 13.0), Vector2(2.4, 14.4), Vector2(1.1, 15.8), Vector2(1.6, 17.0),
+		Vector2(4.6, 19.0), Vector2(6.6, 23.0), Vector2(7.4, 29.5), Vector2(7.9, 30.2),
+		Vector2(7.2, 30.4), Vector2(6.5, 25.0), Vector2(4.8, 21.0), Vector2(0.0, 20.0)]
+	var scaled: Array[Vector2] = []
+	for point: Vector2 in outline:
+		scaled.append(point * k)
+	into.lathe(at, scaled, 14, metal)
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * 7.6 * k
+		into.box(false, at + Vector3(x + side * 1.6 * k, 28.0 * k, 0.0), Vector3(3.6 * k, 1.2 * k, 1.2 * k), metal)
+		into.box(false, at + Vector3(x + side * 3.0 * k, 24.6 * k, 0.0), Vector3(1.2 * k, 7.0 * k, 1.2 * k), metal)
+		into.box(false, at + Vector3(x + side * 0.8 * k, 21.4 * k, 0.0), Vector3(5.0 * k, 1.2 * k, 1.2 * k), metal)
 
 ## PT10-6: rugs and mats against the floor DRAWN under them. The ground floor's
 ## finish is drawn ShellBuilder.GROUND_LIFT (1.2) over the lot ground a rug's
@@ -397,7 +492,9 @@ static func _book_stack(into: DressingMesh, w: float, h: float, d: float) -> voi
 		y += t
 
 ## Two surface tools (paint, cloth) taking boxes and prisms in a piece's model
-## space, coloured by name through the theme (and the piece's family).
+## space, coloured by name through the theme (and the piece's family). Every
+## paint vertex has a UV in the atlas (PT17-3): the white block for a plain
+## colour, a picture's region for a picture face.
 class DressingMesh:
 	const TRI_AS_IS: Array[int] = [0, 1, 2]
 	const TRI_TURNED: Array[int] = [0, 2, 1]
@@ -405,15 +502,21 @@ class DressingMesh:
 	var cloth: SurfaceTool = SurfaceTool.new()
 	var at: Transform3D = Transform3D.IDENTITY
 	var family: StringName = &""
+	## The style of the piece being built: 0 House A, 1 House B (`house_of`).
+	var house: int = 0
 	var _theme: ArtTheme = null
 	var _used: Array[bool] = [false, false]
+	var _white: Vector2 = Vector2.ZERO
 
 	func _init(theme: ArtTheme) -> void:
 		_theme = theme
 		paint.begin(Mesh.PRIMITIVE_TRIANGLES)
 		cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_white = (Vector2(ATLAS_WHITE.position) + Vector2(ATLAS_WHITE.size) * 0.5) / Vector2(ATLAS_SIZE)
 
-	func box(soft: bool, centre: Vector3, size: Vector3, colour: StringName) -> void:
+	## A box; with `front_uv` its +z face shows that part of the atlas.
+	func box(soft: bool, centre: Vector3, size: Vector3, colour: StringName,
+			front_uv: Rect2 = Rect2()) -> void:
 		var half: Vector3 = size * 0.5
 		for axis: int in 3:
 			for sign: float in [-1.0, 1.0]:
@@ -421,6 +524,9 @@ class DressingMesh:
 				var v: int = (axis + 2) % 3
 				var normal: Vector3 = Vector3.ZERO
 				normal[axis] = sign
+				if axis == 2 and sign > 0.0 and front_uv.has_area():
+					picture(centre + Vector3(0.0, 0.0, half.z), size.x, size.y, front_uv)
+					continue
 				var corners: Array[Vector3] = []
 				for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 					var p: Vector3 = centre
@@ -429,6 +535,83 @@ class DressingMesh:
 					p[v] += corner.y * half[v]
 					corners.append(p)
 				_quad(soft, corners, normal, colour)
+
+	## A flat picture facing +z, `w` x `h` centred on `centre`, showing `uv`
+	## (top of the image up).
+	func picture(centre: Vector3, w: float, h: float, uv: Rect2) -> void:
+		var corners: Array[Vector3] = [centre + Vector3(-w * 0.5, -h * 0.5, 0.0),
+			centre + Vector3(w * 0.5, -h * 0.5, 0.0), centre + Vector3(w * 0.5, h * 0.5, 0.0),
+			centre + Vector3(-w * 0.5, h * 0.5, 0.0)]
+		var uvs: Array[Vector2] = [Vector2(uv.position.x, uv.end.y), uv.end,
+			Vector2(uv.end.x, uv.position.y), uv.position]
+		_tri(false, [corners[0], corners[1], corners[2]], Vector3.BACK, &"white", [uvs[0], uvs[1], uvs[2]])
+		_tri(false, [corners[0], corners[2], corners[3]], Vector3.BACK, &"white", [uvs[0], uvs[2], uvs[3]])
+
+	## An oval picture facing +z (a fan of `sides`), its bounding box showing `uv`.
+	func oval_picture(centre: Vector3, rx: float, ry: float, sides: int, uv: Rect2) -> void:
+		var mid: Vector2 = uv.get_center()
+		for i: int in sides:
+			var a0: float = TAU * float(i) / float(sides)
+			var a1: float = TAU * float(i + 1) / float(sides)
+			var p0: Vector2 = Vector2(cos(a0), sin(a0))
+			var p1: Vector2 = Vector2(cos(a1), sin(a1))
+			_tri(false, [centre, centre + Vector3(p0.x * rx, p0.y * ry, 0.0), centre + Vector3(p1.x * rx, p1.y * ry, 0.0)],
+				Vector3.BACK, &"white", [mid, mid + Vector2(p0.x, -p0.y) * uv.size * 0.5,
+				mid + Vector2(p1.x, -p1.y) * uv.size * 0.5])
+
+	## An oval frame's moulding: rings of [share of the radii, height over the
+	## wall as a share of `depth`, colour] from outside to inside, joined round
+	## `sides` steps, each strip lit by its slope across the profile.
+	func oval_moulding(centre: Vector3, rx: float, ry: float, depth: float, profile: Array[Array],
+			sides: int) -> void:
+		var mean: float = (rx + ry) * 0.5
+		for i: int in sides:
+			var a0: float = TAU * float(i) / float(sides)
+			var a1: float = TAU * float(i + 1) / float(sides)
+			var am: float = (a0 + a1) * 0.5
+			var out: Vector3 = Vector3(cos(am) / rx, sin(am) / ry, 0.0).normalized()
+			for j: int in profile.size() - 1:
+				var s0: float = profile[j][0]
+				var s1: float = profile[j + 1][0]
+				var z0: float = float(profile[j][1]) * depth
+				var z1: float = float(profile[j + 1][1]) * depth
+				# Across the profile (outward share, height), its normal (dz, -ds).
+				var across: Vector2 = Vector2((s1 - s0) * mean, z1 - z0)
+				var n2: Vector2 = Vector2(across.y, -across.x).normalized()
+				var normal: Vector3 = (out * n2.x + Vector3.BACK * n2.y).normalized()
+				var corners: Array[Vector3] = [
+					centre + Vector3(cos(a0) * rx * s0, sin(a0) * ry * s0, z0),
+					centre + Vector3(cos(a1) * rx * s0, sin(a1) * ry * s0, z0),
+					centre + Vector3(cos(a1) * rx * s1, sin(a1) * ry * s1, z1),
+					centre + Vector3(cos(a0) * rx * s1, sin(a0) * ry * s1, z1)]
+				_quad(false, corners, normal, profile[j][2])
+
+	## A turned shape round an upright axis at `base`: `outline` is (radius,
+	## height) points; each step between two of them is a band of `sides` faces.
+	func lathe(base: Vector3, outline: Array[Vector2], sides: int, colour: StringName) -> void:
+		for j: int in outline.size() - 1:
+			var p0: Vector2 = outline[j]
+			var p1: Vector2 = outline[j + 1]
+			var along: Vector2 = p1 - p0
+			if along.length() < 0.0001:
+				continue
+			var n2: Vector2 = Vector2(along.y, -along.x).normalized()
+			for i: int in sides:
+				var a0: float = TAU * float(i) / float(sides)
+				var a1: float = TAU * float(i + 1) / float(sides)
+				var am: float = (a0 + a1) * 0.5
+				var normal: Vector3 = Vector3(cos(am) * n2.x, n2.y, sin(am) * n2.x).normalized()
+				var corners: Array[Vector3] = [
+					base + Vector3(cos(a0) * p0.x, p0.y, sin(a0) * p0.x),
+					base + Vector3(cos(a1) * p0.x, p0.y, sin(a1) * p0.x),
+					base + Vector3(cos(a1) * p1.x, p1.y, sin(a1) * p1.x),
+					base + Vector3(cos(a0) * p1.x, p1.y, sin(a0) * p1.x)]
+				if p0.x < 0.001:
+					_tri(false, [corners[0], corners[2], corners[3]], normal, colour)
+				elif p1.x < 0.001:
+					_tri(false, [corners[0], corners[1], corners[2]], normal, colour)
+				else:
+					_quad(false, corners, normal, colour)
 
 	## A closed prism of `sides` round `centre`, its axis along z (a disc facing
 	## the front), or along y with `upright`. The back cap is left off a disc
@@ -457,7 +640,7 @@ class DressingMesh:
 		_tri(soft, [corners[0], corners[1], corners[2]], normal, colour)
 		_tri(soft, [corners[0], corners[2], corners[3]], normal, colour)
 
-	func _tri(soft: bool, points: Array, normal: Vector3, colour: StringName) -> void:
+	func _tri(soft: bool, points: Array, normal: Vector3, colour: StringName, uvs: Array = []) -> void:
 		var tool: SurfaceTool = cloth if soft else paint
 		_used[1 if soft else 0] = true
 		var world: Array[Vector3] = []
@@ -470,6 +653,7 @@ class DressingMesh:
 		for index: int in order:
 			tool.set_color(tint)
 			tool.set_normal(n)
+			tool.set_uv(uvs[index] if uvs.size() == 3 else _white)
 			tool.add_vertex(world[index])
 
 	func commit(theme: ArtTheme) -> ArrayMesh:

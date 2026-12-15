@@ -416,13 +416,10 @@ func _furnish() -> void:
 #
 # Each room gets a picture or a shelf on the walls its room view looks at, a rug
 # or mat, and a plant or a clutter group; every window has curtains. The two
-# cash rooms get the same "family vault" treatment in the family's colours
-# (`family` = true: the stamp says whose house it is): a banner over the safe
-# framed by short drapes, a family rug in front of the safe, a band round the
-# walls at picture-rail height (over every door and window head, so it never
-# crosses an opening), and the study's window curtains.
-const RAIL_BAND: float = 250.0 ## band's bottom above the floor: over the 240 heads
-const RAIL_BAND_HEIGHT: float = 12.0
+# cash rooms get a "family vault" in the family's colours (`family` = true:
+# the stamp says whose house it is): a family rug in front of the safe and, over
+# it, the family portrait (bedroom) or a certificate (study) (PT17-3), plus the
+# study's window curtains and trophy shelf.
 
 func _dress_rooms() -> void:
 	var g: float = GROUND
@@ -497,42 +494,40 @@ func _dress_rooms() -> void:
 	_lay(&"rug/1", Vector3(620.0, u, 1700.0), Vector2(260.0, 170.0), 2.0, FACE_N)
 	_hang(&"art/1", FACE_E, Vector2(LOW, 1650.0), u + 75.0, 130.0, 150.0, 4.0)
 
-	# Study (SW, cash): the family vault over the safe in the south-east
-	# corner, family curtains at the escape window (U4), a picture on the west
-	# wall, a floor plant in the corner by the desk.
-	_vault(Vector2(MID_LOW - 110.0, LOW), FACE_N, Vector3(900.0, u, 255.0), Vector2(230.0, 210.0),
-		Rect2(LOW, LOW, QUAD, QUAD), u)
+	# Study (SW, cash): a framed certificate over the safe in the south-east
+	# corner, a shelf of trophies over the desk (PT17-3), the family rug,
+	# family curtains at the escape window (U4), a picture on the west wall, a
+	# floor plant in the corner by the desk.
+	_vault(&"certificate", Vector2(MID_LOW - 70.0, LOW), FACE_N, Vector3(900.0, u, 255.0),
+		Vector2(230.0, 210.0), u)
+	_hang(&"shelf/trophies", FACE_N, Vector2(560.0, LOW), u + 200.0, 170.0, 42.0, 24.0, true)
 	_hang(&"curtains/main", FACE_E, Vector2(LOW, NEAR_MID), u + 15.0, 250.0, 250.0, 14.0, true)
 	_hang(&"art/3", FACE_E, Vector2(LOW, 820.0), u + 150.0, 80.0, 100.0, 4.0)
 	_decor(&"potted_plant", Vector3(85.0, u, 85.0), FACE_E)
 
-	# Master Bedroom (cash, NE): the same vault over its safe in the north-east
-	# corner, a picture over the bed and one on the east wall, a plant and
-	# books on the dresser. It has no window (U2 was removed), so no curtains.
-	_vault(Vector2(HIGH - 110.0, HIGH), FACE_S, Vector3(1880.0, u, 1830.0), Vector2(320.0, 220.0),
-		Rect2(MID_HIGH, MID_HIGH, QUAD, QUAD), u)
+	# Master Bedroom (cash, NE): the family portrait over its safe in the
+	# north-east corner (PT17-3), the family rug, a picture over the bed and one
+	# on the east wall, a plant and books on the dresser. It has no window (U2
+	# was removed), so no curtains.
+	_vault(&"portrait", Vector2(HIGH - 70.0, HIGH), FACE_S, Vector3(1880.0, u, 1830.0),
+		Vector2(320.0, 220.0), u)
 	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), u + 200.0, 140.0, 80.0, 4.0)
 	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
 	_decor(&"plant_small_2", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
 	_lay(&"books", Vector3(1100.0, u + TOP, 1240.0), Vector2(22.0, 30.0), 10.0, FACE_E)
 
-## A cash room's family vault: a banner centred `over` the safe (a point on the
-## wall face), short drapes framing it above the safe's top, a family rug at
-## `rug_at` (`rug_size` x by z), and the family band round `room`'s walls.
-func _vault(over: Vector2, face: float, rug_at: Vector3, rug_size: Vector2, room: Rect2,
+## A cash room's vault wall (PT17-3, replacing PT6-13's banner, drapes and
+## wall band): `what` (the family portrait or the framed certificate) centred
+## `over` the safe (a point on the wall face) above its 120 top, and a family
+## rug at `rug_at` (`rug_size` x by z). Both houses' pieces are drawn in their
+## own style (FurnitureDresser.house_of).
+func _vault(what: StringName, over: Vector2, face: float, rug_at: Vector3, rug_size: Vector2,
 		floor_y: float) -> void:
-	# PT6-14 REDO: wider than the 140 safe, so it reads from the room's door.
-	_hang(&"banner", face, over, floor_y + 140.0, 150.0, 150.0, 6.0, true)
-	_hang(&"curtains/main", face, over, floor_y + 130.0, 220.0, 170.0, 12.0, true)
+	if what == &"portrait":
+		_hang(what, face, over, floor_y + 145.0, 112.0, 140.0, 6.0, true)
+	else:
+		_hang(what, face, over, floor_y + 165.0, 124.0, 94.0, 3.0, true)
 	_lay(&"rug/family", rug_at, rug_size, 2.0, face, true)
-	var y: float = floor_y + RAIL_BAND
-	var t: float = 2.0
-	for strip: AABB in [
-			AABB(Vector3(room.position.x, y, room.position.y), Vector3(room.size.x, RAIL_BAND_HEIGHT, t)),
-			AABB(Vector3(room.position.x, y, room.end.y - t), Vector3(room.size.x, RAIL_BAND_HEIGHT, t)),
-			AABB(Vector3(room.position.x, y, room.position.y + t), Vector3(t, RAIL_BAND_HEIGHT, room.size.y - t * 2.0)),
-			AABB(Vector3(room.end.x - t, y, room.position.y + t), Vector3(t, RAIL_BAND_HEIGHT, room.size.y - t * 2.0))]:
-		_props.append({"model": &"band", "box": strip, "face": FACE_N, "fit": true, "family": true})
 
 ## Dressing hung flush on a wall face: `on` is the point (x, z) on the face
 ## where the piece's back is centred along the wall, `bottom` its lowest point,

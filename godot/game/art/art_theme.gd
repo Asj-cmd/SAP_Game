@@ -398,6 +398,10 @@ func _fill_missing() -> void:
 	if dressing_paint == null:
 		dressing_paint = _material(Color.WHITE, 0.6)
 		dressing_paint.resource_name = "dressing_paint"
+		# PT17-3: the pictures' atlas; plain faces sample its white block.
+		if ResourceLoader.exists(FurnitureDresser.ATLAS_PATH):
+			dressing_paint.albedo_texture = load(FurnitureDresser.ATLAS_PATH) as Texture2D
+			dressing_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if dressing_cloth == null:
 		var weave: StandardMaterial3D = by_source_name.get("fabric", null)
 		dressing_cloth = weave.duplicate() as StandardMaterial3D if weave != null else _material(Color.WHITE, 1.0)
@@ -425,6 +429,8 @@ const DRESSING_COLOURS: Dictionary[StringName, Color] = {
 	&"cardboard": Color(0.66, 0.52, 0.36), &"wicker": Color(0.7, 0.57, 0.38),
 	&"white": Color(0.94, 0.94, 0.92), &"fruit": Color(0.85, 0.45, 0.15),
 	&"apple": Color(0.62, 0.72, 0.25),
+	&"gold": Color(0.86, 0.68, 0.30), &"silver": Color(0.80, 0.82, 0.85),
+	&"print_edge": Color(0.84, 0.84, 0.83),
 }
 
 ## A dressing colour by name: `family` set and the name one of its palette roles
