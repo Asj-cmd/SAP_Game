@@ -1331,9 +1331,9 @@ func _build_geometry() -> void:
 				ShellBuilder.GROUND_LIFT)
 		for layer: MeshInstance3D in shading.nodes():
 			_geometry.add_child(layer)
-		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows)" % [
+		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows, %d sunlit)" % [
 			shells.size(), float(Time.get_ticks_usec() - started) / 1000.0,
-			shading.seams, shading.patches, shading.windows])
+			shading.seams, shading.patches, shading.windows, shading.sunlit])
 
 	# What surrounds the houses (P3-4): fences, streets, neighbours, trees, and
 	# the lot's flat finishes. Drawn only; the bounds are still the wall.

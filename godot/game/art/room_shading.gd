@@ -30,14 +30,15 @@ const END_CONTINUES: int = 1 ## the same wall goes on (a cut in the face)
 const END_CORNER: int = 2    ## another wall across it: an inside corner
 
 ## Seam strips (units = cm).
-const SEAM_ALPHA: float = 0.34
-const CEILING_ALPHA: float = 0.26
-const CORNER_ALPHA: float = 0.24
-const FOOT_HEIGHT: float = 45.0
-const FLOOR_REACH: float = 38.0
-const TOP_HEIGHT: float = 35.0
-const CEILING_REACH: float = 30.0
-const CORNER_WIDTH: float = 34.0
+## (The first set, about 0.6x these, only showed in a x6 difference image.)
+const SEAM_ALPHA: float = 0.55
+const CEILING_ALPHA: float = 0.42
+const CORNER_ALPHA: float = 0.4
+const FOOT_HEIGHT: float = 60.0
+const FLOOR_REACH: float = 60.0
+const TOP_HEIGHT: float = 45.0
+const CEILING_REACH: float = 45.0
+const CORNER_WIDTH: float = 50.0
 const TAPER: float = 25.0
 ## A cell shorter than this along its seam (a doorway's reveal, a stair's step)
 ## gets no seam strips; one lower than this no corner strip.
@@ -48,20 +49,19 @@ const WALL_OFF: float = 0.6
 const FLOOR_OFF: float = 1.0
 ## Furniture contact patches: over the rugs, so a bed on a rug still has one;
 ## grown less than a wall's 30 so none reaches through a wall.
-const FURNITURE_ALPHA: float = 0.42
-const FURNITURE_GROW: float = 24.0
+const FURNITURE_ALPHA: float = 0.62
+const FURNITURE_GROW: float = 28.0
 const FURNITURE_LIFT: float = 3.6
 ## Window light.
 const WINDOW_LIFT: float = 3.8
 const SUN_COLOUR: Color = Color(1.0, 0.84, 0.6)
-const SUN_ALPHA: float = 0.32
+const SUN_ALPHA: float = 0.55
 const SKY_COLOUR: Color = Color(0.78, 0.86, 1.0)
-const SKY_ALPHA: float = 0.12
+const SKY_ALPHA: float = 0.2
 ## How far into the room a shaded opening's sky patch reaches.
-const SKY_REACH: float = 90.0
-## The sun patch is the opening projected along the sun, shortened by this
-## (the wall's thickness and the frame cut the top of it off).
-const SUN_REACH_SCALE: float = 0.8
+const SKY_REACH: float = 120.0
+## The sun patch is the opening projected along the sun, times this.
+const SUN_REACH_SCALE: float = 1.0
 const BLACK: Color = Color(0.0, 0.0, 0.0)
 
 var _dark: SurfaceTool = SurfaceTool.new()
@@ -71,6 +71,7 @@ var _light_used: bool = false
 var seams: int = 0
 var patches: int = 0
 var windows: int = 0
+var sunlit: int = 0
 
 func _init() -> void:
 	_dark.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -167,6 +168,7 @@ func window(o0: float, o1: float, along: int, thin: int, plane: float, inward: f
 		reach = travel * (head - floor_y) * SUN_REACH_SCALE
 		colour = SUN_COLOUR
 		alpha = SUN_ALPHA
+		sunlit += 1
 	_soft_patch(_light, start, width, reach, minf(0.25, 40.0 / maxf(o1 - o0, 1.0)), 0.3,
 		false, alpha, colour, room)
 	windows += 1

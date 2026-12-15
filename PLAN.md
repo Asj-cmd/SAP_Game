@@ -980,7 +980,7 @@ are.
   (today cartoon blobs), hedges, fences, cars (today the Kenney car kit), street furniture, ground variation
   and the pool, realistic CC0 models and textures matching the house. Keep collision and routes. **Frames
   allowed: one before/after set (the "before" half shot before the first change), at most one redo.**
-- [ ] **PT15-14 Lighting trial.** Rooms look flat-lit. Try a "Rich" look: darker corners and contact shadows
+- [x] **PT15-14 Lighting trial.** *(Done 2026-12-14: no bake (Forward+ crashes on the GT 730M; LightmapGI bakes only from the editor, on a saved scene). Settings > Lighting: Standard / Rich, default Rich (REVIEW). Rich = `RoomShading`: dark seams along the foot and top of every room wall and down inside corners, soft patches under indoor furniture, warm sun patches inside sun-facing openings, ambient x0.9; +2 draws, ~+3k triangles, kitchen GPU +0.1 ms; Low within budget. `player_settings_test` 434 -> 442. Sheet `autobuild/slice/lighting_compare.png`, frames in `autobuild/frames/pt15_14/`, one redo. See PROGRESS.md.)* Rooms look flat-lit. Try a "Rich" look: darker corners and contact shadows
   under furniture (fake ambient occlusion), patches of window light, and baked lighting (LightmapGI) if
   Godot can bake it on this PC and it renders in the Compatibility renderer (`project.godot`:
   `gl_compatibility`; the lights are set up in `game/match/world_backdrop.gd`). Put it behind a Settings

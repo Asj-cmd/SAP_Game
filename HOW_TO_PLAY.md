@@ -161,6 +161,11 @@ corner. Try a lower **Graphics quality**, then lower **3D resolution** (the 3D g
 stays sharp). **Renderer (next start)** switches between OpenGL and ANGLE: pick one, quit and reopen
 the game, and keep whichever is faster.
 
+**Lighting** (Settings, right column): **Rich** (the default) darkens the rooms' corners and the
+seams along floors and ceilings, puts a soft shadow under furniture and a patch of sunlight inside
+the doors that face the sun; **Standard** is the plainer, evenly lit look. It changes at once, and
+costs very little, so pick whichever you like the look of.
+
 On a **trackpad**, a two-finger click is a right click, so it throws; or press **Q** to throw (it is
 under your left hand next to W). The title screen shows the game's version (under the How to play / Credits / Quit links, "v0.1.0"):
 everyone in a feud should have the same one. What to try on a Mac the first time is in

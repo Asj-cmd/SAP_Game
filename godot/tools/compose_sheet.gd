@@ -5,7 +5,9 @@ extends SceneTree
 ##        <columns: "A|B|C"> <rows: "close|20 m"> <frame paths, row by row ...>
 ## A missing frame leaves its cell dark with "not fetched".
 
-const CELL: Vector2 = Vector2(624, 351)
+## A cell; SHEET_CELL=WxH in the environment makes it smaller (PT15-14: the
+## window is clamped to the screen, ~1055 px high, so four rows need ~425x239).
+var _cell: Vector2 = Vector2(624, 351)
 const LEFT: float = 92.0
 const TOP: float = 74.0
 const GAP: float = 6.0
@@ -15,11 +17,14 @@ var _out: String = ""
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var cell: String = OS.get_environment("SHEET_CELL")
+	if cell.contains("x"):
+		_cell = Vector2(float(cell.get_slice("x", 0)), float(cell.get_slice("x", 1)))
 	_out = args[0]
 	var title: String = args[1]
 	var columns: PackedStringArray = args[2].split("|")
 	var rows: PackedStringArray = args[3].split("|")
-	var size: Vector2i = Vector2i(int(LEFT + columns.size() * (CELL.x + GAP)), int(TOP + rows.size() * (CELL.y + GAP)))
+	var size: Vector2i = Vector2i(int(LEFT + columns.size() * (_cell.x + GAP)), int(TOP + rows.size() * (_cell.y + GAP)))
 	root.size = size
 	DisplayServer.window_set_size(size)
 	var back: ColorRect = ColorRect.new()
@@ -28,11 +33,11 @@ func _initialize() -> void:
 	root.add_child(back)
 	_label(title, 22, Vector2(12, 6), Color(1, 1, 1, 0.95))
 	for c: int in columns.size():
-		_label(columns[c], 20, Vector2(LEFT + c * (CELL.x + GAP) + 8, 40), Color(0.95, 0.9, 0.7))
+		_label(columns[c], 20, Vector2(LEFT + c * (_cell.x + GAP) + 8, 40), Color(0.95, 0.9, 0.7))
 	for r: int in rows.size():
-		_label(rows[r], 20, Vector2(10, TOP + r * (CELL.y + GAP) + CELL.y * 0.5 - 14), Color(0.95, 0.9, 0.7))
+		_label(rows[r], 20, Vector2(10, TOP + r * (_cell.y + GAP) + _cell.y * 0.5 - 14), Color(0.95, 0.9, 0.7))
 		for c: int in columns.size():
-			var at: Vector2 = Vector2(LEFT + c * (CELL.x + GAP), TOP + r * (CELL.y + GAP))
+			var at: Vector2 = Vector2(LEFT + c * (_cell.x + GAP), TOP + r * (_cell.y + GAP))
 			var index: int = 4 + r * columns.size() + c
 			var path: String = args[index] if index < args.size() else ""
 			# "path#x,y,w,h": crop to that part of the frame (fractions of its size).
@@ -50,15 +55,15 @@ func _initialize() -> void:
 				var dark: ColorRect = ColorRect.new()
 				dark.color = Color(0.08, 0.08, 0.09)
 				dark.position = at
-				dark.size = CELL
+				dark.size = _cell
 				root.add_child(dark)
-				_label("not fetched", 20, at + CELL * 0.5 - Vector2(50, 12), Color(1, 1, 1, 0.6))
+				_label("not fetched", 20, at + _cell * 0.5 - Vector2(50, 12), Color(1, 1, 1, 0.6))
 				continue
-			image.resize(int(CELL.x), int(CELL.y), Image.INTERPOLATE_LANCZOS)
+			image.resize(int(_cell.x), int(_cell.y), Image.INTERPOLATE_LANCZOS)
 			var shown: TextureRect = TextureRect.new()
 			shown.texture = ImageTexture.create_from_image(image)
 			shown.position = at
-			shown.size = CELL
+			shown.size = _cell
 			root.add_child(shown)
 
 func _label(text: String, size: int, at: Vector2, colour: Color) -> void:

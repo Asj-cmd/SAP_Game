@@ -248,8 +248,9 @@ func _init() -> void:
 	_row(right, "Bots", bots_box)
 
 	# PT15-14: Standard or Rich lighting (darker corners, patches under furniture,
-	# window light), applied at once. In this column: the Picture block is full at 900 px.
-	right.add_child(_heading(Words.say(&"settings_look", "Look")))
+	# window light), applied at once. In this column and with no heading of its own:
+	# the Picture block is full at 900 px, and a heading here pushed Back off with the
+	# Mac renderer row shown.
 	var lighting_box: OptionButton = OptionButton.new()
 	for choice: String in PlayerSettings.LIGHTING_NAMES:
 		lighting_box.add_item(Words.say(StringName("settings_lighting_" + choice), choice.capitalize()))

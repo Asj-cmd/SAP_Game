@@ -31,38 +31,6 @@ blades in a white pot. Bedroom: oak wardrobes and bed frame fine; the duvet and 
 visible. Walls, carpet, floors unchanged. Shapes are still Kenney boxes (the worker said no CC0 fit; accepted), but
 the flat fabric and worktop surfaces are cheap to fix: REDO items at the top of PT15-13. Briefed PT15-13..15. -->
 
-## PT15-14 — Lighting trial
-
-**Approach**
-1. Time-boxed LightmapGI check (at most two tries, ~20 min): the house is built at runtime (`shell_builder.gd`, `FurnitureDresser`), and LightmapGI baking is an editor operation that needs a RenderingDevice renderer and UV2 on every mesh. Try once with a tiny scene (`godot/tools/`, run via `node autobuild/run_tool.mjs`) baked under `--rendering-method forward_plus` and shown under `gl_compatibility`. If it cannot bake headless here, or the result cannot be loaded into the code-built house, stop and write why in PROGRESS.md (expected outcome). Do not convert the house into a saved scene.
-2. Fake AO, corners: a darker gradient strip along every floor-wall and wall-ceiling seam and down vertical wall corners: one merged mesh per house (multiply blend, unshaded, no depth write, no shadows), built from the same room boxes `shell_builder.gd` uses.
-3. Fake contact shadows under furniture: a soft dark blurred quad under each furniture footprint (from `FurnitureDresser`'s placements), one MultiMesh, the same style as `ContactShadows` (`contact_shadows.gd`).
-4. Window light: a faint warm unshaded (additive) floor patch inside each window, offset along the sun's direction, one merged mesh per house.
-5. Rich also lowers `ambient_energy` and slightly raises the room lamps (theme values applied in `WorldBackdrop.apply_mood` / `interior_lights`), so corners read darker.
-6. Setting: `PlayerSettings.lighting` ("standard" / "rich"), saved as `[video] lighting`, applied live by a static `WorldBackdrop.apply_lighting(rich)` that toggles the three meshes' visibility and the ambient/lamp numbers. Settings row "Lighting: Standard / Rich" in the Picture block; `--lighting=standard|rich` for capture runs (captures ignore the saved choice).
-7. Budget: `node autobuild/render_stats.mjs --views=room_` in Standard and Rich, on High and Low. Rich adds ≤ 3 draws per view. Default = Rich only if every room view stays within the STYLE budgets on High AND Low and the kitchen seat GPU time rises < 1 ms; else default Standard.
-8. Shoot the frames, stitch `autobuild/slice/lighting_compare.png` (Standard left, Rich right, one row per view) with a small node/Godot tool (reuse an existing sheet maker in `autobuild/` if one fits), verify once.
-
-**Already decided**
-- No new shadowed lights, no SSAO/GI (Compatibility has none, STYLE §4). Fake layers are presentation-only, cast nothing, are not in the sim.
-- Default Standard unless step 7's numbers hold; log the default and the Rich look as REVIEW in DECISIONS, and the bake result (plain).
-- Low with Rich: allowed, but the fake layers must not be drawn twice; if Low is over budget with Rich, Low forces Standard (logged).
-- `player_settings_test` gets the new key's cases (missing -> default, saved values, garbage -> default, round trip) in its existing table, baseline raised. No other test changes.
-- Settings must still fit 900 px high: `node autobuild/layout_check.mjs --screens=settings` (and `--show-mac-settings`): 0 off-screen / overlap.
-
-**Files likely touched**
-`godot/game/match/world_backdrop.gd`, `godot/game/art/shell_builder.gd` (seam/window data only), `godot/game/art/furniture_dresser.gd` (footprints), `godot/game/art/room_shading.gd` (new, the three fake layers), `godot/game/match/player_settings.gd`, `godot/game/match/settings_panel.gd`, `godot/content/words.cfg` (row label, if labels live there), `godot/tests/player_settings_test.gd`, `autobuild/test_baseline.json`, `autobuild/slice/lighting_compare.png` (new), `DECISIONS.md`, `PROGRESS.md`, `HOW_TO_PLAY.md` (one line on the setting).
-
-**Done means**
-- `player_settings_test` up by the new cases; layout_check 0 off-screen / overlap at all sizes; `--check-only` clean on changed scripts; headless `--import` if a new class_name is added.
-- Full `node autobuild/verify.mjs` ONCE at the end: healthy, bot match identical (3v3 team_b 49 / 433 s; 1v1 team_b 9 / 382 s), render gates pass.
-- ONE capture set at the end: `room_a_gf_kitchen`, `room_a_gf_fronthall`, `room_a_up_bedroom`, `room_a_up_study` in Standard and in Rich (8 frames, `autobuild/frames/pt15_14/`), which also make `lighting_compare.png`. Rich must show: visibly darker room corners and floor-wall seams, a soft dark patch under the bed, wardrobes, kitchen units and table, a warm light patch under at least one window; no hard-edged dark rectangles, no strips floating off the walls, no seams through doorways; Standard identical to today. At most one redo.
-
-**Do NOT**
-- Switch the renderer, add Forward+-only features, add shadowed omni/spot lights, or move lights the game relies on.
-- Restructure the house into a baked scene; spend more than the two bake tries.
-- Touch furniture materials or exterior (PT15-12/13), the sim, or collision; run sweeps or extra frame sets.
-
 ## PT15-15 — Ending redo (cuts and front page)
 
 **Approach**
