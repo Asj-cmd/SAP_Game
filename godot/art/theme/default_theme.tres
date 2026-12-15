@@ -25,6 +25,8 @@
 [ext_resource type="Texture2D" path="res://art/textures/granite_004a/granite_004a_diff_1k.jpg" id="t_granite"]
 [ext_resource type="Texture2D" path="res://art/textures/foliage/hedge_leaves.png" id="t_hedge_leaves"]
 [ext_resource type="Texture2D" path="res://art/textures/foliage/leaf_cluster.png" id="t_leaf_cluster"]
+[ext_resource type="Texture2D" path="res://art/textures/cash/note.png" id="t_cash_note"]
+[ext_resource type="Texture2D" path="res://art/textures/cash/band.png" id="t_cash_band"]
 
 [sub_resource type="Gradient" id="weave_ramp"]
 offsets = PackedFloat32Array(0, 1)
@@ -220,18 +222,15 @@ vertex_color_is_srgb = true
 
 [sub_resource type="StandardMaterial3D" id="cash_note"]
 resource_name = "cash_note"
-albedo_color = Color(0.1, 0.62, 0.44, 1)
-roughness = 0.55
-
-[sub_resource type="StandardMaterial3D" id="cash_note_deep"]
-resource_name = "cash_note_deep"
-albedo_color = Color(0.05, 0.4, 0.29, 1)
-roughness = 0.6
+albedo_texture = ExtResource("t_cash_note")
+roughness = 0.85
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="cash_band"]
 resource_name = "cash_band"
-albedo_color = Color(0.97, 0.94, 0.82, 1)
-roughness = 0.5
+albedo_texture = ExtResource("t_cash_band")
+roughness = 0.8
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="blockout"]
 resource_name = "blockout"
@@ -653,7 +652,7 @@ family_palettes = Dictionary[StringName, Dictionary]({
 })
 by_source_name = Dictionary[String, StandardMaterial3D]({
 "NotePale": SubResource("cash_note"),
-"NoteDeep": SubResource("cash_note_deep"),
+"NoteDeep": SubResource("cash_note"),
 "Band": SubResource("cash_band"),
 "Seal": SubResource("cash_band"),
 "wood": SubResource("prop_wood"),
