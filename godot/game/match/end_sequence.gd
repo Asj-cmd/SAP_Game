@@ -1,20 +1,29 @@
 class_name EndSequence
 extends Node
-## The match end sequence (PT6-11, replacing PT2-7's single arc): about ten
-## seconds between the match ending and the results panel, in two shots.
-##   0-4 s   the losing family on the kerb outside their own SOLD house with
-##           their belongings (EndSet SQUALOR, PT10-11): one slow push-in from
-##           the road.
-##   4-10 s  the winning family in luxury by the pool in their back yard (EndSet
-##           LUXURY): a slow arc of at most 60 degrees, bundles raining down.
-## Every machine sees the same shots AND the same captions (PT12-1, `scene_at`):
-## one caption at a time, in one place (the tilted top band): the loss line in the
-## losers' colour over shot 1, the win line in the winners' colour over shot 2. A
-## winner's and a loser's machine show exactly the same thing.
-## Space (or a pad's A button) after SKIP_AFTER ends it early (PT10-11).
+## The match end sequence (PT15-15, replacing PT6-11 / PT10-11's two long
+## shots): quick sitcom cuts, each a fixed camera on ONE gag that reads in a
+## still frame, then the winners' last frame frozen as the photo on a newspaper
+## front page (FrontPage), then the results.
+##   0-2.5 s   L1  the losers' dad on his box, crying into his noodle cup (close)
+##   2.5-5 s   L2  the elder child (2v2: the mom) toasting one noodle on a stick
+##                 over the bin fire
+##   5-7.5 s   W1  the winners' dad lying on the cash pile doing the money angel,
+##                 the mom's victory lap in the background
+##   7.5-10 s  W2  the cash cannon by the pool (the daughter; 2v2: the mom)
+##   10-13 s   the front page: masthead, date, the win caption as the headline,
+##             the frozen photo, "Pictured:" the winners, Classifieds with the
+##             loss caption
+## Each shot is a hard cut to its own camera (SHOTS, in its set's frame) with a
+## slow push-in. No captions over the shots: they are on the front page. Every
+## machine sees the same shots and the same words (`scene_at`); Save picture is
+## per machine.
+## Space (or a pad's A button) after SKIP_AFTER ends it early, straight to the
+## results (PT10-11); on the front page Enter does too. The page goes on by
+## itself after PAGE_HOLD unless the player moves the mouse or clicks on it,
+## which holds it until Space / Enter / Continue (REVIEW).
 ##
 ## Presentation only. The sim's MATCH_END already holds everyone; the bodies in
-## the shots are drawn-only figures GameMain stands there (the real bodies are
+## the shots are drawn-only figures EndFlow stands there (the real bodies are
 ## hidden while it runs), and nothing here writes to a world or the network.
 ##
 ## Captions live in ONE file, `content/end_captions.cfg`: four groups (close_win,
@@ -61,44 +70,41 @@ const BUILT_IN: Dictionary = {
 	],
 }
 
-## Seconds the sequence lasts, when shot 2 starts, and how long before a key may
-## skip it (so a key still held from play does not skip it unseen). REVIEW.
-const LENGTH: float = 10.0
-const SPLIT: float = 4.0
+## PT15-15 (REVIEW): the four shots, in order: when each starts, which set it
+## shows (0 the losers' kerb, 1 the winners' yard: EndSet SQUALOR / LUXURY), and
+## its camera in that set's frame (x = UP x out, y up, z out; EndSet's frame):
+## the eye eases from `eye` to `eye_to` over the shot, looking at `look`.
+## L1: close on the losers' dad (EndSet.SQUALOR_SPOTS[0], sitting, face to the
+## road), waist up, a little from his left. L2: the toaster's spot and the bin
+## (SQUALOR_SPOTS[2], the fire at EndSet.fire_point), the dad at the left edge.
+## W1: from beside the dad's bed pile (LUXURY_PILES[0]) along the lawn, the dad
+## lying on the right third, the mom's lap on the pool's far side on the left.
+## W2: from over the pool's water, broadside to the cannon's shots (LUXURY_SPOTS[2]
+## firing toward -x), the pool in the foreground.
+const SHOTS: Array[Dictionary] = [
+	{"name": &"L1", "from": 0.0, "set": 0,
+		"eye": Vector3(100.0, 122.0, 172.0), "eye_to": Vector3(92.0, 118.0, 142.0), "look": Vector3(60.0, 98.0, 0.0)},
+	{"name": &"L2", "from": 2.5, "set": 0,
+		"eye": Vector3(232.0, 124.0, 236.0), "eye_to": Vector3(224.0, 119.0, 204.0), "look": Vector3(200.0, 84.0, 20.0)},
+	{"name": &"W1", "from": 5.0, "set": 1,
+		"eye": Vector3(700.0, 150.0, -200.0), "eye_to": Vector3(660.0, 142.0, -204.0), "look": Vector3(451.0, 97.0, -222.0)},
+	{"name": &"W2", "from": 7.5, "set": 1,
+		"eye": Vector3(179.0, 135.0, 368.0), "eye_to": Vector3(158.0, 128.0, 309.0), "look": Vector3(40.0, 90.0, -27.0)},
+]
+## When the winners' set starts (its scene clock's zero), when the front page
+## opens, and the whole length (the page shows PAGE_HOLD).
+const WIN_AT: float = 5.0
+const PAGE_AT: float = 10.0
+const PAGE_HOLD: float = 3.0
+const LENGTH: float = PAGE_AT + PAGE_HOLD
+## `shot_at`'s answer while the front page is up.
+const PAGE: int = 4
 ## PT10-11: only Space (or a pad's A button) skips, and only after 3 s. REVIEW.
 const SKIP_AFTER: float = 3.0
-## Shot 1, the push-in: from FAR to NEAR out in front of the losers' row,
-## drifting DRIFT along it, at EYE, looking at LOOK above their feet.
-## (PT10-11: the row is 140 out on the pavement and the road runs 220 .. 920
-## out, so the camera stands on the road, short of the far kerb's parked cars.)
-## (PT10-11 redo: LOOK 85 -> 140, EYE 170 -> 160: the first frame was a third
-## empty road.)
-## (PT12-2: a straight push-in, eased, no side drift.)
-const SQUALOR_FAR: float = 650.0
-const SQUALOR_NEAR: float = 540.0
-const SQUALOR_EYE: float = 160.0
-const SQUALOR_LOOK: float = 140.0
-## Shot 2 (PT12-2: was an arc), the same straight eased push-in: from FAR to
-## NEAR out from a point AHEAD in front of the winners' row (over the pool), at
-## EYE, looking at LOOK above that point.
-const LUXURY_FAR: float = 660.0
-const LUXURY_NEAR: float = 540.0
-const LUXURY_AHEAD: float = 40.0
-## (PT12-2 redo: EYE 240 -> 195, LOOK 105 -> 110: from 240 the pool filled the
-## bottom third as a flat slab.)
-const LUXURY_EYE: float = 195.0
-const LUXURY_LOOK: float = 110.0
+## Mouse travel (px) on the front page that holds it (a tiny jitter as the cursor
+## appears does not).
+const HOLD_MOTION: float = 12.0
 const FOV: float = 50.0
-## PT7-5: smaller captions in a top band (the stack starts CAPTION_TOP down and,
-## two lines each, ends inside the top ~20 % at 900 px), the winners' names on
-## the bottom edge, so neither covers the figures.
-## PT8-4 REDO: 34 -> 40 px and tilted like the HUD headline (PT7-6's caption read
-## as plain outlined text).
-const TITLE_SIZE: int = 40
-const TITLE_TILT_DEG: float = -2.5
-const PLAYERS_SIZE: int = 18
-const CAPTION_TOP: float = 22.0
-const CAPTION_SIDE: float = 160.0
 
 var running: bool = false
 ## True once the sequence has run its length or been skipped; GameMain then
@@ -108,17 +114,18 @@ var elapsed: float = 0.0
 
 var _camera: Camera3D = null
 var _layer: CanvasLayer = null
-var _title: Label = null
-var _players: Label = null
+var _page: FrontPage = null
 var _shots: Array[Dictionary] = []
 var _won_view: bool = true
 var _win_line: String = ""
 var _loss_line: String = ""
-var _win_colour: Color = Color.WHITE
-var _loss_colour: Color = Color.WHITE
+var _pictured: String = ""
+var _page_open: bool = false
+var _held: bool = false
+var _moved: float = 0.0
 
 ## Debug capture only (`--capture-end-eye=` / `--capture-end-look=`): a fixed
-## camera in the shot's set frame (x = UP x out, y up, z out); INF = the push-in.
+## camera in the shot's set frame (x = UP x out, y up, z out); INF = the shot's own.
 static var capture_eye: Vector3 = Vector3.INF
 static var capture_look: Vector3 = Vector3.ZERO
 static var _captions: Dictionary = {}
@@ -129,64 +136,11 @@ func _ready() -> void:
 	_layer.layer = 7  # over the HUD text, under the results panel (8)
 	_layer.visible = false
 	add_child(_layer)
-	var root: Control = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(root)
-	# The one caption in the top band (PT12-1: the losers' view no longer adds a
-	# second, smaller line), so a line that wraps pushes nothing up.
-	var stack: VBoxContainer = VBoxContainer.new()
-	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	stack.offset_left = CAPTION_SIDE
-	stack.offset_right = -CAPTION_SIDE
-	stack.offset_top = CAPTION_TOP
-	stack.add_theme_constant_override("separation", 4)
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(stack)
-	_title = _caption_label(UiTheme.HUD_BIG, TITLE_SIZE)
-	# PT7-6: word art on the big caption; PT8-4 REDO: with the HUD headline's tilt,
-	# so it sits in a plain holder (the stack would reset a rotation).
-	UiTheme.word_art(_title, TITLE_TILT_DEG, maxi(6, roundi(TITLE_SIZE * 0.24)), 4)
-	stack.add_child(_tilted_holder(_title))
-	# PT5-1: the winners by name, along the bottom during their shot.
-	_players = _caption_label(UiTheme.HUD, PLAYERS_SIZE)
-	_players.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_players.offset_top = -38.0
-	_players.offset_bottom = -10.0
-	root.add_child(_players)
-
-## A plain Control holding `label` across its whole width, as tall as the label's
-## wrapped text plus room for its tilt; the label keeps its rotation in it.
-static func _tilted_holder(label: Label) -> Control:
-	var holder: Control = Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(label)
-	var fit: Callable = func() -> void:
-		label.size = Vector2(holder.size.x, 0.0)
-		var need: float = label.get_combined_minimum_size().y
-		# The line's ends rise and fall by this much at most (text as wide as the holder).
-		var rise: float = ceilf(absf(sin(label.rotation)) * holder.size.x * 0.5)
-		label.size = Vector2(holder.size.x, need)
-		label.position = Vector2(0.0, rise)
-		label.pivot_offset = label.size * 0.5
-		if not is_equal_approx(holder.custom_minimum_size.y, need + rise * 2.0):
-			holder.custom_minimum_size = Vector2(0.0, need + rise * 2.0)
-	holder.resized.connect(fit)
-	label.minimum_size_changed.connect(fit)
-	return holder
-
-func _caption_label(variation: StringName, size: int) -> Label:
-	var made: Label = Label.new()
-	made.theme = UiTheme.current()
-	made.theme_type_variation = variation
-	made.add_theme_font_size_override("font_size", size)
-	if variation == UiTheme.HUD_BIG:
-		# The headline outline (12) is drawn for 60+ px lines; thinner at these sizes.
-		made.add_theme_constant_override("outline_size", maxi(4, roundi(size * 0.22)))
-	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return made
+	_page = FrontPage.new()
+	_page.visible = false
+	_page.continue_pressed.connect(func() -> void: finished = true)
+	_page.held.connect(func() -> void: _held = true)
+	_layer.add_child(_page)
 
 # ---- captions ----
 
@@ -290,52 +244,91 @@ static func fill(line: String, family_name: String) -> String:
 static func built_in(group: StringName) -> PackedStringArray:
 	return PackedStringArray(BUILT_IN[group])
 
-## Which shot is up `at` seconds in: 0 the losers' squalor, 1 the winners' luxury.
-static func shot_at(at: float) -> int:
-	return 0 if at < SPLIT else 1
+# ---- the shot table ----
 
-## PT13-2: the jingle to start when the sequence moves from `prev_at` to `at`
-## seconds: &"lose" as the losers' scene starts (crossing 0; the first call is
-## from -1 to 0), &"win_scene" as the winners' scene starts (crossing SPLIT), else
-## &"". The jingle follows the SCENE, the same on every machine (REVIEW). A skip
-## stops the clock, so nothing more crosses.
+## Which shot is up `at` seconds in: 0..3 (SHOTS), PAGE from PAGE_AT.
+static func shot_at(at: float) -> int:
+	if at >= PAGE_AT:
+		return PAGE
+	for i: int in range(SHOTS.size() - 1, -1, -1):
+		if at >= float(SHOTS[i]["from"]):
+			return i
+	return 0
+
+## Which set a shot shows: 0 the losers' (squalor), 1 the winners' (luxury); the
+## front page keeps the winners' set behind it.
+static func set_of(shot: int) -> int:
+	if shot >= SHOTS.size():
+		return 1
+	return int(SHOTS[shot]["set"])
+
+## The set on screen `at` seconds in.
+static func set_at(at: float) -> int:
+	return set_of(shot_at(at))
+
+## The scene clock of the set on screen `at` seconds in: the losers' set from 0,
+## the winners' from WIN_AT (EndSet's `pose_at` / `clip_at` / `advance` read it).
+static func scene_time(at: float) -> float:
+	return at if set_at(at) == 0 else at - WIN_AT
+
+## PT13-2 / PT15-15: the sound to start when the sequence moves from `prev_at`
+## to `at` seconds: &"lose" as the losers' set starts (crossing 0; the first call
+## is from -1 to 0), &"win_scene" as the winners' starts (crossing WIN_AT),
+## &"front_page" as the page opens (crossing PAGE_AT; PT15-16 gives it its
+## shutter and press), else &"". The same on every machine (REVIEW). A skip stops
+## the clock, so nothing more crosses.
 static func jingle_between(prev_at: float, at: float) -> StringName:
 	if prev_at < 0.0 and at >= 0.0:
 		return &"lose"
-	if prev_at < SPLIT and at >= SPLIT:
+	if prev_at < WIN_AT and at >= WIN_AT:
 		return &"win_scene"
+	if prev_at < PAGE_AT and at >= PAGE_AT:
+		return &"front_page"
 	return &""
 
-## The family a shot shows: shot 0 the losers (squalor), shot 1 the winners
-## (luxury), as GameMain builds the sets.
+## The family a shot shows: the losers' set's shots the losers, the rest (and
+## the page) the winners.
 static func family_for_shot(shot: int, winner: StringName, loser: StringName) -> StringName:
-	return loser if shot == 0 else winner
+	return loser if set_of(shot) == 0 else winner
 
-## PT12-1: what is on screen `at` seconds in: {shot, family, caption (&"loss" over
-## the losers' shot, &"win" over the winners'), captions (every caption shown:
-## always exactly that one)}. `_viewer_won` (a winner's machine or a loser's) is
-## taken so the rule is stated for both, and changes nothing: every machine shows
-## the same scene with the same one caption in the same place.
+## PT12-1 / PT15-15: what is on screen `at` seconds in: {shot, family, captions
+## (every caption shown: none over a shot; on the front page the win line as its
+## headline and the loss line in its Classifieds)}. `_viewer_won` (a winner's
+## machine or a loser's) is taken so the rule is stated for both, and changes
+## nothing: every machine shows the same.
 static func scene_at(at: float, winner: StringName, loser: StringName, _viewer_won: bool) -> Dictionary:
 	var shot: int = shot_at(at)
-	var caption: StringName = &"loss" if shot == 0 else &"win"
-	return {&"shot": shot, &"family": family_for_shot(shot, winner, loser), &"caption": caption,
-		&"captions": [caption]}
+	var shown: Array[StringName] = []
+	if shot == PAGE:
+		shown = [&"win", &"loss"]
+	return {&"shot": shot, &"family": family_for_shot(shot, winner, loser), &"captions": shown}
+
+## The camera `at` seconds in, in its set's frame: {shot, eye, look}. The eye
+## eases from the shot's `eye` to `eye_to`; the look point holds. On the front
+## page the camera holds W2's last place. Pure.
+static func push_in(at: float) -> Dictionary:
+	var shot: int = shot_at(at)
+	var row: Dictionary = SHOTS[mini(shot, SHOTS.size() - 1)]
+	var start: float = float(row["from"])
+	var stop: float = PAGE_AT if shot >= SHOTS.size() - 1 else float(SHOTS[shot + 1]["from"])
+	var t: float = 1.0 if shot == PAGE else clampf((at - start) / maxf(stop - start, 0.001), 0.0, 1.0)
+	var eased: float = t * t * (3.0 - 2.0 * t)
+	return {"shot": shot, "eye": (row["eye"] as Vector3).lerp(row["eye_to"], eased), "look": row["look"]}
 
 # ---- running ----
 
 ## Starts the sequence in `viewport`. `shots[0]` / `shots[1]` frame the losers'
 ## and the winners' sets: {centre (row middle at the feet), out (the way out of
 ## the house), side (along the row)}. `won_view` is true on a winner's machine.
+## `win_line` / `loss_line` go on the front page (headline, Classifieds),
+## `pictured` under its photo.
 func begin(viewport: Node, shots: Array[Dictionary], won_view: bool, win_line: String,
-		loss_line: String, win_colour: Color, loss_colour: Color, players: String = "") -> void:
+		loss_line: String, pictured: String = "") -> void:
 	_shots = shots
 	_won_view = won_view
 	_win_line = win_line
 	_loss_line = loss_line
-	_win_colour = win_colour.lightened(0.15)
-	_loss_colour = loss_colour.lightened(0.15)
-	_players.text = players
+	_pictured = pictured
 	if _camera == null or not is_instance_valid(_camera) or _camera.get_parent() != viewport:
 		if _camera != null and is_instance_valid(_camera):
 			_camera.queue_free()
@@ -345,26 +338,33 @@ func begin(viewport: Node, shots: Array[Dictionary], won_view: bool, win_line: S
 		_camera.far = ChaseCamera.FAR_PLANE
 		viewport.add_child(_camera)
 	_layer.visible = true
+	_page.visible = false
+	_page_open = false
+	_held = false
+	_moved = 0.0
 	running = true
 	finished = false
 	elapsed = 0.0
 	_place_camera()
-	_show_captions()
 	_camera.current = true
 
-## One frame on: the camera moves; `finished` at LENGTH.
+## One frame on: the camera cuts and moves; the page opens at PAGE_AT;
+## `finished` at LENGTH unless the page is held.
 func advance(delta: float) -> void:
 	if not running:
 		return
 	elapsed += delta
-	if elapsed >= LENGTH:
+	if elapsed >= PAGE_AT and not _page_open:
+		_open_page()
+	if elapsed >= LENGTH and not _held:
 		finished = true
 	_place_camera()
-	_show_captions()
 
-## Ends it: the captions hide and `chase` is the seat's camera again.
+## Ends it: the page hides and `chase` is the seat's camera again.
 func end(chase: Camera3D) -> void:
 	_layer.visible = false
+	_page.visible = false
+	_page_open = false
 	if not running:
 		return
 	running = false
@@ -373,68 +373,70 @@ func end(chase: Camera3D) -> void:
 	if chase != null and is_instance_valid(chase):
 		chase.current = true
 
-func _show_captions() -> void:
-	# The families' ids do not matter for the caption; the one label shows the
-	# scene's caption in its family's colour.
-	var scene: Dictionary = scene_at(elapsed, &"", &"", _won_view)
-	var win: bool = scene[&"caption"] == &"win"
-	_title.visible = true
-	_title.text = _win_line if win else _loss_line
-	_title.add_theme_color_override("font_color", _win_colour if win else _loss_colour)
-	_players.visible = int(scene[&"shot"]) == 1 and _players.text != ""
+## The front page: the frame on screen now (W2's last) becomes its photo.
+func _open_page() -> void:
+	_page_open = true
+	var photo: Texture2D = null
+	# The dummy renderer (headless runs) has no image to read back.
+	if DisplayServer.get_name() != "headless":
+		var image: Image = get_viewport().get_texture().get_image()
+		if image != null and not image.is_empty():
+			photo = ImageTexture.create_from_image(image)
+	_page.open(photo, _win_line, _loss_line, _pictured, Time.get_datetime_dict_from_system())
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 ## Where the camera is `elapsed` seconds in.
 func _place_camera() -> void:
 	if _camera == null or not is_instance_valid(_camera) or _shots.size() < 2:
 		return
-	var shot: int = shot_at(elapsed)
-	var frame: Dictionary = _shots[shot]
+	var frame: Dictionary = _shots[set_at(elapsed)]
 	var centre: Vector3 = frame["centre"]
 	var out: Vector3 = (frame["out"] as Vector3).normalized()
-	if capture_eye != Vector3.INF:
-		# Debug capture only (PT14-3 close-ups): a fixed camera in the set's frame.
-		var side: Vector3 = Vector3.UP.cross(out)
-		_camera.global_position = centre + side * capture_eye.x + Vector3.UP * capture_eye.y + out * capture_eye.z
-		_camera.look_at(centre + side * capture_look.x + Vector3.UP * capture_look.y + out * capture_look.z, Vector3.UP)
-		return
-	var push: Dictionary = push_in(elapsed)
-	var middle: Vector3 = centre + out * float(push["ahead"])
-	_camera.global_position = middle + out * float(push["distance"]) + Vector3.UP * float(push["eye"])
-	_camera.look_at(middle + Vector3.UP * float(push["look"]), Vector3.UP)
+	var side: Vector3 = Vector3.UP.cross(out)
+	var eye: Vector3 = capture_eye
+	var look: Vector3 = capture_look
+	if capture_eye == Vector3.INF:
+		var now: Dictionary = push_in(elapsed)
+		eye = now["eye"]
+		look = now["look"]
+	_camera.global_position = centre + side * eye.x + Vector3.UP * eye.y + out * eye.z
+	_camera.look_at(centre + side * look.x + Vector3.UP * look.y + out * look.z, Vector3.UP)
 
-## PT12-2: the camera `at` seconds in, in its shot's frame: a straight eased
-## push-in along the set's out direction toward a point `ahead` of the row's
-## middle, `distance` out from it, at `eye`, looking at `look` above it. Pure.
-static func push_in(at: float) -> Dictionary:
-	var shot: int = shot_at(at)
-	var t: float = clampf(at / SPLIT, 0.0, 1.0) if shot == 0 \
-		else clampf((at - SPLIT) / (LENGTH - SPLIT), 0.0, 1.0)
-	var eased: float = t * t * (3.0 - 2.0 * t)
-	if shot == 0:
-		return {"shot": 0, "ahead": 0.0, "distance": lerpf(SQUALOR_FAR, SQUALOR_NEAR, eased),
-			"eye": SQUALOR_EYE, "look": SQUALOR_LOOK}
-	return {"shot": 1, "ahead": LUXURY_AHEAD, "distance": lerpf(LUXURY_FAR, LUXURY_NEAR, eased),
-		"eye": LUXURY_EYE, "look": LUXURY_LOOK}
-
-## Whether `event` skips a sequence `elapsed` seconds in (PT10-11): a fresh
-## press of Space or a pad's A button, once SKIP_AFTER has passed.
+## Whether `event` ends a sequence `at` seconds in (PT10-11): a fresh press of
+## Space or a pad's A button once SKIP_AFTER has passed; on the front page Enter
+## too (PT15-15).
 static func skips(event: InputEvent, at: float) -> bool:
 	if at < SKIP_AFTER:
 		return false
 	var key: InputEventKey = event as InputEventKey
 	if key != null:
-		return key.pressed and not key.is_echo() and key.keycode == KEY_SPACE
+		if not key.pressed or key.is_echo():
+			return false
+		return key.keycode == KEY_SPACE \
+			or (at >= PAGE_AT and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER))
 	var joy: InputEventJoypadButton = event as InputEventJoypadButton
 	return joy != null and joy.pressed and joy.button_index == JOY_BUTTON_A
 
-## Every key, mouse button and pad button press is used up here while it runs, so it
-## does not also act in the match (Enter would ask for a rematch at once); only
-## Space or pad A after SKIP_AFTER (`skips`) ends it early.
+## Every key and pad button press is used up here while it runs, so it does not
+## also act in the match (Enter would ask for a rematch at once); only `skips`
+## ends it early. Mouse clicks are used up too until the front page opens; then
+## they go to the page (its buttons), and moving the mouse or clicking holds it.
 func _input(event: InputEvent) -> void:
 	if not running:
 		return
-	var key: InputEventKey = event as InputEventKey
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	var button: InputEventMouseButton = event as InputEventMouseButton
+	if _page_open:
+		if motion != null:
+			_moved += motion.relative.length()
+			if _moved > HOLD_MOTION:
+				_held = true
+			return
+		if button != null:
+			if button.pressed:
+				_held = true
+			return
+	var key: InputEventKey = event as InputEventKey
 	var joy: InputEventJoypadButton = event as InputEventJoypadButton
 	var pressed: bool = (key != null and key.pressed and not key.is_echo()) \
 		or (button != null and button.pressed) or (joy != null and joy.pressed)

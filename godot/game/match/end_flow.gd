@@ -143,7 +143,7 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 			# PT16-2: only members who played (bots off: empty seats had no body).
 			if not _has_body(team.id, slot):
 				continue
-			_cast_end_figure(team.id, slot, made.spots[slot % made.spots.size()], made, shot, bundle)
+			_cast_end_figure(team.id, slot, made.spots[mini(slot, made.spots.size() - 1)], made, shot, bundle)
 	for view: MeshInstance3D in main._actor_views.values():
 		view.visible = false
 
@@ -157,16 +157,14 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	var picked: Dictionary = EndSequence.pick_captions(EndSequence.captions(), margin,
 		main.link.lineup_seed(), FamilyNames.name_of(winner), FamilyNames.name_of(lost.id),
 		int(close[&"close_at_most"]))
-	var theme: ArtTheme = ArtTheme.current()
-	# PT5-1: the winners by name, under their shot.
+	# PT5-1 / PT15-15: the winners by name, under the front page's photo.
 	var named: Array[String] = []
 	var roster: Array[String] = main._roster_of(winner)
 	for slot: int in roster.size():
 		if _has_body(winner, slot):
 			named.append(roster[slot])
-	var players: String = "   ".join(PackedStringArray(named))
 	main._end.begin(main._cameras[0].rig.get_parent(), shots, winner == own_team, picked[&"win"],
-		picked[&"loss"], theme.family_colour(winner), theme.family_colour(lost.id), players)
+		picked[&"loss"], FrontPage.pictured_line(FamilyNames.name_of(winner), named))
 	_animate_end_cast()
 	print("END_SEQUENCE start: %s, margin %d, %d figures, captions %s / %s" % [winner, margin,
 		_end_cast.size(), picked[&"win_group"], picked[&"loss_group"]])
@@ -277,10 +275,10 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	main._shadow_extras.append(holder)
 	var art: Node3D = holder.get_child(0) as Node3D
 	var role: StringName = spot["role"]
-	var start: Dictionary = EndSet.clip_at(role, 0.0, height)
+	var start: Dictionary = EndSet.clip_at(role, EndSet.role_time(role, 0.0), height)
 	var clip: StringName = start["clip"]
 	if EndSet.moves(role):
-		holder.global_transform = made.global_transform * EndSet.pose_at(role, 0.0, height)
+		holder.global_transform = made.global_transform * EndSet.pose_at(role, EndSet.role_time(role, 0.0), height)
 		heading = holder.rotation.y
 	var player: AnimationPlayer = FigureAnimation.attach(art)
 	if player != null:
@@ -352,7 +350,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 				+ pose.basis.z * share.z * height
 			if at != Vector3.INF and at.distance_to(muzzle) > 20.0:
 				var back: Vector3 = at - (muzzle - at).normalized() * 12.0
-				_end_attach_at(cast, EndSet.cash_cannon(back.distance_to(muzzle)), &"hand_r",
+				_end_attach_at(cast, EndSet.cash_cannon(back.distance_to(muzzle), bundle), &"hand_r",
 					Transform3D(Basis.looking_at(back - muzzle, Vector3.UP), back))
 		&"toast_noodle":
 			# The stick from the right hand to just over the bin's flames.
@@ -440,14 +438,15 @@ func _end_attach_at(cast: Dictionary, prop: Node3D, bone_name: StringName, want:
 ## board move and the cash flies.
 func _animate_end_cast() -> void:
 	var t: float = main._end.elapsed
-	var shot: int = EndSequence.shot_at(t)
-	if shot < _end_sets.size():
-		_end_sets[shot].advance(t)
-	var local: float = t if shot == 0 else t - EndSequence.SPLIT
+	var on_screen: int = EndSequence.set_at(t)
+	if on_screen < _end_sets.size():
+		_end_sets[on_screen].advance(t)
+	var scene: float = EndSequence.scene_time(t)
 	for cast: Dictionary in _end_cast:
-		if int(cast["shot"]) != shot:
+		if int(cast["shot"]) != on_screen:
 			continue
 		var role: StringName = cast["role"]
+		var local: float = EndSet.role_time(role, scene)
 		var height: float = cast["height"]
 		var holder: Node3D = cast["holder"]
 		if EndSet.moves(role):
