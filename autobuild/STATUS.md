@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 9 ended (exit 0, new commits)
 - Task: PT15-16
 - Model: opus
 - Session: 9
-- Usage: weekly 24%
-- Last commit: PT15-16 (part): jingle_features prints peak and loud-part RMS in dBFS; today's levels measured; progress note
-- Updated: 2026-12-15T09:23:00.232Z (Tue, Dec 15, 4:23 AM, New York)
+- Usage: 5-hour 24%, weekly 26%
+- Last commit: PT15-16: jingles and front-page sounds (synthesized trombone womp, kazoo ta-da, shutter + press), level-matched to the menu track; PT15-15 redo frames; verify healthy
+- Updated: 2026-12-15T09:44:07.751Z (Tue, Dec 15, 4:44 AM, New York)
