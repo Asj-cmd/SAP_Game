@@ -490,9 +490,17 @@ follows the Effects slider.
 
 Music plays only around a match: in the main menu, the lobby and the results panel. It fades
 out over about a second when a match starts and fades back in when the results appear; nothing
-plays under the match itself. The jingles at the end of a match are separate files: everyone hears
-`jingle_lose.ogg` as the losers' scene starts and `jingle_winners.ogg` as the winners' scene starts
-(`godot/art/audio/music/`).
+plays under the match itself. The jingles at the end of a match are separate files in
+`godot/art/audio/music/`: everyone hears `jingle_lose.ogg` (a sad trombone) as the losers' shots
+start, `jingle_winners.ogg` (a kazoo-and-brass "ta-da") as the winners' shots start, and
+`front_page.ogg` (a camera shutter and a printing-press thunk) as the newspaper front page appears.
+A match without the end sequence plays the ta-da to the winners and the trombone to the losers.
+Two alternates of each are in `godot/art/audio/music/candidates/` (`jingle_lose_b.ogg`,
+`jingle_lose_c.ogg`, `jingle_winners_b.ogg`, `jingle_winners_c.ogg`, `front_page_b.ogg`,
+`front_page_c.ogg`). To use one, copy it into `godot/art/audio/music/` over the shipped file,
+renamed to the shipped name (for example `jingle_lose_b.ogg` becomes `jingle_lose.ogg`), and
+rebuild. Nothing in `candidates/` ships in the exe. All of them are made by
+`node autobuild/make_jingles.mjs` (which overwrites the shipped files too).
 The music is **one file**: `godot/content/music/menu.ogg`. To use another track:
 
 1. Save it as **OGG Vorbis** (`.ogg`), 44.1 kHz or 48 kHz. It plays from start to end and then

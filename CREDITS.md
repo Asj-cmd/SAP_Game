@@ -22,7 +22,7 @@ Background birds: "Ambient Bird Sounds" by isaiah658 (opengameart.org/content/am
 
 ## Music
 Menu music: "Trouble in the Garden" by HaelDB, opengameart.org/content/trouble-in-the-garden, CC0.
-Win, lose and winners' scene jingles: Music Jingles by Kenney (kenney.nl), CC0 1.0 (winners' scene: jingles_SAX10).
+Win and lose jingles and the front page's shutter and press: our own, made by synthesis.
 
 ## Fonts and icons
 Lilita One by Juan Montoreano (github.com/google/fonts, ofl/lilitaone), SIL Open Font License 1.1.

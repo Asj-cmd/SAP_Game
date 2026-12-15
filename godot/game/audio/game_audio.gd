@@ -82,15 +82,21 @@ const EVENTS: Dictionary = {
 	&"drop": {"files": ["drop"], "db": -7.0, "class": &"key"},
 	&"bundle_land": {"files": ["bundle_land"], "db": -13.0, "class": &"minor"},
 	&"sting": {"files": ["sting"], "db": -6.0, "class": &"key"},
-	# PT2-4: match end, heard by the local seat's family only (Kenney pizzicato jingles,
-	# on the Music bus so the Music slider sets them), and the jail "boink" (REVIEW).
-	&"win": {"files": ["jingle_win"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_win.ogg", "class": &"fixed"},
-	&"lose": {"files": ["jingle_lose"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_lose.ogg", "class": &"fixed"},
-	# PT13-2: the winners' scene of the end sequence. PT14-5: Kenney Music Jingles
-	# SAX10, 0.64 s, D-E-F#-G rising to the tonic (SAX07 was the losers' falling
-	# melody on sax; REVIEW). The losers' scene plays `lose`; both follow the
-	# SCENE for every viewer (`EndSequence.jingle_between`).
-	&"win_scene": {"files": ["jingle_winners"], "db": -3.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg", "class": &"fixed"},
+	# PT2-4: match end, heard by the local seat's family only, on the Music bus so the
+	# Music slider sets them. PT15-16 (REVIEW): made by `tools/make_jingles.gd`, the
+	# losers' sad trombone "womp womp womp wommmp" (2.6 s) and the winners' kazoo and
+	# brass "ta-da-DAAA" with a trill (2.1 s), each at the menu track's loud-part level
+	# (-26.3 dBFS), so 0 dB here plays them as loud as the menu music. `win` (a match
+	# with no end sequence) plays the same ta-da as the winners' scene.
+	&"win": {"files": ["jingle_winners"], "db": 0.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg", "class": &"fixed"},
+	&"lose": {"files": ["jingle_lose"], "db": 0.0, "bus": &"Music", "path": "res://art/audio/music/jingle_lose.ogg", "class": &"fixed"},
+	# PT13-2: the winners' scene of the end sequence. The losers' scene plays `lose`;
+	# both follow the SCENE for every viewer (`EndSequence.jingle_between`).
+	&"win_scene": {"files": ["jingle_winners"], "db": 0.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg", "class": &"fixed"},
+	# PT15-16 (REVIEW): the front page: a camera shutter, then a printing-press thunk
+	# at 0.35 s (0.8 s, `tools/make_jingles.gd`). On SFX like the receipt's stamp; its
+	# loudest 100 ms (-11.5 dBFS) is the stamp's as played (-10.4 at -1 dB).
+	&"front_page": {"files": ["front_page"], "db": 0.0, "path": "res://art/audio/music/front_page.ogg", "class": &"fixed"},
 	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH, "class": &"key"},
 	# PT2-2: a carrier spotted by the family whose cash it holds. Placeholder: the
 	# sting, pitched up; PT2-4 may give it its own file.

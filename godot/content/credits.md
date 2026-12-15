@@ -13,7 +13,7 @@ Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Ken
 Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), and two samples, Wooden Table 02 and Arm Chair 01.
 
 ## Surfaces
-Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, asphalt, bark, pavement, gravel and weathered planks.
+Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, wool herringbone, granite, asphalt, bark, pavement, gravel and weathered planks; the trees' and hedges' leaves are made from ambientCG's LeafSet024 beech leaves.
 
 ## Sound effects
 Footsteps, impacts, cloth, paper, leather, clicks, bell and the results till bell: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
@@ -22,7 +22,7 @@ Background birds: "Ambient Bird Sounds" by isaiah658 (opengameart.org/content/am
 
 ## Music
 Menu music: "Trouble in the Garden" by HaelDB, opengameart.org/content/trouble-in-the-garden, CC0.
-Win, lose and winners' scene jingles: Music Jingles by Kenney (kenney.nl), CC0 1.0 (winners' scene: jingles_SAX10).
+Win and lose jingles and the front page's shutter and press: our own, made by synthesis.
 
 ## Fonts and icons
 Lilita One by Juan Montoreano (github.com/google/fonts, ofl/lilitaone), SIL Open Font License 1.1.
