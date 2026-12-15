@@ -2,7 +2,9 @@
 // melody's pitch over time (harmonic-sum f0 per 93 ms window), start vs end note, the
 // key (Krumhansl-Schmuckler on the whole chroma: best major vs best minor), the final
 // chord's root and whether its third is major or minor, and brightness (spectral
-// centroid, energy-weighted). Decodes through godot/tools/decode_audio.gd.
+// centroid, energy-weighted). PT15-16: also the loud-part RMS (dBFS: the RMS over the
+// 93 ms windows within 12 dB of the loudest) and the peak in dBFS, for level matching.
+// Decodes through godot/tools/decode_audio.gd.
 //   node autobuild/jingle_features.mjs <abs path.ogg> [...]
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -74,6 +76,9 @@ function analyse(file) {
   }
   const maxRms = Math.max(...frames.map((f) => f.rms));
   const loud = frames.filter((f) => f.rms > maxRms * 0.12);
+  const body = frames.filter((f) => f.rms > maxRms * 0.25);
+  const loudRms = Math.sqrt(body.reduce((a, f) => a + f.rms * f.rms, 0) / body.length);
+  const db = (v) => (20 * Math.log10(Math.max(v, 1e-9))).toFixed(1);
   const binHz = RATE / N;
   const at = (mag, hz) => { const k = Math.round(hz / binHz); return Math.max(mag[k - 1] ?? 0, mag[k] ?? 0, mag[k + 1] ?? 0); };
   let cNum = 0, cDen = 0;
@@ -129,7 +134,7 @@ function analyse(file) {
     if (b > bestMin[0]) bestMin = [b, k];
   }
   const contour = loud.filter((_, i) => i % 3 === 0).map((f) => `${f.t.toFixed(2)}:${midiName(f.midi)}`).join(' ');
-  console.log(`\n${path.basename(file)}  ${(mono.length / RATE).toFixed(2)} s sounding, peak ${peak.toFixed(2)}`);
+  console.log(`\n${path.basename(file)}  ${(mono.length / RATE).toFixed(2)} s sounding, peak ${peak.toFixed(2)} (${db(peak)} dBFS), loud-part RMS ${db(loudRms)} dBFS`);
   console.log(`  melody: start ${midiName(firstNote)} -> end ${midiName(lastNote)}; first-third median ${midiName(startM)} -> last-third ${midiName(endM)} (${endM - startM >= 0 ? '+' : ''}${endM - startM} st)`);
   console.log(`  key: major ${NAMES[bestMaj[1]]} r=${bestMaj[0].toFixed(2)} | minor ${NAMES[bestMin[1]]}m r=${bestMin[0].toFixed(2)} -> ${bestMaj[0] >= bestMin[0] ? 'MAJOR' : 'MINOR'}`);
   console.log(`  final chord (last 0.35 s): root ${NAMES[root]}, maj3 ${maj3.toFixed(2)} min3 ${min3.toFixed(2)} 5th ${fifth.toFixed(2)} -> ${maj3 > min3 ? 'major' : 'minor'} third`);

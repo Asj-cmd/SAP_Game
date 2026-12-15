@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED PT15-16 (2026-12-15, cut off by usage wrap-up):** the PT15-15 REDO code is committed (69431a5: new `angel` clip on his back, dive removed; sob with both hands and the cup on a wider box; a noodle curl 44 over fire_point; match_status 1044 green), but its l1/l2/w1 frames are NOT shot yet; `jingle_features.mjs` now prints peak and loud-part RMS in dBFS (measured: menu.ogg loud-part RMS -26.3 dBFS, peak -7.5; jingle_lose -15.0 / -5.7; jingle_winners -18.6 / -9.8; jingle_win -13.5 / -3.9). Not started: make_jingles.gd, the sounds, wiring, candidates, docs, verify.
+
 ## 2026-12-14 — PT15-15 Ending redo (cuts and front page)
 - **Two sessions.** The first wrote the code and was cut off before running it (part commit 571b60e). This one imported the new class, ran `--check-only` on the changed scripts (all clean), updated the test, shot the frames, made one redo and ran verify.
 - **Shot table** (`EndSequence.SHOTS`, REVIEW): L1 0-2.5 s the losers' dad crying into his noodle cup, close; L2 2.5-5 the elder child (2v2: the mom) toasting a noodle over the bin fire; W1 5-7.5 the winners' dad lying on the pile doing the money angel; W2 7.5-10 the daughter's (2v2: the mom's) cash cannon by the pool; front page 10-13 s. Hard cuts, each with a slow eased push-in (30-60 cm). `scene_at` / `set_at` / `scene_time` / `push_in` are pure; `jingle_between` gives lose (0), win_scene (5), front_page (10; silent until PT15-16). Skip with Space after 3 s goes straight to the results; Enter also skips on the page. No captions over the shots any more.
