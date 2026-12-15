@@ -1,9 +1,9 @@
 // Checks the macOS export zip (PT12-0) without a Mac and without an unzip tool:
 // a pure-node zip reader (central directory + zlib.inflateRawSync).
-//   node autobuild/mac_zip_check.mjs build/CashGrab-mac.zip
+//   node autobuild/mac_zip_check.mjs build/CashGrab-mac.zip [path/to/macos.zip template]
 // Prints one line per check and the size; exit 1 if any check fails.
 // build.mjs imports `checkMacZip`.
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync, existsSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 
@@ -91,7 +91,7 @@ function machSlices(bin) {
 }
 
 // Returns {ok, lines, mb}. Never throws; a reader error is one failed line.
-export function checkMacZip(path) {
+export function checkMacZip(path, template = null) {
   const lines = [];
   let ok = true;
   const check = (pass, text) => {
@@ -129,6 +129,23 @@ export function checkMacZip(path) {
     }
     const pck = names.find((n) => n.startsWith(`${app}/Contents/Resources/`) && n.endsWith(".pck"));
     check(!!pck, `pck: ${pck ?? "missing"}${pck ? ` (${(entries.get(pck).size / 1048576).toFixed(1)} MB)` : ""}`);
+    // PT15-17: the app icon is ours, not the template's Godot icon (compared
+    // byte for byte with the template's icns when the template is given).
+    const icnsName = names.find((n) => n.startsWith(`${app}/Contents/Resources/`) && n.endsWith(".icns"));
+    if (!icnsName) {
+      check(false, "app icon: no .icns in Contents/Resources");
+    } else {
+      const icns = extract(buf, entries.get(icnsName));
+      let same = null;
+      if (template && existsSync(template)) {
+        const tbuf = readFileSync(template);
+        const tentries = readEntries(tbuf);
+        const tname = [...tentries.keys()].find((n) => /Contents\/Resources\/[^/]+\.icns$/.test(n));
+        if (tname) same = Buffer.compare(extract(tbuf, tentries.get(tname)), icns) === 0;
+      }
+      check(same !== true, `app icon: ${icnsName.slice(app.length + 1)} ${(icns.length / 1024).toFixed(0)} KB, ` +
+        (same === null ? "template not compared" : "differs from the template's Godot icon"));
+    }
   } catch (err) {
     check(false, `could not read ${path}: ${err.message}`);
   }
@@ -137,7 +154,7 @@ export function checkMacZip(path) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const path = process.argv[2] ?? "build/CashGrab-mac.zip";
-  const { ok, lines, mb } = checkMacZip(path);
+  const { ok, lines, mb } = checkMacZip(path, process.argv[3] ?? null);
   console.log(lines.join("\n"));
   console.log(`MAC: ${ok ? "ok" : "FAILED"} ${mb} MB ${path}`);
   process.exit(ok ? 0 : 1);

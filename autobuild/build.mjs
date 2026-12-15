@@ -56,7 +56,7 @@ if (existsSync("build/CashGrab-mac.zip")) unlinkSync("build/CashGrab-mac.zip");
 const m = run(["--export-release", "macOS", "../build/CashGrab-mac.zip"], 900000);
 const macOut = `${m.stdout ?? ""}${m.stderr ?? ""}`.split("\n").filter((l) => /ERROR/.test(l));
 if (macOut.length) console.log(macOut.slice(0, 10).join("\n"));
-const mac = checkMacZip("build/CashGrab-mac.zip");
+const mac = checkMacZip("build/CashGrab-mac.zip", macTemplate);
 console.log(mac.lines.join("\n"));
 if (!mac.ok) { console.error("BUILD: Mac zip check failed"); process.exit(1); }
 console.log(`BUILD: Mac ok ${mac.mb} MB build/CashGrab-mac.zip`);
