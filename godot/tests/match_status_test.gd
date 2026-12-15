@@ -1764,15 +1764,14 @@ func _test_end_paths() -> void:
 	_count(EndSet.flyers(EndSet.Kind.SQUALOR, 4).is_empty(), "squalor: bundles fly")
 
 ## PT14-3: the drawn bodies (`EndSet.role_body`), not only the feet. The
-## winners' dad: his toes on the lawn at the takeoff, his pelvis rising about
-## 60 over his standing hips, his straight body pitching forward all the way,
-## every box of it clear of every prop and every bundle until he lands, the dive
-## meeting the lying pose, his belly 0-3 cm over the top layer, and nothing of
-## him in a bundle or a prop while he sweeps. No two bundles of a pile touch.
+## winners' dad (PT15-16 REDO: no run or dive): face up on the bed pile, his
+## soles and the top of his head each just past an end of the top layer, the
+## same pose all scene, and nothing of him in a bundle or a prop while he
+## sweeps. No two bundles of a pile touch.
 ## The winners' mom (body and flinging arm): 5 cm clear of every prop, pile and
 ## the pool, the dad, the daughter and her cannon and the son at every sample,
 ## at 3v3 / 4v4, and of every bundle at rest on the lawn. PT15-15: the dad lies
-## on the pile through all of W1 and W2 (belly 0-1 cm over the top layer); the
+## on the pile through all of W1 and W2 (back 0-1 cm over the top layer); the
 ## SOLD post at every size.
 func _test_end_bodies() -> void:
 	const H: float = 180.0
@@ -1804,45 +1803,38 @@ func _test_end_bodies() -> void:
 	_count(absf(bed_top - EndSet.bed_top().y) < 0.01, "luxury: bed top %.2f, EndSet says %.2f" % [bed_top, EndSet.bed_top().y])
 	var solid: Array[Dictionary] = props.duplicate()
 	solid.append_array(bundles)
-	# The dive.
-	var start: float = EndSet.ANGEL_WAIT + EndSet.ANGEL_RUN
-	var land: float = start + EndSet.ANGEL_JUMP
-	var toes: Vector3 = EndSet.pose_at(&"money_angel", start, H) * EndSet.ANGEL_TOES
-	_count(toes.y > -1.0 and toes.y < 8.0, "luxury: the dad's toes %.1f over the lawn at the takeoff" % toes.y)
-	var peak: float = -INF
-	var tilt: float = -1.0
-	var air: String = ""
-	for n: int in 40:
-		var t: float = start + EndSet.ANGEL_JUMP * n / 40.0
-		var pose: Transform3D = EndSet.pose_at(&"money_angel", t, H)
-		peak = maxf(peak, (pose * EndSet.ANGEL_PELVIS).y)
-		# The body's head-to-feet axis (the swim's +Z) from straight up.
-		var now: float = rad_to_deg(pose.basis.z.normalized().angle_to(Vector3.UP))
-		if now < tilt - 0.01 and air == "":
-			air = "pitches back at %.2f s (%.1f -> %.1f deg)" % [t, tilt, now]
-		tilt = now
-		for body: Dictionary in EndSet.role_body(&"money_angel", t, H):
-			for thing: Dictionary in solid:
-				if _boxes_meet(body, thing, 0.0) and air == "":
-					air = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
-	var rise: float = peak - 0.41 * H
-	_count(air == "" and rise > 45.0 and rise < 75.0 and tilt > 80.0,
-		"luxury dive: %s; pelvis rises %.0f over standing, ends %.0f deg from upright" % [air, rise, tilt])
-	var before: Transform3D = EndSet.pose_at(&"money_angel", land - 0.001, H)
-	var after: Transform3D = EndSet.pose_at(&"money_angel", land, H)
-	_count(before.origin.distance_to(after.origin) < 2.0 and before.basis.z.dot(after.basis.z) > 0.999,
-		"luxury: the dive lands at %s, he lies at %s" % [before.origin, after.origin])
-	# PT15-15: he is already lying there as W1 opens (`role_time`), and through
-	# the whole winners' scene his belly rests on the top layer: never below it,
-	# never more than 1 cm over it.
-	_count(is_equal_approx(EndSet.role_time(&"money_angel", 0.0), land), "luxury: the dad starts W1 at %.2f s of his role, lands at %.2f"
-		% [EndSet.role_time(&"money_angel", 0.0), land])
+	# PT15-16 REDO: no run or dive; he lies on his BACK on the bed from the
+	# scene's start: his front (the body's +Z) up, his head (+Y) toward his
+	# facing, the same pose at every time.
+	var head: Vector3 = Vector3(EndSet.LUXURY_FACES[0].x, 0.0, EndSet.LUXURY_FACES[0].y).normalized()
+	var flat: Transform3D = EndSet.pose_at(&"money_angel", 0.0, H)
+	_count(flat.basis.z.normalized().dot(Vector3.UP) > 0.999 and flat.basis.y.normalized().dot(head) > 0.999,
+		"luxury: the dad lies face up, head along his facing (front %s, head %s)" % [flat.basis.z, flat.basis.y])
+	# His soles just past the top layer's back end, the top of his head (his
+	# measured box) just past its front end: 0-10 cm each.
+	var half: float = 0.0
+	var bed: Dictionary = EndSet.LUXURY_PILES[0]
+	for bottom: Vector3 in EndSet.pile_bundles(int(bed["base"]), int(bed["layers"]), size, int(bed["wide"])):
+		if bottom.y > 0.0:
+			half = maxf(half, absf(bottom.x) + size.x * 0.5)
+	var middle_x: Vector3 = EndSet.bed_top()
+	var soles: float = (flat.origin - middle_x).dot(-head) - half
+	var crown: float = (flat * Vector3(0.0, EndSet.ANGEL_LYING_BODY[0].end.y, 0.0) - middle_x).dot(head) - half
+	_count(soles >= 0.0 and soles <= 10.0 and crown >= 0.0 and crown <= 10.0,
+		"luxury: his soles %.1f past the top layer, his head %.1f past its other end" % [soles, crown])
+	var later: Transform3D = EndSet.pose_at(&"money_angel", 7.3, H)
+	_count(later.is_equal_approx(flat) and EndSet.clip_at(&"money_angel", 2.0, H)["clip"] == &"angel",
+		"luxury: the dad moves off his pile (%s -> %s) or does not play angel" % [flat.origin, later.origin])
+	_count(is_equal_approx(EndSet.role_time(&"money_angel", 2.0), 2.0), "luxury: the dad starts W1 at %.2f s of his role"
+		% EndSet.role_time(&"money_angel", 0.0))
+	# Through the whole winners' scene his back rests on the top layer: never
+	# below it, never more than 1 cm over it, and nothing of him in a bundle or a prop.
 	var lying: String = ""
 	for n: int in 30:
 		var t: float = EndSet.role_time(&"money_angel", scene * n / 29.0)
-		var belly: float = float(EndSet.role_body(&"money_angel", t, H)[0]["bottom"]) - bed_top
-		if (belly < 0.0 or belly > 1.0) and lying == "":
-			lying = "at %.2f s his belly %.2f over the bed's top" % [t, belly]
+		var back: float = float(EndSet.role_body(&"money_angel", t, H)[0]["bottom"]) - bed_top
+		if (back < 0.0 or back > 1.0) and lying == "":
+			lying = "at %.2f s his back %.2f over the bed's top" % [t, back]
 		for body: Dictionary in EndSet.role_body(&"money_angel", t, H):
 			for thing: Dictionary in solid:
 				if _boxes_meet(body, thing, 0.0) and lying == "":

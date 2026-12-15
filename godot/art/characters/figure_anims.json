@@ -1,8 +1,8 @@
 {
   "angel": {
-    "length": 1.333,
+    "length": 1.6,
     "loop": true,
-    "stride_speed": 213.1
+    "stride_speed": 0.0
   },
   "arms_carry": {
     "length": 0.033,

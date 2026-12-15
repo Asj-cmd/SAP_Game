@@ -51,6 +51,9 @@ const BONES: Array[String] = [
 	"thigh_l", "calf_l", "foot_l", "ball_l",
 	"thigh_r", "calf_r", "foot_r", "ball_r",
 ]
+const LEG_BONES: Array[String] = [
+	"thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r",
+]
 const ARM_BONES: Array[String] = [
 	"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
 	"clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
@@ -67,6 +70,7 @@ const ARM_BONES: Array[String] = [
 ##   carry    also emit "carry_<name>" with the arms in the carry pose
 ##            (`carry_arms` names another pose, e.g. carry_crouch)
 ##   no_lift  the pelvis may dip, never rise (the sim moves the body up)
+##   legs     keys [[t, pose], ...] like `arms`, for the leg bones (thigh down)
 const CLIPS: Array[Dictionary] = [
 	{"name": "idle", "src": "Idle_Loop", "still": true, "carry": true},
 	{"name": "walk", "src": "Walk_Formal_Loop", "loop": true, "carry": true},
@@ -99,12 +103,13 @@ const CLIPS: Array[Dictionary] = [
 	# clips as authored wherever one fits (jog, crouch, swim, chat); arms that
 	# hold something are IK poses solved in _end_poses, held, or keyed between
 	# held poses (smoothstep), never a sine.
-	# Losers' dad on his box: sobs into his hands (shoulders jerking) for 1.5 s,
-	# then slurps from the noodle cup in both hands for 1.5 s. 3.0 s a loop.
+	# Losers' dad on his box: sobs into both hands, shoulders jerking up every
+	# 0.4 s, his noodle cup set down on the box beside him (PT15-16 REDO; the
+	# slurp is gone). 3.0 s a loop.
 	{"name": "noodle_sob", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "sob",
 		"speed": 0.5556, "arms": [[0.0, "sob"], [0.2, "sob_up"], [0.4, "sob"], [0.6, "sob_up"], [0.8, "sob"],
-			[1.0, "sob_up"], [1.2, "sob"], [1.6, "slurp"], [1.9, "slurp_tip"], [2.2, "slurp"], [2.5, "slurp_tip"],
-			[3.0, "sob"]]},
+			[1.0, "sob_up"], [1.2, "sob"], [1.4, "sob_up"], [1.6, "sob"], [1.8, "sob_up"], [2.0, "sob"],
+			[2.2, "sob_up"], [2.4, "sob"], [2.6, "sob_up"], [2.8, "sob"], [3.0, "sob"]]},
 	# Losers' mom selling the sofa to a car: the library's standing chat, the
 	# right arm held out to the car, palm up (the left arm keeps the clip's).
 	{"name": "pitch", "src": "Idle_Talking_Loop", "loop": true, "arms": "pitch"},
@@ -113,9 +118,14 @@ const CLIPS: Array[Dictionary] = [
 	# Losers' son riding the SOLD board down the road: the game's crouch, arms
 	# hanging (the board and he move by EndSet.pose_at).
 	{"name": "sledge", "src": "Crouch_Idle_Loop", "loop": true, "arms": "rest"},
-	# Winners' dad on the cash pile: the library's front crawl, which lays the
-	# body face down at ground height (EndSet raises it onto the pile).
-	{"name": "angel", "src": "Swim_Fwd_Loop", "loop": true},
+	# Winners' dad on the cash pile, the money angel (PT15-16 REDO; was the
+	# library's front crawl face down, which read as flying): the standing idle
+	# body with the arms swept in its own plane from the sides to over the head
+	# and back, and the legs opening and closing with them, like a snow angel.
+	# EndSet lays the body on its back (front up), so the sweep slides along the pile.
+	{"name": "angel", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.6, "lean": "angel",
+		"arms": [[0.0, "angel_down"], [0.4, "angel_mid"], [0.8, "angel_up"], [1.2, "angel_mid"], [1.6, "angel_down"]],
+		"legs": [[0.0, "angel_legs_in"], [0.8, "angel_legs_out"], [1.6, "angel_legs_in"]]},
 	# Winners' mom jogging laps round the pool: a stack on the left palm, the
 	# right hand flinging a bundle out to the side twice a stride (feeding birds).
 	{"name": "feed", "src": "Jog_Fwd_Loop", "loop": true, "arms": [[0.0, "feed_hold"], [0.2, "feed_fling"],
@@ -155,7 +165,23 @@ const LEANS: Dictionary[String, Array] = {
 	"sob": [16.0, 0.0, 1.0, 14.0],
 	"toast": [6.0, 0.0, 1.0, 12.0],
 	"skim": [12.0, 0.0, 1.0, 0.0],
+	# PT15-16: the idle leans forward; lying on his back, this straightens it.
+	"angel": [-25.0, 0.0, 1.0, 0.0],
 }
+## PT15-16 REDO: the money angel's arms, degrees out from hanging at the sides
+## (down / up), and how far behind the pelvis joint each hand goes (a share of
+## the arm's reach), so the lying arm rests on the pile, not over or in it.
+const ANGEL_DOWN: float = 18.0
+const ANGEL_MID: float = 90.0
+const ANGEL_UP: float = 150.0
+## Per pose and side: measured on the drawn dad (tools/end_pose_probe.gd), the
+## theme's bone nudges and the idle's turned shoulders skew the arms, so one
+## share does not put all four hands at the same lying depth.
+const ANGEL_HAND_DEPTH: Dictionary[String, float] = {"down_l": 0.46, "down_r": 0.38,
+	"mid_l": 0.287, "mid_r": 0.2, "up_l": 0.114, "up_r": 0.024}
+const ANGEL_LEGS_IN: float = 4.0
+const ANGEL_LEGS_OUT: float = 16.0
+const ANGEL_HIP_BACK: float = 10.0
 const LEAN_SHARES: Dictionary[String, float] = {
 	"spine_01": 0.25, "spine_02": 0.25, "spine_03": 0.2, "neck_01": 0.15, "Head": 0.15,
 }
@@ -300,6 +326,8 @@ func _build(row: Dictionary, source: Animation, skeleton_path: String,
 				turn = _source_rest.get(bone, Quaternion.IDENTITY)
 			if not lean.is_empty() and not is_arm:
 				turn = _leaned(bone, turn, lean, t / length)
+			if row.has("legs") and LEG_BONES.has(bone):
+				turn = _arm_rotation(row["legs"], bone, t, poses, source, start, length)
 			if is_arm and not (arms is String and arms == ""):
 				turn = _arm_rotation(arms, bone, t, poses, source, start, length)
 			made.rotation_track_insert_key(track, t, turn)
@@ -496,27 +524,57 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	var face_up: Vector3 = up.rotated(_bend_axis, bend)
 	var face_fwd: Vector3 = fwd.rotated(_bend_axis, bend)
 	var head: Vector3 = _at(bones, "Head")
-	var seat_pelvis: Vector3 = _at(bones, "pelvis")
-	var face_hand: Vector3 = head + face_up * 0.015 + face_fwd * 0.125 + sides["r"] * 0.045
-	var lap_hand: Vector3 = seat_pelvis + up * 0.2 + fwd * 0.3 + sides["l"] * 0.05
 	for shrug: float in [0.0, 9.0]:
 		_bend_into(bones, sit, 0.0, true, LEANS["sob"])
 		if shrug > 0.0:
 			_raise_clavicles(bones, sides, shrug)
 		var sob: Dictionary = {}
-		_solve_arm(bones, "r", face_hand, sides["r"] * 0.5 - face_up + face_fwd * 0.2, sob,
-			(face_up - sides["r"] * 0.2).normalized(), sides["r"], -face_fwd)
-		_solve_arm(bones, "l", lap_hand, sides["l"] - up * 0.5, sob, _carry_hand_aim(fwd, sides["l"]), sides["l"])
+		for side: String in ["l", "r"]:
+			var face_hand: Vector3 = head + face_up * 0.015 + face_fwd * 0.125 + sides[side] * 0.045
+			_solve_arm(bones, side, face_hand, sides[side] * 0.5 - face_up + face_fwd * 0.2, sob,
+				(face_up - sides[side] * 0.2).normalized(), sides[side], -face_fwd)
 		poses["sob_up" if shrug > 0.0 else "sob"] = sob
-	_bend_into(bones, sit, 0.0, true, LEANS["sob"])
-	for tip: float in [0.0, 0.03]:
-		var slurp: Dictionary = {}
-		var mouth: Vector3 = head + face_fwd * (0.15 - tip * 0.3) - face_up * (0.12 - tip)
-		_solve_arm(bones, "l", mouth + sides["l"] * 0.02, sides["l"] - up * 0.6, slurp,
-			_carry_hand_aim(face_fwd, sides["l"]), sides["l"])
-		_solve_arm(bones, "r", mouth + sides["r"] * 0.07 - face_up * 0.02, sides["r"] - up * 0.6, slurp,
-			(face_fwd - sides["r"] * 0.6).normalized())
-		poses["slurp_tip" if tip > 0.0 else "slurp"] = slurp
+
+	# PT15-16 REDO, the winners' dad's money angel (the body is laid on its back
+	# by EndSet): each arm straight out in the body's own plane, ANGEL_DOWN
+	# degrees from hanging (at the sides) or ANGEL_UP (over the head), the hand
+	# a little behind the shoulder's plane so the arm lies on the pile, the elbow
+	# bending in that plane.
+	_bend_into(bones, stand, 0.0, false, LEANS["angel"])
+	var arm_reach: float = _at(bones, "upperarm_r").distance_to(_at(bones, "lowerarm_r")) \
+		+ _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
+	var seat: Vector3 = _at(bones, "pelvis")
+	for which: String in ["down", "mid", "up"]:
+		var angel: Dictionary = {}
+		var lift: float = deg_to_rad({"down": ANGEL_DOWN, "mid": ANGEL_MID, "up": ANGEL_UP}[which])
+		for side: String in ["l", "r"]:
+			# Every hand at the same depth behind the pelvis (the shoulders of the
+			# idle are not level: one is further back), at 0.97 of the arm's reach.
+			var shoulder: Vector3 = _at(bones, "upperarm_" + side)
+			var depth: float = (seat - shoulder).dot(fwd) - ANGEL_HAND_DEPTH[which + "_" + side] * arm_reach
+			var flat: float = sqrt(maxf(pow(arm_reach * 0.97, 2.0) - depth * depth, 0.0))
+			var hand: Vector3 = shoulder + fwd * depth + (-up * cos(lift) + sides[side] * sin(lift)) * flat
+			_solve_arm(bones, side, hand, sides[side], angel)
+		poses["angel_" + which] = angel
+	# The legs straight (the idle stands with one foot back), out sideways by
+	# ANGEL_LEGS_IN / _OUT degrees, swung ANGEL_HIP_BACK behind the hips so the
+	# calves lie as low as the seat when the body is on its back.
+	# The idle's hips are shifted and tilted (weight on one leg): the feet are
+	# placed either side of the pelvis's middle, not out from each hip.
+	_bend_into(bones, stand, 0.0, false, LEANS["angel"])
+	var middle: Vector3 = _at(bones, "pelvis")
+	var hip_half: float = _at(bones, "thigh_l").distance_to(_at(bones, "thigh_r")) * 0.5
+	for wide: bool in [false, true]:
+		var legs: Dictionary = {}
+		var spread: float = deg_to_rad(ANGEL_LEGS_OUT if wide else ANGEL_LEGS_IN)
+		for side: String in ["l", "r"]:
+			var hip: Vector3 = _at(bones, "thigh_" + side)
+			var leg: float = _at(bones, "thigh_" + side).distance_to(_at(bones, "calf_" + side)) \
+				+ _at(bones, "calf_" + side).distance_to(_at(bones, "foot_" + side))
+			var ankle: Vector3 = Vector3(middle.x, hip.y, middle.z) + sides[side] * (hip_half + leg * sin(spread)) \
+				- up * leg * cos(spread) - fwd * leg * sin(deg_to_rad(ANGEL_HIP_BACK))
+			_straight_leg(bones, side, ankle - hip, legs)
+		poses["angel_legs_out" if wide else "angel_legs_in"] = legs
 
 	# The losers' mom: the right arm out to the car, palm up, presenting the
 	# sofa (a partial pose: the left arm keeps Idle_Talking's gestures).
@@ -607,6 +665,26 @@ func _lean_setup(bones: Skeleton3D) -> void:
 		var index: int = bones.find_bone(bone)
 		var parent: Basis = bones.get_bone_global_rest(bones.get_bone_parent(index)).basis.orthonormalized()
 		_lean_axes[bone] = (parent.inverse() * _bend_axis).normalized()
+
+## PT15-16 REDO: one leg made straight (knee locked) along `way` from the hip,
+## on the skeleton's current pose: local rotations of thigh and calf into
+## `table`; the foot and ball keep their rest turn on the straight shin.
+func _straight_leg(bones: Skeleton3D, side: String, way: Vector3, table: Dictionary) -> void:
+	var thigh: int = bones.find_bone("thigh_" + side)
+	var calf: int = bones.find_bone("calf_" + side)
+	var foot: int = bones.find_bone("foot_" + side)
+	var hip: Vector3 = bones.get_bone_global_pose(thigh).origin
+	var knee: Vector3 = bones.get_bone_global_pose(calf).origin
+	var dir: Vector3 = way.normalized()
+	var upper_global: Basis = Basis(Quaternion((knee - hip).normalized(), dir)) * bones.get_bone_global_pose(thigh).basis
+	var lower_global: Basis = upper_global * bones.get_bone_rest(calf).basis
+	var along: Vector3 = (lower_global * bones.get_bone_rest(foot).origin).normalized()
+	lower_global = Basis(Quaternion(along, dir)) * lower_global
+	var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(thigh)).basis
+	table["thigh_" + side] = (parent.inverse() * upper_global).get_rotation_quaternion()
+	table["calf_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
+	for bone: String in ["foot_" + side, "ball_" + side]:
+		table[bone] = bones.get_bone_rest(bones.find_bone(bone)).basis.get_rotation_quaternion()
 
 ## `turn` (a body bone's local rotation) bent forward by its share of `lean`
 ## (a LEANS entry) at `share` (0..1) through the clip.

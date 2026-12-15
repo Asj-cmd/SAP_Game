@@ -38,11 +38,11 @@ enum Kind { SQUALOR, LUXURY }
 ## The roles of a set, one per member of a whole family (index = slot at 4v4: 0
 ## dad, 1 mom, 2 daughter, 3 son); `roles_for` says which a smaller family plays.
 ## PT15-15 (REVIEW, replacing PT13-5's roles): one gag per shot (EndSequence.SHOTS).
-## Losers: the dad sobs into his hands and slurps from a noodle cup on his box
-## (L1); the elder child toasts one noodle on a stick over the bin fire (L2);
+## Losers: the dad sobs into both hands on his box, his noodle cup set down
+## beside him (L1; PT15-16); the elder child toasts one noodle on a stick over the bin fire (L2);
 ## the mom and the son sit slumped on boxes among their things (no sofa sale, no
-## sledge). Winners: the dad lies on the cash pile doing the money angel (W1;
-## he is already on it when the shot starts, `role_time`); the mom jogs a lap
+## sledge). Winners: the dad lies on his back on the cash pile doing the
+## money angel (W1; PT15-16: there from the shot's start, no run or dive); the mom jogs a lap
 ## round the pool flinging bundles out like bird seed (W1's background); the
 ## daughter sweeps a cash cannon over the pool (W2); the son skims bundles across
 ## the pool. Where they are is `pose_at` (a pure function of the scene's time),
@@ -122,52 +122,33 @@ const FEED_FLIGHT: float = 0.8
 const FEED_REACH: float = 90.0
 const FEED_ARM_Y: Vector2 = Vector2(95.0, 135.0)
 const LAP_KEEP: float = 55.0
-## PT14-3 (REVIEW): the winners' dad runs, dives and lands on his belly on the
-## bed pile. Stands ANGEL_WAIT, runs to ANGEL_TAKEOFF_X (x; his lane is
-## LUXURY_SPOTS[0].y) in ANGEL_RUN, then flies ANGEL_JUMP: his pelvis on an arc
-## from ANGEL_TAKEOFF_HIP (share of height: on his toes, leaning) up ANGEL_ARC
-## over the straight line (about 60 above his standing hips) and down onto the
-## pile, the body straight, arms overhead (the `angel` clip held at
-## ANGEL_POSE_AT) and pitching forward from ANGEL_PITCH0 degrees to face down.
-## He lands with his belly ANGEL_REST over the top layer, his origin ANGEL_BACK
-## behind the pile's middle, and sweeps his arms there (`angel` played forward
-## and back between ANGEL_POSE_AT and ANGEL_SWEEP_TO, ANGEL_SWEEP_TIME each way:
-## overhead to out wide, the money angel). No bounce (D2).
-const ANGEL_WAIT: float = 0.25
-const ANGEL_RUN: float = 0.55
+## PT15-16 REDO (REVIEW): the winners' dad lies on his BACK on the bed pile
+## doing the money angel (the `angel` clip: the standing body, arms swept from
+## his sides to over his head and back, legs opening and closing, every
+## 1.6 s, a loop). He is laid face up, his head toward his facing
+## (LUXURY_FACES[0]), his feet ANGEL_FEET behind the pile's middle (the heels
+## just past the top layer's end, the back of his head at its other end), his
+## back ANGEL_REST over the top layer. PT14-3's run and dive (face down, the
+## swim clip) were never on screen after PT15-15 and are gone; ANGEL_TAKEOFF_X
+## is kept as the lane the rain keeps clear.
 const ANGEL_TAKEOFF_X: float = 685.0
-const ANGEL_JUMP: float = 0.65
-const ANGEL_ARC: float = 63.0
-const ANGEL_TAKEOFF_HIP: float = 0.472
-const ANGEL_PITCH0: float = 20.0
-const ANGEL_POSE_AT: float = 0.4
-const ANGEL_SWEEP_TO: float = 0.8
-const ANGEL_SWEEP_TIME: float = 0.8
 const ANGEL_REST: float = 0.5
-## (PT14-4: 15 -> 20 with the longer bed, so pelvis to knees lie on its top
-## layer; only the shins pass its end.)
-const ANGEL_BACK: float = 20.0
-## Measured on the dad in the `angel` clip (tools/end_pose_probe.gd), his own
-## space (x left, y up, z ahead; the clip lays him face down about his origin),
-## cm at 180 tall: his pelvis joint at ANGEL_POSE_AT; his belly, the lowest
-## point inside the top layer's width over the whole sweep; his toes (the
-## lower ball joint) at ANGEL_POSE_AT.
-const ANGEL_PELVIS: Vector3 = Vector3(0.0, -15.1, -9.0)
-const ANGEL_BELLY: float = 35.4
-const ANGEL_TOES: Vector3 = Vector3(0.0, -20.3, -97.6)
-## His drawn body as boxes (same space, cm at 180). Diving (ANGEL_POSE_AT):
-## torso and head, legs, arms overhead. Lying, over the whole sweep: the body
-## with the arms inside 42 either side (lowest: the belly), and each arm out
-## past 42 (it dips to -40.2 only out there, over the bottom layer or the lawn).
-const ANGEL_DIVE_BODY: Array[AABB] = [
-	AABB(Vector3(-22.3, -35.3, -5.0), Vector3(37.9, 57.8, 104.5)),
-	AABB(Vector3(-23.1, -33.1, -98.2), Vector3(39.6, 37.6, 101.9)),
-	AABB(Vector3(-33.1, -34.1, 42.7), Vector3(64.3, 41.8, 71.0)),
-]
+const ANGEL_FEET: float = 95.5
+## Measured on the dad in the `angel` clip (tools/end_pose_probe.gd --pitch=-90,
+## over the whole sweep), cm at 180 tall, in his STANDING space (x left, y up
+## from the soles, z ahead): the deepest point behind him inside 40 either side
+## of his middle (his back, and his arms near the shoulders), which rests on
+## the pile.
+const ANGEL_BACK_DEPTH: float = 36.3
+## His drawn body as boxes (same space), over the whole sweep: the body with
+## the arms inside 42 either side (lowest: the back), the legs (feet out to 55
+## at the widest), and each arm out past 42 (it is 3 cm deeper only out there,
+## over the bottom layer or the lawn).
 const ANGEL_LYING_BODY: Array[AABB] = [
-	AABB(Vector3(-42.0, -35.4, -98.6), Vector3(84.0, 74.4, 217.0)),
-	AABB(Vector3(42.0, -40.2, 34.0), Vector3(59.0, 57.3, 76.0)),
-	AABB(Vector3(-101.0, -40.2, 34.0), Vector3(59.0, 57.3, 76.0)),
+	AABB(Vector3(-42.0, -1.7, -36.3), Vector3(84.0, 194.2, 45.3)),
+	AABB(Vector3(-55.0, -1.7, -31.5), Vector3(102.0, 91.5, 33.5)),
+	AABB(Vector3(42.0, 61.0, -39.3), Vector3(64.0, 132.0, 32.4)),
+	AABB(Vector3(-106.0, 61.0, -39.3), Vector3(64.0, 132.0, 32.4)),
 ]
 ## The winners' daughter: her heading sweeps CANNON_SWEEP degrees either side
 ## of her face every CANNON_SWEEP_TIME; a bundle leaves the muzzle (shares of
@@ -331,6 +312,11 @@ const SIT_DEFAULT_KNEE: Vector3 = Vector3(0.0, 0.29, -0.06)
 const SIT_DEFAULT_LIFT: float = 0.029
 ## The box the losers' dad sits on is this wide.
 const SEAT_BOX_WIDTH: float = 52.0
+## PT15-16 REDO: the crying dad's box is SOB_CUP_ROOM wider, so his noodle cup
+## (SOB_CUP_RADIUS, `_cup`'s widest) stands on it beside his thigh while both
+## his hands are on his face.
+const SOB_CUP_ROOM: float = 16.0
+const SOB_CUP_RADIUS: float = 5.2
 ## PT15-15 (REVIEW): the bin fire, two flames drawn by `fire.gdshader` on quads
 ## that turn about UP to face the camera (size cm, offset from the bin's middle
 ## (x, z), noise seed), their feet FIRE_SINK inside the bin's rim, and one smoke
@@ -463,11 +449,9 @@ static func role_height(role: int, slots: int) -> float:
 	return SLOT_HEIGHTS[slot if slot >= 0 else role]
 
 ## PT15-15: how far into its role a figure is `local` seconds into its set's
-## scene. The winners' dad is already lying on his pile as W1 opens: his run and
-## dive (PT14-3, still in `pose_at`) are skipped; every other role starts at 0.
-static func role_time(role: StringName, local: float) -> float:
-	if role == &"money_angel":
-		return local + ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP
+## scene. PT15-16: every role starts at 0 (the winners' dad's run and dive are
+## gone: he lies on his pile from the start).
+static func role_time(_role: StringName, local: float) -> float:
 	return local
 
 ## The clip a role mostly plays (PT13-5; the dad's run and dive first play
@@ -501,27 +485,12 @@ static func moves(role: StringName) -> bool:
 	return not sits(role)
 
 ## PT13-5: what a role's figure plays `t` seconds into its scene, for a figure
-## `height` tall: {clip, at (seconds into the clip, not wrapped)}. The dad's
-## run plays the jog at the speed that keeps his feet from sliding, his dive
-## (PT14-3) the swim held straight with the arms overhead, then on the pile the
-## swim's arms swept forward and back (the money angel); the mom's jog follows her
-## lap's speed the same way.
+## `height` tall: {clip, at (seconds into the clip, not wrapped)}. The mom's
+## jog follows her lap's speed so her feet do not slide; every other role plays
+## its clip from the scene's start (the dad's money angel: `angel`, a loop).
 static func clip_at(role: StringName, t: float, height: float) -> Dictionary:
 	var scale: float = height / 180.0
 	match role:
-		&"money_angel":
-			if t < ANGEL_WAIT:
-				return {"clip": &"idle", "at": 0.0}
-			if t < ANGEL_WAIT + ANGEL_RUN:
-				var speed: float = absf(ANGEL_TAKEOFF_X - LUXURY_SPOTS[0].x) / ANGEL_RUN
-				return {"clip": &"jog", "at": (t - ANGEL_WAIT) * speed / (JOG_STRIDE * scale)}
-			var since: float = t - (ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP)
-			if since < 0.0:
-				return {"clip": &"angel", "at": ANGEL_POSE_AT}
-			# Forward and back over the sweep (a triangle in time, no sine).
-			var leg: float = fposmod(since / ANGEL_SWEEP_TIME, 2.0)
-			var share: float = leg if leg <= 1.0 else 2.0 - leg
-			return {"clip": &"angel", "at": lerpf(ANGEL_POSE_AT, ANGEL_SWEEP_TO, share)}
 		&"victory_laps":
 			return {"clip": &"feed", "at": t * LAP_SPEED / (JOG_STRIDE * scale)}
 	return {"clip": clip_for(role), "at": t}
@@ -536,7 +505,7 @@ static func pose_at(role: StringName, t: float, height: float) -> Transform3D:
 			var lap: Array[Vector2] = lap_point(LAP_START + t * LAP_SPEED)
 			return _stand(lap[0], lap[1], 0.0)
 		&"money_angel":
-			return _angel_pose(t, height)
+			return angel_lying(height)
 		&"cash_cannon":
 			var turn: float = _heading(LUXURY_FACES[2]) + deg_to_rad(CANNON_SWEEP) * sin(TAU * t / CANNON_SWEEP_TIME)
 			return Transform3D(Basis(Vector3.UP, turn), Vector3(LUXURY_SPOTS[2].x, 0.0, LUXURY_SPOTS[2].y))
@@ -557,37 +526,15 @@ static func _heading(face: Vector2) -> float:
 static func _stand(at: Vector2, face: Vector2, y: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, _heading(face)), Vector3(at.x, y, at.y))
 
-## PT14-3: the winners' dad `t` into the scene: stands, runs along his lane,
-## dives (his pelvis on a rising and falling arc, the straight body pitching
-## forward about it from ANGEL_PITCH0 to face down), then lies on the bed pile:
-## the `angel` clip itself lays the body face down, so at the landing the dive's
-## pitch is gone and the two meet.
-static func _angel_pose(t: float, height: float) -> Transform3D:
-	var start: Vector2 = LUXURY_SPOTS[0]
-	var upright: Basis = Basis(Vector3.UP, _heading(LUXURY_FACES[0]))
-	var takeoff: Vector3 = Vector3(ANGEL_TAKEOFF_X, 0.0, start.y)
-	if t < ANGEL_WAIT:
-		return Transform3D(upright, Vector3(start.x, 0.0, start.y))
-	if t < ANGEL_WAIT + ANGEL_RUN:
-		var run: float = (t - ANGEL_WAIT) / ANGEL_RUN
-		return Transform3D(upright, Vector3(start.x, 0.0, start.y).lerp(takeoff, run))
-	var lying: Transform3D = angel_lying(height)
-	if t < ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP:
-		var u: float = (t - ANGEL_WAIT - ANGEL_RUN) / ANGEL_JUMP
-		var tilt: Basis = upright * Basis(Vector3.RIGHT, -deg_to_rad(90.0 - lerpf(ANGEL_PITCH0, 90.0, u)))
-		var hip: Vector3 = ANGEL_PELVIS * (height / 180.0)
-		var from: Vector3 = takeoff + Vector3.UP * height * ANGEL_TAKEOFF_HIP
-		var pelvis: Vector3 = from.lerp(lying * hip, u) + Vector3.UP * ANGEL_ARC * 4.0 * u * (1.0 - u)
-		return Transform3D(tilt, pelvis - tilt * hip)
-	return lying
-
-## Where the dad lies on his bed (set frame): facing his run, ANGEL_BACK behind
-## the pile's middle, his belly ANGEL_REST over its top.
+## PT15-16 REDO: where the dad lies on his bed (set frame), whatever the time:
+## on his back (his front, the body's +Z, up), his head (the body's +Y) toward
+## his facing, his soles ANGEL_FEET behind the pile's middle, his back
+## ANGEL_REST over its top.
 static func angel_lying(height: float) -> Transform3D:
-	var top: Vector3 = bed_top()
-	var face: Vector2 = LUXURY_FACES[0].normalized()
-	return Transform3D(Basis(Vector3.UP, _heading(LUXURY_FACES[0])),
-		top + Vector3(-face.x * ANGEL_BACK, ANGEL_REST + ANGEL_BELLY * height / 180.0, -face.y * ANGEL_BACK))
+	var s: float = height / 180.0
+	var head: Vector3 = Vector3(LUXURY_FACES[0].x, 0.0, LUXURY_FACES[0].y).normalized()
+	var lying: Basis = Basis(head.cross(Vector3.UP), head, Vector3.UP)
+	return Transform3D(lying, bed_top() - head * ANGEL_FEET * s + Vector3.UP * (ANGEL_REST + ANGEL_BACK_DEPTH * s))
 
 ## The top middle of the dad's bed pile (set frame).
 static func bed_top() -> Vector3:
@@ -634,12 +581,10 @@ static func role_body(role: StringName, t: float, height: float) -> Array[Dictio
 	var out: Array[Dictionary] = []
 	match role:
 		&"money_angel":
-			if t >= ANGEL_WAIT + ANGEL_RUN:
-				var lying: bool = t >= ANGEL_WAIT + ANGEL_RUN + ANGEL_JUMP
-				yaw = Basis(Vector3.UP, _heading(LUXURY_FACES[0]))
-				for box: AABB in (ANGEL_LYING_BODY if lying else ANGEL_DIVE_BODY):
-					out.append(body_box(String(role), pose, yaw, AABB(box.position * s, box.size * s)))
-				return out
+			yaw = Basis(Vector3.UP, _heading(LUXURY_FACES[0]))
+			for box: AABB in ANGEL_LYING_BODY:
+				out.append(body_box(String(role), pose, yaw, AABB(box.position * s, box.size * s)))
+			return out
 		&"victory_laps":
 			out.append(body_box(String(role), pose, yaw, square))
 			out.append(body_box("fling", pose, yaw, AABB(Vector3(-FEED_REACH, FEED_ARM_Y.x * height / 176.0, -12.0),
@@ -755,8 +700,18 @@ static func role_prop(role: StringName, height: float, sit: Dictionary = {}) -> 
 	var seat: Vector3 = seat_for(sit, height)
 	var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
 	var depth: float = seat.z - seat.y
+	var wide: float = SEAT_BOX_WIDTH + (SOB_CUP_ROOM if role == &"noodle_sob" else 0.0)
 	return {"file": "cardboard_box", "ahead": seat.y + depth * 0.5,
-		"size": Vector3(SEAT_BOX_WIDTH, seat.x, depth), "lift": lift}
+		"size": Vector3(wide, seat.x, depth), "lift": lift}
+
+## PT15-16 REDO: where the crying dad's noodle cup stands (its base centre, in
+## his standing spot's space, as `role_prop`): on his box's top beside his
+## thigh on `side` (+1 / -1 along the spot's x), near its front edge.
+static func sob_cup_at(sit: Dictionary, height: float, side: float) -> Vector3:
+	var prop: Dictionary = role_prop(&"noodle_sob", height, sit)
+	var size: Vector3 = prop["size"]
+	var seat: Vector3 = seat_for(sit, height)
+	return Vector3(signf(side) * (size.x * 0.5 - SOB_CUP_RADIUS - 1.5), size.y, seat.z - SOB_CUP_RADIUS - 4.0)
 
 ## PT12-2: the set's props resolved from its table: per row {name, file, at
 ## (Transform3D, base centre, set frame), size (cm), colours}. Rows whose file
@@ -1110,17 +1065,43 @@ static func cash_cannon(length: float, bundle_mesh: Mesh = null) -> Node3D:
 	return made
 
 ## PT13-5: the losers' daughter's toasting stick, `length` long along +Z from
-## the hand at the origin, one noodle hanging off its tip.
-static func noodle_stick(length: float) -> Node3D:
+## the hand at the origin, one noodle hanging off its tip. PT15-16 REDO: the
+## noodle is a pale curl NOODLE_CURL long that reads at L2's distance (it was
+## two 1 cm strands nobody saw): NOODLE_TURNS loops of NOODLE_LOOP radius
+## spiralling down from the tip along `down` (the world's down in the stick's
+## own space, so it hangs whichever way the stick points).
+const NOODLE_CURL: float = 9.0
+const NOODLE_TURNS: float = 2.5
+const NOODLE_LOOP: float = 2.2
+const NOODLE_THICK: float = 0.75
+## The stick's tip this far over `fire_point` (the flames' drawn tips are about
+## 40 over it; the curl hangs NOODLE_CURL under the tip).
+const NOODLE_OVER_FIRE: float = 44.0
+
+static func noodle_stick(length: float, down: Vector3 = Vector3.DOWN) -> Node3D:
 	var made: EndSet = EndSet.new()
 	made.name = "NoodleStick"
 	var along: Basis = Basis(Vector3.RIGHT, PI * 0.5)
 	made._cylinder(&"wood", 0.5, 0.8, length, Transform3D(along, Vector3(0.0, 0.0, length * 0.5)))
-	# The noodle: draped over the tip, a short end and a longer one hanging.
-	made._cylinder(&"noodle", 0.45, 0.45, 5.0, Transform3D(Basis(Vector3.BACK, deg_to_rad(12.0)),
-		Vector3(0.6, -2.0, length - 1.0)))
-	made._cylinder(&"noodle", 0.45, 0.45, 10.0, Transform3D(Basis(Vector3.BACK, deg_to_rad(-8.0)),
-		Vector3(-0.8, -4.5, length - 0.4)))
+	var fall: Vector3 = down.normalized()
+	var across: Vector3 = fall.cross(Vector3.BACK)
+	if across.length() < 0.1:
+		across = fall.cross(Vector3.RIGHT)
+	across = across.normalized()
+	var other: Vector3 = fall.cross(across).normalized()
+	var tip: Vector3 = Vector3(0.0, 0.0, length - 0.5)
+	var steps: int = 30
+	var last: Vector3 = tip
+	for i: int in range(1, steps + 1):
+		var u: float = float(i) / steps
+		var turn: float = TAU * NOODLE_TURNS * u
+		# The loop opens out from the tip, so it hangs from it, not beside it.
+		var r: float = NOODLE_LOOP * minf(u * 4.0, 1.0)
+		var point: Vector3 = tip + fall * (NOODLE_CURL * u + 0.8) + (across * cos(turn) + other * sin(turn) - across) * r
+		var piece: Vector3 = point - last
+		made._cylinder(&"noodle", NOODLE_THICK, NOODLE_THICK, piece.length() + NOODLE_THICK,
+			Transform3D(Basis(Quaternion(Vector3.UP, piece.normalized())), (point + last) * 0.5))
+		last = point
 	made._finish()
 	return made
 

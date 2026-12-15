@@ -302,7 +302,8 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 		sit = _end_sit_measure(holder, player, skeleton)
 		player.play(clip if player.has_animation(clip) else &"sit")
 		player.seek(0.0, true)
-	var placed: Transform3D = made.dress_role(role, holder.global_transform, height, sit)
+	var stand: Transform3D = holder.global_transform
+	var placed: Transform3D = made.dress_role(role, stand, height, sit)
 	if placed != holder.global_transform:
 		holder.global_transform = placed
 		main._shadow_extras.erase(holder)
@@ -321,12 +322,16 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	var to_world: Transform3D = made.global_transform
 	match role:
 		&"noodle_sob":
-			# The cup on the left palm, upright (the clip's sob holds it in the
-			# lap, its slurp lifts it to the mouth).
-			var at: Vector3 = palm.call("l")
-			if at != Vector3.INF:
-				_end_attach_at(cast, EndSet.noodle_cup(), &"hand_l",
-					Transform3D(Basis(Vector3.UP, heading), at + Vector3.UP * 1.5))
+			# PT15-16 REDO: both hands are on his face, so the cup stands on his
+			# box beside his left thigh (a child of the set: it does not move).
+			var thigh: int = skeleton.find_bone("thigh_l")
+			var side: float = 1.0
+			if thigh >= 0:
+				side = (stand.affine_inverse() * (skeleton.global_transform
+					* skeleton.get_bone_global_pose(thigh).origin)).x
+			var cup: Node3D = EndSet.noodle_cup()
+			made.add_child(cup)
+			cup.global_transform = Transform3D(stand.basis, stand * EndSet.sob_cup_at(sit, height, side))
 		&"victory_laps":
 			# Two bundles on the left palm, the stack she feeds from.
 			var at: Vector3 = palm.call("l")
@@ -353,12 +358,14 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 				_end_attach_at(cast, EndSet.cash_cannon(back.distance_to(muzzle), bundle), &"hand_r",
 					Transform3D(Basis.looking_at(back - muzzle, Vector3.UP), back))
 		&"toast_noodle":
-			# The stick from the right hand to just over the bin's flames.
+			# The stick from the right hand to just over the bin's flames
+			# (PT15-16 REDO: its noodle curl hangs above them, not in them).
 			var at: Vector3 = palm.call("r")
-			var fire: Vector3 = to_world * (EndSet.fire_point() + Vector3.UP * 6.0)
+			var fire: Vector3 = to_world * (EndSet.fire_point() + Vector3.UP * EndSet.NOODLE_OVER_FIRE)
 			if at != Vector3.INF and at.distance_to(fire) > 20.0:
-				_end_attach_at(cast, EndSet.noodle_stick(minf(at.distance_to(fire), 110.0)), &"hand_r",
-					Transform3D(Basis.looking_at(at - fire, Vector3.UP), at))
+				var aim: Basis = Basis.looking_at(at - fire, Vector3.UP)
+				_end_attach_at(cast, EndSet.noodle_stick(minf(at.distance_to(fire), 110.0), aim.inverse() * Vector3.DOWN),
+					&"hand_r", Transform3D(aim, at))
 
 ## A cast figure in the `sit` clip, measured in its holder's space (PT7-5, for
 ## EndSet.dress_role): {hip, knee (the middles of the two thigh / calf joints),
