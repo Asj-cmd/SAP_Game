@@ -212,6 +212,11 @@ func open(photo: Texture2D, headline: String, classified: String, pictured: Stri
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
 	visible = true
 	_layout()
+	# PT17-1: in capture runs, what the page was laid out for.
+	if PlayerSettings._transient():
+		print("FRONT_PAGE window=%s content_scale=%.3f view=%s page=%s paper=%s buttons=%s" % [get_window().size,
+			get_window().content_scale_factor, get_viewport_rect().size, size, Rect2(_paper.position, _paper.size),
+			Rect2(_buttons.position, _buttons.size)])
 
 func _process(delta: float) -> void:
 	if not visible or _fade >= 1.0:

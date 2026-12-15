@@ -1054,7 +1054,7 @@ chord progression or sample copied from any real song or game.** No real currenc
 brand. Stay inside the P1-1 budgets on the GT 730M, High and Low presets. The characters stay as they are
 unless a task says otherwise.
 
-- [ ] **PT17-1 Stuck after the front page in fullscreen.** In fullscreen (1920x1080) the newspaper is drawn
+- [x] **PT17-1 Stuck after the front page in fullscreen.** *(Done 2026-12-15: `FrontPage._ready` set full-rect anchors while in the tree, which keeps a zero rect via offsets of minus the start window, so the page was (window now - window at start): 320x180 after a 1600x900 -> fullscreen switch (small sheet, the backdrop as a black box, buttons off screen). Now anchors and offsets, layout from the viewport's visible rect again on every resize, `FrontPage.layout_for` pure; a held page continues after 30 s (`EndSequence.page_done`); Space / Enter / keypad Enter always continue. `match_status_test` 1044 -> 1069. Frames in `autobuild/frames/pt17_1/`, no redo; 2560x1440 by test only (the screen clamps the window). See PROGRESS.md.)* In fullscreen (1920x1080) the newspaper is drawn
   small on the left, a black box shows in the top-left corner, and "Save picture" and "Continue" never
   appear, so the game is stuck; in a smaller window it works. Find why the layout or viewport size differs
   in fullscreen (`front_page.gd` `_layout` uses `size` or `get_viewport_rect`; content scale; the PT16-6 3D
