@@ -20,7 +20,9 @@ const where = exeArg ? [] : ["--path", "godot"];
 // --resolution=WxH opens the window at that size (PT13-6 layout checks).
 const resArg = own.find((a) => a.startsWith("--resolution="));
 const res = resArg ? ["--resolution", resArg.slice(13)] : [];
-const r = spawnSync(bin, [...headless, ...res, ...where, "--", ...gameArgs],
+// --fullscreen opens the window fullscreen (Godot's own flag; PT17-1).
+const full = own.includes("--fullscreen") ? ["--fullscreen"] : [];
+const r = spawnSync(bin, [...headless, ...res, ...full, ...where, "--", ...gameArgs],
   { encoding: "utf8", maxBuffer: 1 << 28, timeout: seconds * 1000, killSignal: "SIGKILL" });
 if (r.error) console.log(`run_game: ${r.error.message}`);
 const noise = /Leaked instance|utilities\.cpp|ObjectDB instances|object\.cpp|resource\.cpp|still in use at exit|^\s*$/;

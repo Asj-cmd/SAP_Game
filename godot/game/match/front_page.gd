@@ -32,7 +32,9 @@ const INK: Color = Color(0.09, 0.09, 0.09)
 const INK_SOFT: Color = Color(0.3, 0.29, 0.27)
 const NEWSPRINT: Color = Color(0.94, 0.92, 0.85)
 const NEWSPRINT_DARK: Color = Color(0.88, 0.86, 0.78)
-const BACKDROP: Color = Color(0.07, 0.07, 0.08, 0.88)
+## PT17-1 (REVIEW): 0.88 until now, but never drawn (the page had no size), so
+## every playtest saw the frozen scene round the sheet; now a light dim keeps it.
+const BACKDROP: Color = Color(0.07, 0.07, 0.08, 0.4)
 const MONTHS: Array[String] = ["January", "February", "March", "April", "May", "June", "July",
 	"August", "September", "October", "November", "December"]
 ## Time's weekday: 0 is Sunday.
@@ -53,7 +55,12 @@ var _save: Button = null
 var _fade: float = 0.0
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# PT17-1: anchors AND offsets. `set_anchors_preset` alone, called here (already in
+	# the tree), kept the page's zero rect by setting the offsets to minus the window's
+	# size at start, so the page was (window now - window at start): 0x0 until the
+	# window changed, 320x180 after a 1600x900 -> 1920x1080 fullscreen switch (the
+	# small sheet, the black box and the off-screen buttons the user saw).
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = UiTheme.current()
 	var backdrop: ColorRect = ColorRect.new()
@@ -170,6 +177,7 @@ func _ready() -> void:
 	_buttons.add_child(_status)
 	UiTheme.animate_buttons(_buttons)
 	resized.connect(_layout)
+	get_viewport().size_changed.connect(_layout)
 
 func _label(font: Font, font_size: int, colour: Color, align: HorizontalAlignment) -> Label:
 	var made: Label = Label.new()
@@ -218,8 +226,13 @@ func _process(delta: float) -> void:
 func _layout() -> void:
 	if _paper == null:
 		return
-	var view: Vector2 = size if size.x > 0.0 else get_viewport_rect().size
-	var paper: Vector2 = paper_size(view)
+	# PT17-1: the view is the viewport's visible rect (the 2D canvas after the
+	# window's content scale), never this Control's own size.
+	var view: Vector2 = get_viewport_rect().size
+	_buttons.size = Vector2(BUTTONS_WIDTH, 0.0)
+	var placed: Dictionary = layout_for(view, _buttons.get_combined_minimum_size())
+	var sheet: Rect2 = placed[&"paper"]
+	var paper: Vector2 = sheet.size
 	# The wrapped lines get their widths first, so their heights are right.
 	var inner: float = paper.x - 2.0 * PAD
 	_headline.custom_minimum_size.x = inner
@@ -227,17 +240,45 @@ func _layout() -> void:
 	_classified.custom_minimum_size.x = inner * 0.5
 	_paper.custom_minimum_size = paper
 	_paper.size = paper
-	_paper.position = (view - paper) * 0.5
+	_paper.position = sheet.position
 	_paper.pivot_offset = paper * 0.5
 	_paper.rotation = deg_to_rad(TILT_DEG)
-	_buttons.size = Vector2(SIDE_ROOM - 40.0, 0.0)
-	var wanted: float = _buttons.get_combined_minimum_size().y
-	_buttons.position = Vector2(_paper.position.x + paper.x + 24.0, _paper.position.y + paper.y - wanted - 10.0)
+	var buttons: Rect2 = placed[&"buttons"]
+	_buttons.position = buttons.position
+	_buttons.size = buttons.size
+
+## The buttons' column width, and the gap and margins around it (px, canvas units).
+const BUTTONS_WIDTH: float = SIDE_ROOM - 40.0
+const BUTTONS_GAP: float = 24.0
+const EDGE: float = 16.0
+## The sheet never gets narrower than this share of a view's width to keep SIDE_ROOM
+## free (only a view far smaller than any real window: 2x scale is fitted, PT13-6).
+const NARROW_SHARE: float = 0.5
+
+## PT17-1: where the sheet and the buttons go on a `view`-sized screen (canvas
+## units: the window's pixels over its content scale), the buttons' column being
+## `buttons_min` big: {paper: Rect2 (unrotated; drawn tilted TILT_DEG about its
+## centre), buttons: Rect2}. The sheet is centred (`paper_size`). The buttons stand
+## right of it, their foot level with the sheet's, when they fit there with EDGE
+## to spare; otherwise (a view too narrow for SIDE_ROOM) in the view's lower right
+## corner, over the sheet's (REVIEW). Always inside the view. Pure.
+static func layout_for(view: Vector2, buttons_min: Vector2) -> Dictionary:
+	var paper: Vector2 = paper_size(view)
+	var at: Vector2 = (view - paper) * 0.5
+	var column: Vector2 = Vector2(maxf(buttons_min.x, BUTTONS_WIDTH), buttons_min.y)
+	var spot: Vector2 = Vector2(at.x + paper.x + BUTTONS_GAP, at.y + paper.y - column.y - 10.0)
+	if spot.x + column.x > view.x - EDGE:
+		spot = view - column - Vector2(EDGE, EDGE)
+	spot = spot.clamp(Vector2(EDGE, EDGE), (view - column - Vector2(EDGE, EDGE)).max(Vector2(EDGE, EDGE)))
+	return {&"paper": Rect2(at, paper), &"buttons": Rect2(spot, column)}
 
 ## The sheet's size on a `view`-sized screen: PAPER_HEIGHT_SHARE of its height
-## at PAPER_ASPECT, narrowed (keeping the aspect) to leave SIDE_ROOM on each side.
+## at PAPER_ASPECT, narrowed (keeping the aspect) to leave SIDE_ROOM on each side,
+## but never below NARROW_SHARE of the view's width (PT17-1: a tiny view gave a
+## negative width).
 static func paper_size(view: Vector2) -> Vector2:
-	var wide: float = minf(view.y * PAPER_HEIGHT_SHARE * PAPER_ASPECT, view.x - 2.0 * SIDE_ROOM)
+	var tall: float = view.y * PAPER_HEIGHT_SHARE * PAPER_ASPECT
+	var wide: float = minf(tall, maxf(view.x - 2.0 * SIDE_ROOM, view.x * NARROW_SHARE))
 	return Vector2(wide, wide / PAPER_ASPECT)
 
 ## How wide the headline may run on a `view`-sized screen.

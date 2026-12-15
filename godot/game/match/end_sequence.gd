@@ -20,7 +20,8 @@ extends Node
 ## Space (or a pad's A button) after SKIP_AFTER ends it early, straight to the
 ## results (PT10-11); on the front page Enter does too. The page goes on by
 ## itself after PAGE_HOLD unless the player moves the mouse or clicks on it,
-## which holds it until Space / Enter / Continue (REVIEW).
+## which holds it until Space / Enter / Continue (REVIEW), or PAGE_LIMIT 30 s after
+## it opened (PT17-1).
 ##
 ## Presentation only. The sim's MATCH_END already holds everyone; the bodies in
 ## the shots are drawn-only figures EndFlow stands there (the real bodies are
@@ -99,6 +100,9 @@ const WIN_AT: float = 5.0
 const PAGE_AT: float = 10.0
 const PAGE_HOLD: float = 3.0
 const LENGTH: float = PAGE_AT + PAGE_HOLD
+## PT17-1 (REVIEW): a held page goes on by itself this long after it opens, so the
+## game can never sit on it for good.
+const PAGE_LIMIT: float = 30.0
 ## `shot_at`'s answer while the front page is up.
 const PAGE: int = 4
 ## PT10-11: only Space (or a pad's A button) skips, and only after 3 s. REVIEW.
@@ -358,9 +362,15 @@ func advance(delta: float) -> void:
 	elapsed += delta
 	if elapsed >= PAGE_AT and not _page_open:
 		_open_page()
-	if elapsed >= LENGTH and not _held:
+	if page_done(elapsed, _held):
 		finished = true
 	_place_camera()
+
+## Whether the sequence ends by itself `at` seconds in: at LENGTH unless the page is
+## `held` (a mouse move or click on it), and at PAGE_AT + PAGE_LIMIT even when held
+## (PT17-1). Pure.
+static func page_done(at: float, held: bool) -> bool:
+	return (at >= LENGTH and not held) or at >= PAGE_AT + PAGE_LIMIT
 
 ## Ends it: the page hides and `chase` is the seat's camera again.
 func end(chase: Camera3D) -> void:

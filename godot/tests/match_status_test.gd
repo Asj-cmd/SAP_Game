@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1044 # +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1069 # +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -860,6 +860,59 @@ func _test_end_margin(shipped: Dictionary) -> void:
 			[enter, EndSequence.PAGE_AT + 0.5, true], [click, EndSequence.PAGE_AT + 0.5, false]]:
 		_count(EndSequence.skips(row[0], row[1]) == row[2], "skip %s at %.1f s: expected %s"
 			% [(row[0] as InputEvent).as_text(), row[1], row[2]])
+	# PT17-1: Space, Enter and keypad Enter always continue on the page, however late.
+	var kp_enter: InputEventKey = enter.duplicate() as InputEventKey
+	kp_enter.keycode = KEY_KP_ENTER
+	for row: Array in [[space, EndSequence.PAGE_AT + 25.0, true], [enter, EndSequence.PAGE_AT + 25.0, true],
+			[kp_enter, EndSequence.PAGE_AT + 0.5, true]]:
+		_count(EndSequence.skips(row[0], row[1]) == row[2], "skip %s at %.1f s: expected %s"
+			% [(row[0] as InputEvent).as_text(), row[1], row[2]])
+	# PT17-1: the page goes on by itself at LENGTH unless held, and PAGE_LIMIT (30 s)
+	# after it opened even when held.
+	for row: Array in [[EndSequence.LENGTH - 0.01, false, false], [EndSequence.LENGTH, false, true],
+			[EndSequence.LENGTH, true, false], [EndSequence.PAGE_AT + 29.9, true, false],
+			[EndSequence.PAGE_AT + 30.0, true, true], [EndSequence.PAGE_AT + 30.0, false, true]]:
+		_count(EndSequence.page_done(row[0], row[1]) == row[2], "page done at %.2f s, held %s: expected %s"
+			% [row[0], row[1], row[2]])
+	_test_front_page_layout()
+
+## PT17-1: the front page on every window: 1366x768, 1600x900, 1920x1080 and
+## 2560x1440 (windowed or fullscreen alike: the page sees only the canvas), at
+## screen scale 1 and 2 (Retina). The canvas is the window's pixels over its
+## content scale (PlayerSettings.ui_scale x ui_fit, as MatchHudDriver sets it):
+## the tilted sheet and the buttons inside it and apart, the buttons right of the
+## sheet, the sheet PAPER_HEIGHT_SHARE of the height. An unfitted view (pixels /
+## scale) still keeps both inside it (the buttons' fallback corner).
+func _test_front_page_layout() -> void:
+	var column: Vector2 = Vector2(FrontPage.BUTTONS_WIDTH, 132.0)
+	for pixels: Vector2 in [Vector2(1366.0, 768.0), Vector2(1600.0, 900.0), Vector2(1920.0, 1080.0),
+			Vector2(2560.0, 1440.0)]:
+		for scale: float in [1.0, 2.0]:
+			var factor: float = PlayerSettings.ui_scale(PackedStringArray(), scale) * PlayerSettings.ui_fit(pixels, scale)
+			var view: Vector2 = pixels / factor
+			var placed: Dictionary = FrontPage.layout_for(view, column)
+			var sheet: Rect2 = _tilted_bounds(placed[&"paper"])
+			var buttons: Rect2 = placed[&"buttons"]
+			var screen: Rect2 = Rect2(Vector2.ZERO, view)
+			var share: float = (placed[&"paper"] as Rect2).size.y / view.y
+			_count(screen.encloses(sheet) and screen.encloses(buttons) and not sheet.intersects(buttons)
+				and buttons.position.x > sheet.end.x and absf(share - FrontPage.PAPER_HEIGHT_SHARE) < 0.005,
+				"front page %s at x%d (view %s): sheet %s, buttons %s, height share %.3f"
+				% [pixels, scale, view, sheet, buttons, share])
+			var raw: Vector2 = pixels / scale
+			var loose: Dictionary = FrontPage.layout_for(raw, column)
+			var raw_screen: Rect2 = Rect2(Vector2.ZERO, raw)
+			_count(raw_screen.encloses(_tilted_bounds(loose[&"paper"])) and raw_screen.encloses(loose[&"buttons"]),
+				"front page unfitted %s: sheet %s, buttons %s" % [raw, loose[&"paper"], loose[&"buttons"]])
+
+## The screen box of a sheet drawn tilted FrontPage.TILT_DEG about its centre.
+func _tilted_bounds(sheet: Rect2) -> Rect2:
+	var turn: Transform2D = Transform2D(deg_to_rad(FrontPage.TILT_DEG), sheet.get_center()) \
+		* Transform2D(0.0, -sheet.get_center())
+	var box: Rect2 = Rect2(turn * sheet.position, Vector2.ZERO)
+	for corner: Vector2 in [Vector2(sheet.end.x, sheet.position.y), sheet.end, Vector2(sheet.position.x, sheet.end.y)]:
+		box = box.expand(turn * corner)
+	return box
 
 ## PT7-3: the receipt's closing line. The shipped file equals the built-in lines
 ## (at least 12, names always plural); a missing or empty file falls back; one seed

@@ -294,6 +294,11 @@ func _pose_screen(screen: String) -> void:
 				if eye.size() == 3 and look.size() == 3:
 					EndSequence.capture_eye = Vector3(eye[0], eye[1], eye[2])
 					EndSequence.capture_look = Vector3(look[0], look[1], look[2])
+				# PT17-1: `--capture-go-fullscreen` switches the window to fullscreen now,
+				# after the match's screens were built at the window's first size (as a
+				# player's saved Fullscreen or the Settings switch does).
+				if OS.get_cmdline_user_args().has("--capture-go-fullscreen"):
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 				await main.get_tree().create_timer(float(main._argument("--capture-end-at=", "1.0"))).timeout
 				return
 	await main.get_tree().create_timer(0.5).timeout
