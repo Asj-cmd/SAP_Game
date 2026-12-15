@@ -988,7 +988,7 @@ are.
   `autobuild/slice/lighting_compare.png`; default to Rich only if it stays in budget (High and Low on the GT
   730M); log as REVIEW. If baking isn't possible here, keep the fake parts and say why in `PROGRESS.md`.
   **Frames allowed: one set at the end (the same views in Standard and Rich), at most one redo.**
-- [ ] **PT15-15 Ending redo (cuts and front page).** Rebuild the end sequence as quick sitcom-style cuts
+- [x] **PT15-15 Ending redo (cuts and front page).** Rebuild the end sequence as quick sitcom-style cuts
   with fewer, clearer gags, then a newspaper front page. (1) Losers: two shots of about 2.5 s, each framed
   on one gag that reads in a still frame (keep dad crying into his noodles and the son toasting a noodle on
   the bin fire; replace gags that don't read: the SOLD-sign sledge looks like a fall, and the sofa sale to a
