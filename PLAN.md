@@ -1009,7 +1009,7 @@ are.
   in `match_status_test`). Every team size works (2v2 has no children). Names through PT15-2's function. New
   `DECISIONS.md` rows replace the ending's earlier REVIEW rows (PT12-2, PT13-5, PT14-3, PT14-4) where they
   no longer apply. **Frames allowed: one per shot plus the front page, at the end, at most one redo.**
-- [ ] **PT15-16 Jingles and front-page sounds.** The jingles are generic, not funny. The user's assistant
+- [x] **PT15-16 Jingles and front-page sounds.** *(Done 2026-12-15: `godot/tools/make_jingles.gd` (run by `node autobuild/make_jingles.mjs`) synthesizes a plunger trombone "womp womp womp wommmp" (2.6 s), a kazoo-and-brass "ta-da-DAAA" with a trill (2.1 s; also `win`) and a shutter + press thunk for the front page (0.8 s), at the menu track's loud-part RMS (-26.3 dBFS), peaks -12 to -14 (effect -3.2); two alternates each in `art/audio/music/candidates/` (not exported). Unheard: REVIEW. Also PT15-15's REDO (money angel on his back, two-handed sob, noodle on the stick). See PROGRESS.md.)* The jingles are generic, not funny. The user's assistant
   picked: losers get a sad trombone "womp womp womp wommmp" (four falling notes, the last one wobbling);
   winners a short, cocky kazoo-and-brass "ta-da-DAAA" with a smug little trill; plus a camera shutter and a
   printing-press thunk when the front page appears. Make them from scratch with a small script (WAV, so

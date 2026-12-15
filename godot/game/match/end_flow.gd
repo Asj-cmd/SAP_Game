@@ -185,6 +185,7 @@ func _has_body(team_id: StringName, slot: int) -> bool:
 
 func _play_end_jingle(event: StringName) -> void:
 	if event != &"":
+		print("END_SEQUENCE sound %s at %.2f s" % [event, main._end.elapsed])
 		main.audio.play_flat(event)
 
 ## The receipt's seed (PT14-6): the match seed (the host's, which a guest has from
