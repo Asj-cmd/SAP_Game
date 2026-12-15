@@ -1070,7 +1070,7 @@ unless a task says otherwise.
   held. Today only Space or a pad's A skips (about line 417); add Enter. Make `_layout` a pure function of
   the view size and scale so the tests can call it.
 
-- [ ] **PT17-2 Realistic cash.** The bundles are bright mint green and don't read as money. Redesign as a
+- [x] **PT17-2 Realistic cash.** *(Done 2026-12-15: a made-up "BANK OF THE FEUD" 100 note drawn by `godot/tools/make_cash_textures.gd` (`node autobuild/make_cash_textures.mjs`): `note.png` 512x320 (face + stacked-edge strip in one atlas, so the bundle stays two draws), `band.png` 256x64 (tan strap "100 x 100", red stamp). `build_cash.gd` gives the bundle UVs (same 314 triangles, 44.2 x 17.1 x 25.6, origin at the bottom) and fans the top notes' caps from the fold (a note used to show through the strap). Theme materials textured, mint gone; HUD note icon redrawn. Frames in `autobuild/frames/pt17_2/`. Left: faint bright dots along the slab joins at chase distance outdoors, there since PT15-9. See PROGRESS.md.)* The bundles are bright mint green and don't read as money. Redesign as a
   fictional banknote (no real currency): muted grey-green paper with a fine engraved pattern, an oval
   portrait of a blank-faced mannequin, "100" in the corners and "BANK OF THE FEUD"; stacks show the edges of
   individual notes, slightly uneven, with a tan paper band printed with the amount. Same size and collision.
