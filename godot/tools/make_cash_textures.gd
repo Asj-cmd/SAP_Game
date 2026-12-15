@@ -19,8 +19,8 @@ extends SceneTree
 ## The middle of the note (u 0.38-0.62) is under the band on every bundle, so
 ## the portrait sits left and the title and the big 100 right.
 
-const PAPER: Color = Color(0.70, 0.74, 0.66)
-const PAPER_LIGHT: Color = Color(0.76, 0.79, 0.71)
+const PAPER: Color = Color(0.66, 0.70, 0.58)
+const PAPER_LIGHT: Color = Color(0.73, 0.76, 0.64)
 const INK: Color = Color(0.28, 0.34, 0.30)
 const SERIAL_INK: Color = Color(0.50, 0.24, 0.20)
 const BAND_TAN: Color = Color(0.80, 0.68, 0.50)
@@ -114,7 +114,11 @@ func _note_pixel(p: Vector2, w: int, h: int) -> Color:
 	var inner: Rect2 = Rect2(Vector2(FRAME_IN, FRAME_IN), Vector2(w, h) - Vector2(FRAME_IN, FRAME_IN) * 2.0)
 	var to_edge: float = minf(minf(p.x, w - p.x), minf(p.y, h - p.y))
 	if to_edge < FRAME_OUT - 2.0:
-		return paper  # a clean margin round the print
+		# A clean margin round the print, shading toward the stack-edge tone at
+		# the rim: the slabs' offsets show thin ledges of it, and a pale rim lit
+		# by the sun sparkled along them at chase distance.
+		var rim: Color = paper.lerp(EDGE_GAP, 0.7)
+		return rim.lerp(paper, smoothstep(0.0, 1.0, to_edge / (FRAME_OUT - 2.0)))
 	if to_edge <= FRAME_IN:
 		ink = _rope(p, to_edge, w, h)
 	else:

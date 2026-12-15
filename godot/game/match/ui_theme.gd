@@ -119,30 +119,51 @@ static func icon(name: String) -> Texture2D:
 
 static var _cash: Texture2D = null
 
-## A plain banknote drawn in code (the icon pack has none): charcoal edge, green
-## paper, a paler border line and a round middle. 72 x 44, drawn at half size.
+## The game's banknote (PT17-2, the bundle's note.png) drawn small in code:
+## charcoal edge, grey-green paper, an ink frame, the oval portrait with its
+## blank egg head on the left and "100" on the right. 72 x 44, drawn at half size.
 static func cash_icon() -> Texture2D:
 	if _cash != null:
 		return _cash
 	var w: int = 72
 	var h: int = 44
 	var image: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0, 0, 0, 0))
-	image.fill_rect(Rect2i(0, 0, w, h), CHARCOAL)
-	image.fill_rect(Rect2i(4, 4, w - 8, h - 8), CASH_GREEN)
-	image.fill_rect(Rect2i(9, 9, w - 18, h - 18), CASH_PALE)
-	image.fill_rect(Rect2i(12, 12, w - 24, h - 24), CASH_GREEN)
-	var middle: Vector2 = Vector2(w * 0.5, h * 0.5)
+	image.fill(CHARCOAL)
+	image.fill_rect(Rect2i(3, 3, w - 6, h - 6), NOTE_PAPER)
+	# The ink frame, two pixels in from the paper's edge.
+	image.fill_rect(Rect2i(6, 6, w - 12, 2), NOTE_INK)
+	image.fill_rect(Rect2i(6, h - 8, w - 12, 2), NOTE_INK)
+	image.fill_rect(Rect2i(6, 6, 2, h - 12), NOTE_INK)
+	image.fill_rect(Rect2i(w - 8, 6, 2, h - 12), NOTE_INK)
+	# The portrait: an ink oval ring, an egg head and shoulders inside it.
+	var oval: Vector2 = Vector2(20.5, 22.0)
+	var head: Vector2 = Vector2(20.5, 20.0)
 	for y: int in h:
 		for x: int in w:
-			var d: float = Vector2(x + 0.5, y + 0.5).distance_to(middle)
-			if d <= 9.0:
-				image.set_pixel(x, y, CASH_PALE if d <= 6.5 else CHARCOAL)
+			var p: Vector2 = Vector2(x + 0.5, y + 0.5)
+			var q: float = ((p - oval) / Vector2(8.5, 12.0)).length()
+			var in_head: bool = ((p - head) / Vector2(3.6, 4.6)).length() <= 1.0
+			var in_shoulders: bool = ((p - Vector2(20.5, 32.0)) / Vector2(7.5, 6.0)).length() <= 1.0
+			if q > 0.78 and q <= 1.0:
+				image.set_pixel(x, y, NOTE_INK)
+			elif q <= 0.78 and (in_head or in_shoulders):
+				image.set_pixel(x, y, NOTE_INK)
+	# "100": a bar and two rings.
+	image.fill_rect(Rect2i(38, 14, 3, 16), NOTE_INK)
+	for centre: Vector2 in [Vector2(48.0, 22.0), Vector2(58.5, 22.0)]:
+		for y: int in range(13, 32):
+			for x: int in range(42, 65):
+				var r: float = ((Vector2(x + 0.5, y + 0.5) - centre) / Vector2(4.5, 8.0)).length()
+				if r <= 1.0 and r > 0.55:
+					image.set_pixel(x, y, NOTE_INK)
 	_cash = ImageTexture.create_from_image(image)
 	return _cash
 
 const CASH_GREEN: Color = Color(0.3, 0.55, 0.35)
 const CASH_PALE: Color = Color(0.72, 0.84, 0.66)
+## The banknote's paper and ink (PT17-2; the bundle's texture, tools/make_cash_textures.gd).
+const NOTE_PAPER: Color = Color(0.66, 0.70, 0.58)
+const NOTE_INK: Color = Color(0.28, 0.34, 0.30)
 
 static var _shield: Texture2D = null
 

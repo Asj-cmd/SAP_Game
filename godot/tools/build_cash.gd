@@ -217,14 +217,24 @@ func _slab(outline: PackedVector2Array, thick: float, place: Transform3D, fan: f
 			[Vector2(ui, STRIP_V0), Vector2(uk, strip_top), Vector2(ui, strip_top)])
 		_tri(tool, [lows[i], lows[k], highs[k]], [ni, nk, nk],
 			[Vector2(ui, STRIP_V0), Vector2(uk, STRIP_V0), Vector2(uk, strip_top)])
-	# Caps: a fan from point 0 (the outline is convex).
-	for i: int in range(1, n - 1):
-		var up0: Vector3 = (turned[0] * Vector3.UP).normalized()
-		var up1: Vector3 = (turned[i] * Vector3.UP).normalized()
-		var up2: Vector3 = (turned[i + 1] * Vector3.UP).normalized()
-		_tri(tool, [highs[0], highs[i + 1], highs[i]], [up0, up2, up1], [face_uv[0], face_uv[i + 1], face_uv[i]])
+	# Caps: a fan (the outline is convex). On a bent note the fan starts at a
+	# point ON the fold (x = -BAND_W/2), so no triangle spans the fold: one from
+	# a flat corner to the lifted end rose over the band (PT17-2's close-up).
+	var o: int = 0
+	if fan != 0.0 or lift != 0.0:
+		for i: int in n:
+			if absf(outline[i].x - pivot.x) < 0.001:
+				o = i
+				break
+	var up_o: Vector3 = (turned[o] * Vector3.UP).normalized()
+	for j: int in range(1, n - 1):
+		var a: int = (o + j) % n
+		var b: int = (o + j + 1) % n
+		var up_a: Vector3 = (turned[a] * Vector3.UP).normalized()
+		var up_b: Vector3 = (turned[b] * Vector3.UP).normalized()
+		_tri(tool, [highs[o], highs[b], highs[a]], [up_o, up_b, up_a], [face_uv[o], face_uv[b], face_uv[a]])
 		if bottom:
-			_tri(tool, [lows[0], lows[i], lows[i + 1]], [-up0, -up1, -up2], [face_uv[0], face_uv[i], face_uv[i + 1]])
+			_tri(tool, [lows[o], lows[a], lows[b]], [-up_o, -up_a, -up_b], [face_uv[o], face_uv[a], face_uv[b]])
 
 func _side_normal(outline: PackedVector2Array, i: int, b: Basis) -> Vector3:
 	var n: int = outline.size()
@@ -265,7 +275,9 @@ func _band(top: float, half_in: float) -> void:
 		# distances, and cost the approach view its triangle budget (PT15-9).
 		var ua: float = BAND_U_TOP + (along_at[i] - middle) / BAND_TILE
 		var ub: float = BAND_U_TOP + (along_at[i + 1] - middle) / BAND_TILE
-		_quad(tool, p0, p1, p2, p3, out, [Vector2(ua, 0.0), Vector2(ua, 1.0), Vector2(ub, 1.0), Vector2(ub, 0.0)])
+		# v = 1 at -x: the print's top edge at +x, so the lettering reads (turned
+		# a quarter) rather than mirrored, seen from the front.
+		_quad(tool, p0, p1, p2, p3, out, [Vector2(ua, 1.0), Vector2(ua, 0.0), Vector2(ub, 0.0), Vector2(ub, 1.0)])
 
 ## A box without its back face (it sits on the band), for the seal.
 func _box(centre: Vector3, size: Vector3, material: String) -> void:
