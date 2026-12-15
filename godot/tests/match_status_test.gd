@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 869 # +27 PT15-7 jail watch (15) and help coming (12)
+const EXPECTED_CHECKS: int = 1044 # +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -678,12 +678,14 @@ func _test_end_captions() -> void:
 	for group: StringName in EndSequence.GROUPS:
 		var lines: PackedStringArray = shipped[group]
 		_count(lines.size() == 15, "%s has %d captions, wants 15" % [group, lines.size()])
-	# PT11-5: every shipped line, filled with a long name, has no placeholder left
-	# and wraps to at most 2 lines in the big caption's box at 1600x900 (the
-	# 1280 px between CAPTION_SIDE margins, the display font at TITLE_SIZE).
+	# PT11-5 / PT15-15: every shipped line, filled with a long name, has no
+	# placeholder left and wraps to at most FrontPage.HEADLINE_LINES lines as the
+	# front page's headline at 1600x900 (the display font at HEADLINE_SIZE).
 	var font: Font = UiTheme.display_font()
-	var box: float = 1600.0 - 2.0 * EndSequence.CAPTION_SIDE
-	var line_height: float = font.get_height(EndSequence.TITLE_SIZE)
+	var box: float = FrontPage.headline_width(Vector2(1600.0, 900.0))
+	var size: int = FrontPage.HEADLINE_SIZE
+	var lines_at_most: float = float(FrontPage.HEADLINE_LINES)
+	var line_height: float = font.get_height(size)
 	var by_chars: bool = line_height <= 0.0
 	if by_chars:
 		print("  (no font metrics headless: captions capped at 95 characters)")
@@ -694,12 +696,11 @@ func _test_end_captions() -> void:
 			var wide: float = 0.0
 			var tall: float = 0.0
 			if not by_chars:
-				wide = font.get_string_size(filled, HORIZONTAL_ALIGNMENT_LEFT, -1.0, EndSequence.TITLE_SIZE).x
-				tall = font.get_multiline_string_size(filled, HORIZONTAL_ALIGNMENT_CENTER, box,
-					EndSequence.TITLE_SIZE).y
-				fits = wide <= 2.0 * box * 0.9 and tall <= line_height * 2.0 + 0.5
+				wide = font.get_string_size(filled, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size).x
+				tall = font.get_multiline_string_size(filled, HORIZONTAL_ALIGNMENT_CENTER, box, size).y
+				fits = wide <= lines_at_most * box * 0.9 and tall <= line_height * lines_at_most + 0.5
 			_count(not filled.contains("{") and fits, "%s caption '%s': %.0f px wide (cap %.0f), %.0f px tall (%.0f a line)"
-				% [group, filled, wide, 2.0 * box * 0.9, tall, line_height])
+				% [group, filled, wide, lines_at_most * box * 0.9, tall, line_height])
 	var missing: Dictionary = EndSequence.parse_captions("")
 	var fell_back: bool = int(missing[&"close_at_most"]) == EndSequence.CLOSE_AT_MOST
 	for group: StringName in EndSequence.GROUPS:
@@ -730,39 +731,58 @@ func _test_end_captions() -> void:
 	_test_end_scenes()
 	_test_end_margin(shipped)
 
-## PT12-1: one caption per scene, the same for every viewer. Shot 0 shows the
-## losers and the loss caption, shot 1 the winners and the win caption, for both
-## winners and on a winner's and a loser's machine alike.
+## PT12-1 / PT15-15: the shot table, the same for every viewer. L1 and L2 show
+## the losers, W1 and W2 the winners, with no caption over any of them; the
+## front page (from PAGE_AT) shows the winners with both captions (headline and
+## Classifieds), for both winners and on a winner's and a loser's machine alike.
 func _test_end_scenes() -> void:
+	var page: int = EndSequence.PAGE
 	for winner: StringName in [&"team_a", &"team_b"]:
 		var loser: StringName = &"team_b" if winner == &"team_a" else &"team_a"
-		# at, expected shot, expected caption
-		for row: Array in [[0.5, 0, &"loss"], [3.9, 0, &"loss"], [4.1, 1, &"win"], [9.5, 1, &"win"]]:
+		# at, expected shot, expected set, expected captions
+		for row: Array in [[0.0, 0, 0, []], [2.49, 0, 0, []], [2.5, 1, 0, []], [4.99, 1, 0, []],
+				[5.0, 2, 1, []], [7.49, 2, 1, []], [7.5, 3, 1, []], [9.99, 3, 1, []],
+				[10.0, page, 1, [&"win", &"loss"]], [12.9, page, 1, [&"win", &"loss"]]]:
 			var seen_by: Array[Dictionary] = []
 			for viewer_won: bool in [true, false]:
 				var scene: Dictionary = EndSequence.scene_at(row[0], winner, loser, viewer_won)
-				var family: StringName = loser if int(row[1]) == 0 else winner
+				var family: StringName = loser if int(row[2]) == 0 else winner
 				var shown: Array = scene[&"captions"]
 				_count(int(scene[&"shot"]) == row[1] and scene[&"family"] == family
-					and scene[&"caption"] == row[2] and shown.size() == 1 and shown[0] == row[2],
-					"end scene at %.1f s, %s won, viewer won=%s: expected shot %d / %s / one '%s' caption, got %s"
-					% [row[0], winner, viewer_won, row[1], family, row[2], scene])
+					and EndSequence.set_at(row[0]) == row[2] and shown == row[3],
+					"end scene at %.2f s, %s won, viewer won=%s: expected shot %d / %s / captions %s, got %s"
+					% [row[0], winner, viewer_won, row[1], family, row[3], scene])
 				seen_by.append(scene)
 			_count(seen_by[0] == seen_by[1], "end scene at %.1f s, %s won: a winner sees %s, a loser %s"
 				% [row[0], winner, seen_by[0], seen_by[1]])
-	# PT13-2: the jingle follows the scene. prev, now, expected. The sequence starts
-	# with a call from -1 to 0; a skip stops the clock, so it is a frame from t to t.
-	var split: float = EndSequence.SPLIT
+	# Four shots of 2.5 s, then the page for PAGE_HOLD; the set clocks.
+	var starts: Array[float] = []
+	for row: Dictionary in EndSequence.SHOTS:
+		starts.append(float(row["from"]))
+	_count(starts == [0.0, 2.5, 5.0, 7.5] and EndSequence.PAGE_AT == 10.0 and EndSequence.LENGTH == 13.0
+		and EndSequence.WIN_AT == 5.0, "shot table starts %s, page at %.1f, length %.1f" % [
+		starts, EndSequence.PAGE_AT, EndSequence.LENGTH])
+	# at, the scene clock of the set on screen
+	for row: Array in [[0.0, 0.0], [4.0, 4.0], [5.0, 0.0], [9.5, 4.5], [11.0, 6.0]]:
+		_count(is_equal_approx(EndSequence.scene_time(row[0]), row[1]), "scene time at %.1f s: %.2f, expected %.2f"
+			% [row[0], EndSequence.scene_time(row[0]), row[1]])
+	# PT13-2 / PT15-15: the sounds follow the shots. prev, now, expected. The
+	# sequence starts with a call from -1 to 0; a skip stops the clock, so it is a
+	# frame from t to t.
+	var split: float = EndSequence.WIN_AT
+	var paper: float = EndSequence.PAGE_AT
 	for row: Array in [
 		[-1.0, 0.0, &"lose"], [-1.0, 0.016, &"lose"], [0.0, 0.016, &""], [2.0, 2.016, &""],
+		[2.49, 2.51, &""],
 		[split - 0.01, split + 0.006, &"win_scene"], [split - 0.016, split, &"win_scene"],
-		[split, split + 0.016, &""], [split + 1.0, split + 1.016, &""],
+		[split, split + 0.016, &""], [split + 1.0, split + 1.016, &""], [7.49, 7.51, &""],
+		[paper - 0.01, paper + 0.006, &"front_page"], [paper, paper + 0.016, &""],
 		[EndSequence.LENGTH - 0.01, EndSequence.LENGTH + 0.006, &""],
 		[3.5, 3.5, &""], [split - 0.001, split - 0.001, &""],
 	]:
 		var got: StringName = EndSequence.jingle_between(row[0], row[1])
 		_count(got == row[2], "jingle from %.3f to %.3f s: expected '%s', got '%s'" % [row[0], row[1], row[2], got])
-	# Over a whole run at 60 fps: exactly one lose then one win_scene, in that order.
+	# Over a whole run at 60 fps: exactly lose, win_scene, front_page, in that order.
 	var heard: Array[StringName] = []
 	var at: float = -1.0
 	var next: float = 0.0
@@ -772,7 +792,14 @@ func _test_end_scenes() -> void:
 			heard.append(jingle)
 		at = next
 		next += 1.0 / 60.0
-	_count(heard == [&"lose", &"win_scene"], "jingles over a whole run: %s" % [heard])
+	_count(heard == [&"lose", &"win_scene", &"front_page"], "jingles over a whole run: %s" % [heard])
+	# The photo caption names the winners who played.
+	for row: Array in [[[] as Array[String], "Pictured: the Kumar Family."],
+			[["Dad - Ana"] as Array[String], "Pictured: the Kumar Family (Dad - Ana)."],
+			[["Dad - Ana", "Mom - Bot", "Daughter - Jo"] as Array[String],
+				"Pictured: the Kumar Family (Dad - Ana, Mom - Bot and Daughter - Jo)."]]:
+		var got: String = FrontPage.pictured_line("Kumar Family", row[0])
+		_count(got == row[1], "pictured line for %s: '%s'" % [row[0], got])
 
 ## PT12-1: close vs easy by the feud's bundle margin (the receipt's TOTALs), with
 ## the raid margin only when the tally has no raid.
@@ -827,8 +854,10 @@ func _test_end_margin(shipped: Dictionary) -> void:
 	var click: InputEventMouseButton = InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
+	# PT15-15: Enter skips too, but only on the front page.
 	for row: Array in [[space, 2.9, false], [space, 3.0, true], [enter, 5.0, false], [held, 5.0, false],
-			[pad_a, 4.0, true], [click, 5.0, false]]:
+			[pad_a, 4.0, true], [click, 5.0, false], [enter, EndSequence.PAGE_AT - 0.1, false],
+			[enter, EndSequence.PAGE_AT + 0.5, true], [click, EndSequence.PAGE_AT + 0.5, false]]:
 		_count(EndSequence.skips(row[0], row[1]) == row[2], "skip %s at %.1f s: expected %s"
 			% [(row[0] as InputEvent).as_text(), row[1], row[2]])
 
@@ -1609,22 +1638,27 @@ func _test_end_set_clearance() -> void:
 				offender = "(%.0f, %.0f) lands %.0f into %s" % [drop.x, drop.y, reach - gap, box["name"]]
 	_count(offender == "", "luxury: a rain bundle at %s" % offender)
 	made.free()
-	# The camera: two straight push-ins.
+	# PT15-15: the camera: in each shot a slow push-in on a fixed look point (the
+	# eye only nears it), a hard cut between shots, held still on the page.
 	var before: Dictionary = EndSequence.push_in(0.0)
-	var step: float = 0.25
+	var step: float = 0.125
 	var at: float = step
 	while at <= EndSequence.LENGTH + 0.001:
 		var now: Dictionary = EndSequence.push_in(at)
 		if int(now["shot"]) == int(before["shot"]):
-			_count(float(now["distance"]) <= float(before["distance"]) + 0.001
-				and now["ahead"] == before["ahead"] and now["eye"] == before["eye"] and now["look"] == before["look"],
-				"camera at %.2f s: not a straight push-in (%s -> %s)" % [at, before, now])
+			var near_before: float = (before["eye"] as Vector3).distance_to(before["look"])
+			var near_now: float = (now["eye"] as Vector3).distance_to(now["look"])
+			_count(near_now <= near_before + 0.001 and now["look"] == before["look"]
+				and (now["eye"] as Vector3).distance_to(before["eye"]) < 15.0,
+				"camera at %.2f s: not a slow push-in (%s -> %s)" % [at, before, now])
+		else:
+			_count((now["eye"] as Vector3).distance_to(before["eye"]) > 20.0 or int(now["shot"]) == EndSequence.PAGE,
+				"camera at %.2f s: shot %d -> %d is not a cut" % [at, before["shot"], now["shot"]])
 		before = now
 		at += step
-	for shot_at: float in [0.0, EndSequence.SPLIT]:
-		var start: float = float(EndSequence.push_in(shot_at)["distance"])
-		var stop: float = float(EndSequence.push_in(shot_at + (EndSequence.SPLIT if shot_at == 0.0 else EndSequence.LENGTH - EndSequence.SPLIT) - 0.001)["distance"])
-		_count(start - stop >= 80.0, "camera shot from %.1f s pushes in only %.0f" % [shot_at, start - stop])
+	for row: Dictionary in EndSequence.SHOTS:
+		var push: float = (row["eye"] as Vector3).distance_to(row["eye_to"])
+		_count(push >= 10.0 and push <= 80.0, "camera shot %s pushes in %.0f" % [row["name"], push])
 
 ## PT13-5: the one prop a role's body is meant to be on: the winners' son on
 ## the pool's coping (its edge spot), the winners' dad on his bed pile.
@@ -1636,9 +1670,8 @@ func _end_uses(kind: EndSet.Kind, slot: int, thing: String) -> bool:
 ## PT13-5: the moving bodies never clip. Every role's path (`EndSet.pose_at`)
 ## sampled at 30 points over its scene, at 180 and 145 cm, at 2v2 / 3v3 / 4v4:
 ## each body stays FIGURE_RADIUS outside every prop (but the one it is on:
-## `_end_uses`), every other role's seat, the losers' car
-## at that time and, for the others, the son's board; two bodies at the same
-## time stay two radii apart; the board never enters a prop. The mom's lap
+## `_end_uses`) and every other role's seat; two bodies at the same time stay
+## two radii apart (PT15-15: the roles each size plays, `roles_for`). The mom's lap
 ## stays out of the pool, and the bundles in flight are thrown by the slots
 ## there (none by a missing one), in the scene, ending in the water or clear.
 func _test_end_paths() -> void:
@@ -1647,55 +1680,45 @@ func _test_end_paths() -> void:
 	for kind: EndSet.Kind in [EndSet.Kind.SQUALOR, EndSet.Kind.LUXURY]:
 		var label: String = "squalor" if kind == EndSet.Kind.SQUALOR else "luxury"
 		var roles: Array[StringName] = EndSet.SQUALOR_ROLES if kind == EndSet.Kind.SQUALOR else EndSet.LUXURY_ROLES
-		var scene: float = EndSequence.SPLIT if kind == EndSet.Kind.SQUALOR else EndSequence.LENGTH - EndSequence.SPLIT
+		var scene: float = EndSequence.WIN_AT if kind == EndSet.Kind.SQUALOR else EndSet.WIN_SCENE
 		for height: float in [180.0, 145.0]:
 			var seats: Array[Dictionary] = EndSet.role_footprints(kind, height)
 			for slots: int in [2, 3, 4]:
+				# PT15-15: role indices played at this size (2v2: the mom takes the
+				# elder child's gag).
+				var playing: Array[int] = EndSet.roles_for(slots)
 				var things: Array[Dictionary] = EndSet.footprints(kind, EndSet.BUNDLE_SIZE, slots)
 				var worst: String = ""
 				for n: int in SAMPLES:
 					var t: float = scene * n / float(SAMPLES - 1)
 					var bodies: Array[Vector2] = []
-					for slot: int in slots:
-						var at: Vector3 = EndSet.pose_at(roles[slot], t, height).origin
+					for role: int in playing:
+						var at: Vector3 = EndSet.pose_at(roles[role], EndSet.role_time(roles[role], t), height).origin
 						bodies.append(Vector2(at.x, at.z))
-					var moving: Array[Dictionary] = []
-					if kind == EndSet.Kind.SQUALOR:
-						moving.append(EndSet.car_footprint(t))
-						if slots >= 4:
-							moving.append(EndSet.sledge_footprint(t))
-					for slot: int in slots:
-						var body: Vector2 = bodies[slot]
+					for i: int in playing.size():
+						var role: int = playing[i]
+						var body: Vector2 = bodies[i]
 						for box: Dictionary in things:
-							if _end_uses(kind, slot, box["name"]):
+							if _end_uses(kind, role, box["name"]):
 								continue
 							var gap: float = EndSet.outside_by(box, body)
 							if gap < EndSet.FIGURE_RADIUS and worst == "":
-								worst = "slot %d at %.2f s %.0f into %s" % [slot, t, EndSet.FIGURE_RADIUS - gap, box["name"]]
+								worst = "role %d at %.2f s %.0f into %s" % [role, t, EndSet.FIGURE_RADIUS - gap, box["name"]]
 						for seat: Dictionary in seats:
-							if int(seat["slot"]) == slot or int(seat["slot"]) >= slots:
+							if int(seat["slot"]) == role or not playing.has(int(seat["slot"])):
 								continue
 							var gap: float = EndSet.outside_by(seat, body)
 							if gap < EndSet.FIGURE_RADIUS and worst == "":
-								worst = "slot %d at %.2f s %.0f into slot %d's %s" % [slot, t,
+								worst = "role %d at %.2f s %.0f into role %d's %s" % [role, t,
 									EndSet.FIGURE_RADIUS - gap, seat["slot"], seat["name"]]
-						for thing: Dictionary in moving:
-							if thing["name"] == "sledge" and slot == 3:
-								continue
-							var gap: float = EndSet.outside_by(thing, body)
-							if gap < EndSet.FIGURE_RADIUS and worst == "":
-								worst = "slot %d at %.2f s %.0f into the %s" % [slot, t, EndSet.FIGURE_RADIUS - gap, thing["name"]]
-						for other: int in range(slot + 1, slots):
+						for other: int in range(i + 1, playing.size()):
 							var apart: float = body.distance_to(bodies[other])
 							if apart < EndSet.FIGURE_RADIUS * 2.0 and worst == "":
-								worst = "slots %d and %d at %.2f s only %.0f apart" % [slot, other, t, apart]
-					for thing: Dictionary in moving:
-						if thing["name"] != "sledge":
-							continue
-						for box: Dictionary in things:
-							if _footprints_overlap(thing, box) and worst == "":
-								worst = "the board at %.2f s overlaps %s" % [t, box["name"]]
+								worst = "roles %d and %d at %.2f s only %.0f apart" % [role, playing[other], t, apart]
 				_count(worst == "", "%s paths (%d cm, %dv%d): %s" % [label, int(height), slots, slots, worst])
+	# PT15-15: who plays what at each size.
+	for row: Array in [[1, [0]], [2, [0, 2]], [3, [0, 1, 2]], [4, [0, 1, 2, 3]]]:
+		_count(EndSet.roles_for(row[0]) == row[1], "roles for %d: %s" % [row[0], EndSet.roles_for(row[0])])
 	_test_end_bodies()
 	# The mom's lap: a closed loop, out of the pool by her radius, never jumping.
 	var total: float = 0.0
@@ -1714,7 +1737,8 @@ func _test_end_paths() -> void:
 		before = now
 	_count(lap_worst == "", "luxury: the mom's lap %s" % lap_worst)
 	# The bundles in flight, per family size.
-	var expect: Dictionary = {2: ["mom"], 3: ["mom", "daughter"], 4: ["mom", "daughter", "son"]}
+	# PT15-15: at 2v2 the mom fires the cannon and nobody laps.
+	var expect: Dictionary = {2: ["cannon"], 3: ["cannon", "laps"], 4: ["cannon", "laps", "skim"]}
 	var keep: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
 	for slots: int in [2, 3, 4]:
 		var seen: Dictionary = {}
@@ -1725,7 +1749,7 @@ func _test_end_paths() -> void:
 			var start: float = float((legs[0] as Array)[0])
 			var end: Vector3 = (legs[legs.size() - 1] as Array)[3]
 			var where: int = EndSet.landing(Vector2(end.x, end.z), keep)
-			if (start < 0.0 or start > EndSequence.LENGTH - EndSequence.SPLIT) and bad == "":
+			if (start < 0.0 or start > EndSet.WIN_SCENE) and bad == "":
 				bad = "%s's thrown at %.2f s" % [plan["who"], start]
 			if where == 0 and bad == "":
 				bad = "%s's lands on something at %s" % [plan["who"], end]
@@ -1747,12 +1771,12 @@ func _test_end_paths() -> void:
 ## him in a bundle or a prop while he sweeps. No two bundles of a pile touch.
 ## The winners' mom (body and flinging arm): 5 cm clear of every prop, pile and
 ## the pool, the dad, the daughter and her cannon and the son at every sample,
-## at 2v2 / 3v3 / 4v4, and of every bundle at rest on the lawn. The losers'
-## son sits on his board (PT14-4: pelvis over its middle), which slides with
-## him; no SOLD post at 4v4.
+## at 3v3 / 4v4, and of every bundle at rest on the lawn. PT15-15: the dad lies
+## on the pile through all of W1 and W2 (belly 0-1 cm over the top layer); the
+## SOLD post at every size.
 func _test_end_bodies() -> void:
 	const H: float = 180.0
-	var scene: float = EndSequence.LENGTH - EndSequence.SPLIT
+	var scene: float = EndSet.WIN_SCENE
 	var placed: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
 	var props: Array[Dictionary] = []
 	for box: Dictionary in placed:
@@ -1808,11 +1832,17 @@ func _test_end_bodies() -> void:
 	var after: Transform3D = EndSet.pose_at(&"money_angel", land, H)
 	_count(before.origin.distance_to(after.origin) < 2.0 and before.basis.z.dot(after.basis.z) > 0.999,
 		"luxury: the dive lands at %s, he lies at %s" % [before.origin, after.origin])
-	var belly: float = float(EndSet.role_body(&"money_angel", land, H)[0]["bottom"]) - bed_top
-	_count(belly >= 0.0 and belly <= 3.0, "luxury: the dad's belly %.2f over the bed's top" % belly)
+	# PT15-15: he is already lying there as W1 opens (`role_time`), and through
+	# the whole winners' scene his belly rests on the top layer: never below it,
+	# never more than 1 cm over it.
+	_count(is_equal_approx(EndSet.role_time(&"money_angel", 0.0), land), "luxury: the dad starts W1 at %.2f s of his role, lands at %.2f"
+		% [EndSet.role_time(&"money_angel", 0.0), land])
 	var lying: String = ""
 	for n: int in 30:
-		var t: float = land + (scene - land) * n / 29.0
+		var t: float = EndSet.role_time(&"money_angel", scene * n / 29.0)
+		var belly: float = float(EndSet.role_body(&"money_angel", t, H)[0]["bottom"]) - bed_top
+		if (belly < 0.0 or belly > 1.0) and lying == "":
+			lying = "at %.2f s his belly %.2f over the bed's top" % [t, belly]
 		for body: Dictionary in EndSet.role_body(&"money_angel", t, H):
 			for thing: Dictionary in solid:
 				if _boxes_meet(body, thing, 0.0) and lying == "":
@@ -1825,7 +1855,8 @@ func _test_end_bodies() -> void:
 		resting.append(Vector2(drop.x, drop.y))
 	made_set.free()
 	var bundle_reach: float = Vector2(size.x, size.z).length() * 0.5
-	for slots: int in [2, 3, 4]:
+	# (PT15-15: at 2v2 nobody laps.)
+	for slots: int in [3, 4]:
 		var on_lawn: Array[Vector2] = resting.duplicate()
 		var plans: Array[Dictionary] = EndSet.flyers(EndSet.Kind.LUXURY, slots)
 		for plan: Dictionary in plans:
@@ -1836,9 +1867,8 @@ func _test_end_bodies() -> void:
 		for n: int in 61:
 			var t: float = scene * n / 60.0
 			var others: Array[Dictionary] = placed.duplicate()
-			others.append_array(EndSet.role_body(&"money_angel", t, H))
-			if slots > 2:
-				others.append_array(EndSet.role_body(&"cash_cannon", t, EndSet.SLOT_HEIGHTS[2]))
+			others.append_array(EndSet.role_body(&"money_angel", EndSet.role_time(&"money_angel", t), H))
+			others.append_array(EndSet.role_body(&"cash_cannon", t, EndSet.role_height(2, slots)))
 			if slots > 3:
 				others.append_array(EndSet.role_body(&"skim", t, EndSet.SLOT_HEIGHTS[3]))
 			var mom: Array[Dictionary] = EndSet.role_body(&"victory_laps", t, EndSet.SLOT_HEIGHTS[1])
@@ -1850,31 +1880,14 @@ func _test_end_bodies() -> void:
 				if EndSet.outside_by(mom[0], point) < bundle_reach and worst == "":
 					worst = "at %.2f s she runs over a bundle at %s" % [t, point]
 		_count(worst == "", "luxury lap (%dv%d): %s" % [slots, slots, worst])
-	# The son on his board, and the post.
-	var ride: String = ""
-	for n: int in 30:
-		var t: float = EndSequence.SPLIT * n / 29.0
-		var son: Dictionary = EndSet.role_body(&"sign_sledge", t, EndSet.SLOT_HEIGHTS[3])[0]
-		var board: Dictionary = EndSet.sledge_footprint(t)
-		# PT14-4: his pelvis (SLEDGE_SEAT_BACK behind his feet) over the board's middle.
-		var feet: Vector3 = EndSet.pose_at(&"sign_sledge", t, EndSet.SLOT_HEIGHTS[3]).origin
-		var seat: Vector2 = Vector2(feet.x, feet.z) \
-			- EndSet.SQUALOR_FACES[3].normalized() * EndSet.SLOT_HEIGHTS[3] * EndSet.SLEDGE_SEAT_BACK
-		for corner: Vector2 in _footprint_corners(son):
-			if EndSet.outside_by(board, corner) > 0.0 and ride == "":
-				ride = "at %.2f s his body is off the board at %s" % [t, corner]
-		if (float(son["bottom"]) < float(board["top"]) or seat.distance_to(board["centre"]) > 0.5) \
-				and ride == "":
-			ride = "at %.2f s his bottom %.1f, the board's top %.1f, %.1f off its middle" % [t, son["bottom"],
-				board["top"], seat.distance_to(board["centre"])]
-	_count(ride == "", "squalor: the son on his board %s" % ride)
+	# PT15-15: the SOLD board stays on its post at every size (no sledge).
 	var posts: Array[int] = []
-	for slots: int in [3, 4]:
+	for slots: int in [2, 3, 4]:
 		var found: int = 0
 		for box: Dictionary in EndSet.footprints(EndSet.Kind.SQUALOR, size, slots):
 			found += 1 if box["name"] == "sold_post" else 0
 		posts.append(found)
-	_count(posts[0] == 1 and posts[1] == 0, "squalor: SOLD posts at 3v3 / 4v4: %s, expected [1, 0]" % [posts])
+	_count(posts == [1, 1, 1], "squalor: SOLD posts at 2v2 / 3v3 / 4v4: %s, expected [1, 1, 1]" % [posts])
 
 ## Whether two footprints with heights (`EndSet.footprints` form) meet: their
 ## heights overlap and they overlap on the ground.
