@@ -77,19 +77,21 @@ const BUILT_IN: Dictionary = {
 ## L1: close on the losers' dad (EndSet.SQUALOR_SPOTS[0], sitting, face to the
 ## road), waist up, a little from his left. L2: the toaster's spot and the bin
 ## (SQUALOR_SPOTS[2], the fire at EndSet.fire_point), the dad at the left edge.
-## W1: from beside the dad's bed pile (LUXURY_PILES[0]) along the lawn, the dad
-## lying on the right third, the mom's lap on the pool's far side on the left.
-## W2: from over the pool's water, broadside to the cannon's shots (LUXURY_SPOTS[2]
-## firing toward -x), the pool in the foreground.
+## W1: from the lawn beside the dad's bed pile (LUXURY_PILES[0]), the dad lying
+## on it in the middle of the frame (the first cut had him half off the right
+## edge; the mom's lap is too far round the pool to share his frame: she is
+## off W1, REVIEW). W2: from behind the pool's near end, the water across the
+## bottom of the frame, the daughter's cannon (LUXURY_SPOTS[2], firing toward
+## -x) right of the middle; this frame becomes the front page's photo.
 const SHOTS: Array[Dictionary] = [
 	{"name": &"L1", "from": 0.0, "set": 0,
 		"eye": Vector3(100.0, 122.0, 172.0), "eye_to": Vector3(92.0, 118.0, 142.0), "look": Vector3(60.0, 98.0, 0.0)},
 	{"name": &"L2", "from": 2.5, "set": 0,
 		"eye": Vector3(232.0, 124.0, 236.0), "eye_to": Vector3(224.0, 119.0, 204.0), "look": Vector3(200.0, 84.0, 20.0)},
 	{"name": &"W1", "from": 5.0, "set": 1,
-		"eye": Vector3(700.0, 150.0, -200.0), "eye_to": Vector3(660.0, 142.0, -204.0), "look": Vector3(451.0, 97.0, -222.0)},
+		"eye": Vector3(690.0, 135.0, -160.0), "eye_to": Vector3(665.0, 128.0, -182.0), "look": Vector3(500.0, 50.0, -330.0)},
 	{"name": &"W2", "from": 7.5, "set": 1,
-		"eye": Vector3(179.0, 135.0, 368.0), "eye_to": Vector3(158.0, 128.0, 309.0), "look": Vector3(40.0, 90.0, -27.0)},
+		"eye": Vector3(240.0, 185.0, 520.0), "eye_to": Vector3(225.0, 175.0, 470.0), "look": Vector3(70.0, 10.0, -40.0)},
 ]
 ## When the winners' set starts (its scene clock's zero), when the front page
 ## opens, and the whole length (the page shows PAGE_HOLD).

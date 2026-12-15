@@ -210,12 +210,21 @@ func _process(delta: float) -> void:
 		return
 	_fade = minf(_fade + delta / FADE, 1.0)
 	modulate = Color(1.0, 1.0, 1.0, _fade)
+	# The wrapped labels know their height only once the sheet has its width (a
+	# first pass wraps them word by word and grows the sheet): fit it again while
+	# it fades in.
+	_layout()
 
 func _layout() -> void:
 	if _paper == null:
 		return
 	var view: Vector2 = size if size.x > 0.0 else get_viewport_rect().size
 	var paper: Vector2 = paper_size(view)
+	# The wrapped lines get their widths first, so their heights are right.
+	var inner: float = paper.x - 2.0 * PAD
+	_headline.custom_minimum_size.x = inner
+	_caption.custom_minimum_size.x = inner
+	_classified.custom_minimum_size.x = inner * 0.5
 	_paper.custom_minimum_size = paper
 	_paper.size = paper
 	_paper.position = (view - paper) * 0.5

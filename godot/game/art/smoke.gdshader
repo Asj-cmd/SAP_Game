@@ -8,9 +8,11 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform float seed = 0.0;
 uniform float speed = 1.0;
-uniform float opacity = 0.5;
-uniform vec3 low_colour = vec3(0.24, 0.23, 0.22);
-uniform vec3 high_colour = vec3(0.6, 0.6, 0.6);
+// (The first frames: at 0.5 with a darker grey the plume did not show against
+// the brick wall at all.)
+uniform float opacity = 0.85;
+uniform vec3 low_colour = vec3(0.42, 0.41, 0.4);
+uniform vec3 high_colour = vec3(0.78, 0.78, 0.78);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -59,7 +61,7 @@ void fragment() {
 	float half_width = 0.1 + 0.32 * y;
 	float plume = 1.0 - smoothstep(half_width * 0.35, half_width, abs(x + drift));
 	float fade = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.5, 1.0, y));
-	float alpha = plume * fade * smoothstep(0.3, 0.72, n) * opacity;
+	float alpha = plume * fade * smoothstep(0.22, 0.6, n) * opacity;
 	if (alpha < 0.01) {
 		discard;
 	}
