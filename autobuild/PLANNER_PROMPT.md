@@ -20,9 +20,9 @@ turns and about 15 minutes: be quick and concrete.
    - **Files likely touched**: paths. Check that they exist (Glob/Grep); say "new" for files to create.
    - **Done means** (exact checks): which tests and numbers must hold; the gate is the full
      `node autobuild/verify.mjs`, run ONCE by the worker at the end, just before committing, never at
-     the start (testing diet, `PROMPT.md`). Only for the tasks PT15-4, PT15-7, PT15-8, PT15-9, PT15-12, PT15-13, PT15-14, PT15-15, PT15-17, PT16-3 and PT16-4 add which ONE
-     capture set to shoot at the end, which views, what each must show, and that one redo is the most
-     allowed. For every other task name no frames, sheets, sweeps or probes.
+     the start (testing diet, `PROMPT.md`). Only for the tasks PT17-1, PT17-2, PT17-3, PT17-4, PT17-5, PT17-6 and PT17-7 add which ONE
+     capture set to shoot at the end, which views, what each must show, and that two redo rounds are the
+     most allowed (PT17-7: up to four check rounds). For every other task name no frames, sheets, sweeps or probes.
    - **Do NOT**: the tempting wrong turns for this task (for example bot-balance work, sweeps, new
      test files, touching collision or the sim from art work, copying another game's designs,
      anything outside the task).
@@ -30,7 +30,7 @@ turns and about 15 minutes: be quick and concrete.
    and `DECISIONS.md` win.
 
 4. **REDO.** You do not capture or judge frames, EXCEPT when the top entry of `PROGRESS.md` is one of
-   the tasks PT15-4, PT15-7, PT15-8, PT15-9, PT15-12, PT15-13, PT15-14, PT15-15, PT15-17, PT16-3 or PT16-4 (testing diet, `PROMPT.md`). Then, and only then, open the
+   the tasks PT17-1, PT17-2, PT17-3, PT17-4, PT17-5, PT17-6 or PT17-7 (testing diet, `PROMPT.md`). Then, and only then, open the
    frames that worker already made with the Read tool (never shoot new ones) and judge them yourself
    against `STYLE.md` and what the task asked for: say what you actually see, not what should be there.
    For any other top entry, skip this step. For each thing that looks wrong or unfinished, write a fix as a line starting `REDO:` at

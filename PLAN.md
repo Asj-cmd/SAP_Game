@@ -1035,6 +1035,140 @@ are.
   that the exe and the Mac app carry the icon. **Frames allowed: an icon sheet at 16, 32, 64 and 256 px, and
   the splash, at the end, at most one redo.**
 
+## Playtest 17 (user, 2026-12-15): do these next, in this order
+
+Written from the user's sixteenth playtest (the user played the new ending and described screenshots). The
+code facts were found by quick lookups on 2026-12-15 (file:line as of then); the planner's brief reads the
+code again. Order: PT17-1 to PT17-7 as listed. Planner and workers are Opus; no task is tagged with a worker
+model. **The user wants the ending done properly: take as many sessions as each task needs (leave it `[~]`
+with a note in `PROGRESS.md` and carry on next session), look at every shot's frame and fix what looks wrong
+before ticking. Never tick a task the user would still see broken.** Frames: every PT17 task may capture
+them, one set at the end plus up to two redo rounds (`PROMPT.md`); PT17-7 as stated there. Where a task asks
+for tests, add the checks to the existing test files and raise their counts in
+`autobuild/test_baseline.json`. Run the full `verify.mjs` once at the end of each task.
+
+**Assets:** CC0 first, CC-BY with credit (for this playtest this widens D10's CC0-only rule; every CC-BY
+file is credited in `CREDITS.md`); log every file in `ASSETS.md` and `CREDITS.md`; nothing paid, nothing
+behind a login (if a source needs one, write exact steps in `BLOCKED.md` and carry on). **No melody, riff,
+chord progression or sample copied from any real song or game.** No real currency, newspaper masthead or
+brand. Stay inside the P1-1 budgets on the GT 730M, High and Low presets. The characters stay as they are
+unless a task says otherwise.
+
+- [ ] **PT17-1 Stuck after the front page in fullscreen.** In fullscreen (1920x1080) the newspaper is drawn
+  small on the left, a black box shows in the top-left corner, and "Save picture" and "Continue" never
+  appear, so the game is stuck; in a smaller window it works. Find why the layout or viewport size differs
+  in fullscreen (`front_page.gd` `_layout` uses `size` or `get_viewport_rect`; content scale; the PT16-6 3D
+  resolution; the photo viewport) and fix it. Space and Enter always continue; if the page hasn't continued
+  after 30 s, it continues by itself. Layout tests at 1366x768, 1600x900, 1920x1080 and 2560x1440, windowed
+  and fullscreen, and at 2x (Retina) scale; frames at each. Facts: `FrontPage._layout` (`front_page.gd`
+  about line 218) sizes the sheet with `paper_size(view)` (0.88 of the height at aspect 1.15, keeping
+  `SIDE_ROOM` 250 px each side) and puts the buttons to the RIGHT of the sheet (about line 234), so a wrong
+  `view` puts them off-screen; `MatchHudDriver._apply_ui_scale` (`match_hud_driver.gd` about line 22) sets
+  the window's `content_scale_factor` from the screen scale and the window fit on every resize; PT16-6 added
+  the high-DPI 3D scale. `EndSequence` (`end_sequence.gd`): the page shows for `PAGE_HOLD` 3 s, and moving
+  the mouse or clicking on it holds the page (about lines 22 and 106); the 30 s limit applies even while
+  held. Today only Space or a pad's A skips (about line 417); add Enter. Make `_layout` a pure function of
+  the view size and scale so the tests can call it.
+
+- [ ] **PT17-2 Realistic cash.** The bundles are bright mint green and don't read as money. Redesign as a
+  fictional banknote (no real currency): muted grey-green paper with a fine engraved pattern, an oval
+  portrait of a blank-faced mannequin, "100" in the corners and "BANK OF THE FEUD"; stacks show the edges of
+  individual notes, slightly uneven, with a tan paper band printed with the amount. Same size and collision.
+  Use it everywhere (vaults, carried, thrown, piles, ending, front page, any HUD bundle). Frames: close-up,
+  carried, a pile. Facts: the bundle is built by `godot/tools/build_cash.gd` into
+  `res://art/models/cash.glb` (PT15-9; origin at the bottom centre, which `CarrySystem` relies on); its four
+  material names (NotePale, NoteDeep, Band, Seal) are dressed by the theme (`ArtTheme.dress`, colours in
+  `default_theme.tres`), which is where the mint green comes from. Make the note and band textures at build
+  time (a tool writing PNGs; the engraving, portrait and lettering drawn in code or from CC0 sources) and
+  keep them small enough for the budgets (mipmapped; the note's detail must not shimmer at a distance). The
+  ending's bundles use `BUNDLE_SIZE` (`end_set.gd` about line 231) and `EndFlow._end_bundle_mesh`
+  (`end_flow.gd` about line 218); find every other place a bundle or a cash icon is drawn (HUD, receipt,
+  front page, menus) and switch it. The app icon (PT15-17) stays unless the user asks.
+
+- [ ] **PT17-3 Above the vaults.** Every vault has a code-built "banner" (cloth, emblem disc, fringe) over
+  it; it looks ugly and fake. Replace the code-built wall dressing above and around the vaults, and any
+  other code-built dressing that looks fake (art, clocks, curtains, shelves), with believable household
+  objects. Each house gets the same set of objects in its own style so the two houses differ: e.g. above the
+  bedroom vault a framed family portrait of the four blank-faced members (one house a classic gilt oval
+  frame, the other a modern canvas print); in the study a trophy shelf or framed certificate (gold in one
+  house, silver in the other). Real CC0 models or carefully made textures; nothing abstract. Frames: every
+  vault room in both houses. Facts: the banner is `_banner` in `game/art/furniture_dresser.gd` (about line
+  252: a gold rod, a cloth in the family's colour, an emblem disc, a fringe); the framed pictures there are
+  code-built abstract designs (about line 178); PT15-12's realistic pieces live in
+  `res://art/props/polyhaven/` and are NOT merged (each keeps its own LODs, about line 80). The family
+  portraits: render the real family models (blank faces, as they are) to an image with a tool at build time
+  and commit the PNG, one per house in its own frame style. Art never feeds collision or the sim.
+
+- [ ] **PT17-4 Winners' jingle.** The kazoo "ta-da" sounds average. The user wants something savage and
+  cocky in the spirit of West Coast G-funk or a classic open-world crime-game theme, but entirely original.
+  Make 3 candidates of 3 to 5 s: (a) a synthesized original G-funk swagger (slow heavy beat, sparse piano
+  stabs, deep bass, a high gliding whistle-like synth lead); (b) and (c) edited from CC0 or CC-BY hip-hop
+  loops (credited) into a stinger ending on a hit. Level-matched, no clipping. Use (a) by default; put all
+  three in `art/audio/music/candidates/` and list them in `HOW_TO_PLAY.md` so the user can listen and pick;
+  mark REVIEW. Keep the losers' sad trombone. Facts: the jingles are made by `godot/tools/make_jingles.gd`;
+  today's files are `godot/art/audio/music/jingle_winners.ogg` (the kazoo), `jingle_lose.ogg` and
+  `front_page.ogg`; `candidates/` already holds PT15-16's alternates (`jingle_winners_b.ogg`, `_c`, and the
+  others), and `HOW_TO_PLAY.md` lists them (about line 498). Do not overwrite or delete those: give the new
+  three new names (for example `jingle_winners_gfunk_a.ogg`, `_b`, `_c`). Check the level against the other
+  jingles with `tools/decode_audio.gd` or `tools/audio_probe.gd`. Nothing in `candidates/` ships in the exe.
+  No frames needed (audio).
+
+- [ ] **PT17-5 Ending shots.** Rebuild the end sequence to this storyboard (about 14 s, Space skips after 3
+  s). All members of both families appear, two per shot; every gag reads in a still frame; every motion runs
+  at a natural speed (the mom's run played in slow motion: match every walk or run clip's playback to its
+  ground speed, everywhere in the game); nothing clips; real props.
+
+  1. Losers A (about 3 s): dad sobbing into a noodle cup on the kerb; mom running a yard sale: a table
+     of their things with price tags (TV, lamp, and a tag on dad: "DAD - OFFERS").
+  2. Losers B (about 3 s): the son toasting one noodle over the bin fire; the daughter shaking an
+     empty piggy bank upside down until one coin falls out.
+  3. Winners A (about 3 s): dad on his back on the cash pile doing a "money angel"; mom fanning
+     herself with a fan of notes and doing a small smug dance.
+  4. Winners B (about 3 s): the son with the leaf blower blowing notes over the fence into the losers'
+     yard; the daughter lounging in the gold bathtub full of cash, in sunglasses. No cash cannon, no cash
+     thrown into the pool.
+  5. Photo (about 1 s): the winning family lines up in front of their house for a smug family photo,
+     cash fanned; flash and shutter sound; this frame becomes the newspaper photo.
+
+  Write the storyboard into `autobuild/ENDING_STORYBOARD.md` with one frame per shot in
+     `autobuild/slice/ending_board.png`, for both families as winners and at 2v2, 3v3 and 4v4 (smaller
+     families drop members by a fixed rule, written in the storyboard). Facts: the shots are
+     `EndSequence.SHOTS` (`end_sequence.gd` about line 86: L1, L2, W1, W2 at 2.5 s each, the page at
+     `PAGE_AT` 10 s, `SKIP_AFTER` 3 s); the sets, props and roles are in `end_set.gd` (about 1580 lines;
+     `SQUALOR_ROLES` noodle_sob, slump, toast_noodle, sulk and `LUXURY_ROLES` money_angel, victory_laps,
+     cash_cannon, skim, about lines 50-51; the cannon about line 153). In matches `FigureAnimator` sets each
+     walk or jog clip's playback from its `stride_speed` so feet do not slide (`figure_animator.gd` about
+     lines 15 and 114); the ending moves the mom at its own speed with `JOG_STRIDE` (`end_set.gd` about line
+     108), which is where the slow motion comes from. Use one rule for every place a figure walks or runs
+     (matches, the ending, the menu backdrop, the lobby line-up) and test it. Names and bodies follow PT15-2
+     (`ArtTheme.member_for`, Kid Swap). The camera, flash and shutter sound are new; the shutter and the
+     flash happen on the photo frame that the front page uses (PT17-6).
+
+- [ ] **PT17-6 Newspaper finish.** After the photo, the newspaper spins in (rotating and zooming from small
+  to large, about 1 s, with a whoosh; an original masthead, not any real paper's), lands filling about 85%
+  of the screen height, then a big red rubber stamp thumps onto it ("RICH!") with a stamp sound and a tiny
+  shake. Headline: the winners' caption; photo: the family photo from shot 5 at full resolution, large and
+  sharp; the "Pictured:" line; the Classifieds corner gets a small photo of the losers on the kerb and the
+  losers' caption. "Save picture" renders the page off-screen at high resolution (at least 2048 px wide),
+  saves it to Pictures/Cash Grab and shows the path with an "Open folder" button; "Continue" goes on to the
+  receipt. Frames: the page at three sizes, and the saved PNG. Facts: the page is `game/match/front_page.gd`
+  (about 300 lines; `PAPER_HEIGHT_SHARE` 0.88, `TILT_DEG`; the words come from `content/words.cfg`); the
+  winners' names under the photo come from `end_flow.gd` (about line 160). `save_picture` (about line 280)
+  grabs the SCREEN (`get_viewport().get_texture().get_image()`) and crops the sheet out of it, so the saved
+  picture is only as big as the sheet on screen; render the page into its own `SubViewport` at 2048 px wide
+  or more instead. The folder is `picture_folder()` (about line 270, the system's Pictures folder); "Open
+  folder" can use `OS.shell_show_in_file_manager`. The new sounds (whoosh, stamp) go through `GameAudio`
+  like the others. Keep PT17-1's layout rules (buttons always on screen, Space and Enter, 30 s).
+
+- [ ] **PT17-7 Ending check, until clean.** Watch the whole ending (shots, photo, newspaper, receipt,
+  buttons) with Green winning and with Orange winning, at 2v2, 3v3 and 4v4, Kid Swap on and off, windowed
+  and fullscreen. List every problem in `PROGRESS.md` (clipping, floating, wrong speed, unreadable gag,
+  missing member, text overflow, wrong names, stuck screen) and fix them; repeat until a round finds
+  nothing, up to four rounds (anything left after that goes to the user as a list). Finish with a short note
+  for the user on what to look at. Frames: one set per round (every shot, the photo, the page, the receipt
+  and the buttons for each case above); a round's set may be taken again after its fixes. The note for the
+  user goes at the top of `PROGRESS.md` and in `godot/PLAYTEST.md`.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,

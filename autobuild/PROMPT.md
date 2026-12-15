@@ -17,10 +17,11 @@ Milestone: a friends playtest. Prefer a working, simple version over a polished 
 - Run the full `node autobuild/verify.mjs` ONCE per task, at the end, just before committing. Never
   at the start of a session. Run `node autobuild/verify.mjs --quick` only if you suspect you broke
   something.
-- No frame captures, contact sheets, sweeps or probes, unless the task is PT15-4, PT15-7, PT15-8, PT15-9, PT15-12, PT15-13, PT15-14, PT15-15, PT15-17, PT16-3 or PT16-4.
-  For those eleven (PT15-4: the finished bill at 1366x768 and 1920x1080; PT15-7: one jailed view; PT15-8: one per emote; PT15-9: close-up and carried; PT15-12: one before/after set of every room; PT15-13: one before/after set; PT15-14: the same views in Standard and Rich, plus `autobuild/slice/lighting_compare.png`; PT15-15: one per shot plus the front page; PT15-17: an icon sheet at 16, 32, 64 and 256 px, and the splash; PT16-3: one guest view mid-match; PT16-4: the connecting card and the "Couldn't reach the host" card; for a before/after set the "before" half is shot before the first change): ONE capture set, at the end, opened with the Read tool and described in
-  `PROGRESS.md` as what each frame actually showed (not what it should have shown), and at most ONE
-  redo of what looks wrong. Every other task is verified by tests and numbers only.
+- No frame captures, contact sheets, sweeps or probes, unless the task is PT17-1, PT17-2, PT17-3, PT17-4, PT17-5, PT17-6 or PT17-7.
+  For those seven (PT17-1: the front page at 1366x768, 1600x900, 1920x1080 and 2560x1440, windowed and fullscreen, and at 2x scale; PT17-2: close-up, carried, a pile; PT17-3: every vault room in both houses; PT17-4: none (audio); PT17-5: one per shot for both families as winners at 2v2, 3v3 and 4v4 (`autobuild/slice/ending_board.png`); PT17-6: the page at three sizes and the saved PNG; PT17-7: one set per check round, as the task says): ONE capture set, at the end, opened with the Read tool and described in
+  `PROGRESS.md` as what each frame actually showed (not what it should have shown), and up to TWO
+  redo rounds of what looks wrong (PT17-7: up to four check rounds; a PT17 task may take several sessions:
+  leave it `[~]` with a note rather than tick a shot that still looks wrong). Every other task is verified by tests and numbers only.
 - While working you may run the one test file for what you changed (`tests/*_test.gd`, with Godot).
 - Never repeat a check that already passed in this session. (A check on code you have changed since
   is a new check.)
