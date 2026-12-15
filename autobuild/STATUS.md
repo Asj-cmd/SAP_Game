@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 3 ended (exit 0, new commits)
 - Task: PT17-2
 - Model: opus
 - Session: 3
-- Usage: weekly 33%
-- Last commit: PT17-2 (part): not started, usage wrap-up note
-- Updated: 2026-12-15T19:23:00.945Z (Tue, Dec 15, 2:23 PM, New York)
+- Usage: 5-hour 41%, weekly 37%
+- Last commit: PT17-2: realistic banknote cash (Bank of the Feud note, strap, HUD icon)
+- Updated: 2026-12-15T19:52:30.150Z (Tue, Dec 15, 2:52 PM, New York)
