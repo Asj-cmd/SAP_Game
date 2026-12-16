@@ -95,6 +95,9 @@ func _update_end_sequence(delta: float) -> void:
 		main._end.advance(delta)
 		if not skipped:
 			_play_end_jingle(EndSequence.jingle_between(before, main._end.elapsed, _end_plan))
+			# PT17-6: the front page's own sounds (the stamp landing).
+			for cue: StringName in main._end.take_cues():
+				_play_end_jingle(cue)
 		_animate_end_cast()
 		if main._end.finished:
 			print("END_SEQUENCE done after %.1f s; results" % main._end.elapsed)

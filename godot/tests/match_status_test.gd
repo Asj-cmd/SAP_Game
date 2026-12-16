@@ -682,7 +682,7 @@ func _test_end_captions() -> void:
 	# placeholder left and wraps to at most FrontPage.HEADLINE_LINES lines as the
 	# front page's headline at 1600x900 (the display font at HEADLINE_SIZE).
 	var font: Font = UiTheme.display_font()
-	var box: float = FrontPage.headline_width(Vector2(1600.0, 900.0))
+	var box: float = FrontPage.headline_width()
 	var size: int = FrontPage.HEADLINE_SIZE
 	var lines_at_most: float = float(FrontPage.HEADLINE_LINES)
 	var line_height: float = font.get_height(size)

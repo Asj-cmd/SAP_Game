@@ -22,6 +22,9 @@ const JOBS = [
   ['front_page', 'page', '', EFFECT_PEAK_DB],
   // PT17-5: the family photo's shutter (the front page's two clicks and spring, no press).
   ['photo_shutter', 'page', 'shutter', EFFECT_PEAK_DB],
+  // PT17-6: the newspaper spinning in, and the "RICH!" rubber stamp landing on it.
+  ['page_whoosh', 'page', 'whoosh', EFFECT_PEAK_DB],
+  ['page_stamp', 'page', 'stamp', EFFECT_PEAK_DB],
   ['candidates/jingle_lose_b', 'lose', 'b', MUSIC_RMS_DB],
   ['candidates/jingle_lose_c', 'lose', 'c', MUSIC_RMS_DB],
   ['candidates/jingle_winners_b', 'win', 'b', MUSIC_RMS_DB],

@@ -453,6 +453,25 @@ static func _thunk(low: PackedFloat32Array, mid: PackedFloat32Array, high: Packe
 			crackle *= 0.9985
 			high[start + int(0.015 * RATE) + i] += level * 0.35 * crackle * exp(-t / 0.14) * rng.randf_range(-1.0, 1.0)
 
+## PT17-6: a whoosh `seconds` long into `out` from `at`: noise through a resonant
+## band-pass (state-variable) whose centre sweeps 350 -> 2600 -> 700 Hz, swelling to
+## its loudest at 70 % and closing fast.
+static func _whoosh(out: PackedFloat32Array, rng: RandomNumberGenerator, at: float, seconds: float) -> void:
+	var start: int = int(at * RATE)
+	var band: float = 0.0
+	var low: float = 0.0
+	for i: int in int(seconds * RATE):
+		var t: float = float(i) / RATE / seconds
+		var hz: float = 350.0 + 2250.0 * sin(PI * minf(t / 0.8, 1.0) * 0.5) if t < 0.8 \
+			else 2600.0 - 1900.0 * (t - 0.8) / 0.2
+		var f: float = 2.0 * sin(PI * hz / RATE)
+		var x: float = rng.randf_range(-1.0, 1.0)
+		var high: float = x - low - 0.45 * band
+		band += f * high
+		low += f * band
+		var env: float = pow(sin(PI * 0.5 * minf(t / 0.7, 1.0)), 2.0) * (1.0 - smoothstep(0.72, 1.0, t))
+		out[start + i] += env * band
+
 func _page(variant: String) -> Array[PackedFloat32Array]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1015
@@ -463,6 +482,19 @@ func _page(variant: String) -> Array[PackedFloat32Array]:
 	var high: PackedFloat32Array = _buffer(length)
 	var ping: PackedFloat32Array = _buffer(length)
 	match variant:
+		"whoosh": # PT17-6: the newspaper spinning in: air rushing past, rising then falling, a paper slap as it lands
+			length = 1.2 + TAIL
+			click = _buffer(length)
+			low = _buffer(length)
+			mid = _buffer(length)
+			high = _buffer(length)
+			ping = _buffer(length)
+			_whoosh(ping, rng, 0.0, 1.0)
+			_thunk(low, mid, high, rng, 0.98, 0.35, 120.0, 70.0, 0.05, true)
+		"stamp": # PT17-6: a rubber stamp thumped onto the sheet: a dull knock on the desk, a rubbery slap
+			_thunk(low, mid, high, rng, 0.0, 1.0, 170.0, 75.0, 0.055, false)
+			_click(click, rng, 0.0, 0.35, 0.003)
+			_ping(ping, 0.004, 620.0, 0.05, 0.012)
 		"shutter": # PT17-5: the family photo: the shipped page's shutter alone, no press
 			_click(click, rng, 0.0, 0.75, 0.004)
 			_click(click, rng, 0.042, 1.0, 0.006)

@@ -105,6 +105,8 @@ const SHOTS: Array[Dictionary] = [
 ## over FLASH_FADE.
 const PHOTO_FLASH: float = 0.5
 const FLASH_FADE: float = 0.18
+## PT17-6: this far into the losers' first shot their small Classifieds photo is taken.
+const KERB_GRAB: float = 1.6
 ## With every member there (`full_plan`): when the winners' set starts (its
 ## scene clock's zero), when the front page opens, and the whole length (the
 ## page shows PAGE_HOLD). A smaller plan has its own (`win_at`, `page_at`).
@@ -325,6 +327,15 @@ static func win_at(shots: Array[Dictionary] = []) -> float:
 static func length_of(shots: Array[Dictionary] = []) -> float:
 	return page_at(shots) + PAGE_HOLD
 
+## PT17-6: when the losers' small photo for the page's Classifieds is taken:
+## KERB_GRAB into the losers' first shot (L-A, or L-B if it is the only one), held
+## inside it; -1 with no losers' shot.
+static func kerb_at(shots: Array[Dictionary] = []) -> float:
+	for row: Dictionary in _or_full(shots):
+		if int(row["set"]) == 0:
+			return float(row["from"]) + minf(KERB_GRAB, float(row["length"]) - 0.1)
+	return -1.0
+
 ## When the photo's flash goes off in `shots` (-1: no photo shot).
 static func flash_at(shots: Array[Dictionary] = []) -> float:
 	for row: Dictionary in _or_full(shots):
@@ -431,6 +442,14 @@ static func push_in(at: float, shots: Array[Dictionary] = []) -> Dictionary:
 var shots_plan: Array[Dictionary] = []
 var _flash: ColorRect = null
 var _photo: Texture2D = null
+## PT17-6: the losers on the kerb, for the page's Classifieds (`kerb_at`).
+var _kerb: Texture2D = null
+
+## The sounds the front page wants now (&"page_stamp"); EndFlow plays them.
+func take_cues() -> Array[StringName]:
+	if _page == null:
+		return []
+	return _page.take_cues()
 
 ## Starts the sequence in `viewport`. `sets[0]` / `sets[1]` frame the losers'
 ## and the winners' sets: {centre (row middle at the feet), out (the way out of
@@ -446,6 +465,7 @@ func begin(viewport: Node, sets: Array[Dictionary], won_view: bool, win_line: St
 	_loss_line = loss_line
 	_pictured = pictured
 	_photo = null
+	_kerb = null
 	if _camera == null or not is_instance_valid(_camera) or _camera.get_parent() != viewport:
 		if _camera != null and is_instance_valid(_camera):
 			_camera.queue_free()
@@ -455,7 +475,7 @@ func begin(viewport: Node, sets: Array[Dictionary], won_view: bool, win_line: St
 		_camera.far = ChaseCamera.FAR_PLANE
 		viewport.add_child(_camera)
 	_layer.visible = true
-	_page.visible = false
+	_page.close()
 	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_page_open = false
 	_held = false
@@ -479,6 +499,9 @@ func advance(delta: float) -> void:
 		# The frame on screen now (the last one drawn, before the flash shows)
 		# is the photo.
 		_photo = _grab_screen()
+	var kerb: float = kerb_at(shots_plan)
+	if kerb >= 0.0 and before < kerb and elapsed >= kerb:
+		_kerb = _grab_screen()
 	_flash.color = Color(1.0, 1.0, 1.0, flash_alpha(elapsed, shots_plan))
 	if elapsed >= page_at(shots_plan) and not _page_open:
 		_open_page()
@@ -496,7 +519,7 @@ static func page_done(at: float, held: bool, shots: Array[Dictionary] = []) -> b
 ## Ends it: the page hides and `chase` is the seat's camera again.
 func end(chase: Camera3D) -> void:
 	_layer.visible = false
-	_page.visible = false
+	_page.close()
 	_page_open = false
 	if _flash != null:
 		_flash.color = Color(1.0, 1.0, 1.0, 0.0)
@@ -522,7 +545,7 @@ func _grab_screen() -> Texture2D:
 func _open_page() -> void:
 	_page_open = true
 	var photo: Texture2D = _photo if _photo != null else _grab_screen()
-	_page.open(photo, _win_line, _loss_line, _pictured, Time.get_datetime_dict_from_system())
+	_page.open(photo, _win_line, _loss_line, _pictured, Time.get_datetime_dict_from_system(), _kerb)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 ## Where the camera is `elapsed` seconds in.

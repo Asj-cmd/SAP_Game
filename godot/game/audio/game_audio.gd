@@ -96,7 +96,11 @@ const EVENTS: Dictionary = {
 	# PT15-16 (REVIEW): the front page: a camera shutter, then a printing-press thunk
 	# at 0.35 s (0.8 s, `tools/make_jingles.gd`). On SFX like the receipt's stamp; its
 	# loudest 100 ms (-11.5 dBFS) is the stamp's as played (-10.4 at -1 dB).
-	&"front_page": {"files": ["front_page"], "db": 0.0, "path": "res://art/audio/music/front_page.ogg", "class": &"fixed"},
+	# PT17-6 (REVIEW): the page now spins in, so it opens with a whoosh and a paper slap
+	# as it lands (1.4 s); the shutter went to the photo (PT17-5). `front_page.ogg` stays
+	# in the music folder, unused. `page_stamp` is the "RICH!" rubber stamp landing on it.
+	&"front_page": {"files": ["page_whoosh"], "db": -4.0, "path": "res://art/audio/music/page_whoosh.ogg", "class": &"fixed"},
+	&"page_stamp": {"files": ["page_stamp"], "db": -2.0, "path": "res://art/audio/music/page_stamp.ogg", "class": &"fixed"},
 	# PT17-5 (REVIEW): the family photo's flash: the front page's shutter alone (two
 	# clicks and a spring tick, 0.3 s, `tools/make_jingles.gd` page "shutter").
 	&"shutter": {"files": ["photo_shutter"], "db": 0.0, "path": "res://art/audio/music/photo_shutter.ogg", "class": &"fixed"},
