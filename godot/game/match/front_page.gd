@@ -146,6 +146,8 @@ var _saving: bool = false
 var _saved_path: String = ""
 var _cues: Array[StringName] = []
 var _auto_saved: bool = false
+## Frames left to lay the buttons out again (after a save changes the column).
+var _relayout: int = 0
 
 func _ready() -> void:
 	# PT17-1: anchors AND offsets. `set_anchors_preset` alone, called here (already in
@@ -381,9 +383,10 @@ func _fit_paper() -> void:
 	_paper.custom_minimum_size = Vector2(DESIGN)
 	_paper.size = Vector2(DESIGN)
 
-## The stamp over the photo's top right corner, a little past its edges.
+## The stamp in the photo's top right corner, its turned box inside the photo
+## (clear of the headline above and the sheet's edge).
 func _place_stamp() -> void:
-	_stamp.position = Vector2(_photo.size.x - _stamp.size.x * 0.92, -_stamp.size.y * 0.12)
+	_stamp.position = Vector2(_photo.size.x - _stamp.size.x - 26.0, 34.0)
 
 ## Shows the page: `photo` (may be null: a plain dark photo), the win caption as
 ## the headline, the loss caption in the Classifieds beside `kerb` (the losers on
@@ -443,6 +446,10 @@ func _process(delta: float) -> void:
 		# fit it again while it fades in.
 		_fit_paper()
 	_animate()
+	# The buttons' column grows after a save (the path wraps a frame later): fit it.
+	if _relayout > 0:
+		_relayout -= 1
+		_layout()
 	# Capture runs only: `--capture-front-save=DIR` saves the picture there once
 	# the stamp has landed, as a click on "Save picture" would.
 	if not _auto_saved and _clock >= STAMP_AT + 0.4 and PlayerSettings._transient():
@@ -615,5 +622,7 @@ func save_picture(folder: String = "") -> void:
 	_saved_path = path
 	_status.text = "%s %s" % [Words.say(&"front_saved", "Saved to"), path]
 	_open_folder.visible = true
+	_relayout = 3
+	_layout()
 	if PlayerSettings._transient():
 		print("FRONT_PAGE saved %s %dx%d" % [path, image.get_width(), image.get_height()])

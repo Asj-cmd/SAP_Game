@@ -1144,7 +1144,7 @@ unless a task says otherwise.
      (`ArtTheme.member_for`, Kid Swap). The camera, flash and shutter sound are new; the shutter and the
      flash happen on the photo frame that the front page uses (PT17-6).
 
-- [ ] **PT17-6 Newspaper finish.** After the photo, the newspaper spins in (rotating and zooming from small
+- [x] **PT17-6 Newspaper finish.** *(Done 2026-12-16: the sheet is laid out at 912x793 in its own SubViewport (stretched, so the type is rasterised at the drawn size), shown as a texture, re-rendered at 2400x2087 for "Save picture" (never the screen); spins in over 1 s (0.08 -> 1, two turns + tilt, ease-out) with `page_whoosh.ogg`; a worn red "RICH!" stamp lands on the photo's corner at 1.25 s with `page_stamp.ogg` and a 6 px shake; Classifieds carries a small photo of the losers' L-A shot; "Open folder" after a save; paper 0.85 of the height. Frames `autobuild/frames/pt17_6/`. See PROGRESS.md.)* After the photo, the newspaper spins in (rotating and zooming from small
   to large, about 1 s, with a whoosh; an original masthead, not any real paper's), lands filling about 85%
   of the screen height, then a big red rubber stamp thumps onto it ("RICH!") with a stamp sound and a tiny
   shake. Headline: the winners' caption; photo: the family photo from shot 5 at full resolution, large and

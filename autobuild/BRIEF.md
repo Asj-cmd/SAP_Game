@@ -49,34 +49,3 @@ the silver certificate (B) read well. Wrong: (1) a_curtains: the back hall curta
 faint vertical lines on a thin rod: they read as painted boards, the one "fake" dressing the task named that was
 left; (2) a_study_close: under the A trophy shelf two square gold tabs hang below the board, reading as stray
 yellow cards, not brackets. Minor, cheap: REDO items at the top of PT17-4. Briefed PT17-4..6. -->
-
-## PT17-6 — Newspaper finish
-
-**Approach**
-1. Read `godot/game/match/front_page.gd` (`open` line 203, `_layout` 231, `layout_for` 270, `paper_size` 284, `save_picture` 326, `picture_folder` 318) and how `end_sequence.gd` opens it (PAGE_AT, the photo grab, `page_done`).
-2. Build the sheet's content once into its own `SubViewport` (sheet-sized, at least 2048 px wide), shown on screen as a `TextureRect` inside `_layout`'s rect. The same viewport serves the screen and "Save picture", so the saved PNG is the full-resolution page.
-3. Spin-in: over 1.0 s the sheet's TextureRect goes from scale 0.08 and +720 deg rotation to scale 1 and `TILT_DEG`, ease-out; a whoosh on start. The placement at the end is still `layout_for` (PT17-1 rules: buttons on screen, Space/Enter, 30 s limit), with the paper at 0.85 of the view height (change `PAPER_HEIGHT_SHARE` to 0.85).
-4. Stamp: 0.25 s after the landing a red "RICH!" rubber stamp (rotated ~-12 deg, distressed edges from a small noise mask, about 30% of the sheet's width) drops from scale 1.6 to 1.0 in 0.12 s over the photo's upper corner, a stamp sound, and a 0.15 s shake of the sheet (±6 px). The stamp is drawn into the SubViewport too, so the saved picture has it.
-5. Content: headline = winners' caption, photo = PT17-5's photo-shot frame at full resolution (grab it from the main viewport at that frame; do not downscale before the page), the "Pictured:" line (`pictured_line`, names from `end_flow.gd` about line 160), Classifieds gets a small losers-on-the-kerb photo (grab one more frame during L-A, PT17-5's first shot) and the losers' caption. Words from `godot/content/words.cfg`. Original masthead name (keep the current one if it is already original).
-6. "Save picture" writes the SubViewport's image (>= 2048 px wide) to `picture_folder()`, then shows the full path on the page's side and an "Open folder" button (`OS.shell_show_in_file_manager`). "Continue" goes to the receipt as now.
-7. Sounds: `whoosh` and `stamp` entries in `GameAudio` (`game_audio.gd` table about line 86-99), class `fixed`, made by `godot/tools/make_jingles.gd` style synthesis or CC0 (credit in `ASSETS.md`).
-
-**Already decided**
-- Paper height share 0.85; spin 1.0 s, 2 full turns + tilt, ease-out; stamp text "RICH!", red (about 0.78, 0.1, 0.08) with 85% opacity and a worn mask; stamp lands at 1.25 s after the page opens.
-- Save size: 2400 px wide (aspect from `PAPER_ASPECT`), PNG; file name from `picture_name`.
-- The 30 s limit and `page_done` count from when the page opens (start of the spin), unchanged.
-- Log as REVIEW: the spin, the stamp look and wording, the 0.85 share, the save size.
-
-**Files likely touched**
-`godot/game/match/front_page.gd`, `godot/game/match/end_sequence.gd`, `godot/game/match/end_flow.gd`, `godot/game/audio/game_audio.gd`, `godot/content/words.cfg`, `godot/art/audio/sfx/whoosh.ogg` and `stamp.ogg` (new), `godot/tools/make_jingles.gd` (if the sounds are synthesised there; add a mode that writes only them), `godot/tests/match_status_test.gd` (only if `layout_for` numbers change with the 0.85 share), `autobuild/test_baseline.json`, `ASSETS.md`, `DECISIONS.md`.
-
-**Done means**
-- `match_status_test`'s `layout_for` cases still pass at all four sizes x scale 1/2 (update the 0.88 expectation to 0.85); every suite at its count; full `node autobuild/verify.mjs` once at the end, healthy.
-- The saved PNG is >= 2048 px wide (print its size in PROGRESS.md).
-- Capture set (ONE, at the end, `autobuild/frames/pt17_6/`): the page landed with the stamp at 1366x768 windowed, 1920x1080 fullscreen and `--ui-scale=2` (`--solo --capture-screen=end --capture-end-at=<page open + 2 s>`, `--capture-go-fullscreen` for the switch case), one mid-spin frame (~0.5 s in: small, rotated sheet), and the saved PNG opened with Read. Each must show: whole sheet on screen at ~85% height, the photo large and sharp (faces/figures crisp, not a blurry upscale), "RICH!" stamp legible over the photo corner, Pictured line, Classifieds with the losers' small photo and caption, Save picture and Continue on screen; after a save, the path line and "Open folder" visible and not clipped. Two redo rounds at most.
-
-**Do NOT**
-- Use a real newspaper's name, masthead or typeface look; no "$".
-- Grab the screen for the saved picture (the old crop path).
-- Break PT17-1's rules (buttons off-screen, Space/Enter, 30 s) or set anchors after the node is in the tree without `_and_offsets_` (memory: anchors preset in tree).
-- Rework the shots (PT17-5) or the receipt; no new test files.
