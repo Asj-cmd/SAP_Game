@@ -1991,11 +1991,17 @@ func _test_end_bodies() -> void:
 	var lying: String = ""
 	for n: int in 30:
 		var t: float = EndSet.role_time(&"money_angel", scene * n / 29.0)
+		# PT17-7: he sinks ANGEL_REST (-2.5) into the bundles' loose top notes, so
+		# the band is -3..-2 and the bundles' boxes count 3 cm lower for the meet.
 		var back: float = float(EndSet.role_body(&"money_angel", t, H)[0]["bottom"]) - bed_top
-		if (back < 0.0 or back > 1.0) and lying == "":
+		if (back < -3.0 or back > -2.0) and lying == "":
 			lying = "at %.2f s his back %.2f over the bed's top" % [t, back]
 		for body: Dictionary in EndSet.role_body(&"money_angel", t, H):
-			for thing: Dictionary in solid:
+			for each: Dictionary in solid:
+				var thing: Dictionary = each
+				if each["name"] == "bundle":
+					thing = each.duplicate()
+					thing["top"] = float(each["top"]) - 3.0
 				if _boxes_meet(body, thing, 0.0) and lying == "":
 					lying = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
 	_count(lying == "", "luxury: lying on the pile %s" % lying)

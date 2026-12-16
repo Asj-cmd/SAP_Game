@@ -150,7 +150,11 @@ const SALE_SIGN: Vector2 = Vector2(76.0, 30.0)
 ## swim clip) were never on screen after PT15-15 and are gone; ANGEL_TAKEOFF_X
 ## is kept as the lane the rain keeps clear.
 const ANGEL_TAKEOFF_X: float = 685.0
-const ANGEL_REST: float = 0.5
+## PT17-7 round 2: -2.5 (was 0.5). A level side frame showed a gap of lawn
+## between his back and the pile: the bundle's box top is its fanned top notes'
+## corners, its back is ~1 cm off the measure, so he now sinks 2.5 cm into the
+## loose top notes (his arms at most 1 cm past their flat top).
+const ANGEL_REST: float = -2.5
 const ANGEL_FEET: float = 95.5
 ## Measured on the dad in the `angel` clip (tools/end_pose_probe.gd --pitch=-90,
 ## over the whole sweep), cm at 180 tall, in his STANDING space (x left, y up
@@ -164,7 +168,8 @@ const ANGEL_BACK_DEPTH: float = 36.3
 ## over the bottom layer or the lawn).
 const ANGEL_LYING_BODY: Array[AABB] = [
 	AABB(Vector3(-42.0, -1.7, -36.3), Vector3(84.0, 194.2, 45.3)),
-	AABB(Vector3(-55.0, -1.7, -31.5), Vector3(102.0, 91.5, 33.5)),
+	# PT17-7: re-measured with ANGEL_HIP_BACK 15 (legs as low as his back).
+	AABB(Vector3(-55.0, -1.7, -35.0), Vector3(102.0, 91.5, 37.4)),
 	AABB(Vector3(42.0, 61.0, -39.3), Vector3(64.0, 132.0, 32.4)),
 	AABB(Vector3(-106.0, 61.0, -39.3), Vector3(64.0, 132.0, 32.4)),
 ]

@@ -199,7 +199,9 @@ const ANGEL_HAND_DEPTH: Dictionary[String, float] = {"down_l": 0.46, "down_r": 0
 	"mid_l": 0.287, "mid_r": 0.2, "up_l": 0.114, "up_r": 0.024}
 const ANGEL_LEGS_IN: float = 4.0
 const ANGEL_LEGS_OUT: float = 16.0
-const ANGEL_HIP_BACK: float = 10.0
+## PT17-7 round 2: 15 (was 10): a level side frame showed his calves a few cm
+## over the pile while his back lay on it.
+const ANGEL_HIP_BACK: float = 15.0
 const LEAN_SHARES: Dictionary[String, float] = {
 	"spine_01": 0.25, "spine_02": 0.25, "spine_03": 0.2, "neck_01": 0.15, "Head": 0.15,
 }
