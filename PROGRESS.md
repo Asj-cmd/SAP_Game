@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+- **2026-12-16: PLAN.md has no open task left** (every task is done or deferred `[-]` by the user; none is `[B]`). The loop needs new tasks from a planner or the user's next playtest.
+
 > **For the user — the ending (PT17-7, 2026-12-16).** Three check rounds over every case (Green and Orange winning, 2v2 / 3v3 / 4v4, Kid Swap, windowed, fullscreen, 2x scale); the third found nothing. Boards: `autobuild/frames/pt17_7/r3/board_r3.png` (and `r1`, `r2`). What to look at when you play one through:
 > 1. **The front page** (REVIEW): the Pictured line now names "Dad (Sam)" for a named player and just "Mom" for a bot; the photo is the family in front of a plain brick wall, the RICH! stamp on the wall; behind the open page only the wall and the cash stacks. "Save picture" shows "Saved to Pictures/Cash Grab/" over the file name, with Open folder.
 > 2. **The gags in motion**: the losers' dad's sob (in a still it can read as fixing his glasses), the daughter's piggy and its coin, the money-angel dad (now lying flat on the pile), the son's blower (from the camera behind him a flying bundle crosses his head for a moment).
