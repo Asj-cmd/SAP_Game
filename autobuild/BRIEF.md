@@ -5,67 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-16 (PT18 start): top PROGRESS entry is "no open task left" (not a PT18 picture task), so no
 frames judged and no REDO. Briefed PT18-7, PT18-8, PT18-9. Earlier planner notes are in git history. -->
 
-## PT18-7 — Import the new furniture models
-
-**Approach**
-1. Work from the copies in `autobuild/Incoming/sketchfab/` (all 10 present: bed, wardrobe, kitchen set, fridge,
-   toilet, bathtub, vanity sink, washing machine, TV, office chair). Never touch or delete `C:\Users\Jampa\Downloads`.
-2. Open each .glb's size first: `node autobuild/import_asset.mjs <src> --out=... --dry` prints the bounds and
-   what `--units=auto` decided. Pick the flag per file from that.
-3. Import each Sketchfab file into `godot/art/props/sketchfab/<id>.glb` with `--height=<real cm>` (uniform scale
-   to a real height: bed 2.1 m long, so give it `--height` from its real height ~45-100 cm headboard, check the
-   printed length), `--keep-textures`, `--max-tris=` (props budget in STYLE.md; 3000 like display_shelves unless
-   the piece clearly needs more, kitchen set may need more: decimate, never exceed STYLE's hero budget),
-   `--url=` and `--licence=CC-BY-4.0`. Each run writes `<id>.source.json`.
-4. Fetch the 24 Poly Haven slugs: `node autobuild/fetch_polyhaven.mjs <slug> --res=1k` one by one (into the
-   gitignored `autobuild/Incoming/polyhaven/`). A slug that 404s: pick the nearest real slug, note it in
-   PROGRESS.md, carry on. Import each into `godot/art/props/polyhaven/<slug>.glb` with `--keep-textures`
-   (same pattern as `display_shelves.source.json`), Poly Haven models are metre-authored, so `--units=m`.
-5. Textures: `--keep-textures` already caps at 1024 px; check the generated `.import` files keep mipmaps on and
-   VRAM compression (the import defaults for 3D textures); fix the import settings, not the files.
-6. Add the real-world size check: a small table of `<id>: real size (cm)` and a test case that loads each
-   imported .glb's AABB and checks every axis is within 10 % of it. Put it in the existing
-   `godot/tests/match_level_test.gd` (it already loads art/level data) as one table-driven case; raise its
-   count in `autobuild/test_baseline.json`.
-7. One `ASSETS.md` row per file (copy the draft row the importer prints). Full credit lines are PT18-10's job,
-   but each Sketchfab row must already say CC-BY 4.0, author and URL (PLAN PT18-10 has them).
-8. Headless `--import` (via node spawnSync, `run_tool.mjs` style) so the new .glb/.uid/.import are known;
-   commit them. Then verify once, commit.
-
-**Already decided**
-- Sketchfab art lives in `godot/art/props/sketchfab/`, Poly Haven in `godot/art/props/polyhaven/` (log: decide-and-log).
-- Real-world size at import (1 unit = 1 cm). The house's blocker boxes are ~1.3x real (DECISIONS P1-3);
-  fitting into those boxes is PT18-8's job, not this task's.
-- No collision in any art file (import_asset.gd step 2). "Box/convex collision" = the existing box blockers from
-  `build_house.gd`'s table; nothing to add here.
-- Keep the source textures (`--keep-textures`, colour + normal, ≤1024) for every new model: the look is "rich,
-  modern home" (D2: the house is the realistic side). Normal maps already switch off on Low (`player_settings.gd`
-  QUALITY `normal_maps`). Log as REVIEW: "PT18-7 new furniture keeps its own textures".
-- `tv.glb` (16 KB, no textures) is fine if its bounds look like a TV (wide, thin, ~60-120 cm wide); if not, skip
-  it, keep the Kenney `screen`, note it.
-- Real sizes to check against (cm, longest/height): bed ~210 long, wardrobe ~200 tall, fridge ~180 tall,
-  toilet ~75 tall, bathtub ~170 long, vanity ~85 tall, washer ~85 tall, office chair ~100-120 tall, TV per its own
-  bounds; Poly Haven pieces are already real scale (check them against their bounds once, don't invent).
-
-**Files likely touched**
-- `godot/art/props/sketchfab/*` (new), `godot/art/props/polyhaven/*` (new files beside display_shelves)
-- `ASSETS.md`, `godot/tests/match_level_test.gd`, `autobuild/test_baseline.json`, `DECISIONS.md` (log), `PROGRESS.md`
-- Tools used, not changed unless broken: `autobuild/import_asset.mjs`, `godot/tools/import_asset.gd`,
-  `autobuild/fetch_polyhaven.mjs`
-
-**Done means**
-- 10 Sketchfab + 24 (or substituted) Poly Haven .glb files with `.source.json` and `ASSETS.md` rows; every
-  importer run exit 0 (budget kept).
-- The new size case passes: every piece within 10 % of its real size on every listed axis.
-- `node autobuild/verify.mjs` (full, once, at the end) healthy; `match_level_test` at its new raised count.
-- Nothing in the game looks different yet (no `default_theme.tres` change).
-
-**Do NOT**
-- Place anything in the houses or edit `default_theme.tres` / `build_house.gd` (that is PT18-8).
-- Capture frames, sheets or probes; write a new test file.
-- Commit anything under `autobuild/Incoming/` or touch the Downloads folder.
-- Use any model whose licence isn't CC0 or the listed CC-BY 4.0; fetch from a site needing a login.
-
 ## PT18-8 — Put the new models in both houses
 
 **Approach**

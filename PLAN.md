@@ -1194,7 +1194,7 @@ PT18-10 has the exact credit lines); log every file in `ASSETS.md`; nothing paid
 a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT
 730M, High and Low presets (PT18-9 measures it). The characters stay as they are.
 
-- [ ] **PT18-7 Import the new furniture models.** Free licences: CC0 needs no credit; CC-BY needs credit.
+- [x] **PT18-7 Import the new furniture models.** Free licences: CC0 needs no credit; CC-BY needs credit.
   (a) Find the 10 .glb files downloaded today in C:\Users\Jampa\Downloads (bed, wardrobe, kitchen set,
     fridge, toilet, bathtub, vanity sink, washing machine, TV, office chair). If any are missing, stop and
     tell me which ones. Otherwise move them into the project's asset folder, following the existing
