@@ -1169,6 +1169,172 @@ unless a task says otherwise.
   and the buttons for each case above); a round's set may be taken again after its fixes. The note for the
   user goes at the top of `PROGRESS.md` and in `godot/PLAYTEST.md`.
 
+## Playtest 18 + asset upgrade (user, 2026-12-16): do these next, in this order
+
+Written from the user's seventeenth playtest and the user's asset upgrade. **Order: PT18-7 first (it needs
+the downloaded files), then PT18-8, PT18-9 and PT18-10, then PT18-1 to PT18-6.** The tasks are listed below
+in that order, because the loop takes the first open line. The task text is the user's; the "Plan notes"
+under a task were added at the plan update (2026-12-16, quick lookups, file:line as of then) and the
+planner's brief reads the code again. Planner and workers are Opus; no task is tagged with a worker model.
+**Never tick a task the user would still see broken.** Where a task needs tests, add the checks to the
+existing test files and raise their counts in `autobuild/test_baseline.json`. **Refresh the class list
+before each commit:** run Godot headless with `--import` on the project
+(`"$GODOT_BIN" --headless --path godot --import`), so a new or renamed `class_name` is in
+`godot/.godot/global_script_class_cache.cfg` before the commit (the user asked for this step; `PROMPT.md`
+does not say it yet, so this line is the rule for PT18). Run the full `verify.mjs` once at the end of each
+task.
+
+**Assets:** CC0 first; CC-BY 4.0 with credit (the 10 Sketchfab models are CC-BY 4.0, the user's choice;
+PT18-10 has the exact credit lines); log every file in `ASSETS.md`; nothing paid, nothing behind a login (if
+a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT
+730M, High and Low presets (PT18-9 measures it). The characters stay as they are.
+
+- [ ] **PT18-7 Import the new furniture models.** Free licences: CC0 needs no credit; CC-BY needs credit.
+  (a) Find the 10 .glb files downloaded today in C:\Users\Jampa\Downloads (bed, wardrobe, kitchen set,
+    fridge, toilet, bathtub, vanity sink, washing machine, TV, office chair). If any are missing, stop and
+    tell me which ones. Otherwise move them into the project's asset folder, following the existing
+    conventions in ASSETS.md and tools/import_asset.gd.
+  (b) Fetch these Poly Haven models (CC0) at 1k textures with autobuild/fetch_polyhaven.mjs: sofa_02,
+    mid_century_lounge_chair, modern_arm_chair_01, modern_coffee_table_01, modern_wooden_cabinet,
+    modern_ceiling_lamp_01, ceiling_fan, throw_pillows_01, dining_table, dining_chair_02,
+    bar_chair_round_01, metal_office_desk, desk_lamp_arm_01, steel_frame_shelves_01, drawer_cabinet,
+    potted_plant_01, potted_plant_02, potted_plant_04, wall_clock, standing_picture_frame_01,
+    street_lamp_01, exterior_aircon_unit, outdoor_table_chair_set_01, planter_box_01.
+  (c) Import settings: textures no bigger than 1024, mipmaps on, compressed. Scale each model to
+    real-world size, because Sketchfab scales vary (bed about 2.1 m long, fridge about 1.8 m tall, toilet
+    about 0.75 m tall, and so on). Give each one simple box/convex collision, never trimesh.
+  Plan notes: (a) all 10 files were found at the plan update (2026-12-16, 16:43 to 16:49):
+    `poliform_bed.glb`, `modern_wooden_wardrobe.glb`, `kitchen_modern_set_3d_model.glb`,
+    `french_door_refrigerator_-_stainless.glb`, `toilet.glb`, `bathtub.glb`,
+    `legion_single_sink_bathroom_vanity__sink.glb`, `washing_machine.glb`, `tv.glb`,
+    `office_chair_modern.glb` (0.02 to 5.3 MB each). Copies are already in `autobuild/Incoming/sketchfab/`
+    (gitignored, the pipeline's step-1 folder): work from those copies and leave the Downloads folder alone
+    (never delete anything). `tv.glb` is only 16 KB (3 meshes, no textures): a plain model, not a broken
+    download; check it looks like a TV. The pipeline:
+    `node autobuild/import_asset.mjs <source> --out=res://art/props/<name>.glb`
+    (`godot/tools/import_asset.gd`, whole pipeline in `godot/art/README.md`; it bakes the scale into the
+    vertices, 1 unit = 1 cm), one `ASSETS.md` row per file like the existing ones. (b)
+    `fetch_polyhaven.mjs <slug> --res=1k` downloads into `autobuild/Incoming/` and checks every file's md5;
+    if a slug does not exist on Poly Haven, use the nearest real one, say which in `PROGRESS.md`, and carry
+    on. (c) Collision: the art never carries collision (`import_asset.gd` step 2, WORLD_AUTHORING §6); in
+    this game furniture collides through the level's box blockers, which `godot/tools/build_house.gd` writes
+    from the same table as the furniture. So "box/convex collision, never trimesh" means each piece's
+    blocker is a box (or a few boxes) fitted to its real size in that table, never a trimesh and never
+    inside the art file. Add a check that every imported piece is within 10% of its real-world size.
+
+- [ ] **PT18-8 Put the new models in both houses.** Replace the blocky Kenney furniture room by room:
+  bedrooms, living room, kitchen, bathroom, laundry, study and the outside props. Keep both houses mirrored,
+  so each family gets identical placement. The look is a rich, modern home; characters stay as they are.
+  Keep these unchanged: vaults, jail, climbable props, hiding spots and paths. Any replacement must keep the
+  same gameplay footprint and stay clear of doorways. The kitchen set may include wall panels, so fit or
+  trim it to the room. If a model fails to import, keep the old piece and note it in STATUS.md.
+  Plan notes: `autobuild/STATUS.md` is the loop's own heartbeat file, rewritten and committed alone by
+    `status.mjs` on every status change, so a note there would be lost: write a failed import in
+    `PROGRESS.md` and `BLOCKED.md` instead. The furniture table and the blockers are in
+    `godot/tools/build_house.gd`; the furniture is drawn by `game/art/furniture_dresser.gd`, which keeps
+    PT15-12's realistic pieces unmerged (about line 80), and the PT17-3 objects above the vaults stay. Same
+    footprint means the same blocker boxes; the house tests (`tests/match_level_test.gd`) must pass
+    unchanged apart from counts.
+
+- [ ] **PT18-9 Performance check on the GT 730M.** Measure FPS on the High and Low presets in the busiest
+  room, before and after. Low must stay at or above the old FPS. If it drops: hide small props on Low, merge
+  static meshes and share materials. Then re-run the PT18-2 clip audit.
+  Plan notes: measure with `godot/tools/perf_probe.gd` against `autobuild/render_budget.json` and
+    `autobuild/metrics_budget.json` (the P1-1 budgets); the "before" numbers must be taken before PT18-8's
+    first change, so take them at the start of PT18-8 and write them in `PROGRESS.md`. The PT18-2 clip audit
+    does not exist yet at this point (it comes later in the order): build it in PT18-2 and run it there over
+    the new furniture; this task's re-run is done by PT18-2.
+
+- [ ] **PT18-10 Credits.** Add every new model to ASSETS.md and to the in-game credits screen. Poly Haven
+  items are CC0: credit "Poly Haven" as a courtesy. The 10 Sketchfab models are CC-BY 4.0. Credit each
+  exactly like this (title, author, link), with "Licensed under CC BY 4.0":
+  1. "Poliform_Bed" by Alexis Ramos -
+    https://sketchfab.com/3d-models/poliform-bed-16070c2e6faa405391ab7ada8bb0aed6
+  2. "Modern Wooden Wardrobe" by M4nT1Core -
+    https://sketchfab.com/3d-models/modern-wooden-wardrobe-aff452c30e724283ae2c4f17297e0ef7
+  3. "Kitchen Modern Set 3D model" by OscarLomas3D -
+    https://sketchfab.com/3d-models/kitchen-modern-set-3d-model-76550bb22a75422db2393573efd4f9d7
+  4. "French Door Refrigerator - Stainless" by Smokahontas -
+    https://sketchfab.com/3d-models/french-door-refrigerator-stainless-ebe62ed6dd9b446a9c9b7d7d6a8086e7
+  5. "Toilet" by HippoStance - https://sketchfab.com/3d-models/toilet-132a8ee2af3a40d39d270fbed3d3666c
+  6. "Bathtub" by 3ddominator -
+    https://sketchfab.com/3d-models/bathtub-3350f81025974c53808a2efd2b31d4fd
+  7. "Legion Single Sink Bathroom Vanity & Sink" by allenbranch -
+    https://sketchfab.com/3d-models/legion-single-sink-bathroom-vanity-sink-750dfa5fab444c28baf30e063d2b56d3
+  8. "Washing Machine" by sixpence -
+    https://sketchfab.com/3d-models/washing-machine-4949ac257c7848c7a6c9149218ecfaae
+  9. "TV" by CN Entertainment - https://sketchfab.com/3d-models/tv-1b7eff20a86b4cc692bc4222ac1ac252
+  10. "Office Chair Modern" by thethieme -
+    https://sketchfab.com/3d-models/office-chair-modern-675f34f7304e4d92812a41e9750539aa
+  Plan notes: the credits screen is built in `game/match/main_menu.gd` (`show_credits` about line 200,
+    `_build_credits` about line 754, from `CREDITS.md` through `credits_bbcode`); add the lines to
+    `CREDITS.md` too. Check the credits screen still fits at 1366x768 with the new lines (it scrolls if
+    needed).
+
+- [ ] **PT18-1 One naming rule everywhere.** A human shows as their name, plus " (you)" for the local
+  player, e.g. "AJ" / "AJ (you)". A bot shows as role + "(bot)", e.g. "Daughter (bot)". Apply this to the
+  lineup (FamilyLineup.player_text, which now gives "Daughter - aj (you)" / "Son - Bot"), the MVP line ("MVP
+  - AJ (you)" / "MVP - Daughter (bot)"), the newspaper (now "Dad (Sam)"), the event feed
+  (GameFeedback.member_words shows raw ids like "elder girl") and the scoreboard. Use one shared helper so
+  they can't drift apart again.
+  Plan notes: `FamilyLineup.player_text` is `family_lineup.gd` about line 262;
+    `GameFeedback.member_words` is `game_feedback.gd` about line 114; the MVP row is `results_panel.gd`
+    about line 512 (words `bill_mvp`, "MVP · %s"); the newspaper's "Pictured:" line is `front_page.gd` about
+    line 564. Find every other place a player's name is shown (the HUD's score lines, the map's head icons,
+    the lobby) and use the helper there too. Role words follow PT15-2 (`ArtTheme.member_for`, Kid Swap).
+    Tests for the helper: human, human you, bot, Kid Swap on and off.
+
+- [ ] **PT18-2 Automated clipping audit.** Build autobuild/clip_audit.mjs plus a headless Godot tool that
+  reports overlaps as a list of file, position and what hit what. It must check:
+  - props against walls, floors and each other (every prop has collision; nothing floats);
+  - every character in every animation next to walls, door frames, under shelves and on climbable
+    props (headroom);
+  - thrown bundles never passing through walls or doors (use swept collision);
+  - the lineup and ending scenes, sampled 10 times a second;
+  - the thin green strings in a doorway.
+  Fix everything it finds. Run it again after PT18-9.
+  Plan notes: "Run it again after PT18-9": in this order PT18-9 comes first, so this task's final run
+    covers the new furniture and is PT18-9's re-run. "Every prop has collision" means every blocking prop
+    has its box blocker from `build_house.gd`'s table (rugs and wall dressing do not block). Run it from
+    `verify.mjs` if it is fast enough, otherwise on its own like the PT16-7 network test, and write the last
+    run's result in `PROGRESS.md`.
+
+- [ ] **PT18-3 Losers' ending scene fixes:**
+  - the "DAD - OFFERS" sign hangs from his neck on a string, not through his thighs;
+  - his cup sits in his hand, not floating;
+  - make the crying a clear sob with tear drops, not face-washing;
+  - he holds the piggy bank in his hands, not through his palms;
+  - every family member is clearly visible and easy to identify.
+  Plan notes: the ending's sets, props and roles are in `game/match/end_set.gd`, the shots in
+    `end_sequence.gd` and the storyboard in `autobuild/ENDING_STORYBOARD.md` (PT17-5); update the storyboard
+    with the change. Check it with PT18-2's audit on the ending.
+
+- [ ] **PT18-4 Winners' ending scene redo:**
+  - no leaf blower; the son "makes it rain" by throwing bills;
+  - the daughter is fully visible in the gold tub;
+  - dad wears gold chains, big sunglasses and a gold watch;
+  - the family photo has a cash pyramid and swagger poses, so it feels like an achievement;
+  - held cash is exactly the same colour as all other cash.
+  Plan notes: the leaf blower came from PT17-5 (`end_set.gd`); remove it and its sound everywhere it
+    is used. The photo frame is also the newspaper's photo (PT17-6), so check the page too. Held cash uses
+    the same material as every other bundle (PT17-2's notes); add a test that the held bundle's material is
+    the shared one. Update `autobuild/ENDING_STORYBOARD.md`.
+
+- [ ] **PT18-5 Lineup taunts.** The lineup barely moves. Give each member big, clear, hostile and cool
+  actions: "I'm watching you" (two fingers to eyes, then point), a slow mocking clap, a head shake, shoulder
+  dusting, a finger wag, a beckoning "come here", flexing, and a fake yawn. Cycle them so no two neighbours
+  do the same one at once.
+  Plan notes: the lineup's gestures are timed in `family_lineup.gd` (`GESTURE_START`, `GESTURE_STEP`,
+    `GESTURE_TIME`, `OTHER_LAG`, about lines 65-68). Make the cycling rule a pure function with a test (no
+    two neighbours share a taunt at any moment, at 2v2, 3v3 and 4v4). PT18-2's audit covers the lineup.
+
+- [ ] **PT18-6 Newspaper edges.** Make the newspaper edges clean and anti-aliased at every window size,
+  including fullscreen.
+  Plan notes: the sheet is a tilted Control (`TILT_DEG` -1.2, `front_page.gd` about line 41), so its
+    edges are drawn without anti-aliasing; fix it (for example a soft one-pixel border in the sheet's
+    texture or 2D multisampling) at 1366x768, 1920x1080, 2560x1440 and 2x scale, and make sure the saved
+    picture (PT17-6) is clean too.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
