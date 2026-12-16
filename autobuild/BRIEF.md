@@ -50,39 +50,6 @@ faint vertical lines on a thin rod: they read as painted boards, the one "fake" 
 left; (2) a_study_close: under the A trophy shelf two square gold tabs hang below the board, reading as stray
 yellow cards, not brackets. Minor, cheap: REDO items at the top of PT17-4. Briefed PT17-4..6. -->
 
-## PT17-5 — Ending shots
-
-**Approach**
-1. Read `godot/game/match/end_sequence.gd` (SHOTS about line 87, WIN_AT 5, PAGE_AT 10, SKIP_AFTER 3), `end_set.gd` (roles lines 50-51, `pose_at`, `footprints`, the cannon about line 334, JOG_STRIDE line 108, BUNDLE_SIZE line 181), `end_flow.gd` (casting, `_end_attach_at`, the cannon about line 349) and `figure_animator.gd` (stride rule about lines 15, 114, 160).
-2. Write `autobuild/ENDING_STORYBOARD.md` first: the five shots, each with the camera, who is in it, the gag in one line, the props, and the drop rule for small families (below).
-3. Stride rule first: one static function (e.g. `FigureAnimator.rate_for(clip_stride, ground_speed, figure_scale)`) used by matches and by `end_set.gd`'s jog/feed rates (line 495 and 883 today), and by any menu backdrop / lobby walker if one walks (grep found only these two files today). Fix the mom's slow-motion run by passing her real ground speed through it.
-4. Rebuild SHOTS to 5 shots: L-A 0-3, L-B 3-6, W-A 6-9, W-B 9-12, PHOTO 12-13; PAGE_AT 13 (PT17-6 adds the spin-in after it); SKIP_AFTER stays 3. Move WIN_AT to 6 and keep every dependent constant (`WIN_SCENE`, `jingle_between`) derived from them.
-5. New roles replacing the old ones: SQUALOR `noodle_sob` (dad, kerb, crying pose with both hands on the face, noodle cup), `yard_sale` (mom behind a table with TV, lamp and price tags; a tag on dad "DAD - OFFERS"), `toast_noodle` (son, bin fire, one noodle on a stick), `piggy_shake` (daughter shakes an upside-down piggy bank, one coin falls on a fixed time). LUXURY `money_angel` (dad on his BACK on the pile, arms and legs sweeping; not the Swim clip face-down), `fan_dance` (mom fanning with a fan of notes, a small side-step sway), `blower_fence` (son blows notes over the fence toward the losers' yard), `tub_lounge` (daughter reclined in the gold bathtub full of bundles, sunglasses). Remove `cash_cannon`, `victory_laps`, `skim`, `slump`, `sulk` and the pool throw.
-6. PHOTO shot: the four winners in a row in front of their house facing the camera, each holding a fan of notes; at a fixed time (e.g. 12.6 s) a white flash (a full-screen ColorRect fading over ~0.15 s) and a shutter sound through GameAudio; grab the photo on that frame for the front page (replace the W2 grab in `end_sequence.gd` about line 394). The camera is a free shot camera; no new camera prop needed.
-7. Props: Kenney CC0 first (`godot/art/props/kenney/` has `table.glb`, `table_lamp.glb`, `bathtub.glb`; look for a TV, a piggy bank or a pot in the Kenney Furniture / Food kits already fetched, `autobuild/fetch_kenney.mjs`), price tags as small textured quads with Label3D-free baked text (a tiny tag texture drawn by a tool, or `Label3D` if the budget allows), sunglasses as two dark boxes on the blank face. Record new assets in `ASSETS.md`.
-8. Make `autobuild/slice/ending_board.png`: one frame per shot for Green winning and Orange winning at 2v2, 3v3, 4v4 (use `--solo --capture-screen=end --capture-end-at=<t>` and `--team-size`, then `compose_sheet`), rows = cases, columns = shots.
-
-**Already decided**
-- Shot length 3 s each for the four gag shots, 1 s photo, page at 13 s; all positions stay pure functions of scene time (D2 log PT13-5).
-- Drop rule (write it in the storyboard): the ending shows the family's match roster (the members `ArtTheme.member_for` gives for seats 0..team_size-1; 4v4 has the fourth as the 4th member or a repeat per that function). Shot A of each family holds its two adults' gags, shot B its two kids'. A member who is not in the roster drops out with their gag; the one left in that shot is centred. If a shot has nobody left (e.g. 2v2 if the roster is dad + mom), the shot is dropped and the others keep 3 s each (page earlier, PAGE_AT derived from the shot list). The photo always shows the winners' roster. Log it REVIEW.
-- Kid Swap: follow `ArtTheme.member_for` (PT15-2); the gag belongs to the slot (dad, mom, son, daughter), not to the body.
-- The pile for the money angel: figure lies ON its back on top of `pile_height`; feet touch the pile (no floating; PT17-2 saw the dad float).
-- Log in DECISIONS.md as REVIEW: the new shot timing, the roles list, the stride rule, the drop rule, the flash look.
-
-**Files likely touched**
-`godot/game/match/end_sequence.gd`, `end_set.gd`, `end_flow.gd`, `godot/game/art/figure_animator.gd`, `godot/game/audio/game_audio.gd` (shutter entry), `godot/art/audio/sfx/shutter.ogg` (new, made by a tool or CC0), `godot/tests/match_status_test.gd` (its EndSet/EndSequence cases need the new shot table; add the stride-rule cases there, table-driven), `autobuild/test_baseline.json` (raise counts), `autobuild/ENDING_STORYBOARD.md` (new), `autobuild/slice/ending_board.png` (new), `ASSETS.md`, `DECISIONS.md`.
-
-**Done means**
-- `match_status_test` updated for 5 shots / new roles and the stride rule (rate equals ground speed / (stride x scale) for walk and jog, matches and ending), baseline raised; every other suite at its count; full `node autobuild/verify.mjs` once at the end, healthy.
-- Capture set (ONE, at the end, `autobuild/frames/pt17_5/`): Green winning and Orange winning at 3v3, one frame mid-shot for each of L-A, L-B, W-A, W-B and the photo frame (10 frames), plus the storyboard sheet covering 2v2 and 4v4. Each must show: both members of the shot, the gag readable in a still (tears pose + noodle cup; table with tagged TV/lamp and "DAD - OFFERS" legible; one noodle over the bin fire; upside-down piggy with a coin in the air; dad face-up on the pile; mom with a fan of notes; notes in the air over the fence; daughter in the tub with sunglasses; four winners lined up with fans), no clipping through props, nobody floating, feet not sliding (check the mom's run in two frames 0.2 s apart). Two redo rounds at most.
-
-**Do NOT**
-- Keep the cash cannon or throw cash into the pool.
-- Add particles, confetti, toon outlines or expressive faces (D2: blank faces; acting by body only, end sequence only).
-- Change anything in `sim/`, collision, or the match's own movement speeds; the stride rule changes playback only.
-- Build the newspaper spin-in / stamp (PT17-6) or polish the receipt.
-- Copy a known film or game's ending gags; these are the ones the plan lists.
-
 ## PT17-6 — Newspaper finish
 
 **Approach**

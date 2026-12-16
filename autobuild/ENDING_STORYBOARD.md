@@ -1,0 +1,41 @@
+# Ending storyboard (PT17-5, REVIEW)
+
+The match end sequence, as built in `godot/game/match/end_sequence.gd` (`SHOTS`, `plan`), `end_set.gd`
+(the two sets, roles by slot) and `end_flow.gd` (casting, props held in the hands). One frame per shot,
+for both families winning at 2v2, 3v3 and 4v4: `autobuild/slice/ending_board.png` (the frames are in
+`autobuild/frames/pt17_5/final/`).
+
+Slots: 0 dad, 1 mom, 2 daughter, 3 son. The gag belongs to the slot, not the body: with Kid Swap on
+(`ArtTheme.member_for`, PT15-2) the body in slot 2 or 3 changes and the gag stays.
+
+Every position is a pure function of the scene time (D2, PT13-5). Each shot is a hard cut to a fixed
+camera (in its set's frame) with a slow push-in. No captions over the shots; the words are on the front page.
+
+| # | Time (full family) | Set | Who (slot) | Gag in one line | Props | Camera |
+|---|---|---|---|---|---|---|
+| L-A | 0-3 s | losers' kerb | dad (0), mom (1) | Dad sits on a moving box sobbing into both hands, shoulders jerking, a "DAD - OFFERS" tag on his belly; mom runs a yard sale behind a table, presenting it with one arm | table, old TV ("20" tag), table lamp ("5" tag), "YARD SALE" card, noodle cups, SOLD sign, hydrant, mailbox | eye at kerb height in front of both, 2.7 m back, pushes in 0.3 m |
+| L-B | 3-6 s | losers' kerb | daughter (2), son (3) | Son holds one noodle on a stick over the burning bin; daughter shakes an upside-down piggy bank over her head and one coin drops out at 1.35 s | bin fire (animated flames and smoke, PT15-15), stick and noodle, piggy bank, gold coin | in front of both, 2.7 m back |
+| W-A | 6-9 s | winners' yard | dad (0), mom (1) | Dad lies on his back on the cash pile sweeping arms and legs (a money angel); mom fans herself with a fan of notes and sways side to side, smug | the bundle pile, fan of five notes | high, 3 m from the pile, looking down onto it |
+| W-B | 9-12 s | winners' yard | daughter (2), son (3) | Daughter lounges in a gold bathtub full of bundles, hands behind her head, sunglasses; son with the leaf blower blows notes up and over the fence toward the losers' yard | gold bathtub filled with bundles, sunglasses, leaf blower, flying notes and bundles | from the yard, looking along the fence |
+| PHOTO | 12-13 s | winners' yard | every winner in the roster | The family in a row in front of their house, sunglasses on, each holding a fan of notes up to the camera; a white flash and a shutter sound at 12.5 s | fans of notes, sunglasses, small bundle stacks, potted plants | straight on, chest height, 1.7 m back |
+| page | 13-16 s | — | — | The front page (PT17-6 rebuilds it); its photo is the frame grabbed at the flash | — | — |
+
+Space (or a pad's A) skips after 3 s; on the page Enter does too; a held page goes on by itself 30 s
+after it opens (PT17-1).
+
+## Drop rule (smaller families)
+
+- The ending shows each family's match roster: the members for seats 0 .. team_size-1. 2v2 = dad, mom;
+  3v3 = dad, mom, daughter; 4v4 = all four.
+- Shot A of each family holds its two adults' gags, shot B its two kids'. A member not in the roster drops
+  out with their gag; the camera slides so the one left is in the middle (`plan`, the shot's `focus`).
+- A shot with nobody left is dropped and the others keep 3 s each: the page opens earlier (`page_at`,
+  derived from the shot list). So 2v2 plays L-A, W-A, PHOTO and opens the page at 7 s; 3v3 and 4v4 play
+  all five and open it at 13 s.
+- The photo always shows the winners' whole roster, centred.
+
+## What is not in it any more
+
+The cash cannon, victory laps, skimming, slump, sulk, the pool throw and the cash rain are gone (PT17-5).
+Nobody walks or runs in this ending; if a later shot adds a walker it takes `FigureAnimator.rate_for`, the
+same playback rule as a match.

@@ -1113,7 +1113,7 @@ unless a task says otherwise.
   jingles with `tools/decode_audio.gd` or `tools/audio_probe.gd`. Nothing in `candidates/` ships in the exe.
   No frames needed (audio).
 
-- [ ] **PT17-5 Ending shots.** Rebuild the end sequence to this storyboard (about 14 s, Space skips after 3
+- [x] **PT17-5 Ending shots.** *(Done 2026-12-16, three sessions: five shots (L-A 0-3, L-B 3-6, W-A 6-9, W-B 9-12, PHOTO 12-13, page at 13; `EndSequence.SHOTS` / `plan`), roles by slot (sob on a box with the "DAD - OFFERS" tag, yard sale with TV / lamp tags, piggy shake with one coin, noodle over the bin fire; money angel on his back, fan dance, gold tub with sunglasses, blower over the fence; the photo row with fans, flash and `photo_shutter.ogg`). Drop rule: roster by seats; a shot nobody is left in is dropped (2v2 page at 7 s). One stride rule `FigureAnimator.rate_for`. Cannon, laps, skim, slump, sulk, pool throw and cash rain removed. `match_status_test` 1069 -> 1107. Storyboard `autobuild/ENDING_STORYBOARD.md`, board `autobuild/slice/ending_board.png`, frames `autobuild/frames/pt17_5/`. Left for PT17-7: the coin is hard to spot in a still; the angel dad's feet hang a little past the pile. See PROGRESS.md.)* Rebuild the end sequence to this storyboard (about 14 s, Space skips after 3
   s). All members of both families appear, two per shot; every gag reads in a still frame; every motion runs
   at a natural speed (the mom's run played in slow motion: match every walk or run clip's playback to its
   ground speed, everywhere in the game); nothing clips; real props.
