@@ -37,7 +37,7 @@ last green commit (`git revert`, not reset), say so in PROGRESS.md.
 - **Measure before changing; build the instrument first.** (`godot/PROJECT_MEMORY.md` §3.)
 - Keep `verify.mjs` green at every commit. Ratchet the baseline when you add tests or tighten a metric. (Testing diet, 2026-11-16: the full run is ONCE per task, at the end, just before the final commit; see `autobuild/PROMPT.md`, which overrides this line.)
 - One task, one or a few commits: `P1-4: shared character material and warm interior lighting`. Push is done by the loop.
-- Visual work is done only when you have opened a frame with the Read tool and described what you saw. (Testing diet, 2026-11-16: only the tasks PT17-1, PT17-2, PT17-3, PT17-4, PT17-5, PT17-6 and PT17-7 capture frames (set 2026-12-15, playtest 17; earlier tasks with frames are all done), one set at the end and up to two redo rounds (PT17-7: up to four check rounds); every other task is checked by tests and numbers. `autobuild/PROMPT.md` overrides this line.)
+- Visual work is done only when you have opened a frame with the Read tool and described what you saw. (Testing diet, 2026-11-16: only the tasks PT18-3, PT18-4, PT18-5, PT18-6 and PT18-8 capture frames (set 2026-12-16, playtest 18; earlier tasks with frames are all done), one set at the end and up to two redo rounds, the final pictures saved in `autobuild/slice/pt18/<task id>/` and listed in `PROGRESS.md`; every other task is checked by tests and numbers. `autobuild/PROMPT.md` overrides this line.)
 - Presentation never writes to the simulation; art never changes collision, zones or numbers
   in `content/` unless the task says so.
 - Prefer one coherent look over more content. Cut scope before cutting polish; a smaller

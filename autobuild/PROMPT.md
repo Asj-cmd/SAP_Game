@@ -17,11 +17,11 @@ Milestone: a friends playtest. Prefer a working, simple version over a polished 
 - Run the full `node autobuild/verify.mjs` ONCE per task, at the end, just before committing. Never
   at the start of a session. Run `node autobuild/verify.mjs --quick` only if you suspect you broke
   something.
-- No frame captures, contact sheets, sweeps or probes, unless the task is PT17-1, PT17-2, PT17-3, PT17-4, PT17-5, PT17-6 or PT17-7.
-  For those seven (PT17-1: the front page at 1366x768, 1600x900, 1920x1080 and 2560x1440, windowed and fullscreen, and at 2x scale; PT17-2: close-up, carried, a pile; PT17-3: every vault room in both houses; PT17-4: none (audio); PT17-5: one per shot for both families as winners at 2v2, 3v3 and 4v4 (`autobuild/slice/ending_board.png`); PT17-6: the page at three sizes and the saved PNG; PT17-7: one set per check round, as the task says): ONE capture set, at the end, opened with the Read tool and described in
+- No frame captures, contact sheets, sweeps or probes, unless the task is PT18-3, PT18-4, PT18-5, PT18-6 or PT18-8.
+  For those five (PT18-3: one per losers' shot, with each family losing; PT18-4: one per winners' shot, the family photo and the newspaper page; PT18-5: the lineup at 4v4 at three moments of the taunt cycle; PT18-6: the page at 1366x768, 1920x1080 fullscreen and 2x scale, plus an edge close-up; PT18-8: one per room in each house, from the same camera spot in both houses (mirrored), so the two can be compared; Save each task's FINAL pictures (after the last redo) in `autobuild/slice/pt18/<task id>/` (committed) and list every path in `PROGRESS.md`): ONE capture set, at the end, opened with the Read tool and described in
   `PROGRESS.md` as what each frame actually showed (not what it should have shown), and up to TWO
-  redo rounds of what looks wrong (PT17-7: up to four check rounds; a PT17 task may take several sessions:
-  leave it `[~]` with a note rather than tick a shot that still looks wrong). Every other task is verified by tests and numbers only.
+  redo rounds of what looks wrong (a task may take several sessions: leave it `[~]` with a note rather
+  than tick a picture that still looks wrong). Every other task is verified by tests and numbers only.
 - While working you may run the one test file for what you changed (`tests/*_test.gd`, with Godot).
 - Never repeat a check that already passed in this session. (A check on code you have changed since
   is a new check.)

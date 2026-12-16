@@ -1176,7 +1176,12 @@ the downloaded files), then PT18-8, PT18-9 and PT18-10, then PT18-1 to PT18-6.**
 in that order, because the loop takes the first open line. The task text is the user's; the "Plan notes"
 under a task were added at the plan update (2026-12-16, quick lookups, file:line as of then) and the
 planner's brief reads the code again. Planner and workers are Opus; no task is tagged with a worker model.
-**Never tick a task the user would still see broken.** Where a task needs tests, add the checks to the
+**Never tick a task the user would still see broken.**
+**Pictures (the user, 2026-12-16):** only PT18-3, PT18-4, PT18-5, PT18-6 and PT18-8 may capture them: one set at
+the end plus up to two redo rounds each (`PROMPT.md` says which views). For PT18-8, one picture per room in each
+house, from the same camera spot in both houses (mirrored), so the user can compare them. Save each task's
+final pictures in `autobuild/slice/pt18/<task id>/` (committed) and list every path in `PROGRESS.md`. Every
+other PT18 task is checked by tests, numbers and the clip audit. Where a task needs tests, add the checks to the
 existing test files and raise their counts in `autobuild/test_baseline.json`. **Refresh the class list
 before each commit:** run Godot headless with `--import` on the project
 (`"$GODOT_BIN" --headless --path godot --import`), so a new or renamed `class_name` is in
