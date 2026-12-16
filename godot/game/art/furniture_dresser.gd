@@ -263,23 +263,33 @@ static func _frame_bars(into: DressingMesh, w: float, h: float, d: float, f: flo
 	for side: float in [-1.0, 1.0]:
 		into.box(false, Vector3(side * (iw + b) * 0.5, h * 0.5, z), Vector3(b, ih, 0.8), bead)
 
-## Curtains: a rod with end knobs, a pelmet, and a folded panel hanging each
-## side (folds = narrow strips stepped in and out). `w` spans both panels.
+## Curtains (PT17-4 REDO): a rod with a turned finial at each end, and a
+## pleated panel hanging from rings at each side: a smooth-shaded wave of
+## `CURTAIN_FOLDS` folds, gathered tighter under the rod and a little wider at
+## the hem, the troughs darker. `w` spans both panels.
+const CURTAIN_FOLDS: int = 9
+const CURTAIN_FOLD_DEPTH: float = 5.0
 static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: StringName) -> void:
 	var rod: StringName = &"frame_gold" if into.family != &"" else &"frame_wood"
-	into.box(false, Vector3(0.0, h - 4.0, d * 0.5 - 3.0), Vector3(w + 12.0, 3.0, 3.0), rod)
+	var rod_y: float = h - 4.0
+	var rod_z: float = d * 0.5 - 4.0
+	into.box(false, Vector3(0.0, rod_y, rod_z), Vector3(w + 10.0, 2.4, 2.4), rod)
+	var ball: Array[Vector2] = [Vector2(0.0, -1.6), Vector2(1.6, -1.6), Vector2(1.6, -0.6),
+		Vector2(2.6, 0.2), Vector2(3.4, 2.0), Vector2(3.0, 4.0), Vector2(1.8, 5.2), Vector2(0.0, 5.6)]
 	for side: float in [-1.0, 1.0]:
-		into.box(false, Vector3(side * (w * 0.5 + 7.0), h - 4.0, d * 0.5 - 3.0), Vector3(6.0, 6.0, 6.0), rod)
-	into.box(true, Vector3(0.0, h - 14.0, d * 0.5 - 1.0), Vector3(w, 18.0, 4.0), colour)
+		into.lathe(Vector3(side * (w * 0.5 + 6.5), rod_y - 2.0, rod_z), ball, 10, rod)
 	var panel: float = minf(60.0, w * 0.22)
-	var folds: int = 4
-	var strip: float = panel / float(folds)
+	var top: float = rod_y - 3.5
 	for side: float in [-1.0, 1.0]:
-		for i: int in folds:
-			var x: float = side * (w * 0.5 - panel + strip * (float(i) + 0.5))
-			var out: float = 2.5 if i % 2 == 0 else -1.0
-			into.box(true, Vector3(x, (h - 8.0) * 0.5 + 2.0, d * 0.5 - 6.0 + out),
-				Vector3(strip + 1.0, h - 8.0 - 2.0, 3.0), colour)
+		var outer: float = side * (w * 0.5 - 1.0)
+		var inner_top: float = side * (w * 0.5 - 1.0 - panel * 0.9)
+		var inner_hem: float = side * (w * 0.5 - 1.0 - panel * 1.1)
+		into.pleats(Vector2(outer, inner_top), Vector2(outer, inner_hem), top, 2.0, rod_z - 1.0,
+			CURTAIN_FOLDS, CURTAIN_FOLD_DEPTH, colour)
+		# A ring round the rod over each fold's front.
+		for i: int in CURTAIN_FOLDS + 1:
+			var x: float = lerpf(outer, inner_top, float(i) / float(CURTAIN_FOLDS))
+			into.prism(false, Vector3(x, rod_y, rod_z), 2.1, 3.0, 8, rod)
 
 ## PT17-3: the family portrait over a vault's safe: the house's own family (the
 ## atlas portrait rendered from their real figures, blank faces). House A: an
@@ -329,9 +339,12 @@ static func _shelf(into: DressingMesh, w: float, h: float, d: float, what: Strin
 	if what == "trophies":
 		board = &"frame_wood" if into.house == 0 else &"white"
 	into.box(false, Vector3(0.0, 1.5, 0.0), Vector3(w, 3.0, d), board)
+	# PT17-4 REDO: slim triangular brackets tight under the board (they were
+	# square brass tabs that read as stray cards), in the board's dark wood in
+	# the classic house, charcoal elsewhere.
 	for side: float in [-1.0, 1.0]:
-		into.box(false, Vector3(side * w * 0.36, -6.0, -d * 0.2), Vector3(2.5, 12.0, d * 0.6),
-			&"brass" if what == "trophies" and into.house == 0 else &"charcoal")
+		into.bracket(side * w * 0.36, 0.0, -d * 0.5, d * 0.72, 10.0, 1.6,
+			&"frame_wood" if what == "trophies" and into.house == 0 else &"charcoal")
 	var x: float = -w * 0.5 + 4.0
 	var room: float = h - 3.0
 	var i: int = 0
@@ -635,6 +648,88 @@ class DressingMesh:
 			var out: Vector3 = turn * ((a + b) * 0.5).normalized()
 			_quad(soft, [centre + turn * (a - front), centre + turn * (b - front),
 				centre + turn * (b + front), centre + turn * (a + front)], out, colour)
+
+	## PT17-4: a pleated cloth panel facing +z: from x `top.x` (outer edge) to
+	## `top.y` (inner edge) at `y_top`, flaring to `hem` at `y_hem`, a sine wave
+	## of `folds` folds `depth` deep (crest to trough) round the plane `z`,
+	## deeper in the gathered heading under the top. Smooth normals; the
+	## troughs are painted darker so the folds read under flat light.
+	func pleats(top: Vector2, hem: Vector2, y_top: float, y_hem: float, z: float, folds: int,
+			depth: float, colour: StringName) -> void:
+		var steps: int = folds * 6
+		# (y, outer x, inner x, half depth) per row, top down.
+		var heading: float = minf(12.0, (y_top - y_hem) * 0.1)
+		var rows: Array[Array] = [[y_top, top.x, top.y, depth * 0.6],
+			[y_top - heading, lerpf(top.x, hem.x, heading / (y_top - y_hem)),
+				lerpf(top.y, hem.y, heading / (y_top - y_hem)), depth * 0.55],
+			[y_hem, hem.x, hem.y, depth * 0.45]]
+		var grid: Array[Array] = []
+		for row: Array in rows:
+			var points: Array = []
+			for i: int in steps + 1:
+				var t: float = float(i) / float(steps)
+				var phase: float = TAU * float(folds) * t
+				var x: float = lerpf(row[1], row[2], t)
+				var half: float = row[3]
+				var dx: float = row[2] - row[1]
+				var dz: float = half * TAU * float(folds) * cos(phase)
+				var normal: Vector3 = Vector3(-dz, 0.0, dx)
+				if normal.z < 0.0:
+					normal = -normal
+				var shade: float = 0.72 + 0.28 * (0.5 + 0.5 * sin(phase))
+				points.append([Vector3(x, row[0], z + half * sin(phase)), normal.normalized(), shade])
+			grid.append(points)
+		for r: int in grid.size() - 1:
+			for i: int in steps:
+				var a: Array = grid[r][i]
+				var b: Array = grid[r][i + 1]
+				var c: Array = grid[r + 1][i + 1]
+				var e: Array = grid[r + 1][i]
+				_tri_smooth(true, [a, b, c], colour)
+				_tri_smooth(true, [a, c, e], colour)
+
+	## A triangle of [point, normal, shade] corners, each with its own normal
+	## and its colour times `shade`; wound to face the mean normal.
+	func _tri_smooth(soft: bool, corners: Array, colour: StringName) -> void:
+		var tool: SurfaceTool = cloth if soft else paint
+		_used[1 if soft else 0] = true
+		var world: Array[Vector3] = []
+		var mean: Vector3 = Vector3.ZERO
+		for corner: Array in corners:
+			world.append(at * (corner[0] as Vector3))
+			mean += at.basis * (corner[1] as Vector3)
+		var turning: float = (world[1] - world[0]).cross(world[2] - world[0]).dot(mean)
+		var order: Array[int] = TRI_TURNED if turning > 0.0 else TRI_AS_IS
+		var tint: Color = _theme.dressing_colour(colour, family)
+		for index: int in order:
+			var shade: float = corners[index][2]
+			tool.set_color(Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a))
+			tool.set_normal((at.basis * (corners[index][1] as Vector3)).normalized())
+			tool.set_uv(_white)
+			tool.add_vertex(world[index])
+
+	## A shelf bracket (PT17-4 REDO): a slim triangular gusset `thick` wide at
+	## `x`, its back edge flat on the wall at `z_wall` from `y_top` down `drop`,
+	## its top edge under the board out `reach`, the third side the diagonal.
+	func bracket(x: float, y_top: float, z_wall: float, reach: float, drop: float, thick: float,
+			colour: StringName) -> void:
+		var tri: Array[Vector2] = [Vector2(z_wall, y_top), Vector2(z_wall + reach, y_top),
+			Vector2(z_wall, y_top - drop)]
+		for side: float in [-1.0, 1.0]:
+			var px: float = x + side * thick * 0.5
+			var pts: Array = []
+			for p: Vector2 in tri:
+				pts.append(Vector3(px, p.y, p.x))
+			_tri(false, pts, Vector3(side, 0.0, 0.0), colour)
+		# The diagonal face and the underside of the top (the wall side is hidden).
+		var slope: Vector2 = tri[1] - tri[2]
+		var out: Vector3 = Vector3(0.0, -slope.x, slope.y).normalized()
+		if out.z < 0.0:
+			out = -out
+		var x0: float = x - thick * 0.5
+		var x1: float = x + thick * 0.5
+		_quad(false, [Vector3(x0, tri[2].y, tri[2].x), Vector3(x1, tri[2].y, tri[2].x),
+			Vector3(x1, tri[1].y, tri[1].x), Vector3(x0, tri[1].y, tri[1].x)], out, colour)
 
 	func _quad(soft: bool, corners: Array[Vector3], normal: Vector3, colour: StringName) -> void:
 		_tri(soft, [corners[0], corners[1], corners[2]], normal, colour)
