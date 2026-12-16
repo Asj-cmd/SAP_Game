@@ -492,15 +492,32 @@ Music plays only around a match: in the main menu, the lobby and the results pan
 out over about a second when a match starts and fades back in when the results appear; nothing
 plays under the match itself. The jingles at the end of a match are separate files in
 `godot/art/audio/music/`: everyone hears `jingle_lose.ogg` (a sad trombone) as the losers' shots
-start, `jingle_winners.ogg` (a kazoo-and-brass "ta-da") as the winners' shots start, and
+start, `jingle_winners.ogg` (a cocky G-funk stinger, about 4.4 s) as the winners' shots start, and
 `front_page.ogg` (a camera shutter and a printing-press thunk) as the newspaper front page appears.
-A match without the end sequence plays the ta-da to the winners and the trombone to the losers.
-Two alternates of each are in `godot/art/audio/music/candidates/` (`jingle_lose_b.ogg`,
-`jingle_lose_c.ogg`, `jingle_winners_b.ogg`, `jingle_winners_c.ogg`, `front_page_b.ogg`,
-`front_page_c.ogg`). To use one, copy it into `godot/art/audio/music/` over the shipped file,
-renamed to the shipped name (for example `jingle_lose_b.ogg` becomes `jingle_lose.ogg`), and
-rebuild. Nothing in `candidates/` ships in the exe. All of them are made by
-`node autobuild/make_jingles.mjs` (which overwrites the shipped files too).
+A match without the end sequence plays the winners' stinger to the winners and the trombone to the
+losers.
+
+**Winners' stinger: please listen and pick (REVIEW).** Four choices are in
+`godot/art/audio/music/candidates/`:
+- `jingle_winners_gfunk_a.ogg` (**ships now**, same sound as `jingle_winners.ogg`): all
+  synthesised, our own tune. One slow swung bar at 92 BPM in G minor (heavy kick and snare, a
+  gliding sub bass, three electric-piano stabs, a high whistle-like lead sliding up into it),
+  then one hard hit with the whistle dropping a fifth as it fades.
+- `jingle_winners_gfunk_b.ogg`: one bar of "Piano hip hop tune" by Rami99 (CC0, OpenGameArt),
+  90 BPM, A minor, dark piano and drums, ending on our hit.
+- `jingle_winners_gfunk_c.ogg`: one bar of "Lofi Hip Hop Loop" by omfgdude (CC0, OpenGameArt),
+  slowed to 92 BPM (three semitones lower, F# minor), with our whistle line over it, ending on
+  our hit.
+- `jingle_winners_kazoo.ogg`: the previous kazoo-and-brass "ta-da" (PT15-16).
+
+All four are at the same loudness. There are also older alternates of the other sounds there
+(`jingle_lose_b.ogg`, `jingle_lose_c.ogg`, `jingle_winners_b.ogg`, `jingle_winners_c.ogg` (kazoo
+variants), `front_page_b.ogg`, `front_page_c.ogg`). To use one, copy it into
+`godot/art/audio/music/` over the shipped file, renamed to the shipped name (for example
+`jingle_winners_gfunk_b.ogg` becomes `jingle_winners.ogg`), and rebuild. Nothing in `candidates/`
+ships in the exe. All of them are made by `node autobuild/make_jingles.mjs` (which overwrites the
+shipped files too; `--only=jingle_winners,jingle_winners_gfunk_a,jingle_winners_gfunk_b,jingle_winners_gfunk_c`
+remakes only the winners' stinger and its candidates).
 The music is **one file**: `godot/content/music/menu.ogg`. To use another track:
 
 1. Save it as **OGG Vorbis** (`.ogg`), 44.1 kHz or 48 kHz. It plays from start to end and then

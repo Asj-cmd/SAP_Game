@@ -1099,7 +1099,7 @@ unless a task says otherwise.
   portraits: render the real family models (blank faces, as they are) to an image with a tool at build time
   and commit the PNG, one per house in its own frame style. Art never feeds collision or the sim.
 
-- [ ] **PT17-4 Winners' jingle.** The kazoo "ta-da" sounds average. The user wants something savage and
+- [x] **PT17-4 Winners' jingle.** *(Done 2026-12-15: `jingle_winners.ogg` is now (a), a synthesised G-funk stinger (92 BPM, G minor, swung beat, gliding sub, Rhodes stabs, whistle lead, one hit; 4.4 s); candidates `jingle_winners_gfunk_a/b/c.ogg` ((b) Rami99's CC0 "Piano hip hop tune", (c) omfgdude's CC0 "Lofi Hip Hop Loop" slowed, each one bar ending on our hit) and the old `jingle_winners_kazoo.ogg`, all at -26.3 dB loud-part RMS; listed in HOW_TO_PLAY.md. REDO from PT17-3: pleated curtains on rings, slim shelf brackets. See PROGRESS.md.)* The kazoo "ta-da" sounds average. The user wants something savage and
   cocky in the spirit of West Coast G-funk or a classic open-world crime-game theme, but entirely original.
   Make 3 candidates of 3 to 5 s: (a) a synthesized original G-funk swagger (slow heavy beat, sparse piano
   stabs, deep bass, a high gliding whistle-like synth lead); (b) and (c) edited from CC0 or CC-BY hip-hop

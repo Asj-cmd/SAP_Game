@@ -50,41 +50,6 @@ faint vertical lines on a thin rod: they read as painted boards, the one "fake" 
 left; (2) a_study_close: under the A trophy shelf two square gold tabs hang below the board, reading as stray
 yellow cards, not brackets. Minor, cheap: REDO items at the top of PT17-4. Briefed PT17-4..6. -->
 
-## PT17-4 — Winners' jingle
-
-REDO (from PT17-3):
-REDO: the back-hall curtains (both houses, `a_curtains` / `b_curtains` in `autobuild/frames/pt17_3/`) are flat sage cards with faint lines on a thin rod. Give each panel real folds: a pleated panel (a zig-zag or sine strip of 8-12 vertical folds, about 4-6 cm deep, slightly wider at the hem), a fabric texture or at least shading from the folds, a gathered top under the rod and rings or a finial at each end. Same footprint, same colour per house, still in the dressing draws (no new material if the existing fabric one works). Code: the curtain builder in `godot/game/art/furniture_dresser.gd` (grep `curtain`).
-REDO: under the House A trophy shelf the "brass brackets" show as two square gold tabs hanging below the board (`a_study_close.png`). Make them read as shelf brackets: a thin L or triangular profile tight under the board and against the wall, in the shelf's dark wood or a dull bronze (not the bright cup gold); B keeps its look if its brackets already read (check `b_study_close.png`).
-Do these two first, re-bake `house.tres` (dressing entries only), re-shoot ONLY `a_curtains`, `b_curtains`, `a_study_close`, `b_study_close` with `autobuild/frames/pt17_3/shoot.mjs` into `autobuild/frames/pt17_4/redo/`, open them, describe them in PROGRESS.md. At most two redo rounds for these. Then the jingle.
-
-**Approach**
-1. Read `godot/tools/make_jingles.gd` and `autobuild/make_jingles.mjs`: how the kazoo, the trombone and `front_page` are synthesised and written, and the level each is set to. Note it overwrites the shipped files.
-2. Add a mode to the tool (an argument, e.g. `--only=gfunk`) that writes ONLY the new winners' files, so `jingle_lose.ogg`, `front_page.ogg` and the PT15-16 candidates are not regenerated (they must stay byte-identical: check with `git status` before committing).
-3. (a) Synthesised G-funk swagger, 3.5-4.5 s, about 90-96 BPM: a heavy kick/snare pattern with a swung hat, a deep sliding sub bass (sine plus a little saw, gliding between notes), two or three sparse minor-key piano/Rhodes stabs, and a high portamento sine/square lead (the "whistle" synth) with vibrato, ending on one hard hit (kick + bass + stab together) and a short tail. Original melody, written by you; no quoting any known tune or theme.
-4. (b) and (c): look for CC0 (first) or CC-BY hip-hop / boom-bap drum or groove loops reachable without a login (OpenGameArt, Poly Haven has none, archive.org CC0 collections; `node autobuild/fetch_url.mjs`). Cut each to 3-5 s in the tool and end it on a hit (stack the tool's own final hit on the loop's downbeat). Credit in `ASSETS.md` (source URL, author, licence). If two tries find nothing usable without a login, make (b) and (c) as two further synthesised variants (different tempo / lead / bass line) and add a not-blocking entry to `BLOCKED.md` naming what was searched.
-5. Level-match all three to the shipped kazoo's measured loudness (`godot/tools/decode_audio.gd` or `godot/tools/audio_probe.gd`; `autobuild/jingle_features.mjs`, `autobuild/ogg_info.mjs`): RMS within 1 dB of the kazoo, true peak below -1 dBFS, no clipped samples. Encode with `autobuild/encode_ogg.mjs` as the others are.
-6. Copy (a) over `godot/art/audio/music/jingle_winners.ogg` (GameAudio's `win` and `win_scene` entries point at it; no code change). Put all three in `candidates/` as new names; the kazoo itself goes there too as `jingle_winners_kazoo.ogg` so the user can go back.
-7. Update the jingle paragraph of `HOW_TO_PLAY.md` (about line 493-503): what ships now, the three new candidates, the kazoo, how to swap. DECISIONS row (REVIEW).
-
-**Already decided**
-- Default: (a). Names: `candidates/jingle_winners_gfunk_a.ogg`, `_gfunk_b.ogg`, `_gfunk_c.ogg`, `candidates/jingle_winners_kazoo.ogg`. Losers keep the sad trombone (`jingle_lose.ogg` untouched).
-- Length 3-5 s; it must still fit `EndSequence.jingle_between` timing (it plays as the winners' shots start; the shots are being reworked in PT17-5, so do not tie the jingle to shot lengths).
-- Mono or stereo as the existing jingles are; same sample rate. Log in DECISIONS.md as REVIEW: the pick of (a), the tempo/key, the sources of (b)/(c), the level target.
-
-**Files likely touched**
-`godot/tools/make_jingles.gd`, `autobuild/make_jingles.mjs`, `godot/art/audio/music/jingle_winners.ogg` (+ `.import` if it changes), `godot/art/audio/music/candidates/jingle_winners_gfunk_a.ogg` / `_b` / `_c` / `jingle_winners_kazoo.ogg` (new), `HOW_TO_PLAY.md`, `ASSETS.md`, `DECISIONS.md`, maybe `BLOCKED.md`; for the REDO `godot/game/art/furniture_dresser.gd`, `godot/content/levels/house.tres`.
-
-**Done means**
-- Four new files in `candidates/`, `jingle_winners.ogg` = (a); measured RMS of (a), (b), (c) within 1 dB of the kazoo, peaks < -1 dBFS, 0 clipped samples (numbers in PROGRESS.md); `jingle_lose.ogg`, `front_page.ogg` and the six PT15-16 candidates unchanged in `git status`.
-- `music_rule_test` and every suite at their pinned counts; full `node autobuild/verify.mjs` once at the end, healthy (render rows for rooms within budget after the REDO).
-- Frames: only the REDO set above (four views: curtains read as pleated fabric on a rod with rings; the A shelf has slim brackets, no gold tabs). No frames for the audio; you cannot hear, so describe the waveform/feature numbers instead.
-
-**Do NOT**
-- Quote or imitate any real song, game theme or recognisable riff; no samples from commercial records; no CC-NC/ND or "royalty free" loops of unclear licence.
-- Overwrite or delete the PT15-16 candidates, the trombone or `front_page.ogg`.
-- Touch `EndSequence` / `EndSet` timing or GameAudio routing (PT17-5/6 own those).
-- Bot, sim, collision or other dressing work beyond the two REDO items.
-
 ## PT17-5 — Ending shots
 
 **Approach**
