@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 11 ended (exit 0, new commits)
 - Task: PT17-6
 - Model: opus
 - Session: 11
-- Usage: 5-hour 19%, weekly 54%
-- Last commit: PT17-5: ending shots done: storyboard, board for 2v2/3v3/4v4, decisions, shutter asset; verify healthy
-- Updated: 2026-12-16T10:46:27.568Z (Wed, Dec 16, 5:46 AM, New York)
+- Usage: 5-hour 43%, weekly 56%
+- Last commit: PT17-6: newspaper finish: SubViewport sheet saved at 2400x2087, spin-in with whoosh, RICH! stamp, kerb photo, Open folder; verify healthy
+- Updated: 2026-12-16T11:06:45.683Z (Wed, Dec 16, 6:06 AM, New York)
