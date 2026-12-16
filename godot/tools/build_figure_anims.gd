@@ -548,7 +548,8 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 			_raise_clavicles(bones, sides, shrug)
 		var sob: Dictionary = {}
 		for side: String in ["l", "r"]:
-			var face_hand: Vector3 = head + face_up * 0.015 + face_fwd * 0.125 + sides[side] * 0.045
+			# PT17-5 redo: palms at eye height (at the chin it read as thinking).
+			var face_hand: Vector3 = head + face_up * 0.085 + face_fwd * 0.125 + sides[side] * 0.028
 			_solve_arm(bones, side, face_hand, sides[side] * 0.5 - face_up + face_fwd * 0.2, sob,
 				(face_up - sides[side] * 0.2).normalized(), sides[side], -face_fwd)
 		poses["sob_up" if shrug > 0.0 else "sob"] = sob
@@ -636,13 +637,14 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 		_solve_arm(bones, "r", face + sides["r"] * 0.15 + fwd * 0.17 - up * 0.03, sides["r"] - up * 0.6, fan,
 			aim, sides["r"], -fwd)
 		poses["fan_b" if out_flap else "fan_a"] = fan
-	# PIGGY_UP / PIGGY_DOWN: both hands up over the head and out in front,
-	# holding the pig between them (palms in) clear of her face (its coin falls
-	# in front of her), 8 cm apart in height: the shake.
+	# PIGGY_UP / PIGGY_DOWN: both hands up over the head and a little in front,
+	# holding the pig between them (palms in) above her crown, not in front of
+	# her head (PT17-5 redo: at face height it hid the head), its coin falling in
+	# front of her, 8 cm apart in height: the shake.
 	for low: bool in [false, true]:
 		var piggy: Dictionary = {}
 		for side: String in ["l", "r"]:
-			var hand: Vector3 = face + up * (0.3 if low else 0.38) + fwd * 0.34 + sides[side] * 0.075
+			var hand: Vector3 = face + up * (0.42 if low else 0.5) + fwd * 0.2 + sides[side] * 0.075
 			_solve_arm(bones, side, hand, sides[side] - up * 0.3, piggy, (up + fwd * 0.3).normalized(),
 				sides[side], -sides[side])
 		poses["piggy_down" if low else "piggy_up"] = piggy
