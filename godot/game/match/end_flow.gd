@@ -18,6 +18,9 @@ var _end_cast: Array[Dictionary] = []
 var _end_sets: Array[EndSet] = []
 ## PT17-5: the shots this ending plays (EndSequence.plan), from the roster.
 var _end_plan: Array[Dictionary] = []
+## PT17-7: the brick backdrop behind the family photo's row (a child of the
+## winners' set), shown only while the camera is on the photo.
+var _photo_wall: MeshInstance3D = null
 
 ## The match end sequence (PT6-11, EndSequence): when the confirmed world first
 ## shows MATCH_END with a winner, the losers sit with their belongings on the
@@ -33,6 +36,11 @@ var _end_plan: Array[Dictionary] = []
 ## 510 off the back wall and clear of the back stair and the yard props.
 const END_YARD_SIDE: float = 975.0
 const END_YARD_BACK: float = 2750.0
+## PT17-7: the photo backdrop (`_make_photo_wall`): how far behind the row, its
+## span along the row (set x) and its height, cm.
+const PHOTO_WALL_BACK: float = 95.0
+const PHOTO_WALL_X: Vector2 = Vector2(-300.0, 620.0)
+const PHOTO_WALL_HEIGHT: float = 420.0
 
 ## PT10-11: the losers' kerb set (see `_end_frame`): along the street from the
 ## spawn row's middle, and out from the railings onto the pavement (220 wide,
@@ -152,6 +160,9 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"), mini(size, 4))
 		main.add_child(made)
 		_end_sets.append(made)
+		if kind == EndSet.Kind.LUXURY:
+			_photo_wall = _make_photo_wall()
+			made.add_child(_photo_wall)
 		shots.append({"centre": frame["centre"], "out": frame["out"],
 			"side": (frame["out"] as Vector3).cross(Vector3.UP)})
 		for slot: int in present[shot]:
@@ -172,9 +183,10 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	var picked: Dictionary = EndSequence.pick_captions(EndSequence.captions(), margin,
 		main.link.lineup_seed(), FamilyNames.name_of(winner), FamilyNames.name_of(lost.id),
 		int(close[&"close_at_most"]))
-	# PT5-1 / PT15-15: the winners by name, under the front page's photo.
+	# PT5-1 / PT15-15 / PT17-7: the winners by name, under the front page's photo:
+	# "Dad (Sam)", or the bare role for a bot or an unnamed player.
 	var named: Array[String] = []
-	var roster: Array[String] = main._roster_of(winner)
+	var roster: Array[String] = main._paper_roster_of(winner)
 	for slot: int in roster.size():
 		if _has_body(winner, slot):
 			named.append(roster[slot])
@@ -247,6 +259,30 @@ func _end_frame(team: TeamDef, kind: EndSet.Kind = EndSet.Kind.LUXURY) -> Dictio
 		return {"centre": row + side * END_KERB_SIDE + front * (to_edge + END_KERB_OUT)
 			+ Vector3.UP * ExteriorBuilder.PAVEMENT_RISE, "out": front}
 	return {"centre": framed[0] + side * END_YARD_SIDE - front * END_YARD_BACK, "out": -front}
+
+## PT17-7 (REVIEW): the family photo's backdrop, in the winners' set frame: a
+## flat brick wall PHOTO_WALL_BACK behind the row's feet, wide and tall enough to
+## fill the photo edge to edge (the house's own back wall ended inside the old
+## frame, and its outside stair showed at the left), in the house's brick (UVs in
+## cm, as the theme's brick expects). Casts no shadow. Hidden until the photo.
+func _make_photo_wall() -> MeshInstance3D:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var z: float = EndSet.PHOTO_SPOTS[0].y - PHOTO_WALL_BACK
+	var corners: Array[Vector3] = [Vector3(PHOTO_WALL_X.x, -5.0, z), Vector3(PHOTO_WALL_X.y, -5.0, z),
+		Vector3(PHOTO_WALL_X.y, PHOTO_WALL_HEIGHT, z), Vector3(PHOTO_WALL_X.x, PHOTO_WALL_HEIGHT, z)]
+	# Clockwise seen from the camera (+z), Godot's front face.
+	for i: int in [0, 2, 1, 0, 3, 2]:
+		tool.set_normal(Vector3.BACK)
+		tool.set_uv(Vector2(corners[i].x, -corners[i].y))
+		tool.add_vertex(corners[i])
+	var wall: MeshInstance3D = MeshInstance3D.new()
+	wall.name = "PhotoWall"
+	wall.mesh = tool.commit()
+	wall.material_override = ArtTheme.current().wall_outside
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wall.visible = false
+	return wall
 
 ## The cash bundle as one mesh (its parts' transforms and dressed materials baked
 ## in) for the end sets' piles and rain; null without the model.
@@ -506,7 +542,12 @@ func _animate_end_cast() -> void:
 	if on_screen < _end_sets.size():
 		_end_sets[on_screen].advance(scene)
 	# PT17-5: the photo's row only in the PHOTO shot, the winners' gags only out of it.
-	var photo: bool = EndSequence.shot_name(EndSequence.shot_at(t, _end_plan), _end_plan) == &"PHOTO"
+	# PT17-7: the page holds the photo's camera, so the row and its wall stay
+	# behind the page (the winners' gags showed there before).
+	var photo: bool = EndSequence.shot_name(EndSequence.shot_at(t, _end_plan), _end_plan) == &"PHOTO" \
+		or EndSequence.shot_at(t, _end_plan) == EndSequence.PAGE
+	if _photo_wall != null:
+		_photo_wall.visible = photo
 	for cast: Dictionary in _end_cast:
 		if int(cast["shot"]) == 1:
 			_end_show(cast, bool(cast["photo"]) == photo)
@@ -579,3 +620,4 @@ func _stop_end_sequence() -> void:
 	for made: EndSet in _end_sets:
 		made.queue_free()
 	_end_sets.clear()
+	_photo_wall = null

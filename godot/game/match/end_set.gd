@@ -262,7 +262,8 @@ const SQUALOR_PROPS: Array[Dictionary] = [
 const LUXURY_PROPS: Array[Dictionary] = [
 	{"name": "spare_chair", "file": "lounge_chair", "at": Vector2(-470, -90), "turn": 18.0, "seat": 40.0},
 	{"name": "plant_l", "file": "potted_plant", "at": Vector2(-250, -170), "scale": 1.3},
-	{"name": "plant_r", "file": "potted_plant", "at": Vector2(250, -200), "scale": 1.3},
+	# PT17-7: moved out of the photo's frame (it stood under the page's stamp).
+	{"name": "plant_r", "file": "potted_plant", "at": Vector2(-400, -300), "scale": 1.3},
 	# PT17-5: the gold tub the winners' daughter lounges in (TUB_AT).
 	{"name": "tub", "file": "bathtub", "at": TUB_AT, "scale": TUB_SCALE, "colours": GOLD_TUB},
 ]

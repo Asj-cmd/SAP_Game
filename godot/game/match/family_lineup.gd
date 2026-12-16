@@ -265,6 +265,37 @@ static func player_text(role: String, shown: String, is_you: bool, is_bot: bool)
 	var who: String = shown if shown != "" else LobbyState.DEFAULT_PLAYER
 	return "%s - %s%s" % [role, who, " (you)" if is_you else ""]
 
+## How the newspaper names a member (PT17-7, REVIEW): "Dad (Sam)" for a named
+## human, the bare role ("Mom") for a bot or a player with no name typed. No
+## "(you)" and no "Bot": the saved picture is shared.
+static func paper_name(role: String, shown: String, is_bot: bool) -> String:
+	if is_bot or shown == "" or shown == LobbyState.DEFAULT_PLAYER:
+		return role
+	return "%s (%s)" % [role, shown]
+
+## Every member of `team_id` named for the newspaper (`paper_name`), in slot
+## order, from the lobby view; `my_team` / `my_slot` / `own_name` name the local
+## player until the view does, as in `roster`.
+static func paper_roster(view: LobbyState, team_id: StringName, my_team: StringName, my_slot: int,
+		own_name: String = "") -> Array[String]:
+	var lines: Array[String] = []
+	if view == null:
+		return lines
+	var slots: Array[int] = []
+	for seat: LobbyState.Seat in view.seats:
+		if seat.team == team_id:
+			slots.append(seat.slot)
+	slots.sort()
+	var words: Array[String] = slot_words(team_id, slots.size())
+	for i: int in slots.size():
+		var seat: LobbyState.Seat = view.seat_at(team_id, slots[i])
+		var role: String = words[i] if i < words.size() else "Member %d" % (i + 1)
+		var you: bool = team_id == my_team and seat.slot == my_slot
+		var shown: String = seat.name if seat.name != "" else (own_name if you else "")
+		var bot: bool = seat.occupant != LobbyState.Occupant.HUMAN and not you
+		lines.append(paper_name(role, shown, bot))
+	return lines
+
 ## The name the lobby view shows for the person in member `slot` of `team_id`,
 ## "" for a bot, an empty seat or no view.
 static func seat_name(view: LobbyState, team_id: StringName, slot: int) -> String:

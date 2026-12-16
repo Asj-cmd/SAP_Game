@@ -1058,6 +1058,20 @@ func _roster_of(team_id: StringName) -> Array[String]:
 	return FamilyLineup.roster(link.lobby_view(), team_id, my_team, my_slot,
 		PlayerSettings.current().shown_name())
 
+## Every member of `team_id` as the newspaper names them (PT17-7): "Dad (Sam)",
+## or the bare role for a bot or an unnamed player.
+func _paper_roster_of(team_id: StringName) -> Array[String]:
+	if link == null:
+		return [] as Array[String]
+	var my_team: StringName = &""
+	var my_slot: int = -1
+	var truth: SimWorld = link.outcome_world()
+	if truth != null and truth.has_entity(link.actor_id):
+		my_team = truth.get_entity(link.actor_id).team
+		my_slot = truth.get_entity(link.actor_id).slot
+	return FamilyLineup.paper_roster(link.lobby_view(), team_id, my_team, my_slot,
+		PlayerSettings.current().player_name)
+
 ## `_roster_of` for both families, team id -> lines (the results card).
 func _rosters() -> Dictionary:
 	var out: Dictionary = {}

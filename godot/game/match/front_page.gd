@@ -203,7 +203,9 @@ func _ready() -> void:
 	go_on.pressed.connect(func() -> void: continue_pressed.emit())
 	_buttons.add_child(go_on)
 	_status = _label(UiTheme.body_font(), SMALL_SIZE, NEWSPRINT, HORIZONTAL_ALIGNMENT_LEFT)
-	_status.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	# PT17-7: never wrapped (a path broke mid-word at 1366); `saved_text` puts the
+	# folder and the file name on lines of their own.
+	_status.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_status.custom_minimum_size = Vector2(BUTTONS_WIDTH, 0.0)
 	_buttons.add_child(_status)
 	# PT17-6: shown once a picture is saved; opens the folder with the file picked.
@@ -571,6 +573,17 @@ static func pictured_line(family: String, members: Array[String]) -> String:
 		names = "%s and %s" % [", ".join(PackedStringArray(members.slice(0, members.size() - 1))), members.back()]
 	return "%s the %s (%s)." % [lead, family, names]
 
+## What the page says after a save (PT17-7): "Saved to Pictures/Cash Grab/" over
+## the file name: the folder shortened to its last two parts, two lines. The Open
+## folder button keeps the whole path.
+static func saved_text(lead: String, path: String) -> String:
+	var parts: PackedStringArray = path.replace("\\", "/").split("/", false)
+	if parts.size() < 2:
+		return "%s\n%s" % [lead, path]
+	var file: String = parts[parts.size() - 1]
+	var folder: String = "/".join(parts.slice(maxi(parts.size() - 3, 0), parts.size() - 1))
+	return "%s %s/\n%s" % [lead, folder, file]
+
 ## The saved picture's file name for `when`: cash-grab-YYYY-MM-DD-HHMMSS.png.
 static func picture_name(when: Dictionary) -> String:
 	return "cash-grab-%04d-%02d-%02d-%02d%02d%02d.png" % [int(when.get("year", 0)), int(when.get("month", 0)),
@@ -620,7 +633,7 @@ func save_picture(folder: String = "") -> void:
 		_status.text = failed
 		return
 	_saved_path = path
-	_status.text = "%s %s" % [Words.say(&"front_saved", "Saved to"), path]
+	_status.text = saved_text(Words.say(&"front_saved", "Saved to"), path)
 	_open_folder.visible = true
 	_relayout = 3
 	_layout()

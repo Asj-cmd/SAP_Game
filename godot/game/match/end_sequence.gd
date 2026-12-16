@@ -97,13 +97,20 @@ const SHOTS: Array[Dictionary] = [
 		"eye": Vector3(555.0, 175.0, 125.0), "eye_to": Vector3(582.0, 170.0, 125.0), "look": Vector3(1000.0, 75.0, 120.0),
 		"focus": {2: Vector3(790.0, 70.0, 230.0), 3: Vector3(860.0, 110.0, 40.0)}},
 	{"name": &"PHOTO", "set": 1, "slots": [0, 1, 2, 3], "length": 1.0,
-		"eye": Vector3(48.0, 152.0, 175.0), "eye_to": Vector3(48.0, 150.0, 158.0), "look": Vector3(48.0, 105.0, -300.0),
+		"eye": Vector3(140.0, 118.0, 285.0), "eye_to": Vector3(140.0, 115.0, 260.0), "look": Vector3(140.0, 85.0, -300.0),
+		"fov": PHOTO_FOV,
 		"focus": {0: Vector3(0.0, 110.0, -300.0), 1: Vector3(95.0, 110.0, -300.0), 2: Vector3(-90.0, 110.0, -300.0),
 			3: Vector3(185.0, 110.0, -300.0)}},
 ]
 ## The photo's flash (and shutter) this far into the photo shot; the flash fades
 ## over FLASH_FADE.
 const PHOTO_FLASH: float = 0.5
+## PT17-7 (REVIEW): the photo's longer lens. From 5.7 m it frames about 2.8 m
+## of height at the row (the front page's wide photo shows 0.86 of it): the dad's
+## head about a sixth under the photo's top, the row about two thirds of its
+## height. The eye sits about 0.9 m right of the row's middle, so the row fills
+## the left two thirds and the page's stamp lands on bare wall at the top right.
+const PHOTO_FOV: float = 32.4
 const FLASH_FADE: float = 0.18
 ## PT17-6: this far into the losers' first shot their small Classifieds photo is taken.
 const KERB_GRAB: float = 1.6
@@ -434,7 +441,7 @@ static func push_in(at: float, shots: Array[Dictionary] = []) -> Dictionary:
 	var eased: float = t * t * (3.0 - 2.0 * t)
 	var shift: Vector3 = row.get("shift", Vector3.ZERO)
 	return {"shot": shot, "eye": (row["eye"] as Vector3).lerp(row["eye_to"], eased) + shift,
-		"look": (row["look"] as Vector3) + shift}
+		"look": (row["look"] as Vector3) + shift, "fov": float(row.get("fov", FOV))}
 
 # ---- running ----
 
@@ -562,6 +569,7 @@ func _place_camera() -> void:
 		var now: Dictionary = push_in(elapsed, shots_plan)
 		eye = now["eye"]
 		look = now["look"]
+		_camera.fov = float(now["fov"])
 	_camera.global_position = centre + side * eye.x + Vector3.UP * eye.y + out * eye.z
 	_camera.look_at(centre + side * look.x + Vector3.UP * look.y + out * look.z, Vector3.UP)
 

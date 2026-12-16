@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1107 # +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1124 # +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -128,22 +128,27 @@ func _test_player_labels() -> void:
 	for row: Array in texts:
 		var got: String = FamilyLineup.player_text(row[0], row[1], row[2], row[3])
 		_count(got == row[4], "player_text %s: expected '%s', got '%s'" % [row, row[4], got])
+	# PT17-7: the newspaper's names: role, shown name, bot?, expected
+	for row: Array in [["Dad", "Sam", false, "Dad (Sam)"], ["Mom", "", true, "Mom"], ["Daughter", "", false, "Daughter"],
+			["Son", LobbyState.DEFAULT_PLAYER, false, "Son"], ["Mom", "Alex", true, "Mom"]]:
+		var named: String = FamilyLineup.paper_name(row[0], row[1], row[2])
+		_count(named == row[3], "paper_name %s: got '%s'" % [row, named])
 	# case, team_a seats [occupant, name] in slot order, my slot, own name, expected roster
 	var rosters: Array[Array] = [
 		["solo 3v3: you and two bots", [[h, "Sam"], [b, ""], [b, ""]], 0, "Sam",
-			["Dad - Sam (you)", "Mom - Bot", "Daughter - Bot"]],
+			["Dad - Sam (you)", "Mom - Bot", "Daughter - Bot"], ["Dad (Sam)", "Mom", "Daughter"]],
 		["solo with no name typed", [[b, ""], [h, "Player"], [b, ""]], 1, "Player",
-			["Dad - Bot", "Mom - Player (you)", "Daughter - Bot"]],
+			["Dad - Bot", "Mom - Player (you)", "Daughter - Bot"], ["Dad", "Mom", "Daughter"]],
 		["3v3 online: two named guests and a bot, seen by the second", [[h, "Sam"], [h, "Alex"], [b, ""]], 1, "Alex",
-			["Dad - Sam", "Mom - Alex (you)", "Daughter - Bot"]],
+			["Dad - Sam", "Mom - Alex (you)", "Daughter - Bot"], ["Dad (Sam)", "Mom (Alex)", "Daughter"]],
 		["3v3 online: a duplicate numbered by the host", [[h, "Sam"], [h, "Sam 2"], [b, ""]], 1, "Sam",
-			["Dad - Sam", "Mom - Sam 2 (you)", "Daughter - Bot"]],
+			["Dad - Sam", "Mom - Sam 2 (you)", "Daughter - Bot"], ["Dad (Sam)", "Mom (Sam 2)", "Daughter"]],
 		["a guest before the host's copy names it", [[h, "Sam"], [h, ""], [e, ""]], 1, "Alex",
-			["Dad - Sam", "Mom - Alex (you)", "Daughter - (empty)"]],
+			["Dad - Sam", "Mom - Alex (you)", "Daughter - (empty)"], ["Dad (Sam)", "Mom (Alex)", "Daughter"]],
 		["a rejoined guest, seen by the host", [[h, "Host"], [h, "Sam"], [b, ""], [e, ""]], 0, "Host",
-			["Dad - Host (you)", "Mom - Sam", "Daughter - Bot", "Son - (empty)"]],
+			["Dad - Host (you)", "Mom - Sam", "Daughter - Bot", "Son - (empty)"], ["Dad (Host)", "Mom (Sam)", "Daughter", "Son"]],
 		["a guest away, a bot holding its seat", [[h, "Host"], [b, ""], [b, ""]], 0, "Host",
-			["Dad - Host (you)", "Mom - Bot", "Daughter - Bot"]],
+			["Dad - Host (you)", "Mom - Bot", "Daughter - Bot"], ["Dad (Host)", "Mom", "Daughter"]],
 	]
 	for row: Array in rosters:
 		var view: LobbyState = LobbyState.new()
@@ -153,6 +158,8 @@ func _test_player_labels() -> void:
 			view.seats.append(LobbyState.Seat.make(&"team_b", slot, LobbyState.Occupant.BOT, false, ""))
 		var got: Array[String] = FamilyLineup.roster(view, &"team_a", &"team_a", row[2], row[3])
 		_count(str(got) == str(row[4]), "roster, %s: expected %s, got %s" % [row[0], row[4], got])
+		var paper: Array[String] = FamilyLineup.paper_roster(view, &"team_a", &"team_a", row[2], row[3])
+		_count(str(paper) == str(row[5]), "paper roster, %s: expected %s, got %s" % [row[0], row[5], paper])
 		var other: Array[String] = FamilyLineup.roster(view, &"team_b", &"team_a", row[2], row[3])
 		_count(not " ".join(PackedStringArray(other)).contains("(you)"),
 			"roster, %s: the other family has a (you): %s" % [row[0], other])
@@ -855,11 +862,19 @@ func _test_end_scenes() -> void:
 	_test_stride_rule()
 	# The photo caption names the winners who played.
 	for row: Array in [[[] as Array[String], "Pictured: the Kumar Family."],
-			[["Dad - Ana"] as Array[String], "Pictured: the Kumar Family (Dad - Ana)."],
-			[["Dad - Ana", "Mom - Bot", "Daughter - Jo"] as Array[String],
-				"Pictured: the Kumar Family (Dad - Ana, Mom - Bot and Daughter - Jo)."]]:
+			[["Dad (Ana)"] as Array[String], "Pictured: the Kumar Family (Dad (Ana))."],
+			[["Dad (Ana)", "Mom", "Daughter (Jo)"] as Array[String],
+				"Pictured: the Kumar Family (Dad (Ana), Mom and Daughter (Jo))."]]:
 		var got: String = FrontPage.pictured_line("Kumar Family", row[0])
 		_count(got == row[1], "pictured line for %s: '%s'" % [row[0], got])
+	# PT17-7: the saved path on two lines, the folder shortened to its last two parts.
+	for row: Array in [["C:/Users/Sam/Pictures/Cash Grab/cash-grab-1.png", "Saved to Pictures/Cash Grab/\ncash-grab-1.png"],
+			["C:\\Users\\Sam\\Pictures\\Cash Grab\\a.png", "Saved to Pictures/Cash Grab/\na.png"],
+			["/home/sam/Cash Grab/a.png", "Saved to sam/Cash Grab/\na.png"],
+			["Cash Grab/a.png", "Saved to Cash Grab/\na.png"],
+			["a.png", "Saved to\na.png"]]:
+		var said: String = FrontPage.saved_text("Saved to", row[0])
+		_count(said == row[1], "saved text for %s: '%s'" % [row[0], said])
 
 ## PT17-5: the one stride rule (`FigureAnimator.rate_for`): a walk or run clip
 ## plays at ground speed / (its stride x the figure's scale), so the feet hold,
