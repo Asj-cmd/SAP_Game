@@ -101,9 +101,9 @@ const FENCE_CLEAR: float = 170.0
 ## the fence, and is gone when it lands in the losers' yard.
 const BLOWER_EVERY: float = 0.22
 const BLOWER_FIRST: float = 0.15
-const BLOWER_RANGES: Array[float] = [1010.0, 1090.0, 960.0, 1140.0, 1050.0]
+const BLOWER_RANGES: Array[float] = [1400.0, 1520.0, 1360.0, 1580.0, 1460.0]
 const BLOWER_FLIGHT: float = 1.5
-const BLOWER_ARC: float = 260.0
+const BLOWER_ARC: float = 300.0
 ## The muzzle the bundles leave from (the cannon's, PT15-15), and how far his
 ## heading sweeps either side (degrees) every BLOWER_SWEEP_TIME.
 const CANNON_MUZZLE: Vector3 = Vector3(0.05, 0.5, 0.62)

@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1069 # +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1107 # +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -731,18 +731,20 @@ func _test_end_captions() -> void:
 	_test_end_scenes()
 	_test_end_margin(shipped)
 
-## PT12-1 / PT15-15: the shot table, the same for every viewer. L1 and L2 show
-## the losers, W1 and W2 the winners, with no caption over any of them; the
-## front page (from PAGE_AT) shows the winners with both captions (headline and
-## Classifieds), for both winners and on a winner's and a loser's machine alike.
+## PT12-1 / PT15-15 / PT17-5: the shot table, the same for every viewer. L-A and
+## L-B show the losers, W-A, W-B and the photo the winners, with no caption over
+## any of them; the front page (from PAGE_AT) shows the winners with both
+## captions (headline and Classifieds), for both winners and on a winner's and a
+## loser's machine alike.
 func _test_end_scenes() -> void:
 	var page: int = EndSequence.PAGE
 	for winner: StringName in [&"team_a", &"team_b"]:
 		var loser: StringName = &"team_b" if winner == &"team_a" else &"team_a"
 		# at, expected shot, expected set, expected captions
-		for row: Array in [[0.0, 0, 0, []], [2.49, 0, 0, []], [2.5, 1, 0, []], [4.99, 1, 0, []],
-				[5.0, 2, 1, []], [7.49, 2, 1, []], [7.5, 3, 1, []], [9.99, 3, 1, []],
-				[10.0, page, 1, [&"win", &"loss"]], [12.9, page, 1, [&"win", &"loss"]]]:
+		for row: Array in [[0.0, 0, 0, []], [2.99, 0, 0, []], [3.0, 1, 0, []], [5.99, 1, 0, []],
+				[6.0, 2, 1, []], [8.99, 2, 1, []], [9.0, 3, 1, []], [11.99, 3, 1, []],
+				[12.0, 4, 1, []], [12.99, 4, 1, []],
+				[13.0, page, 1, [&"win", &"loss"]], [15.9, page, 1, [&"win", &"loss"]]]:
 			var seen_by: Array[Dictionary] = []
 			for viewer_won: bool in [true, false]:
 				var scene: Dictionary = EndSequence.scene_at(row[0], winner, loser, viewer_won)
@@ -755,34 +757,91 @@ func _test_end_scenes() -> void:
 				seen_by.append(scene)
 			_count(seen_by[0] == seen_by[1], "end scene at %.1f s, %s won: a winner sees %s, a loser %s"
 				% [row[0], winner, seen_by[0], seen_by[1]])
-	# Four shots of 2.5 s, then the page for PAGE_HOLD; the set clocks.
+	# PT17-5: five shots (3 s each, the photo 1 s), then the page for PAGE_HOLD;
+	# the constants are the whole family's plan; the set clocks.
+	var full: Array[Dictionary] = EndSequence.full_plan()
 	var starts: Array[float] = []
-	for row: Dictionary in EndSequence.SHOTS:
+	var names: Array[StringName] = []
+	for row: Dictionary in full:
 		starts.append(float(row["from"]))
-	_count(starts == [0.0, 2.5, 5.0, 7.5] and EndSequence.PAGE_AT == 10.0 and EndSequence.LENGTH == 13.0
-		and EndSequence.WIN_AT == 5.0, "shot table starts %s, page at %.1f, length %.1f" % [
-		starts, EndSequence.PAGE_AT, EndSequence.LENGTH])
+		names.append(row["name"])
+	_count(starts == [0.0, 3.0, 6.0, 9.0, 12.0] and names == [&"L-A", &"L-B", &"W-A", &"W-B", &"PHOTO"]
+		and EndSequence.PAGE_AT == 13.0 and EndSequence.page_at(full) == EndSequence.PAGE_AT
+		and EndSequence.LENGTH == 16.0 and EndSequence.WIN_AT == 6.0 and EndSequence.win_at(full) == EndSequence.WIN_AT
+		and is_equal_approx(EndSequence.flash_at(full), 12.5) and EndSet.WIN_SCENE == 7.0,
+		"shot table %s starts %s, page at %.1f, length %.1f, flash %.2f" % [names, starts, EndSequence.PAGE_AT,
+		EndSequence.LENGTH, EndSequence.flash_at(full)])
 	# at, the scene clock of the set on screen
-	for row: Array in [[0.0, 0.0], [4.0, 4.0], [5.0, 0.0], [9.5, 4.5], [11.0, 6.0]]:
+	for row: Array in [[0.0, 0.0], [5.0, 5.0], [6.0, 0.0], [10.5, 4.5], [12.6, 6.6], [14.0, 8.0]]:
 		_count(is_equal_approx(EndSequence.scene_time(row[0]), row[1]), "scene time at %.1f s: %.2f, expected %.2f"
 			% [row[0], EndSequence.scene_time(row[0]), row[1]])
-	# PT13-2 / PT15-15: the sounds follow the shots. prev, now, expected. The
-	# sequence starts with a call from -1 to 0; a skip stops the clock, so it is a
-	# frame from t to t.
+	# PT17-5 (the drop rule): the roster's slots per family -> the shots kept, the
+	# page time, the winners' start; a shot with one member there slides its
+	# camera onto that one (`shift`), with every member there not at all.
+	# losers, winners, expected names, page at, win at
+	for row: Array in [
+			[[0, 1, 2, 3], [0, 1, 2, 3], [&"L-A", &"L-B", &"W-A", &"W-B", &"PHOTO"], 13.0, 6.0],
+			[[0, 1, 2], [0, 1, 2], [&"L-A", &"L-B", &"W-A", &"W-B", &"PHOTO"], 13.0, 6.0],
+			[[0, 1], [0, 1], [&"L-A", &"W-A", &"PHOTO"], 7.0, 3.0],
+			[[0], [0], [&"L-A", &"W-A", &"PHOTO"], 7.0, 3.0],
+			[[0, 1], [0, 1, 2], [&"L-A", &"W-A", &"W-B", &"PHOTO"], 10.0, 3.0]]:
+		var losers: Array[int] = []
+		losers.assign(row[0])
+		var winners: Array[int] = []
+		winners.assign(row[1])
+		var made: Array[Dictionary] = EndSequence.plan(losers, winners)
+		var got: Array[StringName] = []
+		var bad: String = ""
+		for shot: Dictionary in made:
+			got.append(shot["name"])
+			var family: Array[int] = losers if int(shot["set"]) == 0 else winners
+			var present: Array = shot["present"]
+			var focus: Dictionary = shot["focus"]
+			var shift: Vector3 = shot["shift"]
+			if present.size() == (shot["slots"] as Array).size():
+				if shift.length() > 0.001 and bad == "":
+					bad = "%s shifts %s with everyone there" % [shot["name"], shift]
+			elif present.size() == 1:
+				var mean: Vector3 = Vector3.ZERO
+				for slot: int in shot["slots"]:
+					mean += focus[slot]
+				mean /= (shot["slots"] as Array).size()
+				if not (focus[present[0]] - mean).is_equal_approx(shift) and bad == "":
+					bad = "%s shift %s, not onto slot %d" % [shot["name"], shift, present[0]]
+			for slot: int in present:
+				if not family.has(slot) and bad == "":
+					bad = "%s shows slot %d, not in the roster" % [shot["name"], slot]
+		_count(got == row[2] and EndSequence.page_at(made) == row[3] and EndSequence.win_at(made) == row[4]
+			and bad == "", "plan for losers %s, winners %s: %s, page %.1f, win %.1f %s" % [row[0], row[1], got,
+			EndSequence.page_at(made), EndSequence.win_at(made), bad])
+	# The photo shows every winner of the roster.
+	var photo_row: Dictionary = EndSequence.plan([0, 1, 2], [0, 1, 2])[4]
+	_count(photo_row["name"] == &"PHOTO" and str(photo_row["present"]) == "[0, 1, 2]",
+		"photo at 3v3 shows %s" % [photo_row.get("present")])
+	# The flash: white at the flash, gone FLASH_FADE later, nothing before.
+	var flash: float = EndSequence.flash_at(full)
+	for row: Array in [[flash - 0.01, 0.0], [flash, 1.0], [flash + EndSequence.FLASH_FADE * 0.5, 0.5],
+			[flash + EndSequence.FLASH_FADE, 0.0], [EndSequence.PAGE_AT, 0.0]]:
+		_count(is_equal_approx(EndSequence.flash_alpha(row[0], full), row[1]), "flash at %.2f s: %.2f, expected %.2f"
+			% [row[0], EndSequence.flash_alpha(row[0], full), row[1]])
+	# PT13-2 / PT15-15 / PT17-5: the sounds follow the shots. prev, now, expected.
+	# The sequence starts with a call from -1 to 0; a skip stops the clock, so it
+	# is a frame from t to t.
 	var split: float = EndSequence.WIN_AT
 	var paper: float = EndSequence.PAGE_AT
 	for row: Array in [
 		[-1.0, 0.0, &"lose"], [-1.0, 0.016, &"lose"], [0.0, 0.016, &""], [2.0, 2.016, &""],
-		[2.49, 2.51, &""],
+		[2.99, 3.01, &""],
 		[split - 0.01, split + 0.006, &"win_scene"], [split - 0.016, split, &"win_scene"],
-		[split, split + 0.016, &""], [split + 1.0, split + 1.016, &""], [7.49, 7.51, &""],
+		[split, split + 0.016, &""], [split + 1.0, split + 1.016, &""], [8.99, 9.01, &""],
+		[flash - 0.01, flash + 0.006, &"shutter"], [flash, flash + 0.016, &""],
 		[paper - 0.01, paper + 0.006, &"front_page"], [paper, paper + 0.016, &""],
 		[EndSequence.LENGTH - 0.01, EndSequence.LENGTH + 0.006, &""],
 		[3.5, 3.5, &""], [split - 0.001, split - 0.001, &""],
 	]:
 		var got: StringName = EndSequence.jingle_between(row[0], row[1])
 		_count(got == row[2], "jingle from %.3f to %.3f s: expected '%s', got '%s'" % [row[0], row[1], row[2], got])
-	# Over a whole run at 60 fps: exactly lose, win_scene, front_page, in that order.
+	# Over a whole run at 60 fps: exactly lose, win_scene, shutter, front_page.
 	var heard: Array[StringName] = []
 	var at: float = -1.0
 	var next: float = 0.0
@@ -792,7 +851,8 @@ func _test_end_scenes() -> void:
 			heard.append(jingle)
 		at = next
 		next += 1.0 / 60.0
-	_count(heard == [&"lose", &"win_scene", &"front_page"], "jingles over a whole run: %s" % [heard])
+	_count(heard == [&"lose", &"win_scene", &"shutter", &"front_page"], "jingles over a whole run: %s" % [heard])
+	_test_stride_rule()
 	# The photo caption names the winners who played.
 	for row: Array in [[[] as Array[String], "Pictured: the Kumar Family."],
 			[["Dad - Ana"] as Array[String], "Pictured: the Kumar Family (Dad - Ana)."],
@@ -800,6 +860,41 @@ func _test_end_scenes() -> void:
 				"Pictured: the Kumar Family (Dad - Ana, Mom - Bot and Daughter - Jo)."]]:
 		var got: String = FrontPage.pictured_line("Kumar Family", row[0])
 		_count(got == row[1], "pictured line for %s: '%s'" % [row[0], got])
+
+## PT17-5: the one stride rule (`FigureAnimator.rate_for`): a walk or run clip
+## plays at ground speed / (its stride x the figure's scale), so the feet hold,
+## held to MIN_RATE..MAX_RATE; a clip with no stride at 1. At the match's own
+## speeds the jog plays near x1 for every member's scale (no slow motion), and no
+## end-sequence role (nor the photo) plays a walk or run clip.
+func _test_stride_rule() -> void:
+	var library: AnimationLibrary = load("res://art/characters/figure_anims.res") as AnimationLibrary
+	if library == null:
+		_count(false, "stride rule: figure_anims.res missing")
+		return
+	var stride: Callable = func(clip: StringName) -> float:
+		return float(library.get_animation(clip).get_meta(&"stride_speed", 0.0)) if library.has_animation(clip) else -1.0
+	# clip, ground speed (cm/s), figure scale, expected rate (-1: speed / (stride x scale))
+	for row: Array in [[&"jog", 440.0, 1.0, -1.0], [&"jog", 440.0, 0.8, -1.0], [&"walk", 150.0, 1.0, -1.0],
+			[&"walk", 90.0, 0.85, -1.0], [&"crouch_walk", 242.0, 1.0, -1.0], [&"carry_jog", 374.0, 0.9, -1.0],
+			[&"jog", 5000.0, 1.0, FigureAnimator.MAX_RATE], [&"jog", 20.0, 1.0, FigureAnimator.MIN_RATE],
+			[&"idle", 300.0, 1.0, 1.0], [&"angel", 0.0, 1.0, 1.0]]:
+		var own: float = stride.call(row[0])
+		var want: float = row[3]
+		if want < 0.0:
+			want = float(row[1]) / (own * float(row[2]))
+		var got: float = FigureAnimator.rate_for(own, row[1], row[2])
+		_count(own >= 0.0 and is_equal_approx(got, want), "stride rule %s at %.0f, scale %.2f (stride %.1f): x%.3f, expected x%.3f"
+			% [row[0], row[1], row[2], own, got, want])
+	for scale: float in [145.0 / 180.0, 1.0]:
+		var rate: float = FigureAnimator.rate_for(stride.call(&"jog"), 440.0, scale)
+		_count(rate > 0.6 and rate < 1.4, "stride rule: the match jog at scale %.2f plays x%.2f" % [scale, rate])
+	var every_role: Array[StringName] = [EndSet.PHOTO_ROLE]
+	every_role.append_array(EndSet.SQUALOR_ROLES)
+	every_role.append_array(EndSet.LUXURY_ROLES)
+	for role: StringName in every_role:
+		var clip: StringName = EndSet.clip_for(role)
+		_count(stride.call(clip) == 0.0, "stride rule: end role %s plays %s, a walk or run (stride %.1f)"
+			% [role, clip, stride.call(clip)])
 
 ## PT12-1: close vs easy by the feud's bundle margin (the receipt's TOTALs), with
 ## the raid margin only when the tally has no raid.
@@ -1678,19 +1773,21 @@ func _test_end_set_clearance() -> void:
 			lawn_piles += 1
 			_count(absf(float(box["bottom"])) < 0.01, "luxury: a lawn pile's bottom at %.1f" % box["bottom"])
 	_count(lawn_piles == 2, "luxury: %d piles on the lawn, expected 2" % lawn_piles)
-	# The rain as built (identity frame), every landing point clear of the pool
-	# and the props by a bundle's half length, and enough of it.
-	var made: EndSet = EndSet.build(EndSet.Kind.LUXURY, Vector3.ZERO, Vector3.BACK, null, null)
-	_count(made._rain_seeds.size() >= 40, "luxury: only %d rain bundles land clear" % made._rain_seeds.size())
-	var reach: float = Vector2(made._bundle_size.x, made._bundle_size.z).length() * 0.5
-	var offender: String = ""
-	for drop: Vector4 in made._rain_seeds:
+	# PT17-5: the family photo's row: every winner's spot FIGURE_RADIUS clear of
+	# every prop, pile and the pool, two radii from the next, all facing the camera.
+	var photo_bad: String = ""
+	for slot: int in EndSet.PHOTO_SPOTS.size():
+		var pose: Transform3D = EndSet.photo_pose(slot)
+		var spot: Vector2 = Vector2(pose.origin.x, pose.origin.z)
+		if pose.basis.z.dot(Vector3.BACK) < 0.99 and photo_bad == "":
+			photo_bad = "slot %d faces %s" % [slot, pose.basis.z]
 		for box: Dictionary in luxury:
-			var gap: float = EndSet.outside_by(box, Vector2(drop.x, drop.y))
-			if gap < reach and offender == "":
-				offender = "(%.0f, %.0f) lands %.0f into %s" % [drop.x, drop.y, reach - gap, box["name"]]
-	_count(offender == "", "luxury: a rain bundle at %s" % offender)
-	made.free()
+			if EndSet.outside_by(box, spot) < EndSet.FIGURE_RADIUS and photo_bad == "":
+				photo_bad = "slot %d in %s" % [slot, box["name"]]
+		for other: int in range(slot + 1, EndSet.PHOTO_SPOTS.size()):
+			if EndSet.PHOTO_SPOTS[other].distance_to(EndSet.PHOTO_SPOTS[slot]) < EndSet.FIGURE_RADIUS * 2.0 and photo_bad == "":
+				photo_bad = "slots %d and %d touch" % [slot, other]
+	_count(photo_bad == "", "luxury photo row: %s" % photo_bad)
 	# PT15-15: the camera: in each shot a slow push-in on a fixed look point (the
 	# eye only nears it), a hard cut between shots, held still on the page.
 	var before: Dictionary = EndSequence.push_in(0.0)
@@ -1713,12 +1810,12 @@ func _test_end_set_clearance() -> void:
 		var push: float = (row["eye"] as Vector3).distance_to(row["eye_to"])
 		_count(push >= 10.0 and push <= 80.0, "camera shot %s pushes in %.0f" % [row["name"], push])
 
-## PT13-5: the one prop a role's body is meant to be on: the winners' son on
-## the pool's coping (its edge spot), the winners' dad on his bed pile.
+## PT13-5 / PT17-5: the one prop a role's body is meant to be on or in: the
+## winners' dad on his bed pile, the winners' daughter in the gold tub.
 func _end_uses(kind: EndSet.Kind, slot: int, thing: String) -> bool:
 	if kind != EndSet.Kind.LUXURY:
 		return false
-	return (slot == 3 and thing == "pool") or (slot == 0 and thing == "bed")
+	return (slot == 2 and thing == "tub") or (slot == 0 and thing == "bed")
 
 ## PT13-5: the moving bodies never clip. Every role's path (`EndSet.pose_at`)
 ## sampled at 30 points over its scene, at 180 and 145 cm, at 2v2 / 3v3 / 4v4:
@@ -1770,28 +1867,14 @@ func _test_end_paths() -> void:
 								worst = "roles %d and %d at %.2f s only %.0f apart" % [role, playing[other], t, apart]
 				_count(worst == "", "%s paths (%d cm, %dv%d): %s" % [label, int(height), slots, slots, worst])
 	# PT15-15: who plays what at each size.
-	for row: Array in [[1, [0]], [2, [0, 2]], [3, [0, 1, 2]], [4, [0, 1, 2, 3]]]:
+	for row: Array in [[1, [0]], [2, [0, 1]], [3, [0, 1, 2]], [4, [0, 1, 2, 3]]]:
 		_count(EndSet.roles_for(row[0]) == row[1], "roles for %d: %s" % [row[0], EndSet.roles_for(row[0])])
 	_test_end_bodies()
-	# The mom's lap: a closed loop, out of the pool by her radius, never jumping.
-	var total: float = 0.0
-	var before: Vector2 = EndSet.lap_point(0.0)[0]
-	var pool: Dictionary = {}
-	for box: Dictionary in EndSet.footprints(EndSet.Kind.LUXURY):
-		if box["name"] == "pool":
-			pool = box
-	var lap_worst: String = ""
-	for n: int in range(1, 400):
-		var now: Vector2 = EndSet.lap_point(n * 6.0)[0]
-		if now.distance_to(before) > 6.5 and lap_worst == "":
-			lap_worst = "jumps %.1f at %.0f cm" % [now.distance_to(before), n * 6.0]
-		if not pool.is_empty() and EndSet.outside_by(pool, now) < EndSet.FIGURE_RADIUS and lap_worst == "":
-			lap_worst = "%.0f into the pool at %s" % [EndSet.FIGURE_RADIUS - EndSet.outside_by(pool, now), now]
-		before = now
-	_count(lap_worst == "", "luxury: the mom's lap %s" % lap_worst)
-	# The bundles in flight, per family size.
-	# PT15-15: at 2v2 the mom fires the cannon and nobody laps.
-	var expect: Dictionary = {2: ["cannon"], 3: ["cannon", "laps"], 4: ["cannon", "laps", "skim"]}
+	# PT17-5: the bundles in flight, per family size: only the winners' son's
+	# blower (slot 3, 4v4), every bundle blown in the scene, over the fence
+	# (FENCE_CLEAR high where it crosses FENCE_X) and gone in the losers' yard;
+	# none in the pool.
+	var expect: Dictionary = {2: [], 3: [], 4: ["blower"]}
 	var keep: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
 	for slots: int in [2, 3, 4]:
 		var seen: Dictionary = {}
@@ -1804,10 +1887,17 @@ func _test_end_paths() -> void:
 			var where: int = EndSet.landing(Vector2(end.x, end.z), keep)
 			if (start < 0.0 or start > EndSet.WIN_SCENE) and bad == "":
 				bad = "%s's thrown at %.2f s" % [plan["who"], start]
-			if where == 0 and bad == "":
-				bad = "%s's lands on something at %s" % [plan["who"], end]
-			if (where == 2) != bool(plan["sink"]) and bad == "":
-				bad = "%s's at %s sinks %s" % [plan["who"], end, plan["sink"]]
+			if where != 3 and bad == "":
+				bad = "%s's lands this side of the fence at %s" % [plan["who"], end]
+			if (bool(plan["sink"]) or not bool(plan.get("gone", false))) and bad == "":
+				bad = "%s's sinks %s / stays %s" % [plan["who"], plan["sink"], not plan.get("gone", false)]
+			# Its height where it crosses the fence line.
+			var leg: Array = legs[legs.size() - 1]
+			var from: Vector3 = leg[2]
+			var u: float = (EndSet.FENCE_X - from.x) / maxf((leg[3] as Vector3).x - from.x, 0.001)
+			var over: float = from.lerp(leg[3], u).y + float(leg[4]) * 4.0 * u * (1.0 - u)
+			if (u <= 0.0 or u >= 1.0 or over < EndSet.FENCE_CLEAR) and bad == "":
+				bad = "%s's crosses the fence %.0f high (u %.2f)" % [plan["who"], over, u]
 		var who: Array = seen.keys()
 		who.sort()
 		var want: Array = expect[slots]
@@ -1821,9 +1911,8 @@ func _test_end_paths() -> void:
 ## soles and the top of his head each just past an end of the top layer, the
 ## same pose all scene, and nothing of him in a bundle or a prop while he
 ## sweeps. No two bundles of a pile touch.
-## The winners' mom (body and flinging arm): 5 cm clear of every prop, pile and
-## the pool, the dad, the daughter and her cannon and the son at every sample,
-## at 3v3 / 4v4, and of every bundle at rest on the lawn. PT15-15: the dad lies
+## PT17-5: the winners' mom and son 5 cm clear of every prop, pile, the pool and
+## the dad at every sample. PT15-15: the dad lies
 ## on the pile through all of W1 and W2 (back 0-1 cm over the top layer); the
 ## SOLD post at every size.
 func _test_end_bodies() -> void:
@@ -1893,38 +1982,22 @@ func _test_end_bodies() -> void:
 				if _boxes_meet(body, thing, 0.0) and lying == "":
 					lying = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
 	_count(lying == "", "luxury: lying on the pile %s" % lying)
-	# The mom's lap against everything placed and every body.
-	var made_set: EndSet = EndSet.build(EndSet.Kind.LUXURY, Vector3.ZERO, Vector3.BACK, null, null)
-	var resting: Array[Vector2] = []
-	for drop: Vector4 in made_set._rain_seeds:
-		resting.append(Vector2(drop.x, drop.y))
-	made_set.free()
-	var bundle_reach: float = Vector2(size.x, size.z).length() * 0.5
-	# (PT15-15: at 2v2 nobody laps.)
-	for slots: int in [3, 4]:
-		var on_lawn: Array[Vector2] = resting.duplicate()
-		var plans: Array[Dictionary] = EndSet.flyers(EndSet.Kind.LUXURY, slots)
-		for plan: Dictionary in plans:
-			if not plan["sink"]:
-				var end: Vector3 = ((plan["legs"] as Array).back() as Array)[3]
-				on_lawn.append(Vector2(end.x, end.z))
-		var worst: String = ""
-		for n: int in 61:
-			var t: float = scene * n / 60.0
-			var others: Array[Dictionary] = placed.duplicate()
-			others.append_array(EndSet.role_body(&"money_angel", EndSet.role_time(&"money_angel", t), H))
-			others.append_array(EndSet.role_body(&"cash_cannon", t, EndSet.role_height(2, slots)))
-			if slots > 3:
-				others.append_array(EndSet.role_body(&"skim", t, EndSet.SLOT_HEIGHTS[3]))
-			var mom: Array[Dictionary] = EndSet.role_body(&"victory_laps", t, EndSet.SLOT_HEIGHTS[1])
-			for body: Dictionary in mom:
+	# PT17-5: the fanning mom and the son with his blower (body and blower) 5 cm
+	# clear of every prop, pile, the pool and the dad at every sample (the
+	# daughter is in the tub: `_test_end_paths`).
+	var worst: String = ""
+	for n: int in 61:
+		var t: float = scene * n / 60.0
+		var others: Array[Dictionary] = placed.duplicate()
+		others.append_array(EndSet.role_body(&"money_angel", EndSet.role_time(&"money_angel", t), H))
+		for role: StringName in [&"fan_dance", &"blower_fence"]:
+			var slot: int = EndSet.LUXURY_ROLES.find(role)
+			for body: Dictionary in EndSet.role_body(role, t, EndSet.SLOT_HEIGHTS[slot]):
 				for thing: Dictionary in others:
 					if _footprints_within(body, thing, 5.0) and worst == "":
-						worst = "at %.2f s her %s within 5 cm of %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
-			for point: Vector2 in on_lawn:
-				if EndSet.outside_by(mom[0], point) < bundle_reach and worst == "":
-					worst = "at %.2f s she runs over a bundle at %s" % [t, point]
-		_count(worst == "", "luxury lap (%dv%d): %s" % [slots, slots, worst])
+						worst = "at %.2f s %s's %s within 5 cm of %s at %s" % [t, role, body["name"], thing["name"],
+							thing["centre"]]
+	_count(worst == "", "luxury bodies: %s" % worst)
 	# PT15-15: the SOLD board stays on its post at every size (no sledge).
 	var posts: Array[int] = []
 	for slots: int in [2, 3, 4]:
