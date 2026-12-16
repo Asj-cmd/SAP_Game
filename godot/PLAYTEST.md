@@ -210,6 +210,25 @@ it was annoying" is a better report than a theory.
 Press `F12` when something looks wrong. Screenshots land in
 `%APPDATA%\Godot\app_userdata\Cash Grab\`.
 
+### The ending (checked 2026-12-16, PT17-7)
+
+When a feud ends you get about 13 seconds of the two families (losers on the
+kerb, winners in their yard), a family photo, then the newspaper front page and
+the receipt. Space skips after 3 s; on the page Enter or Continue goes on, and
+it goes on by itself after 3 s (30 s if you moved the mouse over it).
+Please look at:
+
+1. **The front page.** The photo caption names players as "Dad (Sam)" and bots
+   as just "Mom". Does "Save picture" save something you would share? It goes
+   to `Pictures/Cash Grab/`; Open folder shows it.
+2. **The gags in motion**: the sobbing dad, the piggy-bank coin, the dad doing
+   a money angel on the cash pile, the son with the leaf blower. Do they read?
+   Are they funny?
+3. **The sounds**: page whoosh, stamp, camera shutter, the winners' jingle
+   (four choices: HOW_TO_PLAY.md, "Winners' stinger").
+4. **The page's spin-in**: it is nearly full size half way through the spin.
+   Fine, or too quick?
+
 ## 6. If it goes wrong
 
 | What you see | What it means |

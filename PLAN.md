@@ -1160,7 +1160,7 @@ unless a task says otherwise.
   folder" can use `OS.shell_show_in_file_manager`. The new sounds (whoosh, stamp) go through `GameAudio`
   like the others. Keep PT17-1's layout rules (buttons always on screen, Space and Enter, 30 s).
 
-- [ ] **PT17-7 Ending check, until clean.** Watch the whole ending (shots, photo, newspaper, receipt,
+- [x] **PT17-7 Ending check, until clean.** *(Done 2026-12-16: three check rounds, the third clean (`autobuild/frames/pt17_7/r3/board_r3.png`); fixed: SOLD board cut off, winners peeking from behind the page, upside-down 100s, the angel dad floating; stuck-screen log check passes windowed and fullscreen. User note at the top of PROGRESS.md and in godot/PLAYTEST.md.)* Watch the whole ending (shots, photo, newspaper, receipt,
   buttons) with Green winning and with Orange winning, at 2v2, 3v3 and 4v4, Kid Swap on and off, windowed
   and fullscreen. List every problem in `PROGRESS.md` (clipping, floating, wrong speed, unreadable gag,
   missing member, text overflow, wrong names, stuck screen) and fix them; repeat until a round finds
