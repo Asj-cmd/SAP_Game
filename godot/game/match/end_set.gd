@@ -82,7 +82,8 @@ const SOLD_FOOT: Vector2 = Vector2(-90.0, -235.0)
 const SOLD_LAWN_DROP: float = 12.0
 const SOLD_POST: float = 372.0
 const SOLD_BOARD: Vector2 = Vector2(170.0, 92.0)
-const SOLD_BOARD_BOTTOM: float = 250.0
+## PT17-7: 185 (was 250): the L-A shot cut the board's top off, SOLD unread.
+const SOLD_BOARD_BOTTOM: float = 185.0
 ## LUXURY (PT17-5): the dad's old lane (his bed pile, LUXURY_PILES[0], is where
 ## he lies: `angel_lying`), the mom beside his head fanning herself, the
 ## daughter in the gold tub (TUB_AT) facing back toward W-B's camera (her feet
@@ -282,8 +283,13 @@ const LUXURY_PROPS: Array[Dictionary] = [
 ## so he lies on it chest to knees, beside the pool past x 480 with his lane.
 const LUXURY_PILES: Array[Dictionary] = [
 	# PT17-7: 6 long (was 5): his heels hung past the far end, in the air.
-	{"name": "bed", "at": Vector2(500, -350), "turn": 0.0, "base": 6, "wide": 4, "layers": 2},
-	{"at": Vector2(-110, -205), "turn": -20.0, "base": 3, "layers": 2},
+	# PT17-7 round 1: turned 180 (same footprint) so the bundles' "100" reads upright
+	# from the W-A camera, not "OOL".
+	# The extra bundle grows it away from the mom (x 522, was 500), so the end by
+	# her fan dance stays where it was.
+	{"name": "bed", "at": Vector2(522, -350), "turn": 180.0, "base": 6, "wide": 4, "layers": 2},
+	# PT17-7 round 1: 160 (was -20, the same footprint): "100" upright in the photo.
+	{"at": Vector2(-110, -205), "turn": 160.0, "base": 3, "layers": 2},
 	# PT13-5: one bundle (a 2 x 2 pile of the real 44 cm bundles hung off the
 	# seat; the test had measured it with a toy bundle size).
 	{"on": "spare_chair", "base": 1, "layers": 1},

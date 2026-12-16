@@ -271,7 +271,9 @@ func _pose_screen(screen: String) -> void:
 				seats.append_array(family_a.slice(0, per_team))
 				seats.append_array(family_b.slice(0, per_team))
 				main._results.capture_stats = seats
-				main._results.show_for(main.world, main.level, true, a, main._rosters(), main._tally, main.ending._receipt_seed())
+				# PT17-7: `--capture-end-view=lose` makes the other family the winner.
+				var won: StringName = b if main._argument("--capture-end-view=", "win") == "lose" else a
+				main._results.show_for(main.world, main.level, true, won, main._rosters(), main._tally, main.ending._receipt_seed())
 				var at: float = float(main._argument("--capture-results-at=", "-1"))
 				if at >= 0.0:
 					main._results.freeze_at(at)

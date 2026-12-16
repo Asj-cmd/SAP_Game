@@ -1956,7 +1956,8 @@ func _test_end_bodies() -> void:
 				var apart: float = maxf(d.x - size.x, maxf(d.y - size.y, d.z - size.z))
 				if apart < 0.4 and touching == "":
 					touching = "%s: bundles %d and %d %.2f apart" % [pile["name"], i, j, apart]
-	_count(bundles.size() == 46 and touching == "", "luxury piles: %d bundles; %s" % [bundles.size(), touching])
+	# PT17-7: the bed is 6 x 4 (was 5 x 4): 46 -> 53.
+	_count(bundles.size() == 53 and touching == "", "luxury piles: %d bundles; %s" % [bundles.size(), touching])
 	_count(absf(bed_top - EndSet.bed_top().y) < 0.01, "luxury: bed top %.2f, EndSet says %.2f" % [bed_top, EndSet.bed_top().y])
 	var solid: Array[Dictionary] = props.duplicate()
 	solid.append_array(bundles)
@@ -1968,7 +1969,8 @@ func _test_end_bodies() -> void:
 	_count(flat.basis.z.normalized().dot(Vector3.UP) > 0.999 and flat.basis.y.normalized().dot(head) > 0.999,
 		"luxury: the dad lies face up, head along his facing (front %s, head %s)" % [flat.basis.z, flat.basis.y])
 	# His soles just past the top layer's back end, the top of his head (his
-	# measured box) just past its front end: 0-10 cm each.
+	# measured box) just past its front end: 0-10 cm each. PT17-7: the top layer
+	# is one bundle longer, so he lies wholly on it: both ends 0-25 cm inside.
 	var half: float = 0.0
 	var bed: Dictionary = EndSet.LUXURY_PILES[0]
 	for bottom: Vector3 in EndSet.pile_bundles(int(bed["base"]), int(bed["layers"]), size, int(bed["wide"])):
@@ -1977,7 +1979,7 @@ func _test_end_bodies() -> void:
 	var middle_x: Vector3 = EndSet.bed_top()
 	var soles: float = (flat.origin - middle_x).dot(-head) - half
 	var crown: float = (flat * Vector3(0.0, EndSet.ANGEL_LYING_BODY[0].end.y, 0.0) - middle_x).dot(head) - half
-	_count(soles >= 0.0 and soles <= 10.0 and crown >= 0.0 and crown <= 10.0,
+	_count(soles >= -25.0 and soles <= 0.0 and crown >= -25.0 and crown <= 0.0,
 		"luxury: his soles %.1f past the top layer, his head %.1f past its other end" % [soles, crown])
 	var later: Transform3D = EndSet.pose_at(&"money_angel", 7.3, H)
 	_count(later.is_equal_approx(flat) and EndSet.clip_at(&"money_angel", 2.0, H)["clip"] == &"angel",

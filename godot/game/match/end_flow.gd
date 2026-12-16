@@ -77,6 +77,8 @@ func _end_after_tick(delta: float) -> void:
 			print("END_AFTER: the ending finished, quitting")
 			_end_after = -1.0
 			main.get_tree().quit()
+		elif main._end.running:
+			_end_press_tick()
 		return
 	if not main.link.is_ready() or main.link.outcome_world().match_phase != SimWorld.MatchPhase.PLAYING:
 		return
@@ -85,6 +87,31 @@ func _end_after_tick(delta: float) -> void:
 	if _end_after_clock >= _end_after and own != null:
 		main._end_forced = own.team
 		print("END_AFTER: %.1f s into play, the ending starts (%s win)" % [_end_after_clock, own.team])
+
+## PT17-7 (debug, with `--end-after`): `--end-press=KEY@S` sends one input S seconds
+## into the ending, through the real input path: `space`, `enter`, or `hold` (a
+## mouse move over the page, which holds it until PAGE_LIMIT). The stuck-screen check.
+var _end_pressed: bool = false
+
+func _end_press_tick() -> void:
+	var spec: PackedStringArray = main._argument("--end-press=", "").split("@")
+	if _end_pressed or spec.size() != 2 or main._end.elapsed < spec[1].to_float():
+		return
+	_end_pressed = true
+	var event: InputEvent = null
+	match spec[0]:
+		"space", "enter":
+			var key: InputEventKey = InputEventKey.new()
+			key.keycode = KEY_SPACE if spec[0] == "space" else KEY_ENTER
+			key.pressed = true
+			event = key
+		"hold":
+			var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+			motion.relative = Vector2(200.0, 0.0)
+			event = motion
+	if event != null:
+		print("END_PRESS: %s at %.1f s" % [spec[0], main._end.elapsed])
+		Input.parse_input_event(event)
 
 func _update_end_sequence(delta: float) -> void:
 	# PA-7: a practice has no end sequence and no results (MenuFlow._practice_tick).
@@ -551,13 +578,16 @@ func _animate_end_cast() -> void:
 	# PT17-5: the photo's row only in the PHOTO shot, the winners' gags only out of it.
 	# PT17-7: the page holds the photo's camera, so the row and its wall stay
 	# behind the page (the winners' gags showed there before).
-	var photo: bool = EndSequence.shot_name(EndSequence.shot_at(t, _end_plan), _end_plan) == &"PHOTO" \
-		or EndSequence.shot_at(t, _end_plan) == EndSequence.PAGE
+	# PT17-7 round 1: but the row stood half out from behind the sheet's edges (the
+	# dad at 2v2, the daughter at 4v4), so behind the page the winners are all gone:
+	# only the wall, the lawn and the bundle stacks.
+	var on_page: bool = EndSequence.shot_at(t, _end_plan) == EndSequence.PAGE
+	var photo: bool = EndSequence.shot_name(EndSequence.shot_at(t, _end_plan), _end_plan) == &"PHOTO" or on_page
 	if _photo_wall != null:
 		_photo_wall.visible = photo
 	for cast: Dictionary in _end_cast:
 		if int(cast["shot"]) == 1:
-			_end_show(cast, bool(cast["photo"]) == photo)
+			_end_show(cast, bool(cast["photo"]) == photo and not on_page)
 		if int(cast["shot"]) != on_screen:
 			continue
 		var role: StringName = cast["role"]
