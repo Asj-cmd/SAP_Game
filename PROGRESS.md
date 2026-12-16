@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-15, usage wrap-up): PT17-5 not started in code; the session only read the brief and code (slots 0 dad, 1 mom, 2 daughter, 3 son; reuse `pitch` for the yard sale, `toast`, `noodle_sob`, `angel`, `cannon`; new clips needed: piggy_shake, fan_dance on the library's `Dance_Loop`, show_fan for the photo, a reclined tub lounge; Kenney table / table_lamp / toaster / bathtub are in `art/props/kenney/`; the ending no longer has a running role, so the stride fix is `FigureAnimator.rate_for` plus a test).**
+
 ## 2026-12-15 — PT17-4 Winners' jingle (and the PT17-3 REDO)
 - **REDO first** (`furniture_dresser.gd`): curtains are now a pleated panel each side (`DressingMesh.pleats`: 9 sine folds 5 cm deep, deeper in the gathered heading, 10 % wider at the hem, smooth normals, troughs painted darker), hung from rings on a thinner rod with a turned finial at each end; the flat pelmet is gone. Shelf brackets are slim triangular gussets (`DressingMesh.bracket`) tight under the board, dark wood on the A trophy shelf, charcoal elsewhere (every wall shelf). Still two dressing draws a house; `house.tres` unchanged (it holds placements only, no re-bake needed). One round, no second redo:
   - `autobuild/frames/pt17_4/redo/a_curtains.png` (+ `zoom_a_curtains.png`, 3x): the back hall window framed by two sage panels with fine vertical folds, light crests and darker troughs, flaring slightly toward the hem, hanging from a row of small rings on a dark rod with a ball finial at the right end. They read as fabric curtains, not boards. `b_curtains.png`: the same in House B.
