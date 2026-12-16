@@ -7,6 +7,12 @@ extends SceneTree
 ## for `autobuild/encode_ogg.mjs`.
 ##   node autobuild/run_tool.mjs make_jingles -- lose|win <out.f32> <loud_rms_db> [variant]
 ##   node autobuild/run_tool.mjs make_jingles -- page <out.f32> <peak_db> [variant]
+##   node autobuild/run_tool.mjs make_jingles -- gfunk <out.f32> <loud_rms_db> a
+##   node autobuild/run_tool.mjs make_jingles -- gfunk <out.f32> <loud_rms_db> b|c <loop.f32> <downbeat s> <bpm> <speed>
+## PT17-4: "gfunk" is the winners' swagger stinger: (a) all synthesised (a slow swung beat,
+## a gliding sub bass, Rhodes stabs, a high whistle lead, one hard hit); (b) and (c) one bar
+## of a CC0 hip-hop loop (decoded by `tools/decode_audio.gd`, cut from `downbeat`, played at
+## `speed`) ending on the same kind of hit, (c) with a whistle line over it.
 ## `loud_rms_db`: the level of the loud part, measured the way `autobuild/jingle_features.mjs`
 ## does (93 ms windows within 12 dB of the loudest). Variants: "" (shipped), "b", "c".
 
@@ -53,6 +59,7 @@ func _init() -> void:
 		"lose": stereo = _lose(variant)
 		"win": stereo = _win(variant)
 		"page": stereo = _page(variant)
+		"gfunk": stereo = _gfunk(variant, args.slice(4))
 		_:
 			print("unknown kind %s" % kind)
 			quit(2)
@@ -478,3 +485,230 @@ func _page(variant: String) -> Array[PackedFloat32Array]:
 	var layers: Array = [[_highpass(click, 1500.0), 1.0, 0.0], [ping, 1.0, 0.15], [low, 1.6, 0.0],
 		[_highpass(_lowpass(mid, 2200.0), 250.0), 1.2, 0.0], [_lowpass(_highpass(high, 2500.0), 8000.0), 1.0, -0.15]]
 	return _mix(layers, 0.08)
+
+# ---- PT17-4: the winners' G-funk swagger ----
+
+static func _midi_hz(midi: float) -> float:
+	return 440.0 * pow(2.0, (midi - 69.0) / 12.0)
+
+## A kick: a sine falling from ~110 Hz above `low_hz` to `low_hz` (tuned to the key's root so it
+## does not beat against the sub), a click on top.
+static func _kick(out: PackedFloat32Array, rng: RandomNumberGenerator, at: float, level: float, decay: float,
+		low_hz: float = 49.0) -> void:
+	var start: int = int(at * RATE)
+	var phase: float = 0.0
+	for i: int in mini(int(decay * 6.0 * RATE), out.size() - start):
+		var t: float = float(i) / RATE
+		phase += TAU * (low_hz + 110.0 * exp(-t / 0.03)) / RATE
+		var env: float = smoothstep(0.0, 0.002, t) * exp(-t / decay)
+		var click: float = 0.35 * rng.randf_range(-1.0, 1.0) * exp(-t / 0.002)
+		out[start + i] += level * (env * sin(phase) + click)
+
+## A noise burst for a snare / hat / crash (filtered by the caller's layer), and a
+## snare's body tone into `tone` if given.
+static func _noise_hit(out: PackedFloat32Array, rng: RandomNumberGenerator, at: float, level: float, decay: float,
+		tone: PackedFloat32Array = PackedFloat32Array()) -> void:
+	var start: int = int(at * RATE)
+	for i: int in mini(int(decay * 6.0 * RATE), out.size() - start):
+		var t: float = float(i) / RATE
+		out[start + i] += level * rng.randf_range(-1.0, 1.0) * smoothstep(0.0, 0.001, t) * exp(-t / decay)
+		if not tone.is_empty() and t < 0.4:
+			tone[start + i] += level * 0.6 * exp(-t / 0.07) * (sin(TAU * 185.0 * t) + 0.5 * sin(TAU * 330.0 * t))
+
+## An electric piano note: the fundamental, a fading octave and a short bright tine,
+## held `length` s then let go over 0.12 s.
+static func _rhodes(out: PackedFloat32Array, at: float, hz: float, length: float, level: float) -> void:
+	var start: int = int(at * RATE)
+	for i: int in mini(int((length + 0.5) * RATE), out.size() - start):
+		var t: float = float(i) / RATE
+		var env: float = smoothstep(0.0, 0.004, t) * exp(-t / 1.1) * clampf(1.0 - (t - length) / 0.12, 0.0, 1.0)
+		var p: float = TAU * hz * t
+		var trem: float = 1.0 + 0.08 * sin(TAU * 4.5 * t)
+		out[start + i] += level * env * trem * (sin(p) + 0.4 * exp(-t / 0.3) * sin(2.0 * p)
+			+ 0.15 * exp(-t / 0.04) * sin(7.0 * p))
+
+## One monophonic gliding voice: `notes` = [start s, midi, length s, bend semitones
+## over the note's last 40 %]. The pitch glides to each note (`glide` s time constant),
+## vibrato (`vib` cents, 5.8 Hz) comes in after 0.12 s; `shape.call(phase)` is the wave.
+static func _glide(out: PackedFloat32Array, notes: Array, glide: float, vib: float, shape: Callable,
+		start_drop: float = 0.0) -> void:
+	var f: float = _midi_hz(float(notes[0][1]) - start_drop)
+	var amp: float = 0.0
+	var phase: float = 0.0
+	var k_glide: float = 1.0 - exp(-1.0 / (glide * RATE))
+	var k_on: float = 1.0 - exp(-1.0 / (0.006 * RATE))
+	var k_off: float = 1.0 - exp(-1.0 / (0.04 * RATE))
+	var first: int = int(float(notes[0][0]) * RATE)
+	var current: int = -1
+	for i: int in range(first, out.size()):
+		var t: float = float(i) / RATE
+		while current + 1 < notes.size() and t >= float(notes[current + 1][0]):
+			current += 1
+		var note: Array = notes[current]
+		var into: float = t - float(note[0])
+		var length: float = float(note[2])
+		var gate: bool = into < length
+		var midi: float = float(note[1]) + float(note[3]) * smoothstep(length * 0.6, length, into)
+		midi += vib / 100.0 * smoothstep(0.12, 0.3, into) * sin(TAU * 5.8 * into)
+		f += (_midi_hz(midi) - f) * k_glide
+		amp += ((1.0 if gate else 0.0) - amp) * (k_on if gate else k_off)
+		if not gate and amp < 0.0005 and current == notes.size() - 1:
+			break
+		phase = fmod(phase + TAU * f / RATE, TAU)
+		out[i] += amp * float(shape.call(phase))
+
+static func _sub_wave(p: float) -> float:
+	var s: float = sin(p)
+	for k: int in range(2, 7):
+		s += 0.15 * sin(float(k) * p) / float(k)
+	return tanh(1.4 * s) / tanh(1.4)
+
+static func _whistle_wave(p: float) -> float:
+	return sin(p) + 0.18 * sin(2.0 * p) + 0.12 * tanh(3.0 * sin(p))
+
+## The final hit at `at` in a key whose root is `root` (a MIDI pitch class, 0 = C): a big
+## kick, snare and crash, a long sub on the root, a minor-ninth Rhodes chord.
+func _hit(parts: Dictionary, rng: RandomNumberGenerator, at: float, root: int) -> void:
+	var bass_root: float = _bass_root(root)
+	_kick(parts["kick"], rng, at, 1.25, 0.3, _midi_hz(bass_root))
+	_noise_hit(parts["snare"], rng, at, 1.0, 0.2, parts["tone"])
+	_noise_hit(parts["crash"], rng, at, 0.7, 0.75)
+	_glide(parts["bass"], [[at, bass_root, 1.1, 0.0]], 0.02, 0.0, _sub_wave)
+	# Root, fifth, root, minor third, ninth: the root doubled so the chord reads as its root,
+	# held long enough to ring over the crash's tail.
+	for semis: int in [12, 19, 24, 27, 38]:
+		_rhodes(parts["keys"], at, _midi_hz(bass_root + float(semis)), 1.3, 0.5)
+
+## The sub's root: the key's root in the first octave from E1 up.
+static func _bass_root(root: int) -> float:
+	return 24.0 + float(root) + (12.0 if root < 4 else 0.0)
+
+func _parts(length: float) -> Dictionary:
+	var parts: Dictionary = {}
+	for part: String in ["kick", "snare", "tone", "hats", "crash", "bass", "keys", "lead"]:
+		parts[part] = _buffer(length)
+	return parts
+
+## The parts as mono layers [buffer, gain, pan] (each at unit loud-part RMS, then mixed).
+func _gfunk_layers(parts: Dictionary, gains: Dictionary) -> Array:
+	var shaped: Dictionary = {
+		"kick": parts["kick"],
+		"snare": _lowpass(_highpass(parts["snare"], 900.0), 8000.0),
+		"tone": parts["tone"],
+		"hats": _highpass(parts["hats"], 7000.0),
+		"crash": _highpass(parts["crash"], 4500.0),
+		"bass": _lowpass(parts["bass"], 700.0),
+		"keys": _lowpass(parts["keys"], 4000.0),
+		"lead": _lowpass(parts["lead"], 5000.0)}
+	var pans: Dictionary = {"hats": 0.3, "crash": -0.2, "keys": -0.15, "lead": 0.12}
+	var layers: Array = []
+	for part: String in gains:
+		var buf: PackedFloat32Array = shaped[part]
+		var any: bool = false
+		for i: int in range(0, buf.size(), 64):
+			if buf[i] != 0.0:
+				any = true
+				break
+		if any:
+			layers.append([_unit(buf), float(gains[part]), float(pans.get(part, 0.0))])
+	return layers
+
+func _gfunk(variant: String, extra: PackedStringArray) -> Array[PackedFloat32Array]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1704
+	if variant == "b" or variant == "c":
+		return _gfunk_loop(variant, extra, rng)
+	# (a) 92 BPM, G minor, one swung bar then the hit on the next downbeat.
+	var step: float = 60.0 / 92.0 / 4.0
+	var hit_at: float = step * 16.0
+	var length: float = hit_at + 1.1 + TAIL
+	var parts: Dictionary = _parts(length)
+	for s: int in [0, 3, 7, 10]:
+		_kick(parts["kick"], rng, step * s, 1.0 if s % 8 == 0 else 0.8, 0.28, _midi_hz(_bass_root(7)))
+	for s: int in [4, 12]:
+		_noise_hit(parts["snare"], rng, step * s, 1.0, 0.16, parts["tone"])
+	_noise_hit(parts["snare"], rng, step * 15.0, 0.25, 0.06)
+	for s: int in range(0, 16, 2):
+		var swing: float = step * 0.33 if s % 4 == 2 else 0.0
+		_noise_hit(parts["hats"], rng, step * s + swing, 0.8 if s % 4 == 0 else 0.5, 0.15 if s == 14 else 0.03)
+	# The sub: root G1 = 31; a walking figure gliding note to note.
+	var bass: Array = [[0, 0, 3], [3, 12, 1], [4, 0, 2], [6, 3, 2], [8, 5, 3], [11, 7, 1], [12, 10, 2], [14, 7, 2]]
+	var bass_notes: Array = []
+	for b: Array in bass:
+		bass_notes.append([step * float(b[0]), 31.0 + float(b[1]), step * float(b[2]) - 0.02, 0.0])
+	_glide(parts["bass"], bass_notes, 0.035, 0.0, _sub_wave)
+	# Rhodes stabs: Gm9, Cm9, Dm7 (voicings over the bass).
+	var stabs: Array = [[2, [58, 62, 65, 69], 2.0], [9, [60, 63, 67, 70], 1.5], [13, [60, 62, 65, 69], 1.0]]
+	for stab: Array in stabs:
+		for midi: int in stab[1]:
+			_rhodes(parts["keys"], step * float(stab[0]), _midi_hz(float(midi)), step * float(stab[2]), 0.5)
+	# The whistle: slides up into D6, walks down and back, reaches up to F6 and lands on
+	# D6 with the hit, then drops a fifth to G5 as it fades.
+	var lead: Array = [[0, 86, 3.5, 0], [4, 84, 1.6, 0], [6, 82, 1.6, 0], [8, 84, 1.8, 0], [10, 86, 3.6, 0],
+		[14, 89, 1.8, 0], [16, 86, 5.5, -7]]
+	var lead_notes: Array = []
+	for l: Array in lead:
+		lead_notes.append([step * float(l[0]), float(l[1]), step * float(l[2]), float(l[3])])
+	_glide(parts["lead"], lead_notes, 0.045, 26.0, _whistle_wave, 5.0)
+	_hit(parts, rng, hit_at, 7)
+	var gains: Dictionary = {"kick": 0.95, "snare": 0.55, "tone": 0.35, "hats": 0.22, "crash": 0.18,
+		"bass": 0.75, "keys": 0.4, "lead": 0.5}
+	return _mix(_gfunk_layers(parts, gains), 0.1)
+
+## (b), (c): one bar of a decoded CC0 loop from `downbeat` (in the decoded file's own
+## seconds), played at `speed` (pitch moves with it), its next downbeat let ring 0.12 s
+## under the hit. (c) adds a whistle line over the bar.
+func _gfunk_loop(variant: String, extra: PackedStringArray, rng: RandomNumberGenerator) -> Array[PackedFloat32Array]:
+	var file: FileAccess = FileAccess.open(extra[0], FileAccess.READ)
+	var src: PackedFloat32Array = file.get_buffer(file.get_length()).to_float32_array()
+	file.close()
+	var downbeat: float = float(extra[1])
+	var bpm: float = float(extra[2])
+	var speed: float = float(extra[3])
+	var pre: float = 0.01
+	var bar: float = 240.0 / (bpm * speed)
+	var hit_at: float = pre + bar
+	var length: float = hit_at + 1.1 + TAIL
+	var n: int = int(length * RATE)
+	var loop: Array[PackedFloat32Array] = [_buffer(length), _buffer(length)]
+	var frames: int = src.size() / 2
+	for i: int in n:
+		var t: float = float(i) / RATE
+		if t > hit_at + 0.6:
+			break
+		var pos: float = (downbeat - pre * speed) * RATE + float(i) * speed
+		var j: int = int(pos)
+		if j + 1 >= frames:
+			break
+		var u: float = pos - float(j)
+		var env: float = smoothstep(0.0, 0.005, t)
+		if t > hit_at:
+			env *= exp(-(t - hit_at) / 0.12)
+		for side: int in 2:
+			loop[side][i] = env * lerpf(src[2 * j + side], src[2 * (j + 1) + side], u)
+	# The loop at unit loud-part RMS (of its mono sum, the bar only).
+	var mono: PackedFloat32Array = _buffer(length)
+	for i: int in n:
+		mono[i] = (loop[0][i] + loop[1][i]) * 0.5
+	var g: float = 1.0 / maxf(_loud_rms(mono), 1.0e-9)
+	var parts: Dictionary = _parts(length)
+	# Key roots: the piano tune is in A minor; the lofi loop is in A minor, a minor third
+	# down at speed 0.841 (F# minor).
+	var root: int = 9
+	if variant == "c":
+		root = 6
+		var step: float = bar / 16.0
+		var lead: Array = [[2, 85, 2.0, 0], [4, 88, 1.5, 0], [6, 85, 1.5, 0], [8, 83, 3.0, 0], [12, 81, 1.6, 0],
+			[14, 83, 1.8, 0], [16, 85, 5.5, -7]]
+		var lead_notes: Array = []
+		for l: Array in lead:
+			lead_notes.append([pre + step * float(l[0]), float(l[1]), step * float(l[2]), float(l[3])])
+		_glide(parts["lead"], lead_notes, 0.045, 26.0, _whistle_wave, 5.0)
+	_hit(parts, rng, hit_at, root)
+	var gains: Dictionary = {"kick": 0.8, "snare": 0.4, "tone": 0.25, "crash": 0.16, "bass": 0.6, "keys": 0.35,
+		"lead": 0.35}
+	var mixed: Array[PackedFloat32Array] = _mix(_gfunk_layers(parts, gains), 0.08)
+	for side: int in 2:
+		for i: int in n:
+			mixed[side][i] += loop[side][i] * g * 0.75
+	return mixed
