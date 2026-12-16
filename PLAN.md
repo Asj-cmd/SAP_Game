@@ -1085,7 +1085,7 @@ unless a task says otherwise.
   (`end_flow.gd` about line 218); find every other place a bundle or a cash icon is drawn (HUD, receipt,
   front page, menus) and switch it. The app icon (PT15-17) stays unless the user asks.
 
-- [ ] **PT17-3 Above the vaults.** Every vault has a code-built "banner" (cloth, emblem disc, fringe) over
+- [x] **PT17-3 Above the vaults.** *(Done 2026-12-15: one dressing atlas drawn by `godot/tools/make_portraits.gd` (`node autobuild/make_portraits.mjs`): both families' portraits from the real figures, gold / silver certificates, two clock faces, six landscapes from CC0 Poly Haven HDRIs. House A classic (gilt oval portrait, gilt certificate, gold cups, painted landscapes in moulded frames, roman clock), House B modern (box canvas print, silver certificate and cups, framed photos, bar clock) (`FurnitureDresser.house_of`, REVIEW). Banner, drapes and wall band gone; still two dressing draws a house. Frames in `autobuild/frames/pt17_3/`, no look redo. Left: curtains unchanged. See PROGRESS.md.)* Every vault has a code-built "banner" (cloth, emblem disc, fringe) over
   it; it looks ugly and fake. Replace the code-built wall dressing above and around the vaults, and any
   other code-built dressing that looks fake (art, clocks, curtains, shelves), with believable household
   objects. Each house gets the same set of objects in its own style so the two houses differ: e.g. above the

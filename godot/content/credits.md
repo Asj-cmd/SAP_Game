@@ -11,6 +11,7 @@ Animation: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
 Furniture Kit by Kenney (kenney.nl), CC0 1.0 (also the ending's sofa, armchairs, boxes, TV, teddy bear, bathtub, plants and bin).
 Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Kenney (kenney.nl), CC0 1.0.
 Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), and two samples, Wooden Table 02 and Arm Chair 01.
+Wall pictures: views taken from six Poly Haven HDRIs (polyhaven.com), CC0 1.0: Alps Field, Autumn Meadow, Autumn Hill View, Drakensberg Solitary Mountain, Fish Hoek Beach and Farm Field. The family portraits, certificates, clock faces and trophies: our own.
 
 ## Surfaces
 Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, wool herringbone, granite, asphalt, bark, pavement, gravel and weathered planks; the trees' and hedges' leaves are made from ambientCG's LeafSet024 beech leaves.
