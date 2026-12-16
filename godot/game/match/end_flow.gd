@@ -39,6 +39,8 @@ const END_YARD_BACK: float = 2750.0
 ## PT17-7: the photo backdrop (`_make_photo_wall`): how far behind the row, its
 ## span along the row (set x) and its height, cm.
 const PHOTO_WALL_BACK: float = 95.0
+## PT17-7: how far in front of the piggy bank's slot the coin falls (toward the camera).
+const COIN_FRONT: float = 24.0
 const PHOTO_WALL_X: Vector2 = Vector2(-300.0, 620.0)
 const PHOTO_WALL_HEIGHT: float = 420.0
 
@@ -415,8 +417,13 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 					* (pig["rel"] as Transform3D)) * EndSet.piggy_slot()
 				if player != null:
 					player.seek(0.0, true)
+				# PT17-7: the coin faces the camera (the set's +Z) and falls COIN_FRONT
+				# in front of her, not through her head and body.
+				var facing: Basis = (cast["set"] as EndSet).global_transform.basis.orthonormalized()
+				from += facing.z * COIN_FRONT
 				var coin: Node3D = EndSet.coin()
 				main.add_child(coin)
+				coin.global_basis = facing
 				coin.visible = false
 				(cast["extras"] as Array[Dictionary]).append({"node": coin, "bone": -1, "coin_from": from,
 					"coin_at": drop, "ground": stand.origin.y})

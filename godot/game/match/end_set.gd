@@ -128,7 +128,7 @@ const NOTE_SPREAD: float = 70.0
 ## pavement, COIN_RADIUS wide.
 const PIGGY_LENGTH: float = 26.0
 const COIN_AT: float = 1.35
-const COIN_RADIUS: float = 2.4
+const COIN_RADIUS: float = 3.6
 const COIN_GRAVITY: float = 981.0
 ## The yard sale's price tags (text, where on the set: a point in front of the
 ## piece it hangs on, set frame) and the sign leaning on the table. Words come
@@ -221,6 +221,10 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"pink": [Color(0.93, 0.6, 0.66), 0.45, 0.0],
 	&"pink_dark": [Color(0.78, 0.42, 0.5), 0.6, 0.0],
 	&"card": [Color(0.97, 0.95, 0.86), 0.9, 0.0],
+	# PT17-7: the coin, less metal than the tub's gold (metal with nothing to
+	# reflect drew it as a dark dot), and its bright rim.
+	&"coin": [Color(1.0, 0.78, 0.28), 0.35, 0.15],
+	&"coin_rim": [Color(1.0, 0.95, 0.72), 0.3, 0.0],
 }
 ## PT15-15: set colours drawn with the house's furniture materials instead
 ## (PT15-12's oak and linen, ArtTheme `by_source_name`), so the winners' lounge
@@ -277,7 +281,8 @@ const LUXURY_PROPS: Array[Dictionary] = [
 ## PT14-4 (REVIEW): the bed 5 long (`base`, along his length) x 4 wide (`wide`),
 ## so he lies on it chest to knees, beside the pool past x 480 with his lane.
 const LUXURY_PILES: Array[Dictionary] = [
-	{"name": "bed", "at": Vector2(500, -350), "turn": 0.0, "base": 5, "wide": 4, "layers": 2},
+	# PT17-7: 6 long (was 5): his heels hung past the far end, in the air.
+	{"name": "bed", "at": Vector2(500, -350), "turn": 0.0, "base": 6, "wide": 4, "layers": 2},
 	{"at": Vector2(-110, -205), "turn": -20.0, "base": 3, "layers": 2},
 	# PT13-5: one bundle (a 2 x 2 pile of the real 44 cm bundles hung off the
 	# seat; the test had measured it with a toy bundle size).
@@ -988,20 +993,24 @@ static func piggy_slot(length: float = PIGGY_LENGTH) -> Vector3:
 	var r: float = length * 0.36
 	return Vector3(0.0, length * 0.12 + r * 1.86, 0.0)
 
-## PT17-5: the one coin (gold, COIN_RADIUS), lying flat, its middle at the origin.
+## PT17-5: the one coin (COIN_RADIUS), its middle at the origin. PT17-7: stood
+## on its edge with its face to +Z (the camera, once turned with the set) and a
+## bright rim, so it reads in a still.
 static func coin() -> Node3D:
 	var made: EndSet = EndSet.new()
 	made.name = "Coin"
-	made._cylinder(&"gold", COIN_RADIUS, COIN_RADIUS, 0.5, Transform3D.IDENTITY)
+	var upright: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
+	made._cylinder(&"coin", COIN_RADIUS, COIN_RADIUS, 0.9, upright)
+	made._cylinder(&"coin_rim", COIN_RADIUS + 0.6, COIN_RADIUS + 0.6, 0.6, upright)
 	made._finish()
 	return made
 
 ## Where the coin is `since` seconds after it leaves the slot at `from` (set or
 ## world frame, y up), falling onto `ground`: straight down under gravity, then
-## lying there, half its thickness up.
+## standing there on its edge (PT17-7).
 static func coin_at(from: Vector3, since: float, ground: float) -> Vector3:
 	var y: float = from.y - 0.5 * COIN_GRAVITY * since * since
-	return Vector3(from.x, maxf(y, ground + 0.25), from.z)
+	return Vector3(from.x, maxf(y, ground + COIN_RADIUS + 0.6), from.z)
 
 ## PT17-5: a fan of NOTE_FAN banknotes pinned at the bottom (the origin, where a
 ## hand holds it), spread NOTE_SPREAD degrees in the XY plane, faces toward +Z;
