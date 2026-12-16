@@ -97,6 +97,9 @@ const EVENTS: Dictionary = {
 	# at 0.35 s (0.8 s, `tools/make_jingles.gd`). On SFX like the receipt's stamp; its
 	# loudest 100 ms (-11.5 dBFS) is the stamp's as played (-10.4 at -1 dB).
 	&"front_page": {"files": ["front_page"], "db": 0.0, "path": "res://art/audio/music/front_page.ogg", "class": &"fixed"},
+	# PT17-5 (REVIEW): the family photo's flash: the front page's shutter alone (two
+	# clicks and a spring tick, 0.3 s, `tools/make_jingles.gd` page "shutter").
+	&"shutter": {"files": ["photo_shutter"], "db": 0.0, "path": "res://art/audio/music/photo_shutter.ogg", "class": &"fixed"},
 	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH, "class": &"key"},
 	# PT2-2: a carrier spotted by the family whose cash it holds. Placeholder: the
 	# sting, pitched up; PT2-4 may give it its own file.

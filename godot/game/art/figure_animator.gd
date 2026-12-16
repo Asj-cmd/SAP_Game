@@ -309,11 +309,7 @@ func update(entity: SimEntity, carrying: bool, captured: bool, move_speed: float
 	if wanted != clip:
 		clip = wanted
 		tree.set(&"parameters/loco/transition_request", String(wanted))
-	var stride: float = _strides.get(wanted, 0.0) * absf(art.scale.x)
-	var rate: float = 1.0
-	if stride > 0.0:
-		rate = clampf(speed / stride, MIN_RATE, MAX_RATE)
-	tree.set(&"parameters/rate/scale", rate)
+	tree.set(&"parameters/rate/scale", rate_for(_strides.get(wanted, 0.0), speed, absf(art.scale.x)))
 
 	# Grab: the arms reach down as the bundle is taken, then go overhead.
 	if carrying and not _was_carrying:
@@ -325,6 +321,19 @@ func update(entity: SimEntity, carrying: bool, captured: bool, move_speed: float
 			_startle_for = -1.0
 	tree.advance(delta)
 	_carry_arms(delta)
+
+## PT17-5 (REVIEW): THE stride rule, for every place a figure walks or runs (a
+## match, the end sequence; the menu backdrop and the lobby line-up stand still):
+## a clip with a `stride_speed` (model units / s at the model's own size, the
+## speed at which its feet do not slide) plays at ground speed / (stride x the
+## figure's scale), held to MIN_RATE..MAX_RATE; a clip without one (0) at 1.
+## PT15-15's winners' mom jogged her lap at 140 cm/s against a jog whose feet hold
+## at ~515: x0.27, the slow motion the user saw.
+static func rate_for(clip_stride: float, ground_speed: float, figure_scale: float) -> float:
+	var stride: float = clip_stride * figure_scale
+	if stride <= 0.0:
+		return 1.0
+	return clampf(ground_speed / stride, MIN_RATE, MAX_RATE)
 
 ## PT11-1: on a carry clip the arms are solved on this figure so the palms hold
 ## the bundle just over its own head (CarryIK); eased in and out over XFADE like

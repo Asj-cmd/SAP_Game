@@ -131,7 +131,25 @@ const CLIPS: Array[Dictionary] = [
 	{"name": "feed", "src": "Jog_Fwd_Loop", "loop": true, "arms": [[0.0, "feed_hold"], [0.2, "feed_fling"],
 		[0.467, "feed_hold"], [0.667, "feed_fling"], [0.933, "feed_hold"]]},
 	# Winners' daughter: a cash cannon held at the hip in both hands.
+	# PT17-5: the winners' son's leaf blower (the same pose).
 	{"name": "cannon", "src": "Idle_Loop", "loop": true, "arms": "cannon"},
+	# PT17-5, the ending's new gags (EndSet.clip_for). The winners' mom: the
+	# library's dance slowed to a small smug sway, her right hand fanning her face
+	# with a fan of notes (the left arm keeps the dance's own).
+	{"name": "fan_dance", "src": "Dance_Loop", "loop": true, "speed": 0.6,
+		"arms": [[0.0, "fan_a"], [0.208, "fan_b"], [0.417, "fan_a"], [0.625, "fan_b"], [0.833, "fan_a"],
+			[1.042, "fan_b"], [1.25, "fan_a"], [1.458, "fan_b"], [1.667, "fan_a"]]},
+	# The losers' daughter: an upside-down piggy bank held over her face in both
+	# hands, shaken hard (up / down every 0.15 s).
+	{"name": "piggy", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2,
+		"arms": [[0.0, "piggy_up"], [0.15, "piggy_down"], [0.3, "piggy_up"], [0.45, "piggy_down"],
+			[0.6, "piggy_up"], [0.75, "piggy_down"], [0.9, "piggy_up"], [1.05, "piggy_down"], [1.2, "piggy_up"]]},
+	# The winners' daughter in the gold tub: seated (EndSet tips her back), both
+	# hands behind her head, elbows out.
+	{"name": "lounge", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "arms": "lounge"},
+	# The family photo: standing, a fan of notes held up in the right hand in front
+	# of the chest (the left arm keeps the idle's).
+	{"name": "show_fan", "src": "Idle_Loop", "loop": true, "arms": "show_fan"},
 	# Winners' son skimming bundles across the pool: a sidearm throw every 1.2 s
 	# (EndSet.SKIM_EVERY; the bundle leaves the hand at EndSet.SKIM_RELEASE).
 	{"name": "skim", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2, "lean": "skim",
@@ -607,6 +625,41 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	_solve_arm(bones, "l", pelvis + up * 0.2 + fwd * 0.46 + sides["l"] * 0.02, sides["l"] - up * 0.8, cannon,
 		(fwd - sides["l"] * 0.3).normalized(), sides["l"])
 	poses["cannon"] = cannon
+
+	# PT17-5. FAN_A / FAN_B (partial, the right arm): the hand beside the right
+	# cheek, fingers up, flapping the fan in (A) and out (B) at the wrist.
+	_bend_into(bones, stand, 0.0)
+	var face: Vector3 = _at(bones, "Head")
+	for out_flap: bool in [false, true]:
+		var fan: Dictionary = {"partial": true}
+		var aim: Vector3 = (up + fwd * 0.25 + sides["r"] * (0.55 if out_flap else -0.35)).normalized()
+		_solve_arm(bones, "r", face + sides["r"] * 0.15 + fwd * 0.17 - up * 0.03, sides["r"] - up * 0.6, fan,
+			aim, sides["r"], -fwd)
+		poses["fan_b" if out_flap else "fan_a"] = fan
+	# PIGGY_UP / PIGGY_DOWN: both hands over the face holding the pig between
+	# them (palms in), 6 cm apart in height: the shake.
+	for low: bool in [false, true]:
+		var piggy: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var hand: Vector3 = face + up * (0.1 if low else 0.16) + fwd * 0.24 + sides[side] * 0.075
+			_solve_arm(bones, side, hand, sides[side] - up * 0.3, piggy, (up + fwd * 0.3).normalized(),
+				sides[side], -sides[side])
+		poses["piggy_down" if low else "piggy_up"] = piggy
+	# SHOW_FAN (partial, the right arm): the hand in front of the right side of
+	# the chest at shoulder height, fingers up, the fan facing forward.
+	var shoulder_fan: Vector3 = _at(bones, "upperarm_r")
+	var show: Dictionary = {"partial": true}
+	_solve_arm(bones, "r", shoulder_fan + fwd * 0.3 - up * 0.08 - sides["r"] * 0.02, sides["r"] - up, show,
+		(up + fwd * 0.15).normalized(), sides["r"], -fwd)
+	poses["show_fan"] = show
+	# LOUNGE (seated): both hands behind the head, elbows out to the sides.
+	_bend_into(bones, sit, 0.0, true)
+	var nape: Vector3 = _at(bones, "Head")
+	var lounge: Dictionary = {}
+	for side: String in ["l", "r"]:
+		_solve_arm(bones, side, nape + up * 0.07 - fwd * 0.07 + sides[side] * 0.05,
+			sides[side] + up * 0.35 + fwd * 0.15, lounge, (-sides[side] + up * 0.3).normalized())
+	poses["lounge"] = lounge
 
 	# The winners' son (bent by LEANS "skim"): a sidearm skim, the right hand
 	# from the hip, drawn back and out, then flung forward low; the left arm

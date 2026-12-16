@@ -37,28 +37,37 @@ enum Kind { SQUALOR, LUXURY }
 
 ## The roles of a set, one per member of a whole family (index = slot at 4v4: 0
 ## dad, 1 mom, 2 daughter, 3 son); `roles_for` says which a smaller family plays.
-## PT15-15 (REVIEW, replacing PT13-5's roles): one gag per shot (EndSequence.SHOTS).
-## Losers: the dad sobs into both hands on his box, his noodle cup set down
-## beside him (L1; PT15-16); the elder child toasts one noodle on a stick over the bin fire (L2);
-## the mom and the son sit slumped on boxes among their things (no sofa sale, no
-## sledge). Winners: the dad lies on his back on the cash pile doing the
-## money angel (W1; PT15-16: there from the shot's start, no run or dive); the mom jogs a lap
-## round the pool flinging bundles out like bird seed (W1's background); the
-## daughter sweeps a cash cannon over the pool (W2); the son skims bundles across
-## the pool. Where they are is `pose_at` (a pure function of the scene's time),
-## what they play `clip_at`.
-const SQUALOR_ROLES: Array[StringName] = [&"noodle_sob", &"slump", &"toast_noodle", &"sulk"]
-const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"victory_laps", &"cash_cannon", &"skim"]
+## PT17-5 (REVIEW, replacing PT15-15's roles; autobuild/ENDING_STORYBOARD.md): a
+## gag for every member, two per shot (EndSequence.SHOTS: shot A the adults,
+## shot B the kids). The gag belongs to the SLOT, whichever body plays it (Kid
+## Swap). Losers: the dad sobs into both hands on his box, his noodle cup beside
+## him, a tag "DAD - OFFERS" on him (L-A); the mom runs a yard sale behind a table
+## of their things with price tags (L-A); the daughter shakes an empty piggy bank
+## upside down until one coin falls out (L-B); the son toasts one noodle over the
+## bin fire (L-B). Winners: the dad on his back on the cash pile doing the money
+## angel (W-A); the mom fans herself with a fan of notes, a small smug dance (W-A);
+## the daughter lounges in the gold tub full of cash, hands behind her head (W-B);
+## the son's leaf blower blows notes over the fence into the losers' yard (W-B).
+## Then every winner stands in a row for the family photo (PHOTO_ROLE). Where
+## they are is `pose_at` (a pure function of the scene's time), what they play `clip_at`.
+const SQUALOR_ROLES: Array[StringName] = [&"noodle_sob", &"yard_sale", &"piggy_shake", &"toast_noodle"]
+const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"fan_dance", &"tub_lounge", &"blower_fence"]
+## The family photo: every winner in a row in front of their house, facing the
+## camera, a fan of notes held up (PHOTO_SPOTS by slot).
+const PHOTO_ROLE: StringName = &"photo"
+const PHOTO_SPOTS: Array[Vector2] = [Vector2(0, -300), Vector2(95, -300), Vector2(-90, -300), Vector2(185, -300)]
+const PHOTO_FACE: Vector2 = Vector2(0, 1)
 ## The drawn heights the pure paths and bundle plans assume per slot (STYLE.md
 ## §2.2: dad, mom, elder child, younger child).
 const SLOT_HEIGHTS: Array[float] = [180.0, 176.0, 160.0, 145.0]
 ## Where each role (by index) is in the set's frame (x, z) and which way it
 ## faces (moving roles: `pose_at`).
 ## SQUALOR (PT10-11): the row along the pavement, the kerb's inner edge at
-## SQUALOR_KERB; the street hydrant stands at SQUALOR_HYDRANT. PT15-15: the mom's
-## and the son's boxes face the road (the son back on the pavement by the open box).
-const SQUALOR_SPOTS: Array[Vector2] = [Vector2(60, 0), Vector2(-225, 30), Vector2(250, 0), Vector2(420, 10)]
-const SQUALOR_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(0.35, 1), Vector2(-1, 0.25), Vector2(-0.3, 1)]
+## SQUALOR_KERB; the street hydrant stands at SQUALOR_HYDRANT. PT17-5: the dad on
+## his box, the mom behind the sale table (`sale_table`) left of him; the son at
+## the bin, the daughter right of him, all facing the road but the son.
+const SQUALOR_SPOTS: Array[Vector2] = [Vector2(60, 0), Vector2(-95, -60), Vector2(365, 12), Vector2(250, 0)]
+const SQUALOR_FACES: Array[Vector2] = [Vector2(0.1, 1), Vector2(0, 1), Vector2(-0.25, 1), Vector2(-1, 0.25)]
 ## Where the street is in the SQUALOR frame (GameMain places the frame from
 ## ExteriorBuilder's street): the railings' line, the kerb's inner edge, the
 ## hydrant and the mailbox (x, z). Props keep clear of them.
@@ -74,54 +83,62 @@ const SOLD_LAWN_DROP: float = 12.0
 const SOLD_POST: float = 372.0
 const SOLD_BOARD: Vector2 = Vector2(170.0, 92.0)
 const SOLD_BOARD_BOTTOM: float = 250.0
-## LUXURY (PT13-5): the dad's run start, the mom's lap start (the right side's
-## near end), the daughter's spot, the son's spot on the far coping's middle
-## near its left end, skimming along the pool (the redo: on the pool's left end
-## the push-in cut him off).
-## PT14-3: the dad's lane (and his bed pile) 60 back from PT13-5's -40, so his
-## arms swept out on the pile stay clear of the mom's flinging arm on the lap's
-## far side (it reaches 90 to her right, toward the house).
-## PT14-4 (REVIEW): the dad's lane and bed moved to the pool's right, past x 480
-## and back by the house's corner (z -350); he runs in from the right (-x), so
-## the mom's lap (LAP_START) never passes between the camera and him.
-## PT14-4 redo (REVIEW): the daughter 390,-40 -> 190,-80 (in front of plant_r):
-## at 390 she stood on the camera's line to the lying dad and hid his middle; at
-## 190 she is ~15 degrees right of the shot's middle and he starts at ~22
-## (camera 580-700 out).
-const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(347, 412), Vector2(190, -80), Vector2(-220, 178)]
-const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0, -1), Vector2(-1, 0.35), Vector2(1, 0.35)]
-
-## The winners' mom: her lap round the pool, LAP_MARGIN outside the coping,
-## corners LAP_RADIUS round, LAP_SPEED along it (from LUXURY_SPOTS[1], up the
-## right side, across the far side, down the left side: she never crosses in
-## front of the camera in the shot's 6 s), LAP_START cm along it at the scene's
-## start (the redo: at 222 from 0 she was off shot on the left side by 9 s; now
-## she is on the far side). The jog clip's no-slide speed at the model's size
-## (figure_anims.json `feed` / `jog` stride_speed).
-const LAP_MARGIN: float = 45.0
-const LAP_RADIUS: float = 70.0
-## PT14-4: she starts on the far side just left of the dad's bed on screen
-## (x 151) and runs away from him (-x), slower (190 -> 140) so the shot's 6 s end
-## on the left side, before the near side in front of the camera.
-const LAP_SPEED: float = 140.0
-const LAP_START: float = 460.0
-const JOG_STRIDE: float = 524.8
-## Her bundles leave the right hand at these times of the feed clip (its two
-## flings per stride, FEED_EVERY long), from about here (shares of her height:
-## right, up, forward), flung out to her right (outside the lap) and back,
-## fluttering down for FEED_FLIGHT.
-const FEED_EVERY: float = 0.933
-const FEED_RELEASES: Array[float] = [0.2, 0.667]
-const FEED_HAND: Vector3 = Vector3(0.36, 0.72, 0.12)
-const FEED_THROW: Vector2 = Vector2(100.0, -30.0)
-const FEED_FLIGHT: float = 0.8
-## PT14-3: her drawn reach while she flings: her right arm goes this far out to
-## her right (measured: 89 at the fling), this high (cm at 176 tall). Her
-## running body is a FIGURE_RADIUS square. Nothing that rests on the lawn
-## (rain, flung bundles) comes to rest within LAP_KEEP of her lap's line.
-const FEED_REACH: float = 90.0
-const FEED_ARM_Y: Vector2 = Vector2(95.0, 135.0)
-const LAP_KEEP: float = 55.0
+## LUXURY (PT17-5): the dad's old lane (his bed pile, LUXURY_PILES[0], is where
+## he lies: `angel_lying`), the mom beside his head fanning herself, the
+## daughter in the gold tub (TUB_AT) facing back toward W-B's camera (her feet
+## toward -x), the son on the lawn by the fence side (+x) facing the fence, his
+## blower aimed over it.
+const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(330, -330), Vector2(760, 230), Vector2(860, 40)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0.35, 1), Vector2(-1, 0), Vector2(1, -0.35)]
+## PT17-5: the boundary fence in the LUXURY frame (measured: the set's +x is the
+## way to the fence for both families, the houses are point-symmetric): its line
+## (x) and how high a bundle must be to clear it.
+const FENCE_X: float = 1690.0
+const FENCE_CLEAR: float = 170.0
+## The winners' son's leaf blower: a bundle leaves the muzzle (shares of his
+## height: right, up, forward) every BLOWER_EVERY from BLOWER_FIRST, flies
+## BLOWER_RANGES ahead (cycled) in BLOWER_FLIGHT on an arc BLOWER_ARC high, over
+## the fence, and is gone when it lands in the losers' yard.
+const BLOWER_EVERY: float = 0.22
+const BLOWER_FIRST: float = 0.15
+const BLOWER_RANGES: Array[float] = [1010.0, 1090.0, 960.0, 1140.0, 1050.0]
+const BLOWER_FLIGHT: float = 1.5
+const BLOWER_ARC: float = 260.0
+## The muzzle the bundles leave from (the cannon's, PT15-15), and how far his
+## heading sweeps either side (degrees) every BLOWER_SWEEP_TIME.
+const CANNON_MUZZLE: Vector3 = Vector3(0.05, 0.5, 0.62)
+const BLOWER_SWEEP: float = 8.0
+const BLOWER_SWEEP_TIME: float = 2.0
+## The gold tub (Kenney bathtub, its long side along x) and the daughter in it:
+## her hips TUB_HIP_BACK in from its +x end, her body tipped back TUB_RECLINE
+## degrees about the hips, the bundles' bottoms TUB_FILL under the rim (their
+## tops just over it).
+const TUB_AT: Vector2 = Vector2(760, 230)
+const TUB_SCALE: float = 1.35
+const TUB_HIP_BACK: float = 42.0
+const TUB_RECLINE: float = 38.0
+const TUB_FILL: float = 12.0
+## The fan of notes (the winners' mom, every winner in the photo): NOTE_FAN
+## notes each NOTE_SIZE (cm), spread NOTE_SPREAD degrees, pinned at the bottom.
+const NOTE_FAN: int = 5
+const NOTE_SIZE: Vector2 = Vector2(15.6, 7.0)
+const NOTE_SPREAD: float = 70.0
+## The losers' daughter's piggy bank (body length cm) and the one coin: it
+## leaves the slot COIN_AT seconds into her shot (L-B) and falls to the
+## pavement, COIN_RADIUS wide.
+const PIGGY_LENGTH: float = 26.0
+const COIN_AT: float = 1.35
+const COIN_RADIUS: float = 2.4
+const COIN_GRAVITY: float = 981.0
+## The yard sale's price tags (text, where on the set: a point in front of the
+## piece it hangs on, set frame) and the sign leaning on the table. Words come
+## from words.cfg (`Words`), these are the fallbacks.
+const SALE_TAGS: Array[Dictionary] = [
+	{"key": &"end_tag_tv", "text": "20", "at": Vector3(-112.0, 86.0, 19.0)},
+	{"key": &"end_tag_lamp", "text": "5", "at": Vector3(-52.0, 80.0, 15.0)},
+]
+const SALE_SIGN_AT: Vector3 = Vector3(-95.0, 0.0, 40.0)
+const SALE_SIGN: Vector2 = Vector2(76.0, 30.0)
 ## PT15-16 REDO (REVIEW): the winners' dad lies on his BACK on the bed pile
 ## doing the money angel (the `angel` clip: the standing body, arms swept from
 ## his sides to over his head and back, legs opening and closing, every
@@ -150,33 +167,9 @@ const ANGEL_LYING_BODY: Array[AABB] = [
 	AABB(Vector3(42.0, 61.0, -39.3), Vector3(64.0, 132.0, 32.4)),
 	AABB(Vector3(-106.0, 61.0, -39.3), Vector3(64.0, 132.0, 32.4)),
 ]
-## The winners' daughter: her heading sweeps CANNON_SWEEP degrees either side
-## of her face every CANNON_SWEEP_TIME; a bundle leaves the muzzle (shares of
-## her height: right, up, forward) every CANNON_EVERY from CANNON_FIRST, at
-## CANNON_RANGES (cycled; a shot that would land on a prop tries the others)
-## in CANNON_FLIGHT, an arc CANNON_ARC high. Into the water: it sinks.
-const CANNON_SWEEP: float = 40.0
-const CANNON_SWEEP_TIME: float = 2.4
-const CANNON_EVERY: float = 0.45
-const CANNON_FIRST: float = 0.3
-const CANNON_MUZZLE: Vector3 = Vector3(0.05, 0.5, 0.62)
-const CANNON_RANGES: Array[float] = [330.0, 260.0, 390.0, 300.0, 220.0]
-const CANNON_FLIGHT: float = 0.8
-const CANNON_ARC: float = 70.0
-## The winners' son: one skim every SKIM_EVERY (the clip's length), the bundle
-## leaving his hand (shares: right, up, forward) at SKIM_RELEASE, then hopping
-## SKIM_HOPS across the water (length cm, seconds, apex cm; the first from the
-## hand down to the water), then sinking for SKIM_SINK.
-const SKIM_EVERY: float = 1.2
-const SKIM_RELEASE: float = 0.48
-const SKIM_HAND: Vector3 = Vector3(0.14, 0.5, 0.3)
-const SKIM_HOPS: Array[Vector3] = [Vector3(150.0, 0.36, 10.0), Vector3(125.0, 0.28, 22.0),
-	Vector3(95.0, 0.22, 13.0), Vector3(60.0, 0.16, 6.0)]
-const SKIM_SINK: float = 0.4
-## The next bundle shows in his hand again this far into the throw.
-const SKIM_RELOAD: float = 0.95
 ## A sinking bundle goes this far under the water and is gone.
 const SINK_DEPTH: float = 30.0
+const SINK_TIME: float = 0.4
 ## The baked cash bundle's size (cm), the default for footprints and plans.
 const BUNDLE_SIZE: Vector3 = Vector3(44.0, 17.1, 26.4)
 ## PT14-3: bundles in a pile stand PILE_GAP apart side by side (no random
@@ -224,6 +217,10 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"blower_dark": [Color(0.62, 0.27, 0.06), 0.5, 0.0],
 	&"black_plastic": [Color(0.05, 0.05, 0.05), 0.5, 0.0],
 	&"grey_plastic": [Color(0.32, 0.33, 0.34), 0.6, 0.0],
+	# PT17-5: the piggy bank, its coin, the tags' card and ink.
+	&"pink": [Color(0.93, 0.6, 0.66), 0.45, 0.0],
+	&"pink_dark": [Color(0.78, 0.42, 0.5), 0.6, 0.0],
+	&"card": [Color(0.97, 0.95, 0.86), 0.9, 0.0],
 }
 ## PT15-15: set colours drawn with the house's furniture materials instead
 ## (PT15-12's oak and linen, ArtTheme `by_source_name`), so the winners' lounge
@@ -236,6 +233,10 @@ const SHABBY_SOFA: Dictionary[String, StringName] = {"fabric": &"sofa", "wood": 
 const SHABBY_TV: Dictionary[String, StringName] = {"screen": &"screen", "wood": &"wood"}
 const SHABBY_BEAR: Dictionary[String, StringName] = {"fabric": &"bear", "screen": &"dark"}
 const SHABBY_BIN: Dictionary[String, StringName] = {"steel": &"bin", "painted": &"ash"}
+const SHABBY_TABLE: Dictionary[String, StringName] = {"wood": &"wood"}
+const SHABBY_LAMP: Dictionary[String, StringName] = {"lampshade": &"shade", "steel": &"chrome"}
+## PT17-5: the gold tub (enamel and metal all gold).
+const GOLD_TUB: Dictionary[String, StringName] = {"enamel": &"gold", "steel": &"gold"}
 
 ## PT12-2: the props of each set, in the set's frame. Each row: the Kenney
 ## `file`; `at` (x, z) its base centre, `y` how high its base is, `turn`
@@ -248,9 +249,12 @@ const SQUALOR_PROPS: Array[Dictionary] = [
 	{"name": "sofa", "file": "sofa", "at": Vector2(-385, -80), "turn": 6.0, "width": 170.0, "colours": SHABBY_SOFA},
 	{"name": "bear", "file": "bear", "on": "sofa", "at": Vector2(45, 4), "y": 0.42, "turn": -20.0, "scale": 1.0,
 		"colours": SHABBY_BEAR},
-	{"name": "tv_box", "file": "cardboard_box", "at": Vector2(-185, -88), "turn": -8.0, "size": Vector3(62, 48, 54)},
-	{"name": "tv", "file": "tv_vintage", "on": "tv_box", "at": Vector2(0, 2), "y": 1.0, "turn": -6.0, "scale": 0.8,
+	# PT17-5: the yard sale: their TV and a lamp on a table, priced (SALE_TAGS).
+	{"name": "sale_table", "file": "table", "at": Vector2(-95, 0), "size": Vector3(150, 74, 66), "colours": SHABBY_TABLE},
+	{"name": "tv", "file": "tv_vintage", "on": "sale_table", "at": Vector2(-35, 0), "y": 1.0, "turn": 8.0, "width": 50.0,
 		"colours": SHABBY_TV},
+	{"name": "lamp", "file": "table_lamp", "on": "sale_table", "at": Vector2(43, -4), "y": 1.0, "width": 24.0,
+		"colours": SHABBY_LAMP},
 	{"name": "open_box", "file": "cardboard_box_open", "at": Vector2(410, -84), "turn": 12.0,
 		"size": Vector3(52.0 * 37.2 / 21.3, 40, 46)},
 	{"name": "bin", "file": "trashcan", "at": Vector2(168, 40), "turn": 10.0, "scale": 1.0, "colours": SHABBY_BIN},
@@ -259,6 +263,8 @@ const LUXURY_PROPS: Array[Dictionary] = [
 	{"name": "spare_chair", "file": "lounge_chair", "at": Vector2(-470, -90), "turn": 18.0, "seat": 40.0},
 	{"name": "plant_l", "file": "potted_plant", "at": Vector2(-250, -170), "scale": 1.3},
 	{"name": "plant_r", "file": "potted_plant", "at": Vector2(250, -200), "scale": 1.3},
+	# PT17-5: the gold tub the winners' daughter lounges in (TUB_AT).
+	{"name": "tub", "file": "bathtub", "at": TUB_AT, "scale": TUB_SCALE, "colours": GOLD_TUB},
 ]
 ## The cash piles on the winners' lawn (x, z, turn degrees, bottom layer count,
 ## layers) and the one on the spare armchair's seat. PT12-2: two piles (the third
@@ -280,7 +286,7 @@ const LUXURY_PILES: Array[Dictionary] = [
 ## body's half width, about), for the clipping test and the layout.
 const FIGURE_RADIUS: float = 24.0
 ## The noodle cups on the pavement (x, z), and one tipped over in the gutter.
-const CUPS: Array[Vector2] = [Vector2(-110, 42), Vector2(225, 55), Vector2(-40, 50)]
+const CUPS: Array[Vector2] = [Vector2(-5, 58), Vector2(225, 55), Vector2(305, 64)]
 
 ## PT7-5: the Kenney pieces, and which colour above each of their surface names
 ## (the names import_asset.gd gave them, see each .source.json) takes.
@@ -335,11 +341,9 @@ const SMOKE_LIFT: float = 30.0
 ## the hand's line, its hopper of bundles stands CANNON_ABOVE over it (cm).
 const CANNON_BELOW: float = 30.0
 const CANNON_ABOVE: float = 16.0
-## How long the winners' set runs before the front page (its scene's length).
+## How long the winners' set runs before the front page (its scene's length,
+## every shot played: W-A, W-B and the photo).
 const WIN_SCENE: float = EndSequence.PAGE_AT - EndSequence.WIN_AT
-
-## The gold tub's rim (a winner stands in it).
-const LUXURY_TUB_RIM: float = 52.0
 
 ## The cash rain: how many bundles, over what box (set frame), how fast. PT10-11:
 ## each bundle falls once from RAIN_LOW .. RAIN_LOW + RAIN_SPREAD high (at the
@@ -375,6 +379,8 @@ static var _mesh_cache: Dictionary[String, Mesh] = {}
 var kind: Kind = Kind.SQUALOR
 ## Per slot (0..3): {at: Vector3 world feet, face: Vector3 world direction, role}.
 var spots: Array[Dictionary] = []
+## PT17-5 (LUXURY): per slot, where it stands for the family photo (same form).
+var photo_spots: Array[Dictionary] = []
 
 var _materials: Dictionary[StringName, Material] = {}
 var _tools: Dictionary[StringName, SurfaceTool] = {}
@@ -420,6 +426,9 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 		var face: Vector3 = made.transform.basis * Vector3(faces[i].x, 0.0, faces[i].y).normalized()
 		made.spots.append({"at": made.transform * Vector3(places[i].x, 0.0, places[i].y),
 			"face": face, "role": roles[i]})
+		if set_kind == Kind.LUXURY:
+			var photo: Transform3D = made.transform * photo_pose(i)
+			made.photo_spots.append({"at": photo.origin, "face": photo.basis.z, "role": PHOTO_ROLE})
 	if set_kind == Kind.SQUALOR:
 		made._squalor()
 	else:
@@ -427,73 +436,70 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 	made._finish()
 	return made
 
-## PT15-15: which role (an index into SQUALOR_ROLES / LUXURY_ROLES, the same for
-## both sets) each slot of a family of `slots` plays, in slot order. Every role
-## by its own slot, except at 2v2 (no children): the mom takes the elder child's
-## gag (toasting the noodle, firing the cannon), so both shots of each set have
-## their gag at every size. A 1v1 family is the dad alone.
+## PT17-5 (REVIEW): which role (an index into SQUALOR_ROLES / LUXURY_ROLES, the
+## slot's own gag) each slot of a family of `slots` plays: the roster's seats
+## 0..slots-1, every one its own gag. A member not in the roster drops out with
+## its gag (EndSequence.plan drops a shot nobody is left in). 1v1: the dad.
 static func roles_for(slots: int) -> Array[int]:
-	var count: int = clampi(slots, 1, 4)
-	if count == 2:
-		return [0, 2]
 	var out: Array[int] = []
-	for i: int in count:
+	for i: int in clampi(slots, 1, 4):
 		out.append(i)
 	return out
 
-## The drawn height the plans assume for role index `role` in a family of
-## `slots` (SLOT_HEIGHTS of the slot that plays it; 2v2's mom plays the elder
-## child's role at her own height).
-static func role_height(role: int, slots: int) -> float:
-	var slot: int = roles_for(slots).find(role)
-	return SLOT_HEIGHTS[slot if slot >= 0 else role]
+## The drawn height the plans assume for role index `role` (its slot's,
+## SLOT_HEIGHTS). `_slots` is kept for the callers.
+static func role_height(role: int, _slots: int = 4) -> float:
+	return SLOT_HEIGHTS[clampi(role, 0, SLOT_HEIGHTS.size() - 1)]
 
 ## PT15-15: how far into its role a figure is `local` seconds into its set's
-## scene. PT15-16: every role starts at 0 (the winners' dad's run and dive are
-## gone: he lies on his pile from the start).
+## scene. PT15-16: every role starts at 0.
 static func role_time(_role: StringName, local: float) -> float:
 	return local
 
-## The clip a role mostly plays (PT13-5; the dad's run and dive first play
-## others, `clip_at`). Every one loops and moves.
+## The clip a role plays (a loop that moves; PT17-5 adds fan_dance, piggy,
+## lounge and show_fan, `tools/build_figure_anims.gd`).
 static func clip_for(role: StringName) -> StringName:
 	match role:
 		&"noodle_sob":
 			return &"noodle_sob"
-		&"slump", &"sulk":
-			return &"sit"
+		&"yard_sale":
+			return &"pitch"
+		&"piggy_shake":
+			return &"piggy"
 		&"toast_noodle":
 			return &"toast"
 		&"money_angel":
 			return &"angel"
-		&"victory_laps":
-			return &"feed"
-		&"cash_cannon":
+		&"fan_dance":
+			return &"fan_dance"
+		&"tub_lounge":
+			return &"lounge"
+		&"blower_fence":
 			return &"cannon"
-		&"skim":
-			return &"skim"
+		PHOTO_ROLE:
+			return &"show_fan"
 	return &"idle"
 
 ## True for a role that sits on a seat fitted to the body's `sit` clip (the
-## losers' dad, mom and son on their boxes); its own clip is a sitting one.
+## losers' dad on his box); its own clip is a sitting one.
 static func sits(role: StringName) -> bool:
-	return role == &"noodle_sob" or role == &"slump" or role == &"sulk"
+	return role == &"noodle_sob"
 
-## True for a role whose figure the sequence moves every frame (`pose_at`); a
-## sitting role stays where `dress_role` put it.
+## True for a role whose figure the sequence places every frame (`pose_at`); a
+## sitting or lounging role stays where `dress_role` put it.
 static func moves(role: StringName) -> bool:
-	return not sits(role)
+	return not sits(role) and role != &"tub_lounge" and role != PHOTO_ROLE
 
-## PT13-5: what a role's figure plays `t` seconds into its scene, for a figure
-## `height` tall: {clip, at (seconds into the clip, not wrapped)}. The mom's
-## jog follows her lap's speed so her feet do not slide; every other role plays
-## its clip from the scene's start (the dad's money angel: `angel`, a loop).
-static func clip_at(role: StringName, t: float, height: float) -> Dictionary:
-	var scale: float = height / 180.0
-	match role:
-		&"victory_laps":
-			return {"clip": &"feed", "at": t * LAP_SPEED / (JOG_STRIDE * scale)}
+## What a role's figure plays `t` seconds into its scene: {clip, at (seconds
+## into the clip, not wrapped)}. Nobody walks or runs in the PT17-5 ending (a
+## figure that did would take FigureAnimator.rate_for); every role plays its
+## clip from the scene's start. `_height` is kept for the callers.
+static func clip_at(role: StringName, t: float, _height: float = 180.0) -> Dictionary:
 	return {"clip": clip_for(role), "at": t}
+
+## PT17-5: where winner `slot` stands for the family photo (set frame).
+static func photo_pose(slot: int) -> Transform3D:
+	return _stand(PHOTO_SPOTS[clampi(slot, 0, PHOTO_SPOTS.size() - 1)], PHOTO_FACE, 0.0)
 
 ## PT13-5: where a role's figure is `t` seconds into its scene (set frame: the
 ## feet, facing +Z of the basis), for a figure `height` tall. Pure: every
@@ -501,16 +507,11 @@ static func clip_at(role: StringName, t: float, height: float) -> Dictionary:
 ## role: its standing spot (`dress_role` raises it onto the seat).
 static func pose_at(role: StringName, t: float, height: float) -> Transform3D:
 	match role:
-		&"victory_laps":
-			var lap: Array[Vector2] = lap_point(LAP_START + t * LAP_SPEED)
-			return _stand(lap[0], lap[1], 0.0)
 		&"money_angel":
 			return angel_lying(height)
-		&"cash_cannon":
-			var turn: float = _heading(LUXURY_FACES[2]) + deg_to_rad(CANNON_SWEEP) * sin(TAU * t / CANNON_SWEEP_TIME)
-			return Transform3D(Basis(Vector3.UP, turn), Vector3(LUXURY_SPOTS[2].x, 0.0, LUXURY_SPOTS[2].y))
-		&"skim":
-			return _stand(LUXURY_SPOTS[3], LUXURY_FACES[3], POOL_RIM)
+		&"blower_fence":
+			var turn: float = _heading(LUXURY_FACES[3]) + deg_to_rad(BLOWER_SWEEP) * sin(TAU * t / BLOWER_SWEEP_TIME)
+			return Transform3D(Basis(Vector3.UP, turn), Vector3(LUXURY_SPOTS[3].x, 0.0, LUXURY_SPOTS[3].y))
 	for set_kind: Kind in [Kind.SQUALOR, Kind.LUXURY]:
 		var roles: Array[StringName] = SQUALOR_ROLES if set_kind == Kind.SQUALOR else LUXURY_ROLES
 		var slot: int = roles.find(role)
@@ -585,15 +586,10 @@ static func role_body(role: StringName, t: float, height: float) -> Array[Dictio
 			for box: AABB in ANGEL_LYING_BODY:
 				out.append(body_box(String(role), pose, yaw, AABB(box.position * s, box.size * s)))
 			return out
-		&"victory_laps":
-			out.append(body_box(String(role), pose, yaw, square))
-			out.append(body_box("fling", pose, yaw, AABB(Vector3(-FEED_REACH, FEED_ARM_Y.x * height / 176.0, -12.0),
-				Vector3(FEED_REACH, (FEED_ARM_Y.y - FEED_ARM_Y.x) * height / 176.0, 24.0))))
-			return out
-		&"cash_cannon":
+		&"blower_fence":
 			out.append(body_box(String(role), pose, yaw, square))
 			var muzzle: Vector3 = Vector3(-CANNON_MUZZLE.x, CANNON_MUZZLE.y, CANNON_MUZZLE.z) * height
-			out.append(body_box("cannon", pose, yaw, AABB(Vector3(muzzle.x - 14.0, muzzle.y - CANNON_BELOW, 0.0),
+			out.append(body_box("blower", pose, yaw, AABB(Vector3(muzzle.x - 14.0, muzzle.y - CANNON_BELOW, 0.0),
 				Vector3(28.0, CANNON_BELOW + CANNON_ABOVE, muzzle.z + 5.0))))
 			return out
 	out.append(body_box(String(role), Transform3D(yaw, pose.origin), yaw, square))
@@ -613,53 +609,6 @@ static func body_box(what: String, pose: Transform3D, yaw: Basis, box: AABB) -> 
 	middle.y = (low.y + high.y) * 0.5
 	return _footprint(what, yaw, middle, high - low, low.y)
 
-## PT14-3: how far `at` (LUXURY frame, x/z) is from the line the mom's lap runs
-## along (`lap_point`'s rounded rectangle), either side.
-static func lap_gap(at: Vector2) -> float:
-	var half: Vector2 = POOL_SIZE * 0.5 + Vector2.ONE * (POOL_EDGE + LAP_MARGIN)
-	var inner: Vector2 = half - Vector2.ONE * LAP_RADIUS
-	var q: Vector2 = Vector2(absf(at.x - POOL_AT.x), absf(at.y - POOL_AT.z)) - inner
-	var outside: float = Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0)
-	return absf(outside - LAP_RADIUS)
-
-## The mom's lap: the point `s` cm along it (wrapping) and the way she runs
-## there, [at (x, z), direction]. A rounded rectangle LAP_MARGIN outside the
-## pool's coping, from the right side's near end, up the right side (-z),
-## across the far side (-x), down the left side, across the near side.
-static func lap_point(s: float) -> Array[Vector2]:
-	var half: Vector2 = POOL_SIZE * 0.5 + Vector2.ONE * (POOL_EDGE + LAP_MARGIN)
-	var r: float = LAP_RADIUS
-	var centre: Vector2 = Vector2(POOL_AT.x, POOL_AT.z)
-	var side_x: float = (half.y - r) * 2.0
-	var side_z: float = (half.x - r) * 2.0
-	var arc: float = PI * 0.5 * r
-	var total: float = (side_x + side_z + arc * 2.0) * 2.0
-	var left: float = fposmod(s, total)
-	# Each leg: a straight from `from` along `dir`, then a quarter turn to the
-	# left (seen from above, +y up: x right, z toward the camera).
-	var legs: Array[Array] = [
-		[Vector2(half.x, half.y - r), Vector2(0, -1), side_x],
-		[Vector2(half.x - r, -half.y), Vector2(-1, 0), side_z],
-		[Vector2(-half.x, -half.y + r), Vector2(0, 1), side_x],
-		[Vector2(-half.x + r, half.y), Vector2(1, 0), side_z],
-	]
-	for leg: Array in legs:
-		var from: Vector2 = leg[0]
-		var dir: Vector2 = leg[1]
-		var length: float = leg[2]
-		if left <= length:
-			return [centre + from + dir * left, dir]
-		left -= length
-		if left <= arc + 0.001:
-			# A quarter turn about a pivot inside the corner: in (x, z) every
-			# turn of this loop is a negative `rotated` (+x toward -z).
-			var a: float = left / r
-			var next: Vector2 = dir.rotated(-PI * 0.5)
-			var pivot: Vector2 = from + dir * length + next * r
-			return [centre + pivot + (-next * r).rotated(-a), dir.rotated(-a).normalized()]
-		left -= arc
-	return [centre + Vector2(half.x, half.y - r), Vector2(0, -1)]
-
 ## Where the bin fire's flames are (set frame): the noodle's target.
 static func fire_point() -> Vector3:
 	for prop: Dictionary in props(Kind.SQUALOR):
@@ -676,6 +625,9 @@ static func fire_point() -> Vector3:
 ## middles), lift (how far the clip sinks its feet below the standing pose)};
 ## empty: the SIT_DEFAULT_* shares. Any other role: `stand` unchanged.
 func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictionary = {}) -> Transform3D:
+	if role == &"tub_lounge":
+		# PT17-5: tipped back in the tub (`tub_pose`), the cash over her lap.
+		return transform * tub_pose(height, sit)
 	var local: Transform3D = transform.affine_inverse() * stand
 	var placed: Transform3D = stand
 	var prop: Dictionary = role_prop(role, height, sit)
@@ -688,6 +640,43 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 	placed = Transform3D(stand.basis, stand.origin + Vector3.UP * float(prop["lift"]))
 	_finish()
 	return placed
+
+## PT17-5: the gold tub's size (cm), from the Kenney piece at TUB_SCALE.
+static func tub_size() -> Vector3:
+	var natural: Vector3 = kenney_size("bathtub")
+	return natural * TUB_SCALE if natural.y > 0.0 else Vector3(161.0, 57.0, 76.0)
+
+## PT17-5: where the winners' daughter's figure goes in the tub (set frame),
+## measured in her `sit` clip (`sit` as in `dress_role`; empty: the defaults):
+## facing -x (her feet toward W-B's camera), tipped back TUB_RECLINE degrees
+## about her hips, her hips TUB_HIP_BACK in from the tub's +x end, her
+## buttocks on the tub's inside floor.
+static func tub_pose(height: float, sit: Dictionary = {}) -> Transform3D:
+	var hip: Vector3 = sit.get("hip", SIT_DEFAULT_HIP * height)
+	var size: Vector3 = tub_size()
+	var facing: Basis = Basis(Vector3.UP, _heading(LUXURY_FACES[2]))
+	var lean: Basis = facing * Basis(Vector3.RIGHT, -deg_to_rad(TUB_RECLINE))
+	var floor_y: float = size.y * TUB_FLOOR_SHARE
+	var target: Vector3 = Vector3(TUB_AT.x + size.x * 0.5 - TUB_HIP_BACK, floor_y + height * SIT_BUTT_SHARE + 2.0, TUB_AT.y)
+	return Transform3D(lean, target - lean * hip)
+
+## PT17-5: the bundles filling the tub over her lap (set frame, each bundle's
+## bottom middle): two rows across, from the tub's -x end to her waist, lying
+## TUB_FILL under the rim, each tipped a little (fixed, not random).
+static func tub_fill(bundle: Vector3 = BUNDLE_SIZE) -> Array[Transform3D]:
+	var size: Vector3 = tub_size()
+	var rim: float = size.y * TUB_RIM_SHARE
+	var out: Array[Transform3D] = []
+	var reach: float = size.x - TUB_HIP_BACK - 22.0
+	var count: int = maxi(int(floor(reach / (bundle.x * 0.8))), 1)
+	for i: int in count:
+		for j: int in 2:
+			var x: float = TUB_AT.x - size.x * 0.5 + 14.0 + (i + 0.5) * (reach - 14.0) / count
+			var z: float = TUB_AT.y + (j - 0.5) * bundle.z * 1.05
+			var tip: Basis = Basis(Vector3.UP, deg_to_rad(12.0 * sin(i * 2.1 + j))) \
+				* Basis(Vector3.RIGHT, deg_to_rad(9.0 * sin(i * 1.3 + j * 2.0)))
+			out.append(Transform3D(tip, Vector3(x, rim - TUB_FILL + 3.0 * (i % 2), z)))
+	return out
 
 ## PT12-2: the prop a role's figure uses (sits on, stands in), in its standing
 ## spot's space: {file, ahead (its base centre this far along the body's facing),
@@ -828,10 +817,11 @@ static func seat_for(sit: Dictionary, height: float) -> Vector3:
 	var front: float = maxf(knee.z, back + height * 0.15)
 	return Vector3(hip.y + lift - height * SIT_BUTT_SHARE, back, front)
 
-## Moves the cash rain and the flying bundles to `t` seconds into the sequence
-## (the fire and smoke move by themselves). Only called while this set is on screen.
-func advance(t: float) -> void:
-	var local: float = t if kind == Kind.SQUALOR else t - EndSequence.WIN_AT
+## Moves the cash rain and the flying bundles to `scene` seconds into this
+## set's scene (EndSequence.scene_time; the fire and smoke move by themselves).
+## Only called while this set is on screen.
+func advance(scene: float) -> void:
+	var local: float = scene
 	if _flyers != null:
 		var lift: Vector3 = Vector3.UP * -_bundle_aabb_bottom()
 		for i: int in _flyer_plan.size():
@@ -842,7 +832,7 @@ func advance(t: float) -> void:
 				at.origin += lift
 			_flyers.multimesh.set_instance_transform(i, at)
 	if _rain != null:
-		var since: float = maxf(t - EndSequence.WIN_AT, 0.0)
+		var since: float = maxf(scene, 0.0)
 		var rest: float = -_bundle_aabb_bottom()
 		for i: int in _rain_seeds.size():
 			var drop: Vector4 = _rain_seeds[i]
@@ -855,93 +845,48 @@ func advance(t: float) -> void:
 			_rain.multimesh.set_instance_transform(i, Transform3D(Basis(spin.slerp(flat, settle)),
 				Vector3(drop.x, y, drop.y)))
 
-## PT13-5: every bundle that flies in a set's scene (LUXURY: the mom's flings,
-## the cannon, the son's skims; only for the roles the family plays,
-## `roles_for`), each {legs: [[t0, t1, from, to, apex], ...] (scene seconds;
-## set-frame points where the bundle's bottom is; a parabola `apex` over the
-## straight line), sink (it ends in the water and goes under), skim (it skips
-## flat, spinning), axis / turn (its tumble axis, its turn lying flat), who
-## (laps / cannon / skim)}. A bundle that would land on a prop, a pile or a
-## figure's place is not thrown (`landing`).
+## PT17-5: every bundle that flies in a set's scene: the winners' son's leaf
+## blower (LUXURY, only when slot 3 plays, `roles_for`), each {legs: [[t0, t1,
+## from, to, apex], ...] (scene seconds; set-frame points where the bundle's
+## bottom is; a parabola `apex` over the straight line), sink (false), gone (it
+## is gone once it lands: past the fence, in the losers' yard), skim (false),
+## axis / turn (its tumble axis, its turn lying flat), who ("blower")}.
 static func flyers(set_kind: Kind, slots: int = 4) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if set_kind != Kind.LUXURY:
+	if set_kind != Kind.LUXURY or not roles_for(slots).has(3):
 		return out
-	var playing: Array[int] = roles_for(slots)
-	var keep: Array[Dictionary] = footprints(Kind.LUXURY)
-	keep.append_array(role_body(&"money_angel", role_time(&"money_angel", WIN_SCENE), SLOT_HEIGHTS[0]))
-	var shot: float = WIN_SCENE
-	var water: float = POOL_RIM - POOL_WATER_DROP
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1305
-	var aim: Callable = func(pose: Transform3D, share: Vector3, height: float) -> Vector3:
-		# Right is -X of a figure's basis (it faces +Z).
-		return pose.origin - pose.basis.x * share.x * height + Vector3.UP * share.y * height \
-			+ pose.basis.z * share.z * height
-	if playing.has(1):
-		var height: float = role_height(1, slots)
-		var rate: float = LAP_SPEED / (JOG_STRIDE * height / 180.0)
-		var cycle: int = 0
-		while (cycle * FEED_EVERY) / rate < shot:
-			for release: float in FEED_RELEASES:
-				var t0: float = (cycle * FEED_EVERY + release) / rate
-				if t0 > shot - 0.3:
-					continue
-				var pose: Transform3D = pose_at(&"victory_laps", t0, height)
-				var from: Vector3 = aim.call(pose, FEED_HAND, height)
-				var right: Vector3 = -pose.basis.x
-				var to: Vector3 = from + right * (FEED_THROW.x + rng.randf_range(-15.0, 15.0)) \
-					+ pose.basis.z * FEED_THROW.y
-				var where: int = landing(Vector2(to.x, to.z), keep)
-				if where == 0:
-					continue
-				to.y = water if where == 2 else 0.0
-				out.append(_flyer("laps", [[t0, t0 + FEED_FLIGHT, from, to, 25.0]], where == 2, false, rng))
-			cycle += 1
-	if playing.has(2):
-		var height: float = role_height(2, slots)
-		var k: int = 0
-		while CANNON_FIRST + k * CANNON_EVERY <= shot - 0.3:
-			var t0: float = CANNON_FIRST + k * CANNON_EVERY
-			var pose: Transform3D = pose_at(&"cash_cannon", t0, height)
-			var muzzle: Vector3 = aim.call(pose, CANNON_MUZZLE, height)
-			var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
-			for i: int in CANNON_RANGES.size():
-				var to: Vector3 = muzzle + ahead * CANNON_RANGES[(k + i) % CANNON_RANGES.size()]
-				var where: int = landing(Vector2(to.x, to.z), keep)
-				if where != 0:
-					to.y = water if where == 2 else 0.0
-					out.append(_flyer("cannon", [[t0, t0 + CANNON_FLIGHT, muzzle, to, CANNON_ARC]], where == 2,
-						false, rng))
-					break
-			k += 1
-	if playing.has(3):
-		var height: float = role_height(3, slots)
-		var k: int = 0
-		while k * SKIM_EVERY + SKIM_RELEASE <= shot - 0.3:
-			var t0: float = k * SKIM_EVERY + SKIM_RELEASE
-			var pose: Transform3D = pose_at(&"skim", t0, height)
-			var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
-			var point: Vector3 = aim.call(pose, SKIM_HAND, height)
-			var at: float = t0
-			var legs: Array = []
-			for hop: Vector3 in SKIM_HOPS:
-				var next: Vector3 = Vector3(point.x, water, point.z) + ahead * hop.x
-				legs.append([at, at + hop.y, point, next, hop.z])
-				point = next
-				at += hop.y
-			out.append(_flyer("skim", legs, true, true, rng))
-			k += 1
+	var height: float = role_height(3)
+	var k: int = 0
+	while BLOWER_FIRST + k * BLOWER_EVERY <= WIN_SCENE - 0.3:
+		var t0: float = BLOWER_FIRST + k * BLOWER_EVERY
+		var pose: Transform3D = pose_at(&"blower_fence", t0, height)
+		var muzzle: Vector3 = blower_muzzle(pose, height)
+		var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
+		var to: Vector3 = muzzle + ahead * BLOWER_RANGES[k % BLOWER_RANGES.size()]
+		to.y = 0.0
+		var plan: Dictionary = _flyer("blower", [[t0, t0 + BLOWER_FLIGHT, muzzle, to, BLOWER_ARC]], false, false, rng)
+		plan["gone"] = true
+		out.append(plan)
+		k += 1
 	return out
+
+## The blower's muzzle (set frame) for its holder posed at `pose`, `height` tall:
+## CANNON_MUZZLE (shares of the height: right, up, forward; right is -X of a
+## figure's basis, it faces +Z).
+static func blower_muzzle(pose: Transform3D, height: float) -> Vector3:
+	return pose.origin - pose.basis.x * CANNON_MUZZLE.x * height + Vector3.UP * CANNON_MUZZLE.y * height \
+		+ pose.basis.z * CANNON_MUZZLE.z * height
 
 static func _flyer(who: String, legs: Array, sink: bool, skim: bool, rng: RandomNumberGenerator) -> Dictionary:
 	var axis: Vector3 = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-	return {"who": who, "legs": legs, "sink": sink, "skim": skim,
+	return {"who": who, "legs": legs, "sink": sink, "skim": skim, "gone": false,
 		"axis": axis.normalized() if axis.length() > 0.01 else Vector3.RIGHT, "turn": rng.randf() * TAU}
 
 ## Where flyer `plan` is `t` into the scene: {shown, at (Transform3D: the
-## bundle's bottom middle, set frame)}. Not shown before it is thrown or once it
-## has sunk.
+## bundle's bottom middle, set frame)}. Not shown before it is thrown, nor once
+## it has sunk or (`gone`) landed.
 static func flyer_at(plan: Dictionary, t: float) -> Dictionary:
 	var legs: Array = plan["legs"]
 	var first: Array = legs[0]
@@ -963,32 +908,36 @@ static func flyer_at(plan: Dictionary, t: float) -> Dictionary:
 			# Eased flat over the last 30 % of the fall.
 			tumble = tumble.slerp(flat.get_rotation_quaternion(), clampf((u - 0.7) / 0.3, 0.0, 1.0))
 		return {"shown": true, "at": Transform3D(Basis(tumble), at)}
+	if plan.get("gone", false):
+		return {"shown": false}
 	var last: Array = legs[legs.size() - 1]
 	var since: float = t - float(last[1])
 	var rest: Vector3 = last[3]
 	if plan["sink"]:
-		if since > SKIM_SINK:
+		if since > SINK_TIME:
 			return {"shown": false}
-		return {"shown": true, "at": Transform3D(flat, rest + Vector3.DOWN * SINK_DEPTH * since / SKIM_SINK)}
+		return {"shown": true, "at": Transform3D(flat, rest + Vector3.DOWN * SINK_DEPTH * since / SINK_TIME)}
 	return {"shown": true, "at": Transform3D(flat, rest)}
 
-## Where a bundle landing at `at` (LUXURY frame, x/z) ends: 2 in the water (a
-## bundle's half length inside it), 1 on open lawn (`rain_lands_clear` with
-## `keep_clear`), 0 on something (not thrown).
+## Where a bundle landing at `at` (LUXURY frame, x/z) ends: 3 past the fence (in
+## the losers' yard), 2 in the water (a bundle's half length inside it), 1 on
+## open lawn (`rain_lands_clear` with `keep_clear`), 0 on something.
 static func landing(at: Vector2, keep_clear: Array[Dictionary]) -> int:
+	if at.x > FENCE_X:
+		return 3
 	var half: Vector2 = POOL_SIZE * 0.5 - Vector2.ONE * BUNDLE_SIZE.x * 0.5
 	if absf(at.x - POOL_AT.x) < half.x and absf(at.y - POOL_AT.z) < half.y:
 		return 2
 	return 1 if rain_lands_clear(at, keep_clear) else 0
 
-## The places a landing bundle keeps away from (LUXURY frame): the dad's run
-## (start, middle, takeoff), the daughter's and the son's spots. PT14-3: the
-## mom's lap is kept clear too (`rain_lands_clear`, LAP_KEEP), and the lying
-## dad's body by the callers' footprints (`role_body`).
+## The places a landing bundle keeps away from (LUXURY frame): the dad's old
+## lane (start, middle, takeoff), every winner's spot and every photo spot.
 static func keep_clear_points() -> Array[Vector2]:
 	var start: Vector2 = LUXURY_SPOTS[0]
-	return [start, Vector2((start.x + ANGEL_TAKEOFF_X) * 0.5, start.y), Vector2(ANGEL_TAKEOFF_X, start.y),
-		LUXURY_SPOTS[2], LUXURY_SPOTS[3]]
+	var out: Array[Vector2] = [start, Vector2((start.x + ANGEL_TAKEOFF_X) * 0.5, start.y), Vector2(ANGEL_TAKEOFF_X, start.y),
+		LUXURY_SPOTS[1], LUXURY_SPOTS[2], LUXURY_SPOTS[3]]
+	out.append_array(PHOTO_SPOTS)
+	return out
 
 ## Sunglasses for a head (PT6-11, every winner): two dark lenses, a bridge and
 ## two arms, sized from `head` (the head's width). Origin between the lenses,
@@ -1004,6 +953,122 @@ static func sunglasses(head: float) -> Node3D:
 	made._box(&"shades", Vector3(head * 0.12, head * 0.04, head * 0.04),
 		Transform3D(Basis(), Vector3(0.0, head * 0.05, 0.0)))
 	made._finish()
+	return made
+
+## PT17-5: black marker lettering (a Label3D facing +Z), `pixel` cm a pixel at
+## font size 64.
+static func _ink(text: String, pixel: float, font: Font) -> Label3D:
+	var words: Label3D = Label3D.new()
+	words.text = text
+	words.font_size = 64
+	words.pixel_size = pixel
+	words.outline_size = 0
+	words.modulate = Color(0.08, 0.08, 0.09)
+	words.double_sided = false
+	words.shaded = true
+	if font != null:
+		words.font = font
+	return words
+
+## PT17-5: a price tag: a cream card `width` cm wide (half as tall) with a punched
+## hole and a short string up from it, `text` in black on it; the card's middle
+## at the origin, facing +Z, the string's top at its top edge + 4.
+static func price_tag(text: String, width: float, font: Font = null) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "PriceTag"
+	var tall: float = width * 0.5
+	made._box(&"card", Vector3(width, tall, 0.25), Transform3D.IDENTITY)
+	made._cylinder(&"dark", 0.55, 0.55, 0.3, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-width * 0.38, tall * 0.25, 0.05)))
+	made._box(&"tape", Vector3(0.25, 5.0, 0.25), Transform3D(Basis(Vector3.BACK, 0.3), Vector3(-width * 0.38 + 0.7, tall * 0.25 + 2.5, 0.0)))
+	made._finish()
+	# Lettering about 0.6 of the card's height, narrower for a long text.
+	var pixel: float = minf(tall * 0.6 / 64.0, width * 0.8 / (maxf(text.length(), 1.0) * 35.0))
+	var words: Label3D = _ink(text, pixel, font)
+	words.position = Vector3(width * 0.06, -tall * 0.04, 0.16)
+	made.add_child(words)
+	return made
+
+## PT17-5: a piggy bank `length` cm long, standing on its feet (origin under its
+## belly), snout toward +Z, the coin slot on its back (`piggy_slot`).
+static func piggy_bank(length: float = PIGGY_LENGTH) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "PiggyBank"
+	var r: float = length * 0.36
+	var belly: float = length * 0.12 + r
+	made._sphere_scaled(&"pink", r, Transform3D(Basis().scaled(Vector3(0.9, 0.85, length * 0.5 / r)), Vector3(0.0, belly, 0.0)))
+	made._cylinder(&"pink", r * 0.42, r * 0.46, length * 0.14,
+		Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, belly - r * 0.08, length * 0.5)))
+	for side: float in [-1.0, 1.0]:
+		made._sphere(&"dark", r * 0.08, Transform3D(Basis(), Vector3(side * r * 0.14, belly - r * 0.08, length * 0.57)))
+		made._box(&"pink_dark", Vector3(r * 0.36, r * 0.42, r * 0.12),
+			Transform3D(Basis(Vector3.BACK, side * 0.35), Vector3(side * r * 0.45, belly + r * 0.82, length * 0.3)))
+		for ahead: float in [-1.0, 1.0]:
+			made._cylinder(&"pink", r * 0.2, r * 0.22, length * 0.16,
+				Transform3D(Basis(), Vector3(side * r * 0.5, length * 0.08, ahead * length * 0.25)))
+	made._box(&"dark", Vector3(r * 0.12, 0.6, r * 0.7), Transform3D(Basis(), Vector3(0.0, belly + r * 0.85, 0.0)))
+	made._finish()
+	return made
+
+## The piggy bank's coin slot (its own space, `piggy_bank`).
+static func piggy_slot(length: float = PIGGY_LENGTH) -> Vector3:
+	var r: float = length * 0.36
+	return Vector3(0.0, length * 0.12 + r * 1.86, 0.0)
+
+## PT17-5: the one coin (gold, COIN_RADIUS), lying flat, its middle at the origin.
+static func coin() -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "Coin"
+	made._cylinder(&"gold", COIN_RADIUS, COIN_RADIUS, 0.5, Transform3D.IDENTITY)
+	made._finish()
+	return made
+
+## Where the coin is `since` seconds after it leaves the slot at `from` (set or
+## world frame, y up), falling onto `ground`: straight down under gravity, then
+## lying there, half its thickness up.
+static func coin_at(from: Vector3, since: float, ground: float) -> Vector3:
+	var y: float = from.y - 0.5 * COIN_GRAVITY * since * since
+	return Vector3(from.x, maxf(y, ground + 0.25), from.z)
+
+## PT17-5: a fan of NOTE_FAN banknotes pinned at the bottom (the origin, where a
+## hand holds it), spread NOTE_SPREAD degrees in the XY plane, faces toward +Z;
+## each a thin card with the note's face (`material`: the theme's cash note,
+## whose texture's face is its top 0.8). Null material: plain pale green.
+static func note_fan(material: Material = null) -> Node3D:
+	var made: Node3D = Node3D.new()
+	made.name = "NoteFan"
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w: float = NOTE_SIZE.x
+	var h: float = NOTE_SIZE.y
+	for i: int in NOTE_FAN:
+		var turn: float = deg_to_rad(-NOTE_SPREAD * 0.5 + NOTE_SPREAD * i / maxf(NOTE_FAN - 1, 1))
+		# Each note's long side up from the pin, a hair in front of the one before.
+		var basis: Basis = Basis(Vector3.BACK, turn)
+		var z: float = 0.06 * i
+		var corners: Array[Vector3] = [Vector3(-h * 0.5, w * 0.1, z), Vector3(h * 0.5, w * 0.1, z),
+			Vector3(h * 0.5, w * 1.05, z), Vector3(-h * 0.5, w * 1.05, z)]
+		# The note's face turned on its side: u along its length (up), v across.
+		var uvs: Array[Vector2] = [Vector2(0.0, 0.8), Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.8)]
+		for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+			for k: int in tri:
+				tool.set_normal(Vector3.BACK)
+				tool.set_uv(uvs[k])
+				tool.add_vertex(basis * corners[k])
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.mesh = tool.commit()
+	if material != null:
+		view.material_override = material
+	else:
+		var plain: StandardMaterial3D = StandardMaterial3D.new()
+		plain.albedo_color = Color(0.66, 0.7, 0.58)
+		view.material_override = plain
+	# Both sides show: a fan is seen from either.
+	if view.material_override is BaseMaterial3D:
+		var both: BaseMaterial3D = (view.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
+		both.cull_mode = BaseMaterial3D.CULL_DISABLED
+		view.material_override = both
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.add_child(view)
 	return made
 
 ## An instant-noodle cup (for a hand), base at the origin.
@@ -1154,6 +1219,22 @@ func _squalor() -> void:
 	# SOLD on a tall post in their front lawn, behind the railings, its board
 	# above the railings and the family's heads, facing the street.
 	_sign(Vector3(SOLD_FOOT.x, -SOLD_LAWN_DROP, SOLD_FOOT.y))
+	# PT17-5: the yard sale: a price tag on the TV and the lamp, and a cardboard
+	# "YARD SALE" sign leaning on the table's front (only with the table there).
+	var table: bool = false
+	for prop: Dictionary in props(kind):
+		table = table or prop["name"] == "sale_table"
+	if table:
+		for tag: Dictionary in SALE_TAGS:
+			var made: Node3D = price_tag(Words.say(tag["key"], tag["text"]), 11.0, _font)
+			made.position = tag["at"]
+			add_child(made)
+		var lean: Basis = Basis(Vector3.RIGHT, deg_to_rad(-14.0))
+		var board: Vector3 = SALE_SIGN_AT + lean * Vector3(0.0, SALE_SIGN.y * 0.5, 0.0)
+		_box(&"cardboard", Vector3(SALE_SIGN.x, SALE_SIGN.y, 1.2), Transform3D(lean, board))
+		var words: Label3D = _ink(Words.say(&"end_yard_sale", "YARD SALE"), 0.11, _font)
+		words.transform = Transform3D(lean, board + lean * Vector3(0.0, 0.0, 0.7))
+		add_child(words)
 
 ## PT15-15: a quad `size` big (cm) at `at` drawn by the shader at `path` (the
 ## fire's or the smoke's: it turns the quad about UP to face the camera itself),
@@ -1183,6 +1264,20 @@ func _luxury() -> void:
 	_place_props()
 	for pile: Dictionary in piles(kind):
 		_pile(pile["at"], int(pile["base"]), int(pile["layers"]), int(pile["wide"]))
+	# PT17-5: the tub full of cash over the daughter's lap (`tub_fill`).
+	var fill: Array[Transform3D] = tub_fill(_bundle_size)
+	var tub_cash: MultiMesh = MultiMesh.new()
+	tub_cash.transform_format = MultiMesh.TRANSFORM_3D
+	tub_cash.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+	tub_cash.instance_count = fill.size()
+	for i: int in fill.size():
+		tub_cash.set_instance_transform(i, fill[i] * Transform3D(Basis(), Vector3(0.0, -_bundle_aabb_bottom(), 0.0)))
+	var in_tub: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	in_tub.name = "TubCash"
+	in_tub.multimesh = tub_cash
+	if _bundle_material != null:
+		in_tub.material_override = _bundle_material
+	add_child(in_tub)
 	# The rain.
 	_rain = MultiMeshInstance3D.new()
 	var many: MultiMesh = MultiMesh.new()
@@ -1260,11 +1355,8 @@ static func role_footprints(set_kind: Kind, height: float) -> Array[Dictionary]:
 ## True when a rain bundle dropped at `at` (LUXURY frame, x/z) lands on open
 ## lawn: RAIN_CLEAR outside every footprint in `keep_clear` (`footprints`: the
 ## pool and its coping, the props, the piles, the roles' seats and tub) and
-## RAIN_CLEAR + FIGURE_RADIUS from every family place (`keep_clear_points`),
-## and LAP_KEEP off the mom's lap (PT14-3: she never runs through cash).
+## RAIN_CLEAR + FIGURE_RADIUS from every family place (`keep_clear_points`).
 static func rain_lands_clear(at: Vector2, keep_clear: Array[Dictionary]) -> bool:
-	if lap_gap(at) < LAP_KEEP:
-		return false
 	for box: Dictionary in keep_clear:
 		if outside_by(box, at) < RAIN_CLEAR:
 			return false
@@ -1559,6 +1651,16 @@ func _append_stretched(key: StringName, arrays: Array, stretch: Vector3, at: Tra
 	var squashed: ArrayMesh = ArrayMesh.new()
 	squashed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_tool(key).append_from(squashed, 0, at)
+
+## A sphere squashed per axis by the scale in `at` (normals kept unit length).
+func _sphere_scaled(key: StringName, radius: float, at: Transform3D) -> void:
+	var ball: SphereMesh = SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	ball.radial_segments = 16
+	ball.rings = 8
+	_append_stretched(key, ball.surface_get_arrays(0), at.basis.get_scale(),
+		Transform3D(at.basis.orthonormalized(), at.origin))
 
 func _sphere(key: StringName, radius: float, at: Transform3D) -> void:
 	var ball: SphereMesh = SphereMesh.new()

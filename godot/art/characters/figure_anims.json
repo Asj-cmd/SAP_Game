@@ -84,6 +84,11 @@
     "loop": false,
     "stride_speed": 0.0
   },
+  "fan_dance": {
+    "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "feed": {
     "length": 0.933,
     "loop": true,
@@ -124,13 +129,28 @@
     "loop": false,
     "stride_speed": 0.0
   },
+  "lounge": {
+    "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "noodle_sob": {
     "length": 3.0,
     "loop": true,
     "stride_speed": 0.0
   },
+  "piggy": {
+    "length": 1.2,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "pitch": {
     "length": 2.933,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "show_fan": {
+    "length": 2.5,
     "loop": true,
     "stride_speed": 0.0
   },

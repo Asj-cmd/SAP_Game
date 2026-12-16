@@ -1,22 +1,20 @@
 class_name EndSequence
 extends Node
-## The match end sequence (PT15-15, replacing PT6-11 / PT10-11's two long
-## shots): quick sitcom cuts, each a fixed camera on ONE gag that reads in a
-## still frame, then the winners' last frame frozen as the photo on a newspaper
-## front page (FrontPage), then the results.
-##   0-2.5 s   L1  the losers' dad on his box, crying into his noodle cup (close)
-##   2.5-5 s   L2  the elder child (2v2: the mom) toasting one noodle on a stick
-##                 over the bin fire
-##   5-7.5 s   W1  the winners' dad lying on the cash pile doing the money angel,
-##                 the mom's victory lap in the background
-##   7.5-10 s  W2  the cash cannon by the pool (the daughter; 2v2: the mom)
-##   10-13 s   the front page: masthead, date, the win caption as the headline,
-##             the frozen photo, "Pictured:" the winners, Classifieds with the
-##             loss caption
-## Each shot is a hard cut to its own camera (SHOTS, in its set's frame) with a
-## slow push-in. No captions over the shots: they are on the front page. Every
-## machine sees the same shots and the same words (`scene_at`); Save picture is
-## per machine.
+## The match end sequence (PT15-15; PT17-5 rebuilt it to the storyboard in
+## autobuild/ENDING_STORYBOARD.md): quick sitcom cuts, each a fixed camera on two
+## members' gags that read in a still frame, then the family photo, whose flash
+## frame becomes the photo on a newspaper front page (FrontPage), then the results.
+##   0-3 s    L-A  the losers' dad sobbing into his hands; the mom's yard sale
+##   3-6 s    L-B  the son toasting a noodle; the daughter shaking the piggy bank
+##   6-9 s    W-A  the winners' dad's money angel; the mom fanning, dancing
+##   9-12 s   W-B  the daughter in the gold tub; the son blowing notes over the fence
+##   12-13 s  PHOTO the winners in a row, fans up; flash and shutter at 12.5 s
+##   13-16 s  the front page
+## A smaller family drops a member with its gag, and a shot nobody is left in
+## (`plan`). Each shot is a hard cut to its own camera (SHOTS, in its set's
+## frame) with a slow push-in. No captions over the shots: they are on the front
+## page. Every machine sees the same shots and the same words (`scene_at`); Save
+## picture is per machine.
 ## Space (or a pad's A button) after SKIP_AFTER ends it early, straight to the
 ## results (PT10-11); on the front page Enter does too. The page goes on by
 ## itself after PAGE_HOLD unless the player moves the mouse or clicks on it,
@@ -71,40 +69,54 @@ const BUILT_IN: Dictionary = {
 	],
 }
 
-## PT15-15 (REVIEW): the four shots, in order: when each starts, which set it
-## shows (0 the losers' kerb, 1 the winners' yard: EndSet SQUALOR / LUXURY), and
-## its camera in that set's frame (x = UP x out, y up, z out; EndSet's frame):
-## the eye eases from `eye` to `eye_to` over the shot, looking at `look`.
-## L1: close on the losers' dad (EndSet.SQUALOR_SPOTS[0], sitting, face to the
-## road), waist up, a little from his left. L2: the toaster's spot and the bin
-## (SQUALOR_SPOTS[2], the fire at EndSet.fire_point), the dad at the left edge.
-## W1: from the lawn beside the dad's bed pile (LUXURY_PILES[0]), the dad lying
-## on it in the middle of the frame (the first cut had him half off the right
-## edge; the mom's lap is too far round the pool to share his frame: she is
-## off W1, REVIEW). W2: from behind the pool's near end, the water across the
-## bottom of the frame, the daughter's cannon (LUXURY_SPOTS[2], firing toward
-## -x) right of the middle; this frame becomes the front page's photo.
+## PT17-5 (REVIEW; autobuild/ENDING_STORYBOARD.md): the five shots, in order,
+## each two members' gags (EndSet roles by slot) or the photo: which set it
+## shows (0 the losers' kerb, 1 the winners' yard: EndSet SQUALOR / LUXURY), the
+## slots it is about, how long it runs, and its camera in that set's frame (x =
+## UP x out, y up, z out; EndSet's frame): the eye eases from `eye` to `eye_to`
+## over the shot, looking at `look`. `focus` is where each slot's gag is (the
+## camera slides by the difference when a member is missing, `plan`, so the one
+## left is in the middle).
+##   L-A  the losers' dad sobbing on his box; the mom's yard sale beside him
+##   L-B  the son toasting a noodle over the bin; the daughter shaking the piggy bank
+##   W-A  the winners' dad's money angel on the pile; the mom fanning, dancing
+##   W-B  the daughter in the gold tub; the son blowing notes over the fence
+##   PHOTO the winners lined up in front of their house, fans of notes up; the
+##        flash and shutter at PHOTO_FLASH, that frame becomes the front page's photo
 const SHOTS: Array[Dictionary] = [
-	{"name": &"L1", "from": 0.0, "set": 0,
-		"eye": Vector3(100.0, 122.0, 172.0), "eye_to": Vector3(92.0, 118.0, 142.0), "look": Vector3(60.0, 98.0, 0.0)},
-	{"name": &"L2", "from": 2.5, "set": 0,
-		"eye": Vector3(232.0, 124.0, 236.0), "eye_to": Vector3(224.0, 119.0, 204.0), "look": Vector3(200.0, 84.0, 20.0)},
-	{"name": &"W1", "from": 5.0, "set": 1,
-		"eye": Vector3(690.0, 135.0, -160.0), "eye_to": Vector3(665.0, 128.0, -182.0), "look": Vector3(500.0, 50.0, -330.0)},
-	{"name": &"W2", "from": 7.5, "set": 1,
-		"eye": Vector3(240.0, 185.0, 520.0), "eye_to": Vector3(225.0, 175.0, 470.0), "look": Vector3(70.0, 10.0, -40.0)},
+	{"name": &"L-A", "set": 0, "slots": [0, 1], "length": 3.0,
+		"eye": Vector3(-5.0, 140.0, 268.0), "eye_to": Vector3(-10.0, 134.0, 236.0), "look": Vector3(-25.0, 92.0, -10.0),
+		"focus": {0: Vector3(60.0, 100.0, 10.0), 1: Vector3(-95.0, 115.0, -40.0)}},
+	{"name": &"L-B", "set": 0, "slots": [2, 3], "length": 3.0,
+		"eye": Vector3(300.0, 140.0, 272.0), "eye_to": Vector3(298.0, 135.0, 242.0), "look": Vector3(290.0, 95.0, 10.0),
+		"focus": {2: Vector3(365.0, 115.0, 12.0), 3: Vector3(225.0, 100.0, 10.0)}},
+	{"name": &"W-A", "set": 1, "slots": [0, 1], "length": 3.0,
+		"eye": Vector3(440.0, 178.0, -55.0), "eye_to": Vector3(436.0, 170.0, -88.0), "look": Vector3(420.0, 70.0, -340.0),
+		"focus": {0: Vector3(505.0, 60.0, -350.0), 1: Vector3(330.0, 115.0, -330.0)}},
+	{"name": &"W-B", "set": 1, "slots": [2, 3], "length": 3.0,
+		"eye": Vector3(555.0, 175.0, 125.0), "eye_to": Vector3(582.0, 170.0, 125.0), "look": Vector3(1000.0, 75.0, 120.0),
+		"focus": {2: Vector3(790.0, 70.0, 230.0), 3: Vector3(860.0, 110.0, 40.0)}},
+	{"name": &"PHOTO", "set": 1, "slots": [0, 1, 2, 3], "length": 1.0,
+		"eye": Vector3(48.0, 152.0, 175.0), "eye_to": Vector3(48.0, 150.0, 158.0), "look": Vector3(48.0, 105.0, -300.0),
+		"focus": {0: Vector3(0.0, 110.0, -300.0), 1: Vector3(95.0, 110.0, -300.0), 2: Vector3(-90.0, 110.0, -300.0),
+			3: Vector3(185.0, 110.0, -300.0)}},
 ]
-## When the winners' set starts (its scene clock's zero), when the front page
-## opens, and the whole length (the page shows PAGE_HOLD).
-const WIN_AT: float = 5.0
-const PAGE_AT: float = 10.0
+## The photo's flash (and shutter) this far into the photo shot; the flash fades
+## over FLASH_FADE.
+const PHOTO_FLASH: float = 0.5
+const FLASH_FADE: float = 0.18
+## With every member there (`full_plan`): when the winners' set starts (its
+## scene clock's zero), when the front page opens, and the whole length (the
+## page shows PAGE_HOLD). A smaller plan has its own (`win_at`, `page_at`).
+const WIN_AT: float = 6.0
+const PAGE_AT: float = 13.0
 const PAGE_HOLD: float = 3.0
 const LENGTH: float = PAGE_AT + PAGE_HOLD
 ## PT17-1 (REVIEW): a held page goes on by itself this long after it opens, so the
 ## game can never sit on it for good.
 const PAGE_LIMIT: float = 30.0
 ## `shot_at`'s answer while the front page is up.
-const PAGE: int = 4
+const PAGE: int = 99
 ## PT10-11: only Space (or a pad's A button) skips, and only after 3 s. REVIEW.
 const SKIP_AFTER: float = 3.0
 ## Mouse travel (px) on the front page that holds it (a tiny jitter as the cursor
@@ -142,6 +154,12 @@ func _ready() -> void:
 	_layer.layer = 7  # over the HUD text, under the results panel (8)
 	_layer.visible = false
 	add_child(_layer)
+	# PT17-5: the photo's flash, over the shots and under the page.
+	_flash = ColorRect.new()
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layer.add_child(_flash)
 	_page = FrontPage.new()
 	_page.visible = false
 	_page.continue_pressed.connect(func() -> void: finished = true)
@@ -252,89 +270,182 @@ static func built_in(group: StringName) -> PackedStringArray:
 
 # ---- the shot table ----
 
-## Which shot is up `at` seconds in: 0..3 (SHOTS), PAGE from PAGE_AT.
-static func shot_at(at: float) -> int:
-	if at >= PAGE_AT:
+## PT17-5 (REVIEW): the shots a finished feud plays, from the slots each family
+## has (`losers` / `winners`: the members with a body, the roster): SHOTS in
+## order, each kept only if a slot it is about is there (the photo: any winner),
+## each row with `from` (when it starts), `present` (its slots that are there)
+## and `shift` (how far its camera slides so the members there are in the middle:
+## the mean of their `focus` less the mean of all its `focus`). The same on every
+## machine (the roster is the confirmed world's).
+static func plan(losers: Array[int], winners: Array[int]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var at: float = 0.0
+	for row: Dictionary in SHOTS:
+		var family: Array[int] = losers if int(row["set"]) == 0 else winners
+		var focus: Dictionary = row["focus"]
+		var present: Array[int] = []
+		var all: Vector3 = Vector3.ZERO
+		var here: Vector3 = Vector3.ZERO
+		for slot: int in row["slots"]:
+			all += focus[slot]
+			if family.has(slot):
+				present.append(slot)
+				here += focus[slot]
+		if present.is_empty():
+			continue
+		var made: Dictionary = row.duplicate()
+		made["from"] = at
+		made["present"] = present
+		made["shift"] = here / present.size() - all / (row["slots"] as Array).size()
+		out.append(made)
+		at += float(row["length"])
+	return out
+
+## Every member of both families (4v4): the five shots, 0-3-6-9-12, page at 13.
+static func full_plan() -> Array[Dictionary]:
+	return plan([0, 1, 2, 3], [0, 1, 2, 3])
+
+static func _or_full(shots: Array[Dictionary]) -> Array[Dictionary]:
+	return shots if not shots.is_empty() else full_plan()
+
+## When the front page opens in `shots` (the end of the last shot).
+static func page_at(shots: Array[Dictionary] = []) -> float:
+	var p: Array[Dictionary] = _or_full(shots)
+	var last: Dictionary = p[p.size() - 1]
+	return float(last["from"]) + float(last["length"])
+
+## When the winners' set starts in `shots` (its first shot; the page's time if none).
+static func win_at(shots: Array[Dictionary] = []) -> float:
+	for row: Dictionary in _or_full(shots):
+		if int(row["set"]) == 1:
+			return float(row["from"])
+	return page_at(shots)
+
+## The whole length of `shots` with the page's PAGE_HOLD.
+static func length_of(shots: Array[Dictionary] = []) -> float:
+	return page_at(shots) + PAGE_HOLD
+
+## When the photo's flash goes off in `shots` (-1: no photo shot).
+static func flash_at(shots: Array[Dictionary] = []) -> float:
+	for row: Dictionary in _or_full(shots):
+		if row["name"] == &"PHOTO":
+			return float(row["from"]) + PHOTO_FLASH
+	return -1.0
+
+## Which shot of `shots` is up `at` seconds in: its index, PAGE from `page_at`.
+static func shot_at(at: float, shots: Array[Dictionary] = []) -> int:
+	var p: Array[Dictionary] = _or_full(shots)
+	if at >= page_at(p):
 		return PAGE
-	for i: int in range(SHOTS.size() - 1, -1, -1):
-		if at >= float(SHOTS[i]["from"]):
+	for i: int in range(p.size() - 1, -1, -1):
+		if at >= float(p[i]["from"]):
 			return i
 	return 0
 
+## A shot's name (&"PAGE" for the page).
+static func shot_name(shot: int, shots: Array[Dictionary] = []) -> StringName:
+	var p: Array[Dictionary] = _or_full(shots)
+	return &"PAGE" if shot < 0 or shot >= p.size() else StringName(p[shot]["name"])
+
 ## Which set a shot shows: 0 the losers' (squalor), 1 the winners' (luxury); the
 ## front page keeps the winners' set behind it.
-static func set_of(shot: int) -> int:
-	if shot >= SHOTS.size():
+static func set_of(shot: int, shots: Array[Dictionary] = []) -> int:
+	var p: Array[Dictionary] = _or_full(shots)
+	if shot < 0 or shot >= p.size():
 		return 1
-	return int(SHOTS[shot]["set"])
+	return int(p[shot]["set"])
 
 ## The set on screen `at` seconds in.
-static func set_at(at: float) -> int:
-	return set_of(shot_at(at))
+static func set_at(at: float, shots: Array[Dictionary] = []) -> int:
+	return set_of(shot_at(at, shots), shots)
 
 ## The scene clock of the set on screen `at` seconds in: the losers' set from 0,
-## the winners' from WIN_AT (EndSet's `pose_at` / `clip_at` / `advance` read it).
-static func scene_time(at: float) -> float:
-	return at if set_at(at) == 0 else at - WIN_AT
+## the winners' from `win_at` (EndSet's `pose_at` / `clip_at` / `advance` read it).
+static func scene_time(at: float, shots: Array[Dictionary] = []) -> float:
+	return at if set_at(at, shots) == 0 else at - win_at(shots)
 
-## PT13-2 / PT15-15: the sound to start when the sequence moves from `prev_at`
-## to `at` seconds: &"lose" as the losers' set starts (crossing 0; the first call
-## is from -1 to 0), &"win_scene" as the winners' starts (crossing WIN_AT),
-## &"front_page" as the page opens (crossing PAGE_AT; PT15-16 gives it its
-## shutter and press), else &"". The same on every machine (REVIEW). A skip stops
-## the clock, so nothing more crosses.
-static func jingle_between(prev_at: float, at: float) -> StringName:
+## PT13-2 / PT15-15 / PT17-5: the sound to start when the sequence moves from
+## `prev_at` to `at` seconds: &"lose" as the losers' set starts (crossing 0; the
+## first call is from -1 to 0), &"win_scene" as the winners' starts (crossing
+## `win_at`), &"shutter" at the photo's flash, &"front_page" as the page opens,
+## else &"". The same on every machine (REVIEW). A skip stops the clock.
+static func jingle_between(prev_at: float, at: float, shots: Array[Dictionary] = []) -> StringName:
 	if prev_at < 0.0 and at >= 0.0:
 		return &"lose"
-	if prev_at < WIN_AT and at >= WIN_AT:
+	var win: float = win_at(shots)
+	if prev_at < win and at >= win:
 		return &"win_scene"
-	if prev_at < PAGE_AT and at >= PAGE_AT:
+	var flash: float = flash_at(shots)
+	if flash >= 0.0 and prev_at < flash and at >= flash:
+		return &"shutter"
+	var page: float = page_at(shots)
+	if prev_at < page and at >= page:
 		return &"front_page"
 	return &""
 
+## How white the photo's flash is `at` seconds in (0..1): 1 at the flash, fading
+## to 0 over FLASH_FADE.
+static func flash_alpha(at: float, shots: Array[Dictionary] = []) -> float:
+	var flash: float = flash_at(shots)
+	if flash < 0.0 or at < flash:
+		return 0.0
+	return clampf(1.0 - (at - flash) / FLASH_FADE, 0.0, 1.0)
+
 ## The family a shot shows: the losers' set's shots the losers, the rest (and
 ## the page) the winners.
-static func family_for_shot(shot: int, winner: StringName, loser: StringName) -> StringName:
-	return loser if set_of(shot) == 0 else winner
+static func family_for_shot(shot: int, winner: StringName, loser: StringName, shots: Array[Dictionary] = []) -> StringName:
+	return loser if set_of(shot, shots) == 0 else winner
 
 ## PT12-1 / PT15-15: what is on screen `at` seconds in: {shot, family, captions
 ## (every caption shown: none over a shot; on the front page the win line as its
 ## headline and the loss line in its Classifieds)}. `_viewer_won` (a winner's
 ## machine or a loser's) is taken so the rule is stated for both, and changes
 ## nothing: every machine shows the same.
-static func scene_at(at: float, winner: StringName, loser: StringName, _viewer_won: bool) -> Dictionary:
-	var shot: int = shot_at(at)
+static func scene_at(at: float, winner: StringName, loser: StringName, _viewer_won: bool,
+		shots: Array[Dictionary] = []) -> Dictionary:
+	var shot: int = shot_at(at, shots)
 	var shown: Array[StringName] = []
 	if shot == PAGE:
 		shown = [&"win", &"loss"]
-	return {&"shot": shot, &"family": family_for_shot(shot, winner, loser), &"captions": shown}
+	return {&"shot": shot, &"family": family_for_shot(shot, winner, loser, shots), &"captions": shown}
 
 ## The camera `at` seconds in, in its set's frame: {shot, eye, look}. The eye
-## eases from the shot's `eye` to `eye_to`; the look point holds. On the front
-## page the camera holds W2's last place. Pure.
-static func push_in(at: float) -> Dictionary:
-	var shot: int = shot_at(at)
-	var row: Dictionary = SHOTS[mini(shot, SHOTS.size() - 1)]
+## eases from the shot's `eye` to `eye_to`; the look point holds; both slide by
+## the shot's `shift`. On the front page the camera holds the last shot's end. Pure.
+static func push_in(at: float, shots: Array[Dictionary] = []) -> Dictionary:
+	var p: Array[Dictionary] = _or_full(shots)
+	var shot: int = shot_at(at, p)
+	var index: int = p.size() - 1 if shot == PAGE else shot
+	var row: Dictionary = p[index]
 	var start: float = float(row["from"])
-	var stop: float = PAGE_AT if shot >= SHOTS.size() - 1 else float(SHOTS[shot + 1]["from"])
+	var stop: float = start + float(row["length"])
 	var t: float = 1.0 if shot == PAGE else clampf((at - start) / maxf(stop - start, 0.001), 0.0, 1.0)
 	var eased: float = t * t * (3.0 - 2.0 * t)
-	return {"shot": shot, "eye": (row["eye"] as Vector3).lerp(row["eye_to"], eased), "look": row["look"]}
+	var shift: Vector3 = row.get("shift", Vector3.ZERO)
+	return {"shot": shot, "eye": (row["eye"] as Vector3).lerp(row["eye_to"], eased) + shift,
+		"look": (row["look"] as Vector3) + shift}
 
 # ---- running ----
 
-## Starts the sequence in `viewport`. `shots[0]` / `shots[1]` frame the losers'
+## The shots this run plays (`plan`).
+var shots_plan: Array[Dictionary] = []
+var _flash: ColorRect = null
+var _photo: Texture2D = null
+
+## Starts the sequence in `viewport`. `sets[0]` / `sets[1]` frame the losers'
 ## and the winners' sets: {centre (row middle at the feet), out (the way out of
 ## the house), side (along the row)}. `won_view` is true on a winner's machine.
 ## `win_line` / `loss_line` go on the front page (headline, Classifieds),
-## `pictured` under its photo.
-func begin(viewport: Node, shots: Array[Dictionary], won_view: bool, win_line: String,
-		loss_line: String, pictured: String = "") -> void:
-	_shots = shots
+## `pictured` under its photo. `shots` is the run's `plan` (empty: every member).
+func begin(viewport: Node, sets: Array[Dictionary], won_view: bool, win_line: String,
+		loss_line: String, pictured: String = "", shots: Array[Dictionary] = []) -> void:
+	_shots = sets
+	shots_plan = _or_full(shots)
 	_won_view = won_view
 	_win_line = win_line
 	_loss_line = loss_line
 	_pictured = pictured
+	_photo = null
 	if _camera == null or not is_instance_valid(_camera) or _camera.get_parent() != viewport:
 		if _camera != null and is_instance_valid(_camera):
 			_camera.queue_free()
@@ -345,6 +456,7 @@ func begin(viewport: Node, shots: Array[Dictionary], won_view: bool, win_line: S
 		viewport.add_child(_camera)
 	_layer.visible = true
 	_page.visible = false
+	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_page_open = false
 	_held = false
 	_moved = 0.0
@@ -354,29 +466,40 @@ func begin(viewport: Node, shots: Array[Dictionary], won_view: bool, win_line: S
 	_place_camera()
 	_camera.current = true
 
-## One frame on: the camera cuts and moves; the page opens at PAGE_AT;
-## `finished` at LENGTH unless the page is held.
+## One frame on: the camera cuts and moves; the photo is taken at the flash;
+## the page opens at `page_at`; `finished` at the plan's length unless the page
+## is held.
 func advance(delta: float) -> void:
 	if not running:
 		return
+	var before: float = elapsed
 	elapsed += delta
-	if elapsed >= PAGE_AT and not _page_open:
+	var flash: float = flash_at(shots_plan)
+	if flash >= 0.0 and before < flash and elapsed >= flash:
+		# The frame on screen now (the last one drawn, before the flash shows)
+		# is the photo.
+		_photo = _grab_screen()
+	_flash.color = Color(1.0, 1.0, 1.0, flash_alpha(elapsed, shots_plan))
+	if elapsed >= page_at(shots_plan) and not _page_open:
 		_open_page()
-	if page_done(elapsed, _held):
+	if page_done(elapsed, _held, shots_plan):
 		finished = true
 	_place_camera()
 
-## Whether the sequence ends by itself `at` seconds in: at LENGTH unless the page is
-## `held` (a mouse move or click on it), and at PAGE_AT + PAGE_LIMIT even when held
-## (PT17-1). Pure.
-static func page_done(at: float, held: bool) -> bool:
-	return (at >= LENGTH and not held) or at >= PAGE_AT + PAGE_LIMIT
+## Whether the sequence ends by itself `at` seconds in: at the plan's length
+## unless the page is `held` (a mouse move or click on it), and PAGE_LIMIT after
+## the page opened even when held (PT17-1). Pure.
+static func page_done(at: float, held: bool, shots: Array[Dictionary] = []) -> bool:
+	var page: float = page_at(shots)
+	return (at >= page + PAGE_HOLD and not held) or at >= page + PAGE_LIMIT
 
 ## Ends it: the page hides and `chase` is the seat's camera again.
 func end(chase: Camera3D) -> void:
 	_layer.visible = false
 	_page.visible = false
 	_page_open = false
+	if _flash != null:
+		_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	if not running:
 		return
 	running = false
@@ -385,15 +508,20 @@ func end(chase: Camera3D) -> void:
 	if chase != null and is_instance_valid(chase):
 		chase.current = true
 
-## The front page: the frame on screen now (W2's last) becomes its photo.
+## The frame on screen now, or null (the dummy renderer of headless runs has none).
+func _grab_screen() -> Texture2D:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var image: Image = get_viewport().get_texture().get_image()
+	if image == null or image.is_empty():
+		return null
+	return ImageTexture.create_from_image(image)
+
+## The front page: the photo taken at the flash (or, with no photo shot, the
+## frame on screen now).
 func _open_page() -> void:
 	_page_open = true
-	var photo: Texture2D = null
-	# The dummy renderer (headless runs) has no image to read back.
-	if DisplayServer.get_name() != "headless":
-		var image: Image = get_viewport().get_texture().get_image()
-		if image != null and not image.is_empty():
-			photo = ImageTexture.create_from_image(image)
+	var photo: Texture2D = _photo if _photo != null else _grab_screen()
 	_page.open(photo, _win_line, _loss_line, _pictured, Time.get_datetime_dict_from_system())
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -401,14 +529,14 @@ func _open_page() -> void:
 func _place_camera() -> void:
 	if _camera == null or not is_instance_valid(_camera) or _shots.size() < 2:
 		return
-	var frame: Dictionary = _shots[set_at(elapsed)]
+	var frame: Dictionary = _shots[set_at(elapsed, shots_plan)]
 	var centre: Vector3 = frame["centre"]
 	var out: Vector3 = (frame["out"] as Vector3).normalized()
 	var side: Vector3 = Vector3.UP.cross(out)
 	var eye: Vector3 = capture_eye
 	var look: Vector3 = capture_look
 	if capture_eye == Vector3.INF:
-		var now: Dictionary = push_in(elapsed)
+		var now: Dictionary = push_in(elapsed, shots_plan)
 		eye = now["eye"]
 		look = now["look"]
 	_camera.global_position = centre + side * eye.x + Vector3.UP * eye.y + out * eye.z
@@ -417,7 +545,7 @@ func _place_camera() -> void:
 ## Whether `event` ends a sequence `at` seconds in (PT10-11): a fresh press of
 ## Space or a pad's A button once SKIP_AFTER has passed; on the front page Enter
 ## too (PT15-15).
-static func skips(event: InputEvent, at: float) -> bool:
+static func skips(event: InputEvent, at: float, shots: Array[Dictionary] = []) -> bool:
 	if at < SKIP_AFTER:
 		return false
 	var key: InputEventKey = event as InputEventKey
@@ -425,7 +553,7 @@ static func skips(event: InputEvent, at: float) -> bool:
 		if not key.pressed or key.is_echo():
 			return false
 		return key.keycode == KEY_SPACE \
-			or (at >= PAGE_AT and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER))
+			or (at >= page_at(shots) and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER))
 	var joy: InputEventJoypadButton = event as InputEventJoypadButton
 	return joy != null and joy.pressed and joy.button_index == JOY_BUTTON_A
 
@@ -455,5 +583,5 @@ func _input(event: InputEvent) -> void:
 	if not pressed:
 		return
 	get_viewport().set_input_as_handled()
-	if skips(event, elapsed):
+	if skips(event, elapsed, shots_plan):
 		finished = true

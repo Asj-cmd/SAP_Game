@@ -20,6 +20,8 @@ const JOBS = [
   // PT17-4: the winners' jingle is the G-funk stinger (a); the PT15-16 kazoo is a candidate.
   ['jingle_winners', 'gfunk', 'a', MUSIC_RMS_DB],
   ['front_page', 'page', '', EFFECT_PEAK_DB],
+  // PT17-5: the family photo's shutter (the front page's two clicks and spring, no press).
+  ['photo_shutter', 'page', 'shutter', EFFECT_PEAK_DB],
   ['candidates/jingle_lose_b', 'lose', 'b', MUSIC_RMS_DB],
   ['candidates/jingle_lose_c', 'lose', 'c', MUSIC_RMS_DB],
   ['candidates/jingle_winners_b', 'win', 'b', MUSIC_RMS_DB],

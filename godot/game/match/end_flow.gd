@@ -16,6 +16,8 @@ var _end_cast: Array[Dictionary] = []
 
 ## The two sets (EndSet): [squalor, luxury], freed with the sequence.
 var _end_sets: Array[EndSet] = []
+## PT17-5: the shots this ending plays (EndSequence.plan), from the roster.
+var _end_plan: Array[Dictionary] = []
 
 ## The match end sequence (PT6-11, EndSequence): when the confirmed world first
 ## shows MATCH_END with a winner, the losers sit with their belongings on the
@@ -45,6 +47,8 @@ const END_EYE_SHARE: float = 0.055
 const END_EYE_BAND: float = 0.012
 const END_MIDLINE_SHARE: float = 0.025
 const END_HEAD_SHARE: float = 0.085
+## PT17-5: the dad's price tag's width (cm; EndSet.price_tag).
+const END_TAG_WIDTH: float = 36.0
 
 ## `--end-after=S` (PT13-1, debug): S seconds into play the end sequence starts as
 ## if this seat's family had won the feud (as the "end" capture does), and the
@@ -90,7 +94,7 @@ func _update_end_sequence(delta: float) -> void:
 		var before: float = main._end.elapsed
 		main._end.advance(delta)
 		if not skipped:
-			_play_end_jingle(EndSequence.jingle_between(before, main._end.elapsed))
+			_play_end_jingle(EndSequence.jingle_between(before, main._end.elapsed, _end_plan))
 		_animate_end_cast()
 		if main._end.finished:
 			print("END_SEQUENCE done after %.1f s; results" % main._end.elapsed)
@@ -129,6 +133,14 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	# Shot 0 the losers' squalor, shot 1 the winners' luxury.
 	var shots: Array[Dictionary] = []
 	var families: Array[TeamDef] = [lost, won]
+	# PT17-5: the slots each family has (the roster: PT16-2, only members who
+	# played; bots off, empty seats had no body), which decide the shots.
+	var present: Array = [[] as Array[int], [] as Array[int]]
+	for shot: int in families.size():
+		for slot: int in mini(size, 4):
+			if _has_body(families[shot].id, slot):
+				(present[shot] as Array[int]).append(slot)
+	_end_plan = EndSequence.plan(present[0], present[1])
 	for shot: int in families.size():
 		var team: TeamDef = families[shot]
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
@@ -139,11 +151,11 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		_end_sets.append(made)
 		shots.append({"centre": frame["centre"], "out": frame["out"],
 			"side": (frame["out"] as Vector3).cross(Vector3.UP)})
-		for slot: int in size:
-			# PT16-2: only members who played (bots off: empty seats had no body).
-			if not _has_body(team.id, slot):
-				continue
-			_cast_end_figure(team.id, slot, made.spots[mini(slot, made.spots.size() - 1)], made, shot, bundle)
+		for slot: int in present[shot]:
+			_cast_end_figure(team.id, slot, made.spots[slot], made, shot, bundle)
+			if shot == 1:
+				# The same member again, standing in the family photo's row.
+				_cast_end_figure(team.id, slot, made.photo_spots[slot], made, shot, bundle)
 	for view: MeshInstance3D in main._actor_views.values():
 		view.visible = false
 
@@ -164,15 +176,19 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		if _has_body(winner, slot):
 			named.append(roster[slot])
 	main._end.begin(main._cameras[0].rig.get_parent(), shots, winner == own_team, picked[&"win"],
-		picked[&"loss"], FrontPage.pictured_line(FamilyNames.name_of(winner), named))
+		picked[&"loss"], FrontPage.pictured_line(FamilyNames.name_of(winner), named), _end_plan)
 	_animate_end_cast()
-	print("END_SEQUENCE start: %s, margin %d, %d figures, captions %s / %s" % [winner, margin,
-		_end_cast.size(), picked[&"win_group"], picked[&"loss_group"]])
+	var names: Array[String] = []
+	for row: Dictionary in _end_plan:
+		names.append("%s@%.0f" % [row["name"], float(row["from"])])
+	print("END_SEQUENCE start: %s, margin %d, %d figures, shots %s, page at %.0f s, captions %s / %s" % [
+		winner, margin, _end_cast.size(), ", ".join(names), EndSequence.page_at(_end_plan),
+		picked[&"win_group"], picked[&"loss_group"]])
 	if main._pause.is_open():
 		main._set_paused(false)
 	# PT13-2: the jingles follow the scene (`EndSequence.jingle_between`), so every
 	# viewer hears the losers' jingle now and the winners' one at the cut.
-	_play_end_jingle(EndSequence.jingle_between(-1.0, main._end.elapsed))
+	_play_end_jingle(EndSequence.jingle_between(-1.0, main._end.elapsed, _end_plan))
 
 ## PT16-2: does member `slot` of `team_id` have a body in the confirmed world?
 func _has_body(team_id: StringName, slot: int) -> bool:
@@ -258,9 +274,10 @@ func _end_bundle_mesh() -> Mesh:
 
 ## One drawn-only figure for the end sequence at `spot` of `made` (EndSet: where,
 ## which way, what role), playing its role's clip; a seat fitted under it if it
-## sits, sunglasses on every winner (shot 1), and what its role holds (PT13-5:
-## the dad's noodle cup, the mom's stack, the cannon, the toasting stick, the
-## son's next skim). A moving role is placed at its pose for the scene's start.
+## sits, sunglasses on every winner (shot 1), and what its role holds (PT17-5:
+## the dad's noodle cup and his price tag, the piggy bank and its coin, the fan
+## of notes, the leaf blower, the toasting stick). A moving role is placed at its
+## pose for the scene's start. A PHOTO_ROLE figure stands in the family photo.
 func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSet, shot: int,
 		bundle: Mesh = null) -> void:
 	var holder: Node3D = main.drawing._figure_instance(team, null, slot)
@@ -290,7 +307,8 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	var skeleton: Skeleton3D = found[0] as Skeleton3D if not found.is_empty() else null
 	var cast: Dictionary = {"holder": holder, "art": art, "player": player, "role": role,
 		"shot": shot, "heading": heading, "skeleton": skeleton, "set": made, "height": height,
-		"bundle": null, "extras": [] as Array[Dictionary]}
+		"bundle": null, "extras": [] as Array[Dictionary], "photo": role == EndSet.PHOTO_ROLE,
+		"from": _end_shot_start(shot, slot)}
 	_end_cast.append(cast)
 	if role == &"money_angel":
 		# He ends lying on the pile: a shadow on the lawn would float off him.
@@ -299,7 +317,8 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	# body's hips and knees are when it sits; no contact shadow once it is raised.
 	# PT11-4: a sitting role is measured in the `sit` clip, then plays its own.
 	var sit: Dictionary = {}
-	if EndSet.sits(role) and player != null and skeleton != null and player.has_animation(&"sit"):
+	if (EndSet.sits(role) or role == &"tub_lounge") and player != null and skeleton != null \
+			and player.has_animation(&"sit"):
 		sit = _end_sit_measure(holder, player, skeleton)
 		player.play(clip if player.has_animation(clip) else &"sit")
 		player.seek(0.0, true)
@@ -333,27 +352,46 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 			var cup: Node3D = EndSet.noodle_cup()
 			made.add_child(cup)
 			cup.global_transform = Transform3D(stand.basis, stand * EndSet.sob_cup_at(sit, height, side))
-		&"victory_laps":
-			# Two bundles on the left palm, the stack she feeds from.
-			var at: Vector3 = palm.call("l")
-			if at != Vector3.INF:
-				_end_attach_at(cast, EndSet.cash_stack(bundle, 2), &"hand_l",
-					Transform3D(Basis(Vector3.UP, heading + PI * 0.5), at + Vector3.UP * 2.0))
-		&"skim":
-			# The next bundle in the right hand, until it leaves it.
+			# PT17-5: the mom's price tag on his belly, "DAD - OFFERS".
+			_end_attach_front(cast, &"spine_01", 0.0, EndSet.price_tag(Words.say(&"end_tag_dad", "DAD - OFFERS"),
+				END_TAG_WIDTH, UiTheme.display_font()), 1.0, true)
+		&"piggy_shake":
+			# The piggy bank between her palms, upside down, its snout to her
+			# side; the one coin leaves its slot COIN_AT into her shot.
+			var left: Vector3 = palm.call("l")
+			var right: Vector3 = palm.call("r")
+			if left != Vector3.INF and right != Vector3.INF:
+				var side: Vector3 = (right - left).normalized()
+				var down: Vector3 = Vector3.DOWN
+				var held: Basis = Basis(down.cross(side), down, side)
+				var middle: Vector3 = (left + right) * 0.5
+				var belly: float = EndSet.PIGGY_LENGTH * 0.48
+				_end_attach_at(cast, EndSet.piggy_bank(), &"hand_r", Transform3D(held, middle - down * belly))
+				var pig: Dictionary = (cast["extras"] as Array[Dictionary]).back()
+				# Where the slot is as the coin leaves it: the clip at that moment.
+				var drop: float = float(cast["from"]) + EndSet.COIN_AT
+				if player != null:
+					player.seek(fmod(drop, maxf(player.current_animation_length, 0.001)), true)
+				var from: Vector3 = (skeleton.global_transform * skeleton.get_bone_global_pose(int(pig["bone"]))
+					* (pig["rel"] as Transform3D)) * EndSet.piggy_slot()
+				if player != null:
+					player.seek(0.0, true)
+				var coin: Node3D = EndSet.coin()
+				main.add_child(coin)
+				coin.visible = false
+				(cast["extras"] as Array[Dictionary]).append({"node": coin, "bone": -1, "coin_from": from,
+					"coin_at": drop, "ground": stand.origin.y})
+		&"fan_dance", &"photo":
+			# A fan of notes in the right hand, its face to the front.
 			var at: Vector3 = palm.call("r")
 			if at != Vector3.INF:
-				_end_attach_at(cast, EndSet.cash_stack(bundle, 1), &"hand_r",
-					Transform3D(Basis(Vector3.UP, heading), at + Vector3.DOWN * 4.0))
-				(cast["extras"] as Array[Dictionary]).back()["skim"] = true
-		&"cash_cannon":
-			# The tube from the right hand to the muzzle the bundles leave from
-			# (EndSet.CANNON_MUZZLE, the flyers' start), riding the right hand.
+				_end_attach_at(cast, EndSet.note_fan(ArtTheme.current().cash), &"hand_r",
+					Transform3D(Basis(Vector3.UP, heading), at + Vector3.DOWN * 2.0))
+		&"blower_fence":
+			# The tube from the right hand to the muzzle the notes leave from
+			# (EndSet.blower_muzzle, the flyers' start), riding the right hand.
 			var at: Vector3 = palm.call("r")
-			var pose: Transform3D = to_world * EndSet.pose_at(role, 0.0, height)
-			var share: Vector3 = EndSet.CANNON_MUZZLE
-			var muzzle: Vector3 = pose.origin - pose.basis.x * share.x * height + Vector3.UP * share.y * height \
-				+ pose.basis.z * share.z * height
+			var muzzle: Vector3 = to_world * EndSet.blower_muzzle(EndSet.pose_at(role, 0.0, height), height)
 			if at != Vector3.INF and at.distance_to(muzzle) > 20.0:
 				var back: Vector3 = at - (muzzle - at).normalized() * 12.0
 				_end_attach_at(cast, EndSet.cash_cannon(back.distance_to(muzzle), bundle), &"hand_r",
@@ -392,14 +430,24 @@ func _end_sit_measure(holder: Node3D, player: AnimationPlayer, skeleton: Skeleto
 ## found in the body's rest mesh (the nearest-the-front vertex in a band at eye
 ## height near the midline), and the glasses ride the head bone from there.
 func _end_attach_glasses(cast: Dictionary) -> void:
-	var skeleton: Skeleton3D = cast["skeleton"]
-	var head: int = skeleton.find_bone("Head")
 	var meshes: Array[Node] = (cast["art"] as Node3D).find_children("*", "MeshInstance3D", true, false)
-	if head < 0 or meshes.is_empty():
+	if meshes.is_empty() or (meshes[0] as MeshInstance3D).mesh == null:
+		return
+	var tall: float = (meshes[0] as MeshInstance3D).mesh.get_aabb().size.y
+	_end_attach_front(cast, &"Head", END_EYE_SHARE, EndSet.sunglasses(tall * END_HEAD_SHARE))
+
+## `prop` (facing +Z) on the front of a cast figure's body at the height of bone
+## `bone_name` + `up_share` of its rest height, `out` cm in front of the skin,
+## riding that bone. The front is found as for the glasses.
+func _end_attach_front(cast: Dictionary, bone_name: StringName, up_share: float, prop: Node3D,
+		out: float = 0.0, world_size: bool = false) -> void:
+	var skeleton: Skeleton3D = cast["skeleton"]
+	var head: int = skeleton.find_bone(bone_name)
+	var meshes: Array[Node] = (cast["art"] as Node3D).find_children("*", "MeshInstance3D", true, false)
+	if head < 0 or meshes.is_empty() or (meshes[0] as MeshInstance3D).mesh == null:
+		prop.free()
 		return
 	var body: MeshInstance3D = meshes[0] as MeshInstance3D
-	if body.mesh == null:
-		return
 	var to_skeleton: Transform3D = skeleton.global_transform.affine_inverse() * body.global_transform
 	var rest: Transform3D = skeleton.get_bone_global_rest(head)
 	var tall: float = body.mesh.get_aabb().size.y
@@ -408,7 +456,7 @@ func _end_attach_glasses(cast: Dictionary) -> void:
 	forward.y = 0.0
 	forward = forward.normalized()
 	var lateral: Vector3 = Vector3.UP.cross(forward)
-	var eye: float = rest.origin.y + tall * END_EYE_SHARE
+	var eye: float = rest.origin.y + tall * up_share
 	var front: float = -INF
 	for surface: int in body.mesh.get_surface_count():
 		var points: PackedVector3Array = body.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
@@ -420,11 +468,15 @@ func _end_attach_glasses(cast: Dictionary) -> void:
 			front = maxf(front, at.dot(forward))
 	if front == -INF:
 		front = tall * 0.05
-	var placed: Vector3 = Vector3(rest.origin.x, eye, rest.origin.z) + forward * front
-	var rel: Transform3D = rest.affine_inverse() * Transform3D(Basis(lateral, Vector3.UP, forward), placed)
-	var glasses: Node3D = EndSet.sunglasses(tall * END_HEAD_SHARE)
-	main.add_child(glasses)
-	(cast["extras"] as Array[Dictionary]).append({"node": glasses, "bone": head, "rel": rel})
+	# The skeleton's own units: `out` and a world-sized prop are turned into them.
+	var unit: float = maxf(skeleton.global_transform.basis.get_scale().x, 0.0001)
+	var placed: Vector3 = Vector3(rest.origin.x, eye, rest.origin.z) + forward * (front + out / unit)
+	var facing: Basis = Basis(lateral, Vector3.UP, forward)
+	if world_size:
+		facing = facing.scaled_local(Vector3.ONE / unit)
+	var rel: Transform3D = rest.affine_inverse() * Transform3D(facing, placed)
+	main.add_child(prop)
+	(cast["extras"] as Array[Dictionary]).append({"node": prop, "bone": head, "rel": rel})
 
 ## `prop` held by bone `bone_name` of a cast figure: at `want` (world) as the
 ## figure stands now, then riding the bone.
@@ -446,11 +498,15 @@ func _end_attach_at(cast: Dictionary, prop: Node3D, bone_name: StringName, want:
 ## board move and the cash flies.
 func _animate_end_cast() -> void:
 	var t: float = main._end.elapsed
-	var on_screen: int = EndSequence.set_at(t)
+	var on_screen: int = EndSequence.set_at(t, _end_plan)
+	var scene: float = EndSequence.scene_time(t, _end_plan)
 	if on_screen < _end_sets.size():
-		_end_sets[on_screen].advance(t)
-	var scene: float = EndSequence.scene_time(t)
+		_end_sets[on_screen].advance(scene)
+	# PT17-5: the photo's row only in the PHOTO shot, the winners' gags only out of it.
+	var photo: bool = EndSequence.shot_name(EndSequence.shot_at(t, _end_plan), _end_plan) == &"PHOTO"
 	for cast: Dictionary in _end_cast:
+		if int(cast["shot"]) == 1:
+			_end_show(cast, bool(cast["photo"]) == photo)
 		if int(cast["shot"]) != on_screen:
 			continue
 		var role: StringName = cast["role"]
@@ -472,13 +528,37 @@ func _animate_end_cast() -> void:
 			continue
 		for extra: Dictionary in cast["extras"]:
 			var node: Node3D = extra["node"]
+			if extra.has("coin_from"):
+				# Inside the pig until it drops out of the slot, then falling.
+				var since: float = local - float(extra["coin_at"])
+				node.visible = since >= 0.0
+				node.global_position = EndSet.coin_at(extra["coin_from"], maxf(since, 0.0), float(extra["ground"]))
+				continue
 			node.global_transform = skeleton.global_transform \
 				* skeleton.get_bone_global_pose(int(extra["bone"])) * (extra["rel"] as Transform3D)
-			if extra.get("skim", false):
-				# Gone from the hand at the release, the next one taken up as the
-				# arm comes back.
-				var into: float = fposmod(local, EndSet.SKIM_EVERY)
-				node.visible = into < EndSet.SKIM_RELEASE or into > EndSet.SKIM_RELOAD
+
+## PT17-5: shows or hides a cast figure with everything it holds (its contact
+## shadow follows its holder's visibility).
+func _end_show(cast: Dictionary, shown: bool) -> void:
+	(cast["holder"] as Node3D).visible = shown
+	for extra: Dictionary in cast["extras"]:
+		if extra.has("coin_from"):
+			continue
+		(extra["node"] as Node3D).visible = shown
+
+## PT17-5: when the gag shot of member `slot` of set `shot` (0 losers, 1
+## winners) starts, in that set's scene clock (EndSequence.scene_time); 0 if it
+## has none (the photo's figures).
+func _end_shot_start(shot: int, slot: int) -> float:
+	var first: float = -1.0
+	for row: Dictionary in _end_plan:
+		if int(row["set"]) != shot:
+			continue
+		if first < 0.0:
+			first = float(row["from"])
+		if row["name"] != &"PHOTO" and (row["present"] as Array).has(slot):
+			return float(row["from"]) - first
+	return 0.0
 
 ## Ends the sequence (if running) and frees its figures, props and sets.
 func _stop_end_sequence() -> void:

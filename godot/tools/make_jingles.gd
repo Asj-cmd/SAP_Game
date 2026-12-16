@@ -463,6 +463,10 @@ func _page(variant: String) -> Array[PackedFloat32Array]:
 	var high: PackedFloat32Array = _buffer(length)
 	var ping: PackedFloat32Array = _buffer(length)
 	match variant:
+		"shutter": # PT17-5: the family photo: the shipped page's shutter alone, no press
+			_click(click, rng, 0.0, 0.75, 0.004)
+			_click(click, rng, 0.042, 1.0, 0.006)
+			_ping(ping, 0.06, 3800.0, 0.07, 0.018)
 		"b": # one sharp click, a longer spring, a heavier press
 			_click(click, rng, 0.0, 1.0, 0.003)
 			_ping(ping, 0.012, 3300.0, 0.12, 0.035)
