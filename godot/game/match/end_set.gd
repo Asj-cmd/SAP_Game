@@ -345,19 +345,9 @@ const CANNON_ABOVE: float = 16.0
 ## every shot played: W-A, W-B and the photo).
 const WIN_SCENE: float = EndSequence.PAGE_AT - EndSequence.WIN_AT
 
-## The cash rain: how many bundles, over what box (set frame), how fast. PT10-11:
-## each bundle falls once from RAIN_LOW .. RAIN_LOW + RAIN_SPREAD high (at the
-## start of the winners' set, EndSequence.WIN_AT), turns flat over its last
-## RAIN_SETTLE and stays on the lawn. Bundles are only dropped over open lawn:
-## never over the pool and its coping, a prop, a pile or a family spot (each
-## grown by RAIN_CLEAR; `rain_lands_clear`).
-const RAIN_COUNT: int = 54
-const RAIN_HALF_X: float = 480.0
-const RAIN_Z: Vector2 = Vector2(-160.0, 380.0)
-const RAIN_LOW: float = 220.0
-const RAIN_SPREAD: float = 950.0
-const RAIN_SPEED: float = 170.0
-const RAIN_SETTLE: float = 40.0
+## Open lawn (`rain_lands_clear`, the blower's landings): RAIN_CLEAR outside the
+## pool and its coping, every prop, pile and family spot. PT17-5: the cash rain
+## itself is gone (not in the storyboard; it fell through W-A's lens).
 const RAIN_CLEAR: float = 45.0
 ## The roles' seats and tub kept clear of the rain are sized for this tall a body
 ## (the tallest: they are biggest for it).
@@ -384,10 +374,6 @@ var photo_spots: Array[Dictionary] = []
 
 var _materials: Dictionary[StringName, Material] = {}
 var _tools: Dictionary[StringName, SurfaceTool] = {}
-var _rain: MultiMeshInstance3D = null
-## Per rain bundle: (x, z, speed share, start height share) and its tumble axis.
-var _rain_seeds: Array[Vector4] = []
-var _rain_axes: Array[Vector3] = []
 var _bundle_mesh: Mesh = null
 var _bundle_material: Material = null
 var _bundle_size: Vector3 = BUNDLE_SIZE
@@ -817,7 +803,7 @@ static func seat_for(sit: Dictionary, height: float) -> Vector3:
 	var front: float = maxf(knee.z, back + height * 0.15)
 	return Vector3(hip.y + lift - height * SIT_BUTT_SHARE, back, front)
 
-## Moves the cash rain and the flying bundles to `scene` seconds into this
+## Moves the flying bundles to `scene` seconds into this
 ## set's scene (EndSequence.scene_time; the fire and smoke move by themselves).
 ## Only called while this set is on screen.
 func advance(scene: float) -> void:
@@ -831,19 +817,6 @@ func advance(scene: float) -> void:
 				at = now["at"]
 				at.origin += lift
 			_flyers.multimesh.set_instance_transform(i, at)
-	if _rain != null:
-		var since: float = maxf(scene, 0.0)
-		var rest: float = -_bundle_aabb_bottom()
-		for i: int in _rain_seeds.size():
-			var drop: Vector4 = _rain_seeds[i]
-			var start: float = RAIN_LOW + drop.w * RAIN_SPREAD
-			var y: float = maxf(start - since * RAIN_SPEED * (0.8 + 0.4 * drop.z), rest)
-			var spin: Quaternion = Quaternion(_rain_axes[i], since * (3.0 + 4.0 * drop.z) + drop.w * TAU)
-			# Lying flat once down, turned about UP only; eased in over RAIN_SETTLE.
-			var flat: Quaternion = Quaternion(Vector3.UP, drop.w * TAU * 3.0)
-			var settle: float = clampf(1.0 - (y - rest) / RAIN_SETTLE, 0.0, 1.0)
-			_rain.multimesh.set_instance_transform(i, Transform3D(Basis(spin.slerp(flat, settle)),
-				Vector3(drop.x, y, drop.y)))
 
 ## PT17-5: every bundle that flies in a set's scene: the winners' son's leaf
 ## blower (LUXURY, only when slot 3 plays, `roles_for`), each {legs: [[t0, t1,
@@ -1278,35 +1251,7 @@ func _luxury() -> void:
 	if _bundle_material != null:
 		in_tub.material_override = _bundle_material
 	add_child(in_tub)
-	# The rain.
-	_rain = MultiMeshInstance3D.new()
-	var many: MultiMesh = MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
-	many.instance_count = RAIN_COUNT
-	_rain.multimesh = many
-	if _bundle_material != null:
-		_rain.material_override = _bundle_material
-	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_rain)
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 6011
-	var keep_clear: Array[Dictionary] = footprints(kind, _bundle_size)
-	keep_clear.append_array(role_footprints(kind, RAIN_ROLE_HEIGHT))
-	keep_clear.append_array(role_body(&"money_angel", role_time(&"money_angel", WIN_SCENE), SLOT_HEIGHTS[0]))
-	var tries: int = 0
-	while _rain_seeds.size() < RAIN_COUNT and tries < RAIN_COUNT * 50:
-		tries += 1
-		var x: float = rng.randf_range(-RAIN_HALF_X, RAIN_HALF_X)
-		var z: float = rng.randf_range(RAIN_Z.x, RAIN_Z.y)
-		var speed: float = rng.randf()
-		var start: float = rng.randf()
-		var axis: Vector3 = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-		if not rain_lands_clear(Vector2(x, z), keep_clear):
-			continue
-		_rain_seeds.append(Vector4(x, z, speed, start))
-		_rain_axes.append(axis.normalized() if axis.length() > 0.01 else Vector3.UP)
-	_rain.multimesh.instance_count = _rain_seeds.size()
+	# PT17-5: no cash rain (the storyboard has none; it fell through W-A's lens).
 	# PT13-5: the bundles the winners fling, fire and skim (`flyers`), one
 	# multimesh; each is parked out of sight until it is thrown and once sunk.
 	_flyer_plan = flyers(kind, _slots)
