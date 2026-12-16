@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/polyhaven/dining_table/gltf/dining_table_1k.gltf",
+  "url": "https://polyhaven.com/a/dining_table",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/dining_table.glb",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

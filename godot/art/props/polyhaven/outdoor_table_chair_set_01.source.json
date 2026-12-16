@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/polyhaven/outdoor_table_chair_set_01/gltf/outdoor_table_chair_set_01_1k.gltf",
+  "url": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/outdoor_table_chair_set_01.glb",
+    "--units=m",
+    "--yaw=90",
+    "--max-tris=5000",
+    "--keep-textures"
+  ]
+}

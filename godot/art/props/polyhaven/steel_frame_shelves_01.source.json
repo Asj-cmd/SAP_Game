@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/polyhaven/steel_frame_shelves_01/gltf/steel_frame_shelves_01_1k.gltf",
+  "url": "https://polyhaven.com/a/steel_frame_shelves_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/steel_frame_shelves_01.glb",
+    "--units=10",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab/toilet.glb",
+  "url": "https://sketchfab.com/3d-models/toilet-132a8ee2af3a40d39d270fbed3d3666c",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/toilet.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

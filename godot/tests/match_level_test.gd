@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 69
+const EXPECTED_CHECKS: int = 98
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_tuning_tracks_defaults()
 	_test_minimap_outline()
 	_test_rug_gaps()
+	_test_real_sizes()
 
 	if _passed + _failed != EXPECTED_CHECKS:
 		_failed += 1
@@ -126,6 +127,65 @@ func _test_rug_gaps() -> void:
 			model, base.x, base.y, base.z, floor_top, drawn.position.y, tops[0], tops[0] - floor_top])
 		_check("rug/%s at (%.0f, %.0f, %.0f)" % [model, base.x, base.y, base.z], ", ".join(problems), "")
 	_check("rug/count (rugs and mats in both houses)", count, RUG_COUNT)
+
+## PT18-7: the imported furniture at real-world size. Each row: the .glb and its
+## real width, height and depth in cm as the piece stands in the game (front +z,
+## width along x; 0 = that axis not checked). Sketchfab rows are the real
+## product's size (a 49" TV, a 24" vanity, a king bed ...); Poly Haven rows are
+## Poly Haven's own published dimensions (api.polyhaven.com/info/<slug>). Every
+## checked axis must be within 10 %: a wrong unit (x100) or a stretched piece
+## fails.
+const REAL_SIZES: Array[Array] = [
+	["sketchfab/bed", Vector3(195, 0, 210)],
+	["sketchfab/wardrobe", Vector3(180, 210, 60)],
+	["sketchfab/kitchen_set", Vector3(0, 260, 0)],
+	["sketchfab/fridge", Vector3(90, 178, 0)],
+	["sketchfab/toilet", Vector3(45, 75, 65)],
+	["sketchfab/bathtub", Vector3(170, 0, 80)],
+	["sketchfab/vanity", Vector3(61, 0, 46)],
+	["sketchfab/washer", Vector3(60, 85, 60)],
+	["sketchfab/tv", Vector3(110, 64, 0)],
+	["sketchfab/office_chair", Vector3(70, 100, 70)],
+	["polyhaven/sofa_02", Vector3(180.7, 70.9, 81.8)],
+	["polyhaven/mid_century_lounge_chair", Vector3(100.9, 119.0, 116.9)],
+	["polyhaven/modern_arm_chair_01", Vector3(82.0, 102.3, 98.7)],
+	["polyhaven/modern_coffee_table_01", Vector3(120.2, 39.0, 60.0)],
+	["polyhaven/modern_ceiling_lamp_01", Vector3(43.2, 95.2, 43.2)],
+	["polyhaven/ceiling_fan", Vector3(146.3, 51.6, 146.3)],
+	# Published footprint 102 x 63 is the pillows spread out; the model's own is
+	# 94 x 45, so only the height is held to it (as for the desk lamp's arm).
+	["polyhaven/throw_pillows_01", Vector3(0, 45.0, 0)],
+	["polyhaven/dining_table", Vector3(225.6, 87.7, 139.0)],
+	["polyhaven/dining_chair_02", Vector3(43.4, 97.3, 57.6)],
+	["polyhaven/metal_office_desk", Vector3(200.0, 78.8, 94.7)],
+	["polyhaven/desk_lamp_arm_01", Vector3(0, 87.9, 0)],
+	["polyhaven/steel_frame_shelves_01", Vector3(109.7, 214.1, 50.2)],
+	["polyhaven/drawer_cabinet", Vector3(114.1, 188.1, 48.8)],
+	["polyhaven/potted_plant_04", Vector3(17.0, 26.8, 18.6)],
+	["polyhaven/wall_clock", Vector3(32.0, 32.0, 4.7)],
+	["polyhaven/standing_picture_frame_01", Vector3(20.1, 25.0, 10.0)],
+	["polyhaven/street_lamp_01", Vector3(70.4, 387.1, 38.6)],
+	["polyhaven/outdoor_table_chair_set_01", Vector3(183.1, 85.9, 77.6)],
+	["polyhaven/planter_box_01", Vector3(91.3, 41.4, 42.5)],
+]
+
+func _test_real_sizes() -> void:
+	for row: Array in REAL_SIZES:
+		var path: String = "res://art/props/%s.glb" % row[0]
+		var real: Vector3 = row[1]
+		var scene: PackedScene = load(path) as PackedScene
+		if scene == null:
+			_check("size/%s" % row[0], "does not load", "")
+			continue
+		var piece: Node3D = scene.instantiate() as Node3D
+		var size: Vector3 = FurnitureDresser._bounds(piece, Transform3D.IDENTITY).size
+		piece.free()
+		var problems: PackedStringArray = PackedStringArray()
+		for axis: int in 3:
+			if real[axis] > 0.0 and absf(size[axis] - real[axis]) > real[axis] * 0.1:
+				problems.append("%s %.1f, real %.1f" % ["xyz"[axis], size[axis], real[axis]])
+		print("  %-40s %.1f x %.1f x %.1f cm" % [row[0], size.x, size.y, size.z])
+		_check("size/%s" % row[0], ", ".join(problems), "")
 
 func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	if actual == expected:

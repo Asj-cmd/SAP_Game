@@ -79,7 +79,14 @@ godot --path godot -- --capture --capture-clean \
   ≤ 2 materials; hero ≤ 6k; cash ≤ 500, 1). Over the max = not written, exit 1.
   `--max-tris=N` decimates with the engine's simplifier, which keeps UV and normal seams
   and so stops at about half on a seamy model: it says "could NOT reach" when it cannot.
-  A model that must go lower is decimated in Blender first.
+  A model that must go lower is decimated in Blender first. Since PT18-7 a level that
+  moves a face of the model's box by more than 2 % is refused (the simplifier drops whole
+  small parts, a backrest or a cabinet's legs, to reach a count), and the printed size
+  is the mesh as written. `--merge-angle=deg` sets the simplifier's normal-merge angle.
+- **Own textures** `--keep-textures` (PT15-12) keeps the source's colour and normal maps
+  (1k max) instead of a theme material. `--atlas` (PT18-7) then packs a model with several
+  materials into one surface and one material: each material's used UV area becomes a
+  cell of a 1024 atlas (colour and normal), an untextured material a flat cell.
 - Prints a draft `ASSETS.md` row.
 
 `autobuild/import_asset.mjs` runs it, lets Godot import the `.glb`, and writes

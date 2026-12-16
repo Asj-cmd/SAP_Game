@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab/office_chair_modern.glb",
+  "url": "https://sketchfab.com/3d-models/office-chair-modern-675f34f7304e4d92812a41e9750539aa",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/office_chair.glb",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

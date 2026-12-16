@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab/washing_machine.glb",
+  "url": "https://sketchfab.com/3d-models/washing-machine-4949ac257c7848c7a6c9149218ecfaae",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/washer.glb",
+    "--height=85",
+    "--keep-textures"
+  ]
+}

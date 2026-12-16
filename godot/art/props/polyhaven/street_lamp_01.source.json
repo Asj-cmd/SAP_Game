@@ -1,0 +1,13 @@
+{
+  "src": "autobuild/Incoming/polyhaven/street_lamp_01/gltf/street_lamp_01_1k.gltf",
+  "url": "https://polyhaven.com/a/street_lamp_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/street_lamp_01.glb",
+    "--units=m",
+    "--role=street",
+    "--atlas",
+    "--max-tris=4000",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/desk_lamp_arm_01/gltf/desk_lamp_arm_01_1k.gltf",
+  "url": "https://polyhaven.com/a/desk_lamp_arm_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/desk_lamp_arm_01.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

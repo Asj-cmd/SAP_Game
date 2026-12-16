@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/polyhaven/modern_ceiling_lamp_01/gltf/modern_ceiling_lamp_01_1k.gltf",
+  "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/modern_ceiling_lamp_01.glb",
+    "--units=m",
+    "--atlas",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

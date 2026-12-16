@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/dining_chair_02/gltf/dining_chair_02_1k.gltf",
+  "url": "https://polyhaven.com/a/dining_chair_02",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/dining_chair_02.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

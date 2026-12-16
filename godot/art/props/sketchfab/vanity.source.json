@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab/legion_single_sink_bathroom_vanity__sink.glb",
+  "url": "https://sketchfab.com/3d-models/legion-single-sink-bathroom-vanity-sink-750dfa5fab444c28baf30e063d2b56d3",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/vanity.glb",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

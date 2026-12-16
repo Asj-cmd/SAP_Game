@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/wall_clock/gltf/wall_clock_1k.gltf",
+  "url": "https://polyhaven.com/a/wall_clock",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/wall_clock.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

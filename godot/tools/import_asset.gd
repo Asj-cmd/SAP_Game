@@ -194,6 +194,9 @@ func _run() -> int:
 	# 5 + 6. One mesh; decimate if asked.
 	var final_mesh: ArrayMesh = _build(groups, int(_opts.get("max-tris", "0")))
 	var tris: int = _mesh_tris(final_mesh)
+	# PT18-7: the size reported (and checked below) is the mesh as written,
+	# after any decimation, not the merged source.
+	box = final_mesh.get_aabb()
 
 	# 8. Budget.
 	var budget: Array = BUDGETS[role]
@@ -486,6 +489,12 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 	for key: String in keys:
 		var name: String = groups[key][0]
 		var source: Material = groups[key][2]
+		# PT18-7: extra UV sets (glTF TEXCOORD_2+) arrive as custom channels whose
+		# format flags SurfaceTool drops, so the surface would be refused; a prop
+		# never uses them.
+		var stripped: Array = groups[key][1]
+		for c: int in 4:
+			stripped[Mesh.ARRAY_CUSTOM0 + c] = null
 		var placeholder: StandardMaterial3D = StandardMaterial3D.new()
 		placeholder.resource_name = name
 		var base: BaseMaterial3D = source as BaseMaterial3D
@@ -510,31 +519,48 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 		var ratio: float = float(max_tris) / float(total)
 		var after: int = 0
 		var rounds: int = 0
+		var shrunk: int = 0
 		for s: int in surfaces.size():
 			var arrays: Array = surfaces[s][0]
 			var want: int = maxi(1, int(_array_tris(arrays) * ratio))
+			# PT18-7: a level is only taken if it keeps the surface's box: the
+			# simplifier drops whole small parts (a chair's backrest, a plant's
+			# leaves, a kitchen's return) to reach a count, which a box check sees.
+			var full: AABB = _index_box(arrays[Mesh.ARRAY_VERTEX], _indices_of(arrays))
 			for pass_no: int in 8:
 				var have: int = _array_tris(arrays)
 				if have <= want:
 					break
 				var step: ImporterMesh = ImporterMesh.new()
 				step.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, surfaces[s][1] as Material, "s")
-				step.generate_lods(25.0, 60.0, [])
+				step.generate_lods(float(_opts.get("merge-angle", "25")), 60.0, [])
+				# PT18-7: the LOD indices point into the surface as generate_lods
+				# left it (it may weld and reorder vertices), not into `arrays`.
+				var welded: Array = step.get_surface_arrays(0)
 				var picked: PackedInt32Array = PackedInt32Array()
 				for lod: int in step.get_surface_lod_count(0):
-					picked = step.get_surface_lod_indices(0, lod)
+					var level: PackedInt32Array = step.get_surface_lod_indices(0, lod)
+					if not _keeps_box(_index_box(welded[Mesh.ARRAY_VERTEX], level), full):
+						shrunk += 1
+						break
+					picked = level
 					if picked.size() / 3 <= want:
 						break
 				if picked.is_empty() or picked.size() / 3 > int(have * 0.9):
 					break
-				arrays[Mesh.ARRAY_INDEX] = picked
-				arrays = _compact(arrays)
+				welded[Mesh.ARRAY_INDEX] = picked
+				arrays = _compact(welded)
 				rounds = maxi(rounds, pass_no + 1)
 			surfaces[s][0] = arrays
 			after += _array_tris(arrays)
 		_notes.append("decimated %d -> %d triangles (asked <= %d, %d round(s))" % [total, after, max_tris, rounds])
+		if shrunk > 0:
+			_notes.append("%d coarser level(s) refused: they shrank the model's box" % shrunk)
 		if after > max_tris:
 			_notes.append("could NOT reach %d: the simplifier stops where the shape would break" % max_tris)
+
+	if _opts.has("atlas") and surfaces.size() > 1:
+		surfaces = _atlas(surfaces)
 
 	var mesh: ArrayMesh = ArrayMesh.new()
 	for surface: Array in surfaces:
@@ -565,6 +591,136 @@ func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 		into.alpha_scissor_threshold = 0.5
 		into.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_notes.append("kept %s's textures (colour%s)" % [into.resource_name, ", normal" if into.normal_enabled else ""])
+
+## PT18-7 `--atlas` (with `--keep-textures`): every surface into ONE surface and
+## ONE material (STYLE "Per asset": 1 material, at most 2). Each source
+## material gets a square cell of a 1024 px atlas (a grid of ceil(sqrt(n))
+## cells); the part of its texture its UVs actually use is cropped, scaled into
+## the cell (inside a pad that holds the same picture a little larger, against
+## mipmap bleed) and tinted by its albedo colour; a material without a texture
+## fills its cell with its colour and its UVs collapse to the cell's centre.
+## The normal maps go into a second atlas the same way (flat where a material has
+## none). Roughness and metal become the triangle-weighted mean. Tiled UVs (out
+## of 0..1) on a textured surface cannot share an atlas: FAIL-free, but noted.
+func _atlas(surfaces: Array[Array]) -> Array[Array]:
+	const SIZE: int = 1024
+	var grid: int = ceili(sqrt(float(surfaces.size())))
+	var cell: int = SIZE / grid
+	var pad: int = maxi(2, cell / 48)
+	var inner: int = cell - 2 * pad
+	var albedo: Image = Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	albedo.fill(Color.WHITE)
+	var any_normal: bool = false
+	for surface: Array in surfaces:
+		any_normal = any_normal or (surface[1] as StandardMaterial3D).normal_texture != null
+	var normal: Image = null
+	if any_normal:
+		normal = Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+		normal.fill(Color(0.5, 0.5, 1.0))
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var weight: float = 0.0
+	var rough: float = 0.0
+	var metal: float = 0.0
+	var cull: BaseMaterial3D.CullMode = BaseMaterial3D.CULL_BACK
+	var scissor: bool = false
+	var tiled: PackedStringArray = PackedStringArray()
+	for i: int in surfaces.size():
+		var arrays: Array = surfaces[i][0]
+		var material: StandardMaterial3D = surfaces[i][1]
+		var origin: Vector2i = Vector2i((i % grid) * cell, (i / grid) * cell)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var textured: bool = material.albedo_texture != null and uvs.size() == verts.size()
+		var lo: Vector2 = Vector2.ZERO
+		var hi: Vector2 = Vector2.ONE
+		if textured:
+			lo = Vector2(INF, INF)
+			hi = -lo
+			for uv: Vector2 in uvs:
+				lo = lo.min(uv)
+				hi = hi.max(uv)
+			if lo.x < -0.01 or lo.y < -0.01 or hi.x > 1.01 or hi.y > 1.01:
+				tiled.append(material.resource_name)
+			lo = lo.clamp(Vector2.ZERO, Vector2.ONE)
+			hi = hi.clamp(Vector2.ZERO, Vector2.ONE)
+			_blit_cell(albedo, material.albedo_texture.get_image(), lo, hi, origin, cell, pad, material.albedo_color)
+			if normal != null and material.normal_texture != null:
+				_blit_cell(normal, material.normal_texture.get_image(), lo, hi, origin, cell, pad, Color.WHITE)
+		else:
+			albedo.fill_rect(Rect2i(origin, Vector2i(cell, cell)), material.albedo_color)
+		var moved: PackedVector2Array = PackedVector2Array()
+		moved.resize(verts.size())
+		var span: Vector2 = (hi - lo).max(Vector2(1e-6, 1e-6))
+		for v: int in verts.size():
+			var local: Vector2 = Vector2(0.5, 0.5)
+			if textured:
+				local = ((uvs[v].clamp(lo, hi) - lo) / span)
+			moved[v] = (Vector2(origin + Vector2i(pad, pad)) + local * float(inner)) / float(SIZE)
+		arrays[Mesh.ARRAY_TEX_UV] = moved
+		arrays[Mesh.ARRAY_TANGENT] = null
+		arrays[Mesh.ARRAY_COLOR] = null
+		arrays[Mesh.ARRAY_TEX_UV2] = null
+		var piece: ArrayMesh = ArrayMesh.new()
+		piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		tool.append_from(piece, 0, Transform3D.IDENTITY)
+		var tris: float = float(_array_tris(arrays))
+		weight += tris
+		rough += material.roughness * tris
+		metal += material.metallic * tris
+		if material.cull_mode == BaseMaterial3D.CULL_DISABLED:
+			cull = BaseMaterial3D.CULL_DISABLED
+		scissor = scissor or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+	tool.index()
+	if normal != null:
+		tool.generate_tangents()
+	var out_name: String = _opts.get("out", "atlas").get_file().get_basename()
+	var atlas: StandardMaterial3D = StandardMaterial3D.new()
+	atlas.resource_name = "%s_atlas" % out_name
+	albedo.generate_mipmaps()
+	var albedo_texture: ImageTexture = ImageTexture.create_from_image(albedo)
+	albedo_texture.resource_name = "atlas_albedo"
+	atlas.albedo_texture = albedo_texture
+	atlas.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if normal != null:
+		normal.generate_mipmaps()
+		var normal_texture: ImageTexture = ImageTexture.create_from_image(normal)
+		normal_texture.resource_name = "atlas_normal"
+		atlas.normal_enabled = true
+		atlas.normal_texture = normal_texture
+	atlas.roughness = rough / maxf(weight, 1.0)
+	atlas.metallic = metal / maxf(weight, 1.0)
+	atlas.cull_mode = cull
+	if scissor:
+		atlas.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		atlas.alpha_scissor_threshold = 0.5
+	_notes.append("atlas: %d materials -> 1 (%dx%d cells of %d px, roughness %.2f, metal %.2f)%s" % [
+		surfaces.size(), grid, grid, cell, atlas.roughness, atlas.metallic,
+		"" if tiled.is_empty() else "; TILED UVs clamped on %s" % ", ".join(tiled)])
+	var merged: Array[Array] = [[tool.commit_to_arrays(), atlas]]
+	return merged
+
+## The part `lo..hi` of `source` into the cell at `origin`: first the whole cell
+## (the pad then holds the picture's own edge colours), then the inner square.
+static func _blit_cell(into: Image, source: Image, lo: Vector2, hi: Vector2, origin: Vector2i, cell: int,
+		pad: int, tint: Color) -> void:
+	var image: Image = source.duplicate() as Image
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var w: int = image.get_width()
+	var h: int = image.get_height()
+	var from: Vector2i = Vector2i(clampi(floori(lo.x * w), 0, w - 1), clampi(floori(lo.y * h), 0, h - 1))
+	var to: Vector2i = Vector2i(clampi(ceili(hi.x * w), from.x + 1, w), clampi(ceili(hi.y * h), from.y + 1, h))
+	var crop: Image = image.get_region(Rect2i(from, to - from))
+	if tint != Color.WHITE:
+		for y: int in crop.get_height():
+			for x: int in crop.get_width():
+				crop.set_pixel(x, y, crop.get_pixel(x, y) * tint)
+	for step: Array in [[cell, Vector2i.ZERO], [cell - 2 * pad, Vector2i(pad, pad)]]:
+		var scaled: Image = crop.duplicate() as Image
+		scaled.resize(int(step[0]), int(step[0]), Image.INTERPOLATE_CUBIC)
+		into.blit_rect(scaled, Rect2i(Vector2i.ZERO, scaled.get_size()), origin + (step[1] as Vector2i))
 
 static func _capped(texture: Texture2D) -> Texture2D:
 	if texture == null:
@@ -633,6 +789,33 @@ static func _compact(arrays: Array) -> Array:
 				picked[n * width + c] = source[keep[n] * width + c]
 		out[at] = picked
 	return out
+
+static func _indices_of(arrays: Array) -> PackedInt32Array:
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		return arrays[Mesh.ARRAY_INDEX]
+	var all: PackedInt32Array = PackedInt32Array()
+	for i: int in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		all.append(i)
+	return all
+
+## The box of the vertices the triangles `indices` use.
+static func _index_box(verts: PackedVector3Array, indices: PackedInt32Array) -> AABB:
+	if indices.is_empty():
+		return AABB()
+	var box: AABB = AABB(verts[indices[0]], Vector3.ZERO)
+	for i: int in indices:
+		box = box.expand(verts[i])
+	return box
+
+## A decimated box keeps every face within 2 % of the model's size (0.5 cm at least).
+static func _keeps_box(box: AABB, full: AABB) -> bool:
+	var slack: Vector3 = (full.size * 0.02).max(Vector3(0.5, 0.5, 0.5))
+	var low: Vector3 = (box.position - full.position).abs()
+	var high: Vector3 = (box.end - full.end).abs()
+	for axis: int in 3:  # (Vector3 <= compares x first, not each axis)
+		if low[axis] > slack[axis] or high[axis] > slack[axis]:
+			return false
+	return true
 
 static func _array_tris(arrays: Array) -> int:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()

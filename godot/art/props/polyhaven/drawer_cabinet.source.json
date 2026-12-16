@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/drawer_cabinet/gltf/drawer_cabinet_1k.gltf",
+  "url": "https://polyhaven.com/a/drawer_cabinet",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/drawer_cabinet.glb",
+    "--units=m",
+    "--max-tris=4000",
+    "--keep-textures"
+  ]
+}

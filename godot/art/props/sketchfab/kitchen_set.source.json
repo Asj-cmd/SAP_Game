@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab/kitchen_modern_set_3d_model.glb",
+  "url": "https://sketchfab.com/3d-models/kitchen-modern-set-3d-model-76550bb22a75422db2393573efd4f9d7",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/kitchen_set.glb",
+    "--units=m",
+    "--atlas",
+    "--max-tris=6000",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab/modern_wooden_wardrobe.glb",
+  "url": "https://sketchfab.com/3d-models/modern-wooden-wardrobe-aff452c30e724283ae2c4f17297e0ef7",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/wardrobe.glb",
+    "--height=210",
+    "--atlas",
+    "--max-tris=4000",
+    "--keep-textures"
+  ]
+}

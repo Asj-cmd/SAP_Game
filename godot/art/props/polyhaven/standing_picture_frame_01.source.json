@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/polyhaven/standing_picture_frame_01/gltf/standing_picture_frame_01_1k.gltf",
+  "url": "https://polyhaven.com/a/standing_picture_frame_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/standing_picture_frame_01.glb",
+    "--units=m",
+    "--yaw=-90",
+    "--atlas",
+    "--keep-textures"
+  ]
+}

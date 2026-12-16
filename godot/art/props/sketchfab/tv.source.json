@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab/tv.glb",
+  "url": "https://sketchfab.com/3d-models/tv-1b7eff20a86b4cc692bc4222ac1ac252",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/tv.glb",
+    "--units=m",
+    "--atlas",
+    "--keep-textures"
+  ]
+}

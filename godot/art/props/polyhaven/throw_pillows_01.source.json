@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/throw_pillows_01/gltf/throw_pillows_01_1k.gltf",
+  "url": "https://polyhaven.com/a/throw_pillows_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/throw_pillows_01.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

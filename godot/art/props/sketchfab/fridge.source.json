@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab/french_door_refrigerator_-_stainless.glb",
+  "url": "https://sketchfab.com/3d-models/french-door-refrigerator-stainless-ebe62ed6dd9b446a9c9b7d7d6a8086e7",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/fridge.glb",
+    "--units=m",
+    "--atlas",
+    "--keep-textures"
+  ]
+}

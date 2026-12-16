@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/planter_box_01/gltf/planter_box_01_1k.gltf",
+  "url": "https://polyhaven.com/a/planter_box_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/planter_box_01.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab/bathtub.glb",
+  "url": "https://sketchfab.com/3d-models/bathtub-3350f81025974c53808a2efd2b31d4fd",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/bathtub.glb",
+    "--height=65",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

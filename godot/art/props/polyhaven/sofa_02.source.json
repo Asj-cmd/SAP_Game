@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/polyhaven/sofa_02/gltf/sofa_02_1k.gltf",
+  "url": "https://polyhaven.com/a/sofa_02",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/sofa_02.glb",
+    "--units=m",
+    "--keep-textures"
+  ]
+}
