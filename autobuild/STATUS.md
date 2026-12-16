@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 8 ended (exit 1, new commits)
 - Task: PT17-5
 - Model: opus
 - Session: 8
-- Usage: weekly 46%
-- Last commit: PT17-5 (part): note what is unfinished (no code yet)
-- Updated: 2026-12-16T05:23:00.558Z (Wed, Dec 16, 12:23 AM, New York)
+- Usage: 5-hour 57%, weekly 50%
+- Last commit: PT17-5 (part): five-shot ending code (sets, shots, casting, clips, shutter); tests not yet updated
+- Updated: 2026-12-16T05:43:59.139Z (Wed, Dec 16, 12:43 AM, New York)
