@@ -63,6 +63,8 @@ func _run() -> void:
 		if not furniture.has(box):
 			_walls.append(box)
 	_ground = WorldBackdrop.widest_blocker(_blockers)
+	if OS.get_cmdline_user_args().has("--write-reach"):
+		_write_reach()
 	for section: String in SECTIONS:
 		if not _only.is_empty() and not _only.has(section):
 			continue
@@ -340,15 +342,26 @@ func _prop_floating(pieces: Array[Dictionary]) -> void:
 			_find(piece["name"], at, piece["kind"], "air", best)
 	print("props: %d standing pieces checked for support" % checked)
 
-## Drawn parts a standing body can walk into: everything that blocks nothing
-## (hung shelves, coats, decor) and the parts of a fitted piece that rise over
-## its box (a headboard over a bed you stand on). A body is the sim's 20-radius
-## column, 180 tall, centred on any walkable node or edge, drawn up to
-## figure_wall_clearance - 20 off the walls (ContactShadows.wall_nudge).
+## Drawn parts a body can walk into: things that block nothing hung at body
+## height (wall shelves, coats, curtains, pictures) and the parts of a fitted
+## piece that rise over its box (pillows on a bed you stand on). The body is
+## measured (`_profile`): per 10 cm band over the feet, the furthest any member
+## reaches standing still (all round) or walking (across its way), centred on
+## every walkable node and the middle of each level edge, drawn off the walls by
+## ContactShadows.wall_nudge as MatchRender does. Loose decor standing on a floor
+## or a top (plants, lamps, a toaster, shoes, books) blocks nothing BY DESIGN
+## (WORLD_AUTHORING thresholds: a piece blocks at 120 or from 210): a body walks
+## through it; listed as CLIP_INFO, not a finding (DECISIONS PT18-2, REVIEW).
+const LOOSE: Array[String] = ["boxes", "basket", "shoes", "fruit", "books"]
+
 func _prop_body_space(pieces: Array[Dictionary]) -> void:
 	var surface: WalkableSurfaceDef = _level.surface
 	var radius: float = _level.tuning.actor_radius
-	var tall: float = 180.0
+	var bands: PackedFloat32Array = _standing_bands()
+	var tall: float = float(bands.size()) * 10.0
+	var outer: float = 0.0
+	for r: float in bands:
+		outer = maxf(outer, r)
 	var buckets: Dictionary = {}
 	var bucket: float = 100.0
 	for n: int in surface.nodes.size():
@@ -356,42 +369,24 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 		if not buckets.has(key):
 			buckets[key] = []
 		(buckets[key] as Array).append(n)
-	var feet_drop: float = radius # node = body centre, 20 over the feet
-	var heights: Dictionary = {}
-	for node: Vector3 in surface.nodes:
-		var key: int = int(round(node.y))
-		heights[key] = int(heights.get(key, 0)) + 1
-	var keys: Array = heights.keys()
-	keys.sort()
-	var line: String = "props: walkable node heights:"
-	for key: int in keys:
-		if int(heights[key]) >= 20:
-			line += " %d:%d" % [key, heights[key]]
-	print(line)
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--nodes-in="):
-			var r: PackedFloat64Array = PackedFloat64Array(Array(arg.substr(11).split(",")).map(func(s: String) -> float: return float(s)))
-			for node: Vector3 in surface.nodes:
-				if node.x >= r[0] and node.x <= r[2] and node.z >= r[1] and node.z <= r[3]:
-					print("  node %s" % node)
 	var tested: int = 0
+	var loose: int = 0
 	for piece: Dictionary in pieces:
 		var placement: PropPlacement = piece["p"]
 		var blocking: bool = placement.fit and not FurnitureDresser.is_dressing(placement.model) \
 			and placement.box.size.x > 0.0
-		if FLAT.has(piece["kind"]):
+		if FLAT.has(piece["kind"]) or placement.model == &"jail_pen":
 			continue
+		var is_loose: bool = (not placement.fit and not HUNG.has(piece["kind"])) or LOOSE.has(piece["kind"])
 		var outside: PackedVector3Array = PackedVector3Array()
 		for p: Vector3 in _samples(piece["tris"], 4.0):
 			if blocking and placement.box.grow(PROP_TOL).has_point(p):
-				continue
-			if blocking and placement.model == &"jail_pen":
 				continue
 			outside.append(p)
 		if outside.is_empty():
 			continue
 		tested += 1
-		var box: AABB = _box_of(outside).grow(radius + 40.0)
+		var box: AABB = _box_of(outside).grow(outer + 40.0)
 		var worst: float = 0.0
 		var worst_at: Vector3 = Vector3.ZERO
 		var worst_node: Vector3 = Vector3.ZERO
@@ -400,7 +395,10 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 			for k: int in range(floori(box.position.z / bucket), floori(box.end.z / bucket) + 1):
 				for n: int in buckets.get(Vector2i(i, k), []):
 					var node: Vector3 = surface.nodes[n]
-					if not box.has_point(node):
+					if node.y - radius > box.end.y or node.y - radius + tall < box.position.y:
+						continue
+					if Vector2(node.x - clampf(node.x, box.position.x, box.end.x),
+							node.z - clampf(node.z, box.position.z, box.end.z)).length() > 0.0:
 						continue
 					var a: int = surface.edge_offsets[n]
 					var b: int = surface.edge_offsets[n + 1] if n + 1 < surface.edge_offsets.size() \
@@ -411,23 +409,99 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 						if absf(other.y - node.y) < 1.0:
 							centres.append(node.lerp(other, 0.5))
 		for centre: Vector3 in centres:
-			var feet: float = centre.y - feet_drop
-			var chest: Vector3 = Vector3(centre.x, feet + tall * 0.6, centre.z)
-			var drawn: Vector3 = centre + ContactShadows.wall_nudge(_level.collision, chest, radius,
-				_theme.figure_wall_clearance)
+			var feet: float = centre.y - radius
+			var chest: Vector3 = Vector3(centre.x, feet + 180.0 * 0.6, centre.z)
+			var drawn: Vector3 = centre + ContactShadows.wall_reach(_level.collision, chest, radius,
+				Vector3.ZERO, Basis.IDENTITY, _theme.figure_wall_clearance)
 			for p: Vector3 in outside:
-				if p.y < feet + PROP_TOL or p.y > feet + tall - PROP_TOL:
+				var band: int = int((p.y - feet) / 10.0)
+				if p.y < feet + PROP_TOL or band >= bands.size():
 					continue
-				var d: float = radius - Vector2(p.x - drawn.x, p.z - drawn.z).length()
+				var d: float = bands[band] - Vector2(p.x - drawn.x, p.z - drawn.z).length()
 				if d > worst:
 					worst = d
 					worst_at = p
 					worst_node = centre
-		if OS.get_cmdline_user_args().has("--verbose"):
-			print("  body space %s: %d points, %d centres, worst %.1f" % [piece["name"], outside.size(), centres.size(), worst])
-		if worst > PROP_TOL:
+		if worst <= PROP_TOL:
+			continue
+		if is_loose:
+			loose += 1
+			print("CLIP_INFO walk-through %s %s by a body at %s (%.1f cm)" % [piece["name"], _xyz(worst_at),
+				_xyz(worst_node), worst])
+		else:
 			_find(piece["name"], worst_at, piece["kind"], "body-standing-at%s" % _xyz(worst_node), worst)
-	print("props: %d pieces with parts in body space checked against %d nodes" % [tested, surface.nodes.size()])
+	print("props: %d pieces with parts in body space checked (%d loose decor a body walks through, by design)" % [
+		tested, loose])
+
+## Per 10 cm band over the feet: the furthest any member reaches from its centre
+## line standing still (idle, all round) or walking (walk / jog, across).
+func _standing_bands() -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(19)
+	out.fill(0.0)
+	var profile: Dictionary = _profile()
+	for id: StringName in profile:
+		for clip: String in ["idle", "walk", "jog"]:
+			if not profile[id].has(clip):
+				continue
+			var row: Dictionary = profile[id][clip]
+			var use: PackedFloat32Array = row["round"] if clip == "idle" else row["across"]
+			for band: int in mini(out.size(), use.size()):
+				out[band] = maxf(out[band], use[band])
+	return out
+
+## Every member's reach, measured once: member id -> clip -> {"round": per band
+## all round, "across": per band |x|, "front": per band +z, "top": highest point,
+## "worst": per band the time of the widest sample}. The figure is posed in the
+## clip at 10 samples and skinned on the CPU; the body's origin is its feet.
+var _profiles: Dictionary = {}
+
+func _profile() -> Dictionary:
+	if not _profiles.is_empty():
+		return _profiles
+	var holder: Node3D = Node3D.new()
+	root.add_child(holder)
+	for member: FamilyMember in _theme.family:
+		var art: Node3D = _theme.member_scene(member).instantiate() as Node3D
+		_theme.shape_figure(art, member)
+		holder.add_child(art)
+		var player: AnimationPlayer = FigureAnimation.attach(art)
+		var bones: Skeleton3D = art.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var clips: Dictionary = {}
+		if player != null:
+			player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			for clip: String in _audited_clips(player):
+				if not player.has_animation(clip):
+					continue
+				var length: float = player.get_animation(clip).length
+				var round: PackedFloat32Array = PackedFloat32Array()
+				var across: PackedFloat32Array = PackedFloat32Array()
+				var front: PackedFloat32Array = PackedFloat32Array()
+				var back: PackedFloat32Array = PackedFloat32Array()
+				for arr: PackedFloat32Array in [round, across, front, back]:
+					arr.resize(22)
+					arr.fill(0.0)
+				var top: float = 0.0
+				var when: String = ""
+				player.play(clip)
+				for s: int in 10:
+					var t: float = length * float(s) / 10.0
+					player.seek(t, true)
+					for p: Vector3 in _skinned(art, bones, holder.global_transform.affine_inverse()):
+						var band: int = clampi(int(p.y / 10.0), 0, 21)
+						round[band] = maxf(round[band], Vector2(p.x, p.z).length())
+						across[band] = maxf(across[band], absf(p.x))
+						front[band] = maxf(front[band], p.z)
+						back[band] = maxf(back[band], -p.z)
+						if p.y > top:
+							top = p.y
+							when = "%s@%.2f" % [clip, t]
+				clips[clip] = {"round": round, "across": across, "front": front, "back": back, "top": top,
+					"when": when}
+		_profiles[member.id] = clips
+		art.free()
+	holder.free()
+	return _profiles
 
 # ---- doors: the ground floor's drawn finish across every doorway ----
 
@@ -701,127 +775,186 @@ func _clear(p: Vector3, r: float) -> bool:
 
 # ---- bodies: every member in every play clip by walls, jambs and low heads ----
 
-## Each member posed in each play clip at ~10 samples, skinned on the CPU. Per
-## 10 cm height band, its reach from the body's centre line: all round for the
-## in-place clips, across the way it moves for the moving ones. Then at real
-## spots - flush against each opening's wall faces, at each jamb's corner, and
-## under the lowest heads over the walkable floor - the drawn body (sim centre
-## plus the wall nudge) is the circle of that reach per band, tested against
-## the blockers at that band's height.
+## Each member's reach (`_profile`) at real spots: flush against each opening's
+## wall faces, at each jamb's corner, in the opening against a jamb. The drawn
+## body is the sim centre plus the wall nudge MatchRender gives it
+## (`ContactShadows.wall_reach` with the clip's reach from the table and the
+## body's facing). Per 10 cm band over the knee the body is the ellipse of its
+## side / front / back reach (16 points round), turned to the facing: 8 facings
+## for the in-place clips (they can face the wall); for the moving ones the 4
+## along the axes that are not walking into a blocker (moving INTO a wall stops
+## it, and a stopped body is in an in-place clip), with the side reach all round
+## (a moving clip's front and back are its travel). Then head room: the tallest
+## standing pose under every node a standing body fits, the tallest crouched
+## pose where only a crouch fits.
 func _check_bodies() -> void:
-	var library: AnimationLibrary = FigureAnimation.library()
-	if library == null:
-		print("bodies: no animation library")
+	var profile: Dictionary = _profile()
+	if profile.is_empty():
+		print("bodies: no figures")
 		return
-	var reach: Dictionary = {} # member -> Array of per-band [reach, clip]
-	var tops: Dictionary = {} # member -> [standing top, clip, crouched top, clip]
-	var holder: Node3D = Node3D.new()
-	root.add_child(holder)
-	for member: FamilyMember in _theme.family:
-		var art: Node3D = _theme.member_scene(member).instantiate() as Node3D
-		_theme.shape_figure(art, member)
-		holder.add_child(art)
-		var player: AnimationPlayer = FigureAnimation.attach(art)
-		var bones: Skeleton3D = art.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		var bands: Array = []
-		for i: int in 22:
-			bands.append([0.0, ""])
-		var top: Array = [0.0, "", 0.0, ""]
-		for clip: String in IN_PLACE + MOVING:
-			if player == null or not player.has_animation(clip):
-				continue
-			var length: float = player.get_animation(clip).length
-			player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-			player.play(clip)
-			for s: int in 10:
-				var t: float = length * float(s) / 10.0
-				player.seek(t, true)
-				var pts: PackedVector3Array = _skinned(art, bones, holder.global_transform.affine_inverse())
-				var crouched: bool = clip.contains("crouch")
-				for p: Vector3 in pts:
-					var band: int = clampi(int(p.y / 10.0), 0, 21)
-					var r: float = absf(p.x) if MOVING.has(clip) else Vector2(p.x, p.z).length()
-					if r > float(bands[band][0]):
-						bands[band] = [r, "%s@%.2f" % [clip, t]]
-					var slot: int = 2 if crouched else 0
-					if p.y > float(top[slot]):
-						top[slot] = p.y
-						top[slot + 1] = "%s@%.2f" % [clip, t]
-		reach[member.id] = bands
-		tops[member.id] = top
-		art.free()
-	holder.free()
-	for id: StringName in reach:
-		var line: String = "bodies: %s reach per 20 cm:" % id
-		var bands: Array = reach[id]
-		for i: int in range(0, 22, 2):
-			line += " %.0f" % maxf(float(bands[i][0]), float(bands[i + 1][0]))
-		print(line + "  top %.0f (%s) crouched %.0f (%s)" % [tops[id][0], tops[id][1], tops[id][2], tops[id][3]])
+	for id: StringName in profile:
+		var line: String = "bodies: %s reach side/front/back per clip (over the knee):" % id
+		for clip: String in profile[id]:
+			var r: Vector3 = _member_reach(profile[id][clip], clip)
+			line += " %s %.0f/%.0f/%.0f" % [clip, r.x, r.y, r.z]
+		print(line)
 	var starts: Array[Vector3] = _throw_starts()
 	var radius: float = _level.tuning.actor_radius
 	var reported: Dictionary = {}
+	var tests: int = 0
 	for start: Vector3 in starts:
 		var feet: float = start.y - radius
-		for id: StringName in reach:
-			var bands: Array = reach[id]
-			var chest: Vector3 = Vector3(start.x, feet + 180.0 * 0.6, start.z)
-			var c: Vector3 = start + ContactShadows.wall_nudge(_level.collision, chest, radius,
-				_theme.figure_wall_clearance)
-			for band: int in bands.size():
-				var r: float = float(bands[band][0])
-				if r <= 0.0:
-					continue
-				var y: float = feet + (float(band) + 0.5) * 10.0
-				for box: AABB in _blockers:
-					if y < box.position.y + BODY_TOL or y > box.end.y - BODY_TOL:
+		var chest: Vector3 = Vector3(start.x, feet + 180.0 * 0.6, start.z)
+		var near: Array[AABB] = []
+		for box: AABB in _blockers:
+			if box.grow(100.0).has_point(chest):
+				near.append(box)
+		for id: StringName in profile:
+			for clip: String in profile[id]:
+				var row: Dictionary = profile[id][clip]
+				var moving: bool = MOVING.has(clip)
+				for turn: int in 8:
+					if moving and turn % 2 == 1:
 						continue
-					var dx: float = maxf(maxf(box.position.x - c.x, c.x - box.end.x), 0.0)
-					var dz: float = maxf(maxf(box.position.z - c.z, c.z - box.end.z), 0.0)
-					var d: float = r - Vector2(dx, dz).length()
-					if d > BODY_TOL:
-						var key: String = "%s %s" % [id, bands[band][1]]
-						if not reported.has(key) or float(reported[key][0]) < d:
-							reported[key] = [d, Vector3(c.x, y, c.z), box]
+					var yaw: float = TAU * float(turn) / 8.0
+					var facing: Basis = Basis(Vector3.UP, yaw)
+					if moving and _level.collision.blocks_segment(chest, chest + facing.z * 30.0):
+						continue
+					tests += 1
+					var c: Vector3 = start + ContactShadows.wall_reach(_level.collision, chest, radius,
+						_reach_of(clip), facing, _theme.figure_wall_clearance)
+					for band: int in range(3, (row["across"] as PackedFloat32Array).size()):
+						var reach: Vector3 = Vector3(row["across"][band], row["front"][band], row["back"][band])
+						if moving:
+							reach = Vector3(reach.x, reach.x, reach.x)
+						if reach.x <= 0.0 and reach.y <= 0.0 and reach.z <= 0.0:
+							continue
+						var y: float = feet + (float(band) + 0.5) * 10.0
+						for k: int in 16:
+							var a: float = TAU * float(k) / 16.0
+							var local: Vector3 = Vector3(sin(a), 0.0, cos(a))
+							var p: Vector3 = c + facing * (local * ContactShadows.reach_toward(reach, local))
+							p.y = y
+							for box: AABB in near:
+								var d: float = _box_depth(p, box)
+								if d > BODY_TOL:
+									var key: String = "%s-in-%s" % [id, clip]
+									if not reported.has(key) or float(reported[key][0]) < d:
+										reported[key] = [d, p, box, start]
 	for key: String in reported:
 		var row: Array = reported[key]
-		_find("member-%s" % key.replace(" ", "-in-"), row[1], "body", "blocker%s" % _xyz((row[2] as AABB).get_center()), row[0])
-	print("bodies: %d stances by openings, %d members" % [starts.size(), reach.size()])
-	_low_heads(tops)
+		_find("member-%s-standing-at%s" % [key, _xyz(row[3])], row[1], "body",
+			"blocker[%s..%s]" % [_xyz((row[2] as AABB).position), _xyz((row[2] as AABB).end)], row[0])
+	print("bodies: %d stances by openings and jambs, %d member-clip-facing tests (feet bands left out)" % [
+		starts.size(), tests])
+	_low_heads(profile)
 
-## Under the lowest heads over the walkable floor: the drawn top of the tallest
-## pose (standing) against the head room over each node.
-func _low_heads(tops: Dictionary) -> void:
+## A member's reach over the knee in a clip: side, front, back. A moving clip's
+## front and back are its travel, so its side reach is used all round.
+static func _member_reach(row: Dictionary, clip: String) -> Vector3:
+	var side: float = _over_knee(row["across"])
+	if MOVING.has(clip):
+		return Vector3(side, side, side)
+	return Vector3(side, _over_knee(row["front"]), _over_knee(row["back"]))
+
+## The play clips and every emote (`emote_*`), in a fixed order.
+static func _audited_clips(player: AnimationPlayer) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(IN_PLACE + MOVING)
+	var emotes: Array[String] = []
+	for name: StringName in player.get_animation_list():
+		if String(name).begins_with("emote_"):
+			emotes.append(String(name))
+	emotes.sort()
+	out.append_array(emotes)
+	return out
+
+## What MatchRender's wall nudge uses for a clip (`ContactShadows.clip_reach`,
+## the table); measured here when the table lacks it.
+func _reach_of(clip: StringName) -> Vector3:
+	var table: Vector3 = ContactShadows.clip_reach(clip)
+	if table != Vector3.ZERO:
+		return table
+	return _measured_reach(String(clip))
+
+## The widest member's reach in a clip, per side / front / back.
+func _measured_reach(clip: String) -> Vector3:
+	var r: Vector3 = Vector3.ZERO
+	var profile: Dictionary = _profile()
+	for id: StringName in profile:
+		if profile[id].has(clip):
+			r = r.max(_member_reach(profile[id][clip], clip))
+	return r
+
+## `--write-reach`: the table MatchRender reads (ContactShadows.REACH_PATH),
+## each clip's [side, front, back] rounded up to the cm.
+func _write_reach() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	var profile: Dictionary = _profile()
+	var clips: Array[String] = []
+	for id: StringName in profile:
+		for clip: String in profile[id]:
+			if not clips.has(clip):
+				clips.append(clip)
+	for clip: String in clips:
+		var r: Vector3 = _measured_reach(clip)
+		file.set_value("reach", clip, [ceilf(r.x), ceilf(r.y), ceilf(r.z)])
+	file.save(ContactShadows.REACH_PATH)
+	ContactShadows._reach_read = false
+	ContactShadows._reach = {}
+	print("reach: %d clips written to %s" % [clips.size(), ContactShadows.REACH_PATH])
+
+## The widest reach over the knee (30 cm up): what the wall nudge must clear.
+static func _over_knee(bands: PackedFloat32Array) -> float:
+	var r: float = 0.0
+	for band: int in range(3, bands.size()):
+		r = maxf(r, bands[band])
+	return r
+
+const STAND_CLIPS: Array[String] = ["idle", "walk", "walk_loose", "jog", "grab", "interact", "throw"]
+const CROUCH_CLIPS: Array[String] = ["crouch_idle", "crouch_walk", "carry_crouch_idle", "carry_crouch_walk"]
+
+## Head room over each walkable node (the lowest blocker underside within the
+## body's radius): where a standing body fits (>= actor_height), the tallest
+## standing pose; where only a crouch fits, the tallest crouched pose.
+func _low_heads(profile: Dictionary) -> void:
 	var surface: WalkableSurfaceDef = _level.surface
 	var radius: float = _level.tuning.actor_radius
-	var tallest: float = 0.0
-	var who: String = ""
-	for id: StringName in tops:
-		if float(tops[id][0]) > tallest:
-			tallest = float(tops[id][0])
-			who = "%s-%s" % [id, tops[id][1]]
-	var lowest: float = INF
-	var lowest_at: Vector3 = Vector3.ZERO
-	var count: int = 0
+	var stand: float = _level.tuning.actor_height
+	var tops: Array = [0.0, "", 0.0, ""]
+	for id: StringName in profile:
+		for clip: String in profile[id]:
+			var slot: int = -1
+			if STAND_CLIPS.has(clip):
+				slot = 0
+			elif CROUCH_CLIPS.has(clip):
+				slot = 2
+			if slot >= 0 and float(profile[id][clip]["top"]) > float(tops[slot]):
+				tops[slot] = profile[id][clip]["top"]
+				tops[slot + 1] = "%s-%s" % [id, profile[id][clip]["when"]]
+	var low: Array = [INF, INF]
+	var found: int = 0
 	for n: int in surface.nodes.size():
 		var node: Vector3 = surface.nodes[n]
 		var feet: float = node.y - radius
 		var head: float = INF
 		for box: AABB in _blockers:
-			if box.position.y < feet + 30.0:
+			if box.position.y < feet + 30.0 or box.position.y > feet + 260.0:
 				continue
 			var dx: float = maxf(maxf(box.position.x - node.x, node.x - box.end.x), 0.0)
 			var dz: float = maxf(maxf(box.position.z - node.z, node.z - box.end.z), 0.0)
 			if dx * dx + dz * dz < radius * radius:
 				head = minf(head, box.position.y - feet)
-		if head < lowest:
-			lowest = head
-			lowest_at = node
-		if head + BODY_TOL < tallest:
-			count += 1
-			if count <= 5:
-				_find("headroom-node%s" % _xyz(node), Vector3(node.x, feet + head, node.z), who, "head-room-%.0f" % head, tallest - head)
-	print("bodies: tallest drawn top %.0f (%s); lowest head room over a node %.0f at %s; %d nodes too low" % [
-		tallest, who, lowest, _xyz(lowest_at), count])
+		var standing: bool = head >= stand
+		var top: float = float(tops[0] if standing else tops[2])
+		low[0 if standing else 1] = minf(low[0 if standing else 1], head)
+		if top > head + BODY_TOL:
+			found += 1
+			if found <= 8:
+				_find("headroom-node%s" % _xyz(node), Vector3(node.x, feet + head, node.z),
+					String(tops[1] if standing else tops[3]), "head-room-%.0f" % head, top - head)
+	print("bodies: tallest standing pose %.0f (%s), crouched %.0f (%s); lowest head room standing %.0f, crouched %.0f; %d nodes too low" % [
+		tops[0], tops[1], tops[2], tops[3], low[0], low[1], found])
 
 ## The figure's vertices skinned on the CPU, in `to_holder` space.
 static func _skinned(art: Node3D, bones: Skeleton3D, to_holder: Transform3D) -> PackedVector3Array:

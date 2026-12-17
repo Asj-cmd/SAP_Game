@@ -287,8 +287,14 @@ func _wall_nudge(entity_id: int, entity: SimEntity, centre: Vector3, height: flo
 	if not entity.is_captured:
 		var feet: float = centre.y - sim_radius
 		var chest: Vector3 = Vector3(centre.x, feet + height * 0.6, centre.z)
-		wanted = ContactShadows.wall_nudge(collision, chest, main.level.tuning.actor_radius,
-			ArtTheme.current().figure_wall_clearance)
+		# PT18-2: as far as the pose being played reaches (a crouch's arms, a
+		# throw's), and off a jamb's corner too (ContactShadows.wall_reach).
+		var animator: FigureAnimator = main._animators.get(entity_id, null)
+		var reach: Vector3 = ContactShadows.clip_reach(animator.shown_clip()) if animator != null \
+			else Vector3.ZERO
+		var view: Node3D = main._actor_views.get(entity_id, null)
+		wanted = ContactShadows.wall_reach(collision, chest, main.level.tuning.actor_radius, reach,
+			view.basis if view != null else Basis.IDENTITY, ArtTheme.current().figure_wall_clearance)
 	var now: Vector3 = _wall_push.get(entity_id, Vector3.ZERO)
 	now = now.lerp(wanted, clampf(delta * WALL_NUDGE_RATE, 0.0, 1.0))
 	_wall_push[entity_id] = now

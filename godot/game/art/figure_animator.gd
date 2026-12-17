@@ -390,6 +390,13 @@ func act(name: StringName) -> void:
 	tree.set(&"parameters/act_rate/scale", ACTION_SPEED.get(name, 1.0))
 	tree.set(&"parameters/action/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
+## PT18-2: the clip the arms show now (the one-shot while it plays, else the
+## base clip), for the wall nudge's reach (ContactShadows.clip_reach).
+func shown_clip() -> StringName:
+	if tree != null and _act_clip != null and bool(tree.get(&"parameters/action/active")):
+		return _act_clip.animation
+	return clip
+
 ## PT15-8: ends an emote one-shot early (the sim cleared it: the body moved,
 ## jumped or was seized). Any other one-shot plays on.
 func stop_emote() -> void:

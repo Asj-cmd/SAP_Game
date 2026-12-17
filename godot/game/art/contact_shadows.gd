@@ -126,6 +126,69 @@ static func wall_nudge(collision: WorldCollisionDef, chest: Vector3, sim_radius:
 		push -= direction * (drawn_radius - free)
 	return Vector3(clampf(push.x, -cap, cap), 0.0, clampf(push.z, -cap, cap))
 
+## PT18-2: `wall_nudge` for a body whose pose reaches `reach` from its centre
+## line (x to the side, y to the front, z to the back: the clip's, from
+## `clip_reach`), facing `facing` (+z of that basis is the figure's front). In
+## each of eight directions - the four diagonals too, so an OUTER corner (a door
+## jamb's edge, which no axis probe meets) pushes as well - the body reaches
+## the ellipse of those three, never less than `clearance`; the free distance is
+## bisected and the body pushed back by what is missing. Each axis is capped at
+## the widest reach less `sim_radius`. Zero reach = plain `clearance` all round.
+const _REACH_DIRECTIONS: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD,
+	Vector3(0.70710678, 0.0, 0.70710678), Vector3(-0.70710678, 0.0, 0.70710678),
+	Vector3(0.70710678, 0.0, -0.70710678), Vector3(-0.70710678, 0.0, -0.70710678)]
+
+static func wall_reach(collision: WorldCollisionDef, chest: Vector3, sim_radius: float,
+		reach: Vector3, facing: Basis, clearance: float) -> Vector3:
+	if collision == null:
+		return Vector3.ZERO
+	var to_body: Basis = facing.orthonormalized().inverse()
+	var widest: float = clearance
+	var push: Vector3 = Vector3.ZERO
+	for direction: Vector3 in _REACH_DIRECTIONS:
+		var drawn: float = maxf(reach_toward(reach, to_body * direction), clearance)
+		widest = maxf(widest, drawn)
+		if drawn <= sim_radius or not collision.blocks_segment(chest, chest + direction * drawn):
+			continue
+		var free: float = 0.0
+		var hit: float = drawn
+		for i: int in NUDGE_STEPS:
+			var middle: float = (free + hit) * 0.5
+			if collision.blocks_segment(chest, chest + direction * middle):
+				hit = middle
+			else:
+				free = middle
+		push -= direction * (drawn - free)
+	var cap: float = widest - sim_radius
+	if cap <= 0.0:
+		return Vector3.ZERO
+	return Vector3(clampf(push.x, -cap, cap), 0.0, clampf(push.z, -cap, cap))
+
+## How far a pose reaching `reach` (side, front, back) reaches along `local`, a
+## direction in the body's own frame (+z front): the ellipse through them.
+static func reach_toward(reach: Vector3, local: Vector3) -> float:
+	var flat: Vector2 = Vector2(local.x, local.z).normalized()
+	var ahead: float = reach.y if flat.y >= 0.0 else reach.z
+	return Vector2(flat.x * reach.x, flat.y * ahead).length()
+
+## PT18-2: how far each play clip's pose reaches from the body's centre line
+## above the knee (side, front, back), the widest member's; written by
+## `tools/clip_audit.gd --write-reach`. Zero for a clip it does not list.
+const REACH_PATH: String = "res://content/figure_reach.cfg"
+static var _reach: Dictionary = {}
+static var _reach_read: bool = false
+
+static func clip_reach(clip: StringName) -> Vector3:
+	if not _reach_read:
+		_reach_read = true
+		var file: ConfigFile = ConfigFile.new()
+		if file.load(REACH_PATH) == OK and file.has_section("reach"):
+			for key: String in file.get_section_keys("reach"):
+				var row: Variant = file.get_value("reach", key, [])
+				if row is Array and (row as Array).size() == 3:
+					_reach[StringName(key)] = Vector3(float(row[0]), float(row[1]), float(row[2]))
+	return _reach.get(clip, Vector3.ZERO)
+
 ## The highest blocker top at or just above-below `point` whose footprint holds
 ## it: the floor a body there stands on, or would land on. -INF over nothing.
 func floor_below(point: Vector3) -> float:
