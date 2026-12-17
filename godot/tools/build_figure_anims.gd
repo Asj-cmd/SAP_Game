@@ -557,9 +557,14 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 		# PT18-3: the right wrist at his right cheekbone, the palm over his eyes,
 		# fingers up and across to the left temple, the elbow forward and down
 		# (clear of the sign hanging from his neck).
-		var cheek: Vector3 = head + face_up * 0.06 + face_fwd * 0.13 + sides["r"] * 0.045
+		# PT18-3 redo: set in plain up / forward from the head bone, as the frames
+		# measured it (this rig's Head bone is not turned by the lean here, so the
+		# bent face_up / face_fwd put the hand under his nose like a wipe). The
+		# fingers up and across, only a little forward, so the palm lies on the
+		# eyes and glasses.
+		var cheek: Vector3 = head + up * 0.105 + fwd * 0.135 + sides["r"] * 0.06
 		_solve_arm(bones, "r", cheek, face_fwd * 0.7 - up * 0.7 + sides["r"] * 0.3, sob,
-			(face_up * 0.8 - sides["r"] * 0.6).normalized(), sides["r"], -face_fwd)
+			(up * 0.35 + fwd * 0.1 - sides["r"] * 0.93).normalized(), sides["r"], -face_fwd)
 		# The left palm up in his lap over his left thigh, fingers forward: the
 		# noodle cup stands on it (EndFlow), below the sign's bottom edge.
 		var lap: Vector3 = seat_pelvis + up * 0.11 + fwd * 0.28 + sides["l"] * 0.07

@@ -1321,7 +1321,10 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     `verify.mjs` if it is fast enough, otherwise on its own like the PT16-7 network test, and write the last
     run's result in `PROGRESS.md`.
 
-- [ ] **PT18-3 Losers' ending scene fixes:**
+- [x] **PT18-3 Losers' ending scene fixes:** (Done 2026-12-17: sign on a neck string, cup in his left
+  palm, one-hand sob with heaves and pale-blue tears, piggy held by its flanks; `clip_audit --only=ending`
+  losers 0 at 4v4 and 2v2. The sob palm sits on his right eye and cheek, not squarely over both eyes
+  (DECISIONS). Frames in `autobuild/slice/pt18/PT18-3/`, see PROGRESS.md.)
   - the "DAD - OFFERS" sign hangs from his neck on a string, not through his thighs;
   - his cup sits in his hand, not floating;
   - make the crying a clear sob with tear drops, not face-washing;
