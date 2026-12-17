@@ -293,7 +293,7 @@ fit = false
 [sub_resource type="Resource" id="Resource_a5n8m"]
 script = ExtResource("2_0y5oh")
 model = &"coat_rack"
-box = AABB(1362, 450, 2210, 0, 0, 0)
+box = AABB(1364, 450, 2210, 0, 0, 0)
 yaw_deg = 270.0
 fit = false
 
@@ -971,7 +971,7 @@ family = &"team_b"
 [sub_resource type="Resource" id="Resource_hout5"]
 script = ExtResource("2_0y5oh")
 model = &"coat_rack"
-box = AABB(5918, 450, 1510, 0, 0, 0)
+box = AABB(5916, 450, 1510, 0, 0, 0)
 yaw_deg = 90.0
 fit = false
 

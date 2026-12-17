@@ -368,7 +368,8 @@ func _furnish() -> void:
 	_piece(&"sideboard", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), g, TOP, FACE_S)
 	_piece(&"bookcase", Rect2(790.0, MID_HIGH, MID_LOW - 790.0, 70.0), g, TALL, FACE_N)
 	_decor(&"doormat", Vector3(NEAR_MID, g, HIGH - 50.0), FACE_S)
-	_decor(&"coat_rack", Vector3(MID_LOW - 18.0, g + 150.0, 1860.0), FACE_W)
+	# PT18-2: 18 -> 16 off the wall, a body beside it brushed the pegs by 3 cm.
+	_decor(&"coat_rack", Vector3(MID_LOW - 16.0, g + 150.0, 1860.0), FACE_W)
 	_decor(&"plant_small", Vector3(960.0, g + TOP, 2025.0), FACE_S)
 
 	# Jail (SW): a laundry. Washer and dryer on the west wall, open shelving in

@@ -856,12 +856,16 @@ static func _stand_in(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 ## The safe: a dark steel block on a plinth, a raised door on its front with a
 ## dial and a three-spoke wheel, two hinge barrels. Fills its box; one mesh,
 ## two surfaces (body, brass-ish trim).
+const SAFE_TRIM_OUT: float = 7.0 ## PT18-2: the trim's reach past the door
 static func _safe(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 	var size: Vector3 = placement.box.size
 	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
 	# Model space: front faces +z, width along x.
 	var w: float = size.z if quarter else size.x
-	var d: float = size.x if quarter else size.z
+	# PT18-2: the dial and wheel stood up to 6.3 out of the box, where a body
+	# against the safe walked into them: the whole safe sits SAFE_TRIM_OUT back.
+	var d: float = (size.x if quarter else size.z) - SAFE_TRIM_OUT
+	var back: Vector3 = Vector3(0.0, 0.0, -SAFE_TRIM_OUT * 0.5)
 	var h: float = size.y
 	var body: SurfaceTool = SurfaceTool.new()
 	body.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -869,29 +873,29 @@ static func _safe(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 	trim.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var plinth: float = 8.0
 	var door: float = 3.0
-	_box_into(body, Vector3(0.0, plinth * 0.5, -door * 0.5), Vector3(w - 8.0, plinth, d - door - 8.0))
-	_box_into(body, Vector3(0.0, plinth + (h - plinth) * 0.5, -door * 0.5),
+	_box_into(body, back + Vector3(0.0, plinth * 0.5, -door * 0.5), Vector3(w - 8.0, plinth, d - door - 8.0))
+	_box_into(body, back + Vector3(0.0, plinth + (h - plinth) * 0.5, -door * 0.5),
 		Vector3(w, h - plinth, d - door))
 	var face_z: float = d * 0.5 - door
 	var inset: float = 9.0
-	_box_into(body, Vector3(0.0, plinth + (h - plinth) * 0.5, face_z + door * 0.5),
+	_box_into(body, back + Vector3(0.0, plinth + (h - plinth) * 0.5, face_z + door * 0.5),
 		Vector3(w - inset * 2.0, h - plinth - inset * 2.0, door))
 	var front: float = d * 0.5
 	# A cylinder's own axis is y; a dial and a hub face +z.
 	var facing: Basis = Basis(Vector3.RIGHT, PI * 0.5)
 	var dial_at: Vector3 = Vector3(-w * 0.12, plinth + (h - plinth) * 0.62, front)
-	_cylinder_into(trim, dial_at + Vector3(0.0, 0.0, 2.0), 9.0, 4.0, 12, facing)
+	_cylinder_into(trim, back + dial_at + Vector3(0.0, 0.0, 2.0), 9.0, 4.0, 12, facing)
 	var wheel_at: Vector3 = Vector3(w * 0.16, plinth + (h - plinth) * 0.45, front)
-	_cylinder_into(trim, wheel_at + Vector3(0.0, 0.0, 3.0), 4.0, 6.0, 8, facing)
+	_cylinder_into(trim, back + wheel_at + Vector3(0.0, 0.0, 3.0), 4.0, 6.0, 8, facing)
 	for spoke: int in 3:
 		var angle: float = TAU * float(spoke) / 3.0 + PI * 0.5
 		var out: Vector3 = Vector3(cos(angle), sin(angle), 0.0)
 		var spoke_basis: Basis = Basis(Vector3.BACK, angle)
-		_box_into(trim, wheel_at + out * 8.0 + Vector3(0.0, 0.0, 4.5),
+		_box_into(trim, back + wheel_at + out * 8.0 + Vector3(0.0, 0.0, 4.5),
 			Vector3(16.0, 2.4, 2.4), spoke_basis)
-		_box_into(trim, wheel_at + out * 16.0 + Vector3(0.0, 0.0, 4.5), Vector3(3.6, 3.6, 3.6))
+		_box_into(trim, back + wheel_at + out * 16.0 + Vector3(0.0, 0.0, 4.5), Vector3(3.6, 3.6, 3.6))
 	for hinge: float in [0.28, 0.72]:
-		_cylinder_into(trim, Vector3(-w * 0.5 + inset * 0.5, plinth + (h - plinth) * hinge, front - 1.0),
+		_cylinder_into(trim, back + Vector3(-w * 0.5 + inset * 0.5, plinth + (h - plinth) * hinge, front - 1.0),
 			2.2, 14.0, 8)
 	var mesh: ArrayMesh = body.commit()
 	mesh = trim.commit(mesh)
