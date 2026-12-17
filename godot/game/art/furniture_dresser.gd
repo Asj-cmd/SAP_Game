@@ -303,6 +303,7 @@ static func _frame_bars(into: DressingMesh, w: float, h: float, d: float, f: flo
 ## the hem, the troughs darker. `w` spans both panels.
 const CURTAIN_FOLDS: int = 9
 const CURTAIN_FOLD_DEPTH: float = 5.0
+const VALANCE_UNDER: float = 100.0 ## a curtain this short is a valance (PT18-2)
 static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: StringName) -> void:
 	var rod: StringName = &"frame_gold" if into.family != &"" else &"frame_wood"
 	var rod_y: float = h - 4.0
@@ -312,12 +313,16 @@ static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: 
 		Vector2(2.6, 0.2), Vector2(3.4, 2.0), Vector2(3.0, 4.0), Vector2(1.8, 5.2), Vector2(0.0, 5.6)]
 	for side: float in [-1.0, 1.0]:
 		into.lathe(Vector3(side * (w * 0.5 + 6.5), rod_y - 2.0, rod_z), ball, 10, rod)
+	# PT18-2: a short pair (under VALANCE_UNDER tall) is a valance hung over a
+	# window a body walks through, above the head: its two panels meet in the
+	# middle, straight-sided.
+	var valance: bool = h < VALANCE_UNDER
 	var panel: float = minf(60.0, w * 0.22)
 	var top: float = rod_y - 3.5
 	for side: float in [-1.0, 1.0]:
 		var outer: float = side * (w * 0.5 - 1.0)
-		var inner_top: float = side * (w * 0.5 - 1.0 - panel * 0.9)
-		var inner_hem: float = side * (w * 0.5 - 1.0 - panel * 1.1)
+		var inner_top: float = 0.0 if valance else side * (w * 0.5 - 1.0 - panel * 0.9)
+		var inner_hem: float = 0.0 if valance else side * (w * 0.5 - 1.0 - panel * 1.1)
 		into.pleats(Vector2(outer, inner_top), Vector2(outer, inner_hem), top, 2.0, rod_z - 1.0,
 			CURTAIN_FOLDS, CURTAIN_FOLD_DEPTH, colour)
 		# A ring round the rod over each fold's front.

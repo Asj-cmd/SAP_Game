@@ -430,18 +430,28 @@ func _furnish() -> void:
 # it, the family portrait (bedroom) or a certificate (study) (PT17-3), plus the
 # study's window curtains and trophy shelf.
 
+## PT18-2: every window with curtains is one a body walks through (G2, G6, U4,
+## full-height openings to HEAD), and floor-length panels hung in the opening
+## were walked through (51-57 cm). Each is a valance on the wall over the
+## opening's head instead, above any standing body (180) and under the ceiling
+## (320 clear); FurnitureDresser draws a curtain under VALANCE_UNDER tall as one.
+const VALANCE_BOTTOM: float = HEAD + 4.0
+const VALANCE: float = 62.0
+
 func _dress_rooms() -> void:
 	var g: float = GROUND
 	var u: float = UPPER
 
-	# Jail (SW): a laundry. A shelf of bottles and towels over the washer and
-	# dryer, a basket on the dryer, boxes on the open shelving, a mat, a
+	# Jail (SW): a laundry. A shelf of bottles and towels on the west wall past
+	# the washers, a basket on the dryer, boxes on the open shelving, a mat, a
 	# picture and a clock.
-	_hang(&"shelf/laundry", FACE_E, Vector2(LOW, 180.0), g + 175.0, 220.0, 40.0, 28.0)
+	# PT18-2: the shelf was over the washers, whose tops a body stands on (26 cm
+	# into it); it swapped places with the striped picture.
+	_hang(&"shelf/laundry", FACE_E, Vector2(LOW, 760.0), g + 200.0, 220.0, 40.0, 28.0)
 	_lay(&"basket", Vector3(85.0, g + TOP, 240.0), Vector2(50.0, 40.0), 30.0, FACE_E)
 	_lay(&"boxes", Vector3(910.0, g + TALL, 65.0), Vector2(120.0, 60.0), 60.0, FACE_N)
 	_lay(&"rug/4", Vector3(185.0, g, 180.0), Vector2(70.0, 150.0), 2.0, FACE_E)
-	_hang(&"art/4", FACE_E, Vector2(LOW, 760.0), g + 150.0, 90.0, 110.0, 4.0)
+	_hang(&"art/4", FACE_E, Vector2(LOW, 180.0), g + 150.0, 90.0, 110.0, 4.0)
 	_hang(&"clock", FACE_N, Vector2(450.0, LOW), g + 200.0, 44.0, 44.0, 5.0)
 	# PT6-14 REDO: a worn centre mat clear of the pen (400-660 square), a big
 	# picture on the west wall between the dryer and the striped one, and one
@@ -455,31 +465,35 @@ func _dress_rooms() -> void:
 	# south of it), a floor plant between the console and the front door, shoes
 	# by the door.
 	_hang(&"art/2", FACE_N, Vector2(1200.0, LOW), g + 180.0, 120.0, 80.0, 4.0)
-	# PT18-2: 250 -> 196 wide, its ends were 13 cm into the side walls.
-	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + 15.0, 196.0, 250.0, 14.0)
+	# PT18-2: 250 -> 196 wide, its ends were 13 cm into the side walls; a
+	# valance over the opening (VALANCE_BOTTOM).
+	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + VALANCE_BOTTOM, 196.0, VALANCE, 14.0)
 	_decor(&"potted_plant", Vector3(1390.0, g, 80.0), FACE_N)
 	_lay(&"shoes", Vector3(1730.0, g, 60.0), Vector2(60.0, 28.0), 8.0, FACE_N)
 	# The runner where the Kenney rug was (it drew too small to see).
 	_lay(&"rug/3", Vector3(1420.0, g, 560.0), Vector2(140.0, 300.0), 2.0, FACE_E)
 
-	# Kitchen (NE): a shelf of jars over the counters, a picture over the side
+	# Kitchen (NE): a shelf of jars over the table, a picture over the side
 	# run, a clock by the table, a runner in front of the sink, fruit.
-	_hang(&"shelf/jars", FACE_S, Vector2(1560.0, HIGH), g + 200.0, 220.0, 32.0, 24.0)
+	# PT18-2: the jars were over the counters, whose tops a body stands on (21-23
+	# cm into them): they swapped places with the big picture over the table
+	# (120 off the wall, out of reach from its top), and the book shelf over the
+	# counters is gone.
+	_hang(&"shelf/jars", FACE_W, Vector2(HIGH, 1290.0), g + 200.0, 220.0, 32.0, 24.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 1840.0), g + 180.0, 90.0, 100.0, 4.0)
 	_hang(&"clock", FACE_W, Vector2(HIGH, 1110.0), g + 200.0, 44.0, 44.0, 5.0)
 	_lay(&"rug/1", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
 	_lay(&"fruit", Vector3(1840.0, g + TOP, 1250.0), Vector2(36.0, 36.0), 12.0, FACE_S)
-	# PT6-14 REDO: a centre rug between the island and the table, a big picture
-	# over the table (south of the side door, 1440-1680), and a book shelf over
-	# the counters left of the jars (above the microwave, so not at eye height).
+	# PT6-14 REDO: a centre rug between the island and the table, and a big
+	# picture (over the counters since PT18-2).
 	_lay(&"rug/2", Vector3(1520.0, g, 1440.0), Vector2(240.0, 160.0), 2.0, FACE_S)
-	_hang(&"art/2", FACE_W, Vector2(HIGH, 1290.0), g + 105.0, 160.0, 120.0, 4.0)
-	_hang(&"shelf/books", FACE_S, Vector2(1880.0, HIGH), g + 205.0, 170.0, 34.0, 22.0)
+	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), g + 180.0, 160.0, 120.0, 4.0)
 
 	# Back Hall (NW): curtains at the west window (G6; stair B starts just north
 	# of it), a picture over the sideboard, a runner, shoes by the back door.
-	# PT18-2: 230 -> 205 wide, its ends were 10 cm into the side walls.
-	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + 15.0, 205.0, 250.0, 14.0)
+	# PT18-2: 230 -> 205 wide, its ends were 10 cm into the side walls; a
+	# valance over the opening (VALANCE_BOTTOM).
+	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + VALANCE_BOTTOM, 205.0, VALANCE, 14.0)
 	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 180.0, 110.0, 80.0, 4.0)
 	_lay(&"rug/0", Vector3(650.0, g, 1560.0), Vector2(300.0, 140.0), 2.0, FACE_E)
 	_lay(&"shoes", Vector3(360.0, g, 2020.0), Vector2(60.0, 28.0), 8.0, FACE_S)
@@ -506,14 +520,16 @@ func _dress_rooms() -> void:
 	_hang(&"art/1", FACE_E, Vector2(LOW, 1650.0), u + 75.0, 130.0, 150.0, 4.0)
 
 	# Study (SW, cash): a framed certificate over the safe in the south-east
-	# corner, a shelf of trophies over the desk (PT17-3), the family rug,
-	# family curtains at the escape window (U4), a picture on the west wall, a
+	# corner, a shelf of trophies on the west wall (PT17-3), the family rug,
+	# family curtains at the escape window (U4), a picture over the desk, a
 	# floor plant in the corner by the desk.
 	_vault(&"certificate", Vector2(MID_LOW - 70.0, LOW), FACE_N, Vector3(900.0, u, 255.0),
 		Vector2(230.0, 210.0), u)
-	_hang(&"shelf/trophies", FACE_N, Vector2(560.0, LOW), u + 200.0, 170.0, 42.0, 24.0, true)
-	_hang(&"curtains/main", FACE_E, Vector2(LOW, NEAR_MID), u + 15.0, 250.0, 250.0, 14.0, true)
-	_hang(&"art/3", FACE_E, Vector2(LOW, 820.0), u + 150.0, 80.0, 100.0, 4.0)
+	# PT18-2: the trophies were over the desk, whose top a body stands on (23 cm
+	# into them): they swapped places with the picture on the west wall.
+	_hang(&"shelf/trophies", FACE_E, Vector2(LOW, 805.0), u + 200.0, 170.0, 42.0, 24.0, true)
+	_hang(&"curtains/main", FACE_E, Vector2(LOW, NEAR_MID), u + VALANCE_BOTTOM, 250.0, VALANCE, 14.0, true)
+	_hang(&"art/3", FACE_N, Vector2(560.0, LOW), u + 170.0, 80.0, 100.0, 4.0)
 	_decor(&"potted_plant", Vector3(85.0, u, 85.0), FACE_E)
 
 	# Master Bedroom (cash, NE): the family portrait over its safe in the
