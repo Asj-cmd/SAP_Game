@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: session 10 wrapping up: 5-hour usage reached 75% (stop at 75%)
 - Task: PT18-3
 - Model: opus
 - Session: 10
-- Usage: 5-hour 33%, weekly 95%
-- Last commit: PT18-2 Automated clipping audit: done; last run props 7, doors 0, bundles 14, bodies 36, lineup 0, ending 8/1, leftovers listed with reasons; verify healthy
-- Updated: 2026-12-17T17:57:23.979Z (Thu, Dec 17, 12:57 PM, New York)
+- Usage: 5-hour 75%, weekly 97%
+- Last commit: PT18-3 (part): sign hung on a string from the dad's neck, cup in his left palm, sob with one hand over his eyes and tears, piggy held by its flanks in front of her chest; ending audit losers 0
+- Updated: 2026-12-17T18:16:24.393Z (Thu, Dec 17, 1:16 PM, New York)
