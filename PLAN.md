@@ -1257,7 +1257,10 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     does not exist yet at this point (it comes later in the order): build it in PT18-2 and run it there over
     the new furniture; this task's re-run is done by PT18-2.
 
-- [ ] **PT18-10 Credits.** Add every new model to ASSETS.md and to the in-game credits screen. Poly Haven
+- [x] **PT18-10 Credits.** (Done 2026-12-17: `CREDITS.md` and its in-game copy list the 19 new Poly Haven
+  models ("credited with thanks") and a "Models under CC BY 4.0" block with the 10 Sketchfab lines as given,
+  plus what was changed; ASSETS rows point to it; the credits screen scrolls, layout check clean at 1366x768.)
+  Add every new model to ASSETS.md and to the in-game credits screen. Poly Haven
   items are CC0: credit "Poly Haven" as a courtesy. The 10 Sketchfab models are CC-BY 4.0. Credit each
   exactly like this (title, author, link), with "Licensed under CC BY 4.0":
   1. "Poliform_Bed" by Alexis Ramos -

@@ -2,6 +2,13 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-17 — PT18-10 Credits
+- `CREDITS.md` (and its in-game copy `godot/content/credits.md`, which `build.mjs` also refreshes): a line under "Furniture and props" naming the 19 Poly Haven models imported in PT18-7, "CC0 1.0, credited with thanks"; a new section **"Models under CC BY 4.0"** with the 10 Sketchfab lines exactly as the plan gives them (title, author, link, "Licensed under CC BY 4.0"), headed by the licence link and what was changed (scaled to real size, simplified, materials packed, the bed's mattress raised), as CC BY asks. All 10 are credited, placed or not: the four unplaced ones (kitchen set, toilet, bathtub, vanity) still ship in the game files (DECISIONS).
+- `ASSETS.md`: the 12 CC BY rows now read "credited in `CREDITS.md` and the in-game credits screen".
+- **Fit:** the credits text is a scrolling box of fixed height (480), so the card does not grow. `layout_check.mjs --screens=credits`: 1366x768, 1920x1080 and 2880x1800@2 have 0 off-screen / overlap problems (1366x768 has 2 SMALL notes: body text at 11.9 px under the 0.85 content scale, as on every screen at that size). No frames (not a picture task).
+- **Verify** (full, once): **healthy**. Suites at their counts; symmetry 190/190; bot match identical (3v3 team_b 49 / 433 s; 1v1 team_b 9 / 382 s); tick budget 1v1 1, 3v3 4 of 600 (p99 31.9 ms), 4v4 15 (not gated); network all ok (net_smoke 1544 ticks agree, 3 % loss 1504); render approach 451 / 293,304, railing 389 / 272,273, kitchen B 350 / 211,777.
+- **Left:** nothing.
+
 ## 2026-12-17 — PT18-9 Performance check on the GT 730M
 - Two sessions: the first measured and changed the code (commit cca4c5f), this one ran the verify and closed the task.
 - **Changed (Low preset only):** `PlayerSettings.QUALITY["low"]` gets `small_props: false` and `prop_lod_scale: 0.4`. With them `FurnitureDresser.build` leaves out the small decor (`SMALL_DECOR`: Kenney plants, potted plants, table lamps, toaster, microwave, the study's office chair; only unfitted pieces that block nothing) and draws the realistic Poly Haven / Sketchfab pieces at LOD bias 0.14 instead of 0.35. Read when a match builds the house. High and Medium unchanged. DECISIONS rows (two REVIEW).
