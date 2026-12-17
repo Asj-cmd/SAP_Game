@@ -123,12 +123,24 @@ var colour_palette: String = "standard"
 ## 2.8 ms seat GPU, kitchen 8.7 -> 11.5 ms against the 9 ms budget (D6), so it
 ## stays off; a faster PC may set 2 here. `--msaa=0|2|4` overrides it (debug).
 ## `normal_maps` (PT15-12): the furniture's normal maps, off on Low.
+## `small_props` (PT18-9): the small decor (FurnitureDresser.SMALL_DECOR), off on
+## Low; read when a match builds its house, so a change shows from the next match.
 const QUALITY_NAMES: Array[String] = ["low", "medium", "high"]
 const QUALITY: Dictionary = {
-	"high": {"shadow_size": -1, "scale": 1.0, "msaa": 0, "normal_maps": true},
-	"medium": {"shadow_size": 1024, "scale": 1.0, "msaa": 0, "normal_maps": true},
-	"low": {"shadow_size": 0, "scale": 0.75, "msaa": 0, "normal_maps": false},
+	"high": {"shadow_size": -1, "scale": 1.0, "msaa": 0, "normal_maps": true, "small_props": true},
+	"medium": {"shadow_size": 1024, "scale": 1.0, "msaa": 0, "normal_maps": true, "small_props": true},
+	"low": {"shadow_size": 0, "scale": 0.75, "msaa": 0, "normal_maps": false, "small_props": false,
+		"prop_lod_scale": 0.4},
 }
+
+## Whether the house draws its small decor (PT18-9: not on Low).
+func shows_small_props() -> bool:
+	return bool(QUALITY[quality].get("small_props", true))
+
+## The realistic furniture's LOD bias for this preset (PT18-9): `base` times the
+## preset's `prop_lod_scale` (Low drops to coarser LODs sooner).
+func prop_lod_bias(base: float) -> float:
+	return base * float(QUALITY[quality].get("prop_lod_scale", 1.0))
 const MSAA_MODES: Dictionary = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}
 
 ## The 3D multisample mode for the current preset (or `--msaa=`).

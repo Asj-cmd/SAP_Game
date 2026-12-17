@@ -1365,7 +1365,9 @@ func _build_geometry() -> void:
 			furniture[box] = true
 		if not level.level.props.is_empty():
 			_geometry.add_child(FurnitureDresser.build(level.level.props, theme, true,
-				lot_ground.end.y if not blockers.is_empty() else INF))
+				lot_ground.end.y if not blockers.is_empty() else INF,
+				PlayerSettings.current().shows_small_props(),
+				PlayerSettings.current().prop_lod_bias(FurnitureDresser.OWN_LOD_BIAS)))
 
 	for blocker: AABB in blockers:
 		if (not theme.shell or blocker == lot_ground) and not furniture.has(blocker):

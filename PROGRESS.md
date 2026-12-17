@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+> **PT18-9 unfinished (2026-12-16, usage wrap-up):** code done (Low: small decor left out, realistic pieces at 0.4x LOD bias; DECISIONS logged); after numbers High: approach 451 / 293k 10.6 ms (gpu 7.6), kitchen A 350 / 210k 12.5 (9.6), bedroom 351 / 213k 12.0 (9.2), kitchen B 350 / 211k 12.6 (9.7); Low final (two runs): approach 240 / 170k 8.1 (5.2-5.3), kitchen A 189 / 132k 9.0-9.2 (6.2), bedroom 191 / 135k 8.8 (5.9-6.0), kitchen B 191 / 133k 9.1 (6.2), within 0.1-0.3 ms of before. Left: the full verify (stopped by the wrap-up), the PROGRESS entry, tick PLAN, delete the BRIEF section, commit.
+
 > **PT18-9 before (render_stats, windowed, GT 730M, 120 frames):** High: approach_from_south 440 draws / 266,118 tris, 10.2 ms (gpu 7.3); room_a_gf_kitchen 348 / 193,137, 12.7 ms (gpu 9.4, already over 12 / 9); room_a_up_bedroom 348 / 193,213, 11.7 ms (gpu 8.8); room_b_gf_kitchen 339 / 190,713, 12.8 ms (gpu 9.6, over). Low: approach 241 / 154,214, 8.0 ms (gpu 5.1); room_a_gf_kitchen 190 / 119,217, 8.9 ms (gpu 6.1); room_a_up_bedroom 191 / 119,497, 8.6 ms (gpu 5.7); room_b_gf_kitchen 192 / 120,441, 8.9 ms (gpu 6.1).
 
 ## 2026-12-16 — PT18-8 Put the new models in both houses

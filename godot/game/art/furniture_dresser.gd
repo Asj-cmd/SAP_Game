@@ -27,8 +27,10 @@ const MERGE_CELL: float = 1200.0
 ## piece (named by model), for looking at a single piece.
 ## `ground_y` is the lot ground's top (PT10-6: rugs and mats on it clear the
 ## ground floor's drawn finish); INF when not known.
+## `small_props` false (the Low preset, PT18-9) leaves out the SMALL_DECOR pieces;
+## `lod_bias` is the realistic pieces' (OWN_LOD_BIAS, lower on Low).
 static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = true,
-		ground_y: float = INF) -> Node3D:
+		ground_y: float = INF, small_props: bool = true, lod_bias: float = OWN_LOD_BIAS) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "Furniture"
 	var cells: Dictionary[Vector2i, Array] = {}
@@ -36,6 +38,8 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 	var dressing: Array[PropPlacement] = []
 	for placement: PropPlacement in props:
 		var piece: Node3D = null
+		if not small_props and is_small_decor(placement):
+			continue
 		if is_dressing(placement.model):
 			dressing.append(placement)
 			continue
@@ -54,7 +58,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		if not merge or _keeps_own_lods(placement, theme):
 			if merge:
 				_no_shadow(piece)
-				_lod_bias(piece, OWN_LOD_BIAS)
+				_lod_bias(piece, lod_bias)
 			root.add_child(piece)
 			continue
 		var centre: Vector3 = placement.box.get_center() if placement.box.size.x > 0.0 else placement.box.position
@@ -77,6 +81,16 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		root.add_child(view)
 	_add_dressing(root, dressing, theme, merge, ground_y)
 	return root
+
+## PT18-9: the small decor the Low preset leaves out: pieces that block nothing
+## (placed unfitted by build_house.gd's `_decor`) and that no room needs to be
+## read: plants, lamps, the kitchen's small appliances and the study's office
+## chair. Doormats, the coat rack and the study's screen stay.
+const SMALL_DECOR: Array[StringName] = [&"plant_small", &"plant_small_2", &"potted_plant",
+	&"table_lamp", &"toaster", &"microwave", &"office_chair"]
+
+static func is_small_decor(placement: PropPlacement) -> bool:
+	return not placement.fit and placement.family == &"" and SMALL_DECOR.has(placement.model)
 
 ## PT15-12: the realistic pieces (`res://art/props/polyhaven/`, 0.9-1.6k
 ## triangles each, their own textures) are NOT merged: a merged square's LOD is
