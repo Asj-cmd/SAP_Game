@@ -391,13 +391,12 @@ func _furnish() -> void:
 	_run([&"wardrobe", &"wardrobe"] as Array[StringName],
 		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W)
 	# PT18-8: the chest is two drawer cabinets in the old box; cushions on the
-	# bed in front of its own pillows, a photo frame on the chest.
+	# bed in front of its own pillows.
 	_run([&"dresser", &"dresser"] as Array[StringName],
 		Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
 	_decor(&"table_lamp", Vector3(MID_HIGH + 40.0, u + TOP, 1160.0), FACE_E)
 	_decor(&"throw_pillows", Vector3(1560.0, u + TOP, HIGH - 75.0), FACE_S)
-	_decor(&"picture_frame", Vector3(MID_HIGH + 40.0, u + TOP, 1205.0), FACE_E)
 
 	# Study (SW, cash). Desk on the south wall, bookcases on the north, the
 	# safe in the corner by the landing-A door.

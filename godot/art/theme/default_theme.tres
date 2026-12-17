@@ -734,7 +734,6 @@ furniture_models = Dictionary[StringName, String]({
 &"screen": "res://art/props/sketchfab/tv.glb",
 &"desk_lamp": "res://art/props/polyhaven/desk_lamp_arm_01.glb",
 &"office_chair": "res://art/props/sketchfab/office_chair.glb",
-&"picture_frame": "res://art/props/polyhaven/standing_picture_frame_01.glb",
 &"throw_pillows": "res://art/props/polyhaven/throw_pillows_01.glb"
 })
 furniture_front_yaw = 0.0
@@ -747,7 +746,9 @@ furniture_top_height = Dictionary[StringName, float]({
 &"yard_table": 74.0
 })
 furniture_turn = Dictionary[StringName, float]({
-&"yard_table": 90.0
+&"yard_table": 90.0,
+&"washer": 90.0,
+&"dryer": 90.0
 })
 yard_models = Dictionary[StringName, StringName]({
 &"team_a/yard_table": &"res://art/props/polyhaven/outdoor_table_chair_set_01.glb",
