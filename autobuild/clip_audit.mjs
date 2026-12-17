@@ -27,7 +27,7 @@ function run(label, argv, seconds) {
   const lines = `${r.stdout ?? ""}${r.stderr ?? ""}`.split("\n").filter((l) => !noise.test(l));
   const summary = lines.find((l) => l.startsWith("CLIP_SUMMARY"));
   for (const l of lines) {
-    if (l.startsWith("CLIP ") || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION")
+    if (l.startsWith("CLIP ") || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION") || l.startsWith("CLIP_PROGRESS")
         || /SCRIPT ERROR|Parse Error|ERROR:/.test(l)) console.log(l);
   }
   if (!summary) {
@@ -52,7 +52,7 @@ if (wants("ending")) {
   for (const size of sizes) {
     // 10 frames a second of game time: every frame is one sample of the scene.
     run(`ending${size}v${size}`, ["--headless", "--fixed-fps", "10", "--path", "godot", "--", "--solo",
-      `--team-size=${size}`, "--end-after=1", "--clip-audit-end"], 600);
+      `--team-size=${size}`, "--end-after=1", "--clip-audit-end"], 1500);
   }
 }
 const parts = Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(" ");

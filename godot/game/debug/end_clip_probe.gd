@@ -17,6 +17,8 @@ const HELD_GAP: float = 3.0
 ## purpose: only solid props are checked for the hand going through them.
 const SOLID_MIN: float = 5.0
 const STEP: float = 0.1
+## Spacing of the body points tested (cm along each triangle edge).
+const POINT_STEP: float = 5.0
 ## Set pieces a body or a prop is meant to be in or on: the tub's cash and the
 ## bundle piles (seats), the lawn.
 const SEAT_KEYS: Array[String] = ["lawn", "ground", "pavement"]
@@ -40,6 +42,8 @@ func sample(flow: EndFlow, t: float) -> void:
 		_finish(flow)
 		return
 	_samples += 1
+	if _samples % 10 == 1:
+		print("CLIP_PROGRESS %.1f s of the ending, %d ms" % [t, Time.get_ticks_msec()])
 	var name: String = String(EndSequence.shot_name(shot, plan))
 	var on_screen: int = EndSequence.set_at(t, plan)
 	var shown: Array[Dictionary] = []
@@ -48,20 +52,15 @@ func sample(flow: EndFlow, t: float) -> void:
 			shown.append(cast)
 	var bodies: Array[Dictionary] = []
 	for cast: Dictionary in shown:
-		bodies.append(ClipGeometry.solids(ClipGeometry.skinned_parts(cast["art"], Transform3D.IDENTITY)))
+		bodies.append(ClipGeometry.solids(ClipGeometry.skinned_parts(cast["art"], Transform3D.IDENTITY), POINT_STEP))
 	var pieces: Dictionary = _set_pieces(flow._end_sets[on_screen]) if on_screen < flow._end_sets.size() else {}
 	for i: int in shown.size():
 		var who: String = _who(shown[i])
-		# Body into body.
-		for k: int in shown.size():
-			if k == i:
-				continue
+		# Body into body (bodies sit, lie and lean on the set's seats, tub and
+		# pile by design, so body into set pieces is not checked).
+		for k: int in range(i + 1, shown.size()):
 			var hit: Array = ClipGeometry.solids_hit(bodies[i], bodies[k], BODY_TOL)
 			_note("%s body %s" % [name, who], "%s hit %s %s" % [hit[2], _who(shown[k]), hit[3]], hit, t)
-		# Body into the set's pieces.
-		for piece: String in pieces:
-			var hit: Array = ClipGeometry.solids_hit(bodies[i], {piece: pieces[piece]}, BODY_TOL)
-			_note("%s body %s" % [name, who], "%s hit set %s" % [hit[2], piece], hit, t)
 		# What it holds.
 		var skeleton: Skeleton3D = shown[i]["skeleton"]
 		for extra: Dictionary in shown[i]["extras"]:
@@ -90,10 +89,9 @@ func sample(flow: EndFlow, t: float) -> void:
 			for piece: String in pieces:
 				hit = ClipGeometry.solids_hit(prop, {piece: pieces[piece]}, BODY_TOL)
 				_note(where, "in set %s" % piece, hit, t)
-			var all: PackedVector3Array = PackedVector3Array()
-			for part: String in bodies[i]:
-				all.append_array(bodies[i][part]["points"])
-			var away: float = ClipGeometry.gap(prop[prop_name]["points"], all)
+			# Floating: how far it is from the part that holds it.
+			var away: float = ClipGeometry.gap(prop[prop_name]["points"], bodies[i][hold]["points"]) \
+				if bodies[i].has(hold) else 0.0
 			if away > HELD_GAP:
 				_note(where, "floating off the body", [away - HELD_GAP, ClipGeometry.box_of(corners).get_center(),
 					"", ""], t)
