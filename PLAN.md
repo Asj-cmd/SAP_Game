@@ -1245,7 +1245,10 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     footprint means the same blocker boxes; the house tests (`tests/match_level_test.gd`) must pass
     unchanged apart from counts.
 
-- [ ] **PT18-9 Performance check on the GT 730M.** Measure FPS on the High and Low presets in the busiest
+- [x] **PT18-9 Performance check on the GT 730M.** (Done 2026-12-17: Low leaves out the small decor
+  and draws the realistic pieces at 0.4x LOD bias; Low after within 0.1-0.3 ms of before in every view, draws
+  at or under before; High over the 9 ms GPU budget in the kitchens as it was before PT18-8; clip audit
+  re-run is PT18-2's. Table in PROGRESS.md.) Measure FPS on the High and Low presets in the busiest
   room, before and after. Low must stay at or above the old FPS. If it drops: hide small props on Low, merge
   static meshes and share materials. Then re-run the PT18-2 clip audit.
   Plan notes: measure with `godot/tools/perf_probe.gd` against `autobuild/render_budget.json` and

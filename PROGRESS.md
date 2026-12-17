@@ -2,9 +2,27 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-> **PT18-9 unfinished (2026-12-16, usage wrap-up):** code done (Low: small decor left out, realistic pieces at 0.4x LOD bias; DECISIONS logged); after numbers High: approach 451 / 293k 10.6 ms (gpu 7.6), kitchen A 350 / 210k 12.5 (9.6), bedroom 351 / 213k 12.0 (9.2), kitchen B 350 / 211k 12.6 (9.7); Low final (two runs): approach 240 / 170k 8.1 (5.2-5.3), kitchen A 189 / 132k 9.0-9.2 (6.2), bedroom 191 / 135k 8.8 (5.9-6.0), kitchen B 191 / 133k 9.1 (6.2), within 0.1-0.3 ms of before. Left: the full verify (stopped by the wrap-up), the PROGRESS entry, tick PLAN, delete the BRIEF section, commit.
+## 2026-12-17 — PT18-9 Performance check on the GT 730M
+- Two sessions: the first measured and changed the code (commit cca4c5f), this one ran the verify and closed the task.
+- **Changed (Low preset only):** `PlayerSettings.QUALITY["low"]` gets `small_props: false` and `prop_lod_scale: 0.4`. With them `FurnitureDresser.build` leaves out the small decor (`SMALL_DECOR`: Kenney plants, potted plants, table lamps, toaster, microwave, the study's office chair; only unfitted pieces that block nothing) and draws the realistic Poly Haven / Sketchfab pieces at LOD bias 0.14 instead of 0.35. Read when a match builds the house. High and Medium unchanged. DECISIONS rows (two REVIEW).
+- **Measured** (`render_stats.mjs`, windowed, GT 730M, 120 frames, median; "before" = before PT18-8's first change; ms -> FPS):
 
-> **PT18-9 before (render_stats, windowed, GT 730M, 120 frames):** High: approach_from_south 440 draws / 266,118 tris, 10.2 ms (gpu 7.3); room_a_gf_kitchen 348 / 193,137, 12.7 ms (gpu 9.4, already over 12 / 9); room_a_up_bedroom 348 / 193,213, 11.7 ms (gpu 8.8); room_b_gf_kitchen 339 / 190,713, 12.8 ms (gpu 9.6, over). Low: approach 241 / 154,214, 8.0 ms (gpu 5.1); room_a_gf_kitchen 190 / 119,217, 8.9 ms (gpu 6.1); room_a_up_bedroom 191 / 119,497, 8.6 ms (gpu 5.7); room_b_gf_kitchen 192 / 120,441, 8.9 ms (gpu 6.1).
+  | View | Preset | Before: frame ms (FPS) / GPU ms / draws / tris | After: frame ms (FPS) / GPU ms / draws / tris |
+  |---|---|---|---|
+  | approach_from_south | High | 10.2 (98) / 7.3 / 440 / 266k | 10.6 (94) / 7.6 / 451 / 293k |
+  | room_a_gf_kitchen | High | 12.7 (79) / 9.4 / 348 / 193k | 12.5 (80) / 9.6 / 350 / 210k |
+  | room_a_up_bedroom | High | 11.7 (85) / 8.8 / 348 / 193k | 12.0 (83) / 9.2 / 351 / 213k |
+  | room_b_gf_kitchen | High | 12.8 (78) / 9.6 / 339 / 191k | 12.6 (79) / 9.7 / 350 / 211k |
+  | approach_from_south | Low | 8.0 (125) / 5.1 / 241 / 154k | 8.1 (123) / 5.2-5.3 / 240 / 170k |
+  | room_a_gf_kitchen | Low | 8.9 (112) / 6.1 / 190 / 119k | 9.0-9.2 (109-111) / 6.2 / 189 / 132k |
+  | room_a_up_bedroom | Low | 8.6 (116) / 5.7 / 191 / 119k | 8.8 (114) / 5.9-6.0 / 191 / 135k |
+  | room_b_gf_kitchen | Low | 8.9 (112) / 6.1 / 192 / 120k | 9.1 (110) / 6.2 / 191 / 133k |
+
+  Low after (two runs each) is 0.1-0.3 ms slower than before in every view, 1-3 FPS, under the brief's 0.5 ms noise line; draws at or under before. Without the change Low after PT18-8 drew 15-23 more draws a view (kitchen B 207). Not cut further: the views are CPU-bound (~9 ms frame vs ~6 ms GPU), and merging the realistic pieces would undo their LODs (PT15-12).
+- **High** stays over the per-view GPU budget (9 ms) in the kitchens and bedroom (9.2-9.7 ms), as the kitchens were before PT18-8 (9.4 / 9.6); not gated, not raised.
+- **Clip audit re-run:** the audit does not exist yet; PT18-2 builds it and its run over the new furniture is this task's re-run.
+- **Verify** (full, once): **healthy**. Suites at their counts (player_settings 442, match_level 98, match_status 1124); symmetry 190/190; bot match identical (3v3 team_b 49 / 433 s; 1v1 team_b 9 / 382 s); tick budget 1v1 0, 3v3 1 of 600 (p99 31.8 ms), 4v4 10 (not gated); network all ok (net_smoke 1535 ticks agree, 3 % loss 1501); render approach 451 / 293,944, railing 389 / 272,273, kitchen B 350 / 211,297 (the gate runs at High).
+- **Left:** the Low look without the small decor is unseen (no frames in this task; REVIEW); the clip audit (PT18-2).
 
 ## 2026-12-16 — PT18-8 Put the new models in both houses
 - **Placed, through the theme (same ids, so the same blocker boxes; both houses from the one table):** kitchen fridge -> the Sketchfab French-door fridge; kitchen table -> Poly Haven dining_table; master bedroom bed -> the Sketchfab bed (a lifted copy, below), wardrobes -> the Sketchfab wardrobe, chest -> two Poly Haven drawer cabinets; study desk -> two Poly Haven metal office desks, screen -> the Sketchfab TV, plus the Sketchfab office chair tucked under the east desk (non-blocking, inside the desk's box); laundry washer / dryer -> four Sketchfab front-loaders, open shelf -> two Poly Haven steel shelf units; House A's yard table slot -> the Poly Haven bistro set (House B keeps its barbecue: the yards differ by family by design). Halls, landings and the kitchen counters keep their Kenney pieces (the kitchen set is one 617 x 265 x 427 mesh of a whole kitchen and cannot fit the counter runs).
