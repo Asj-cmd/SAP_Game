@@ -52,11 +52,14 @@ func _init() -> void:
 	_puff_mesh.material = _puff_material
 
 ## One plain line, shown LINE_SECONDS, then gone. At most MAX_LINES at once.
-func add_line(text: String) -> void:
+## `tint` (PT18-1): a line naming a player is drawn in their family's colour.
+func add_line(text: String, tint: Color = Color.WHITE) -> void:
 	if not is_inside_tree():
 		return
 	var label: Label = Label.new()
 	label.text = text
+	if tint != Color.WHITE:
+		label.add_theme_color_override(&"font_color", tint)
 	label.modulate = Color(1.0, 1.0, 1.0, LINE_ALPHA)
 	label.theme = UiTheme.current()
 	label.theme_type_variation = UiTheme.HUD
@@ -109,7 +112,3 @@ func puff(parent: Node3D, at: Vector3, count: int) -> void:
 	burst.position = at
 	burst.emitting = true
 	burst.finished.connect(burst.queue_free)
-
-## "dad", "mom", "elder girl": a member id made plain.
-static func member_words(id: StringName) -> String:
-	return String(id).replace("_", " ")

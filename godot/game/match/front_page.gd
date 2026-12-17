@@ -561,9 +561,9 @@ static func date_line(when: Dictionary) -> String:
 	var month: int = clampi(int(when.get("month", 1)), 1, 12)
 	return "%s %d %s %d" % [DAYS[day], int(when.get("day", 1)), MONTHS[month - 1], int(when.get("year", 2026))]
 
-## The photo caption: "Pictured: the Kumar Family (Dad - Ana, Mom - Bot and
-## Daughter - Bot)." from the family's display name and its members' lines;
-## just the family with none.
+## The photo caption: "Pictured: the Kumar Family - Ana (you), Mom (bot) and
+## Jo." from the family's display name and its members' lines (the one naming
+## rule, PT18-1); just the family with none.
 static func pictured_line(family: String, members: Array[String]) -> String:
 	var lead: String = Words.say(&"front_pictured", "Pictured:")
 	if members.is_empty():
@@ -571,7 +571,7 @@ static func pictured_line(family: String, members: Array[String]) -> String:
 	var names: String = members[0]
 	if members.size() > 1:
 		names = "%s and %s" % [", ".join(PackedStringArray(members.slice(0, members.size() - 1))), members.back()]
-	return "%s the %s (%s)." % [lead, family, names]
+	return "%s the %s - %s." % [lead, family, names]
 
 ## What the page says after a save (PT17-7): "Saved to Pictures/Cash Grab/" over
 ## the file name: the folder shortened to its last two parts, two lines. The Open

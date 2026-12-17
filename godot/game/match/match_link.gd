@@ -61,7 +61,8 @@ const WRONG_VERSION: String = "different version"
 
 ## PA-3: one `seat_news` item as the HUD's event line (words.cfg).
 static func news_line(item: Array, grace_seconds: int) -> String:
-	var who: String = String(item[1]) if String(item[1]) != "" else LobbyState.DEFAULT_PLAYER
+	# PT18-1: a human, named by the one naming rule ("Sam", "Player").
+	var who: String = FamilyLineup.player_text("", String(item[1]), false, false)
 	match item[0]:
 		&"dropped":
 			return Words.fill(&"seat_dropped", "%s dropped. A bot takes over in %d s", [who, grace_seconds])

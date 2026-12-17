@@ -256,26 +256,24 @@ static func frame(spawns: Array[Vector3], indoors: Vector3, ground_lift: float) 
 		else Vector3(0.0, 0.0, signf(away.z))
 	return [middle, out]
 
-## How a body is named wherever a player is named (PT5-1): "<Role> - <name>",
-## " (you)" after the local player's own name, "<Role> - Bot" for a bot; a
-## player with no name is "Player". "Dad - Sam (you)", "Mom - Bot".
+## THE naming rule (PT18-1), used wherever a player is named (lineup, lobby
+## cards, event lines, HUD, MVP, receipt, newspaper): a human is their name, each
+## word's first letter capitalised as family names are (PT10-8), " (you)" after
+## the local player's; a player with no name is "Player"; a bot is its role and
+## "(bot)". "Sam", "Sam (you)", "Daughter (bot)". `role` follows Kid Swap
+## (`slot_words`). Words `seat_you` / `name_bot` in words.cfg.
 static func player_text(role: String, shown: String, is_you: bool, is_bot: bool) -> String:
 	if is_bot:
-		return "%s - Bot" % role
-	var who: String = shown if shown != "" else LobbyState.DEFAULT_PLAYER
-	return "%s - %s%s" % [role, who, " (you)" if is_you else ""]
+		return "%s %s" % [role, Words.say(&"name_bot", "(bot)")]
+	var who: String = FamilyNames.capitalise(shown.strip_edges()) if shown.strip_edges() != "" \
+		else LobbyState.DEFAULT_PLAYER
+	return "%s %s" % [who, Words.say(&"seat_you", "(you)")] if is_you else who
 
-## How the newspaper names a member (PT17-7, REVIEW): "Dad (Sam)" for a named
-## human, the bare role ("Mom") for a bot or a player with no name typed. No
-## "(you)" and no "Bot": the saved picture is shared.
-static func paper_name(role: String, shown: String, is_bot: bool) -> String:
-	if is_bot or shown == "" or shown == LobbyState.DEFAULT_PLAYER:
-		return role
-	return "%s (%s)" % [role, shown]
-
-## Every member of `team_id` named for the newspaper (`paper_name`), in slot
-## order, from the lobby view; `my_team` / `my_slot` / `own_name` name the local
-## player until the view does, as in `roster`.
+## Every member of `team_id` named for the newspaper, in slot order, from the
+## lobby view, by the one rule (`player_text`; PT18-1 replaced PT17-7's "Dad
+## (Sam)"); an empty seat is named as a bot, as the photo draws one there.
+## `my_team` / `my_slot` / `own_name` name the local player until the view does,
+## as in `roster`.
 static func paper_roster(view: LobbyState, team_id: StringName, my_team: StringName, my_slot: int,
 		own_name: String = "") -> Array[String]:
 	var lines: Array[String] = []
@@ -293,7 +291,7 @@ static func paper_roster(view: LobbyState, team_id: StringName, my_team: StringN
 		var you: bool = team_id == my_team and seat.slot == my_slot
 		var shown: String = seat.name if seat.name != "" else (own_name if you else "")
 		var bot: bool = seat.occupant != LobbyState.Occupant.HUMAN and not you
-		lines.append(paper_name(role, shown, bot))
+		lines.append(player_text(role, shown, you, bot))
 	return lines
 
 ## The name the lobby view shows for the person in member `slot` of `team_id`,
@@ -307,7 +305,7 @@ static func seat_name(view: LobbyState, team_id: StringName, slot: int) -> Strin
 	return seat.name
 
 ## Every member of `team_id` as the lobby view has them, one `player_text` each
-## in slot order; an empty seat reads "<Role> - (empty)". `my_team` / `my_slot`
+## in slot order; an empty seat reads "<Role> (empty)". `my_team` / `my_slot`
 ## mark the local player, whose own name is `own_name` until the view names them.
 static func roster(view: LobbyState, team_id: StringName, my_team: StringName, my_slot: int,
 		own_name: String = "") -> Array[String]:
@@ -325,7 +323,7 @@ static func roster(view: LobbyState, team_id: StringName, my_team: StringName, m
 		var role: String = words[i] if i < words.size() else "Member %d" % (i + 1)
 		var you: bool = team_id == my_team and seat.slot == my_slot
 		if seat.occupant == LobbyState.Occupant.EMPTY and not you:
-			lines.append("%s - (empty)" % role)
+			lines.append("%s %s" % [role, Words.say(&"name_empty", "(empty)")])
 			continue
 		var shown: String = seat.name if seat.name != "" else (own_name if you else "")
 		lines.append(player_text(role, shown, you, seat.occupant == LobbyState.Occupant.BOT and not you))

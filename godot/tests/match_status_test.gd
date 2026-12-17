@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1124 # +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1128 # +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -111,44 +111,50 @@ func _test_map_pointers() -> void:
 					% [label, heading[0], tip, tick, heading[1]])
 
 ## PT5-1: how a body is named in the lineup, the lobby and the results, from the
-## lobby state: "<Role> - <name>", " (you)" for the local player, "Bot" for bots.
+## lobby state by the one naming rule (PT18-1): "<name>", " (you)" for the local player, "<Role> (bot)" for bots.
 func _test_player_labels() -> void:
 	print("=== Player labels ===")
 	var h: LobbyState.Occupant = LobbyState.Occupant.HUMAN
 	var b: LobbyState.Occupant = LobbyState.Occupant.BOT
 	var e: LobbyState.Occupant = LobbyState.Occupant.EMPTY
 	# role, shown name, you?, bot?, expected
+	# PT18-1, the one naming rule: role, shown name, you?, bot?, expected
 	var texts: Array[Array] = [
-		["Dad", "Sam", true, false, "Dad - Sam (you)"],
-		["Mom", "Alex", false, false, "Mom - Alex"],
-		["Daughter", "", false, true, "Daughter - Bot"],
-		["Son", "", false, false, "Son - Player"],
-		["Son", "", true, false, "Son - Player (you)"],
+		["Dad", "Sam", true, false, "Sam (you)"],
+		["Mom", "Alex", false, false, "Alex"],
+		["Daughter", "aj", true, false, "Aj (you)"],
+		["Mom", "van der berg", false, false, "Van Der Berg"],
+		["Daughter", "", false, true, "Daughter (bot)"],
+		["Son", "Sam", false, true, "Son (bot)"],
+		["Son", "", false, false, "Player"],
+		["Son", "", true, false, "Player (you)"],
 	]
 	for row: Array in texts:
 		var got: String = FamilyLineup.player_text(row[0], row[1], row[2], row[3])
 		_count(got == row[4], "player_text %s: expected '%s', got '%s'" % [row, row[4], got])
-	# PT17-7: the newspaper's names: role, shown name, bot?, expected
-	for row: Array in [["Dad", "Sam", false, "Dad (Sam)"], ["Mom", "", true, "Mom"], ["Daughter", "", false, "Daughter"],
-			["Son", LobbyState.DEFAULT_PLAYER, false, "Son"], ["Mom", "Alex", true, "Mom"]]:
-		var named: String = FamilyLineup.paper_name(row[0], row[1], row[2])
-		_count(named == row[3], "paper_name %s: got '%s'" % [row, named])
-	# case, team_a seats [occupant, name] in slot order, my slot, own name, expected roster
+	# The lobby's seat cards say the same: mine, occupant, name, own name, role, expected
+	for row: Array in [[true, h, "sam", "sam", "Dad", "Sam (you)"], [true, h, "", "Jo", "Mom", "Jo (you)"],
+			[false, h, "alex", "", "Mom", "Alex"], [false, h, "", "", "Son", "Player"],
+			[false, b, "", "", "Daughter", "Daughter (bot)"], [false, e, "", "", "Son", "Empty"]]:
+		var seat: LobbyState.Seat = LobbyState.Seat.make(&"team_a", 0, row[1], false, row[2])
+		var who: String = LobbyPanel.seat_state(seat, true, row[0], row[3], row[4])["who"]
+		_count(who == row[5], "seat card %s: expected '%s', got '%s'" % [row, row[5], who])
+	# case, team_a seats [occupant, name] in slot order, my slot, own name, expected roster, expected newspaper
 	var rosters: Array[Array] = [
 		["solo 3v3: you and two bots", [[h, "Sam"], [b, ""], [b, ""]], 0, "Sam",
-			["Dad - Sam (you)", "Mom - Bot", "Daughter - Bot"], ["Dad (Sam)", "Mom", "Daughter"]],
+			["Sam (you)", "Mom (bot)", "Daughter (bot)"], ["Sam (you)", "Mom (bot)", "Daughter (bot)"]],
 		["solo with no name typed", [[b, ""], [h, "Player"], [b, ""]], 1, "Player",
-			["Dad - Bot", "Mom - Player (you)", "Daughter - Bot"], ["Dad", "Mom", "Daughter"]],
+			["Dad (bot)", "Player (you)", "Daughter (bot)"], ["Dad (bot)", "Player (you)", "Daughter (bot)"]],
 		["3v3 online: two named guests and a bot, seen by the second", [[h, "Sam"], [h, "Alex"], [b, ""]], 1, "Alex",
-			["Dad - Sam", "Mom - Alex (you)", "Daughter - Bot"], ["Dad (Sam)", "Mom (Alex)", "Daughter"]],
+			["Sam", "Alex (you)", "Daughter (bot)"], ["Sam", "Alex (you)", "Daughter (bot)"]],
 		["3v3 online: a duplicate numbered by the host", [[h, "Sam"], [h, "Sam 2"], [b, ""]], 1, "Sam",
-			["Dad - Sam", "Mom - Sam 2 (you)", "Daughter - Bot"], ["Dad (Sam)", "Mom (Sam 2)", "Daughter"]],
+			["Sam", "Sam 2 (you)", "Daughter (bot)"], ["Sam", "Sam 2 (you)", "Daughter (bot)"]],
 		["a guest before the host's copy names it", [[h, "Sam"], [h, ""], [e, ""]], 1, "Alex",
-			["Dad - Sam", "Mom - Alex (you)", "Daughter - (empty)"], ["Dad (Sam)", "Mom (Alex)", "Daughter"]],
+			["Sam", "Alex (you)", "Daughter (empty)"], ["Sam", "Alex (you)", "Daughter (bot)"]],
 		["a rejoined guest, seen by the host", [[h, "Host"], [h, "Sam"], [b, ""], [e, ""]], 0, "Host",
-			["Dad - Host (you)", "Mom - Sam", "Daughter - Bot", "Son - (empty)"], ["Dad (Host)", "Mom (Sam)", "Daughter", "Son"]],
+			["Host (you)", "Sam", "Daughter (bot)", "Son (empty)"], ["Host (you)", "Sam", "Daughter (bot)", "Son (bot)"]],
 		["a guest away, a bot holding its seat", [[h, "Host"], [b, ""], [b, ""]], 0, "Host",
-			["Dad - Host (you)", "Mom - Bot", "Daughter - Bot"], ["Dad (Host)", "Mom", "Daughter"]],
+			["Host (you)", "Mom (bot)", "Daughter (bot)"], ["Host (you)", "Mom (bot)", "Daughter (bot)"]],
 	]
 	for row: Array in rosters:
 		var view: LobbyState = LobbyState.new()
@@ -862,9 +868,9 @@ func _test_end_scenes() -> void:
 	_test_stride_rule()
 	# The photo caption names the winners who played.
 	for row: Array in [[[] as Array[String], "Pictured: the Kumar Family."],
-			[["Dad (Ana)"] as Array[String], "Pictured: the Kumar Family (Dad (Ana))."],
-			[["Dad (Ana)", "Mom", "Daughter (Jo)"] as Array[String],
-				"Pictured: the Kumar Family (Dad (Ana), Mom and Daughter (Jo))."]]:
+			[["Ana (you)"] as Array[String], "Pictured: the Kumar Family - Ana (you)."],
+			[["Ana", "Mom (bot)", "Jo"] as Array[String],
+				"Pictured: the Kumar Family - Ana, Mom (bot) and Jo."]]:
 		var got: String = FrontPage.pictured_line("Kumar Family", row[0])
 		_count(got == row[1], "pictured line for %s: '%s'" % [row[0], got])
 	# PT17-7: the saved path on two lines, the folder shortened to its last two parts.
@@ -1138,24 +1144,24 @@ func _test_results_print() -> void:
 		["patel", "McKumar", {&"team_a": [1, 2], &"team_b": [3, 4]},
 			{1: stat.call(2, 0, 40.0, 0, 2), 2: stat.call(2, 1, 35.5, 1, 0, 2), 3: stat.call(1, 2, 20.0, 3, 4, 0, 8.0),
 				4: stat.call(0, 0, 0.0, 1, 1)},
-			{3: "Dad - Raj"},
+			{3: "Raj"},
 			[raid.call(1, &"team_b", 3, 5), raid.call(2, &"", 2, 2), raid.call(2, &"team_b", 1, 6)], &"team_b", "Too late.",
 			[shop, "R", "A:Raid 1 · McKumar Family|3 – 5", "A:Raid 2 · Draw|2 – 2", "A:Raid 3 · McKumar Family|1 – 6", "R",
 				"H:Patel Family|McKumar Family", "T:Busts made|1|4", "T:Rescues|1|2", "T:Time in jail|1:15|0:20", "R",
 				"B:TOTAL BUNDLES|6|13", "X:WINNER · MCKUMAR FAMILY",
-				"M:MVP · Dad - Raj · 3 busts · 2 rescues · 4 bundles moved", "C:Fastest getaway · Dad - Raj · 8.0 s",
+				"M:MVP · Raj · 3 busts · 2 rescues · 4 bundles moved", "C:Fastest getaway · Raj · 8.0 s",
 				"O:Too late."]],
 		# 3v3 with a drawn raid, default names; 90 s in jail (1.5) beats a 16 s
 		# getaway (1.25); 1 dropped never counts; no sign-off.
 		["", "", {&"team_a": [1, 2, 3], &"team_b": [4, 5, 6]},
 			{1: stat.call(1, 0, 90.0, 2, 0), 2: stat.call(0, 0, 0.0, 0, 0), 3: stat.call(0, 1, 0.0, 0, 0),
 				4: stat.call(0, 0, 0.0, 1, 0), 5: stat.call(2, 0, 10.0, 0, 0, 1), 6: stat.call(1, 0, 12.0, 0, 0, 0, 16.0)},
-			{1: "Dad - Bot", 6: "Son - Bot"},
+			{1: "Dad (bot)", 6: "Son (bot)"},
 			[raid.call(1, &"team_a", 7, 2), raid.call(2, &"", 4, 4), raid.call(2, &"team_a", 7, 6)], &"team_a", "",
 			[shop, "R", "A:Raid 1 · %s|7 – 2" % d_a, "A:Raid 2 · Draw|4 – 4", "A:Raid 3 · %s|7 – 6" % d_a, "R",
 				"H:%s|%s" % [d_a, d_b], "T:Busts made|3|1", "T:Rescues|1|0", "T:Time in jail|1:30|0:22", "R",
-				"B:TOTAL BUNDLES|18|12", "X:WINNER · " + d_a.to_upper(), "M:MVP · Dad - Bot · 2 busts",
-				"C:Longest in jail · Dad - Bot · 1:30"]],
+				"B:TOTAL BUNDLES|18|12", "X:WINNER · " + d_a.to_upper(), "M:MVP · Dad (bot) · 2 busts",
+				"C:Longest in jail · Dad (bot) · 1:30"]],
 		# 4v4 where nobody scored and no raid ended: no raid lines, zeros, DRAWN,
 		# "nobody scored", no record line.
 		["A", "b", {&"team_a": [1, 2, 3, 4], &"team_b": [5, 6, 7, 8]}, {}, {}, [], &"", "Bye.",

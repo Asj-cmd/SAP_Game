@@ -1035,16 +1035,17 @@ func _clear_lineup_cast() -> void:
 	for view: MeshInstance3D in _actor_views.values():
 		view.visible = not hidden
 
-## Who plays a body in the lineup (PT5-1): "<Role> - <name>", with " (you)" for
-## this machine's player and "Bot" for a bot. The name is the lobby state's (the
-## host's copy on a guest), else this player's own typed name, else "Player".
+## Who plays a body in the lineup, by the one naming rule (PT18-1,
+## `FamilyLineup.player_text`): "Sam", "Sam (you)", "Daughter (bot)". The name is
+## the lobby state's (the host's copy on a guest), else this player's own typed
+## name, else "Player".
 func _lineup_player(role: String, entity: SimEntity, mine: int) -> String:
 	var shown: String = FamilyLineup.seat_name(link.lobby_view(), entity.team, entity.slot)
 	if shown == "" and entity.id == mine:
 		shown = PlayerSettings.current().shown_name()
 	return FamilyLineup.player_text(role, shown, entity.id == mine, entity.is_bot and entity.id != mine)
 
-## Every member of `team_id` and who plays them (PT5-1), "Dad - Sam (you)", from
+## Every member of `team_id` and who plays them (PT5-1), "Sam (you)", from
 ## the lobby state; for the lobby panel, the results card and the debug HUD.
 func _roster_of(team_id: StringName) -> Array[String]:
 	if link == null:

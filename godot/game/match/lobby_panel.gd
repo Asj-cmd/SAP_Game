@@ -433,7 +433,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 	if selected:
 		var chosen_seat: LobbyState.Seat = view.seat_at(_sel_team, _sel_slot)
 		_kick.text = Words.fill(&"lobby_kick", "Kick %s",
-			[chosen_seat.name if chosen_seat.name != "" else "player"])
+			[FamilyLineup.player_text("", chosen_seat.name, false, false)])
 	var mine_picked: bool = false
 	for team_id: StringName in _cards:
 		var slots: Array[int] = []
@@ -453,7 +453,8 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 			var seat: LobbyState.Seat = view.seat_at(team_id, slots[i])
 			var member: FamilyMember = ArtTheme.current().member_of(team_id, seat.slot)
 			var mine: bool = team_id == own_team and seat.slot == my_slot
-			var state: Dictionary = seat_state(seat, team_id == own_team, mine, own_name)
+			var role: String = words[i] if i < words.size() else "Member %d" % (i + 1)
+			var state: Dictionary = seat_state(seat, team_id == own_team, mine, own_name, role)
 			if mine and seat.chosen:
 				mine_picked = true
 			# PT11-7: the host may click another player's card (to select it) and,
@@ -486,21 +487,23 @@ static func seat_ping(seat: LobbyState.Seat, mine: bool, own_ping: int) -> Dicti
 	return {"text": MatchLink.ping_text(ms), "colour": MatchLink.ping_colour(MatchLink.ping_band(ms))}
 
 ## What one seat card says and whether the player may click it (PT8-4): `who` is
-## the holder's name ("(you)" added on your own), "Bot" or "Empty"; `open` is
-## false on your own seat, on a member another player picked, and on any
-## person's seat of the other family (players never swap across families).
-static func seat_state(seat: LobbyState.Seat, own_family: bool, mine: bool, own_name: String) -> Dictionary:
+## the holder by the one naming rule (PT18-1, `FamilyLineup.player_text`: "Sam",
+## "Sam (you)", "<role> (bot)") or "Empty"; `open` is false on your own seat, on a
+## member another player picked, and on any person's seat of the other family
+## (players never swap across families).
+static func seat_state(seat: LobbyState.Seat, own_family: bool, mine: bool, own_name: String,
+		role: String = "") -> Dictionary:
 	var who: String = Words.say(&"seat_empty", "Empty")
 	var open: bool = true
 	if mine:
 		var shown: String = seat.name if seat.name != "" else own_name
-		who = "%s %s" % [shown, Words.say(&"seat_you", "(you)")] if shown != "" else Words.say(&"seat_you", "(you)")
+		who = FamilyLineup.player_text(role, shown, true, false)
 		open = not seat.chosen
 	elif seat.occupant == LobbyState.Occupant.HUMAN:
-		who = seat.name if seat.name != "" else "a player"
+		who = FamilyLineup.player_text(role, seat.name, false, false)
 		open = own_family and not seat.chosen
 	elif seat.occupant == LobbyState.Occupant.BOT:
-		who = Words.say(&"seat_bot", "Bot")
+		who = FamilyLineup.player_text(role, "", false, true)
 	return {"who": who, "open": open}
 
 # ---- the member card (PT8-4; also the menu's single player card) ----

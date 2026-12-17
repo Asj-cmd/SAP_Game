@@ -518,7 +518,8 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 			main.audio.play(&"grab", entity.position, entity_id == mine)
 			var ground: ZoneDef = truth.zone_at(entity.position)
 			if ground != null and ground.owner_team != &"" and ground.owner_team != entity.team:
-				main.feedback.add_line(Words.fill(&"took", "%s took cash", [_who_text(entity, mine)]))
+				main.feedback.add_line(Words.fill(&"took", "%s took cash", [_who_text(entity, mine)]),
+					_who_tint(entity))
 			if _anim_log:
 				print("anim grab  %s:%d  t=%.1f" % [entity.team, entity.slot,
 					truth.tick * SimWorld.SECONDS_PER_TICK])
@@ -649,13 +650,20 @@ func _spot_carriers(truth: SimWorld, mine: int) -> void:
 			print("anim spotted  %s:%d by %d  t=%.1f" % [carrier.team, carrier.slot, spotter,
 				truth.tick * SimWorld.SECONDS_PER_TICK])
 
-## "You", or "<family> <member>" (for example "<family> dad").
-func _who_text(entity: SimEntity, mine: int) -> String:
-	if entity.id == mine:
-		return "You"
-	var member: FamilyMember = ArtTheme.current().member_of(entity.team, entity.slot)
-	var word: String = GameFeedback.member_words(member.id) if member != null else "player"
-	return "%s %s" % [FamilyNames.name_of(entity.team), word]
+## Who an event line names, by the one naming rule (PT18-1, `FamilyLineup.
+## player_text` through the lobby roster): "Sam", "Sam (you)", "Daughter (bot)".
+## The line is tinted in the family's colour (`_who_tint`), which says the side.
+func _who_text(entity: SimEntity, _mine: int) -> String:
+	var roster: Array[String] = main._roster_of(entity.team)
+	if entity.slot >= 0 and entity.slot < roster.size():
+		return roster[entity.slot]
+	var words: Array[String] = FamilyLineup.slot_words(entity.team, entity.slot + 1)
+	return FamilyLineup.player_text(words[entity.slot] if entity.slot >= 0 and entity.slot < words.size()
+		else "Player", "", false, entity.is_bot)
+
+## The family colour an event line about `entity` is drawn in (PT18-1).
+func _who_tint(entity: SimEntity) -> Color:
+	return ArtTheme.current().family_colours.get(entity.team, Color.WHITE)
 
 ## Event line, puff, and for your own body the cut and the camera nudge (P5-4).
 func _feedback_body(truth: SimWorld, victim: int, mine: int, caught: bool) -> void:
@@ -670,7 +678,7 @@ func _feedback_body(truth: SimWorld, victim: int, mine: int, caught: bool) -> vo
 			else Words.say(&"freed_you", "You were freed"))
 	else:
 		main.feedback.add_line(Words.fill(&"busted", "%s was caught", [who]) if caught
-			else Words.fill(&"freed", "%s was freed", [who]))
+			else Words.fill(&"freed", "%s was freed", [who]), _who_tint(entity))
 	var at: Vector3 = _anim_last_seen.get(victim, entity.position) if caught else entity.position
 	main.feedback.puff(main, at, GameFeedback.PUFF_COUNT if caught else GameFeedback.PUFF_COUNT_SMALL)
 	if own:

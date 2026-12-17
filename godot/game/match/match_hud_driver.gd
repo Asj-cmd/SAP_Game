@@ -229,7 +229,8 @@ func jail_lines() -> PackedStringArray:
 		lines.append(Words.fill(&"jail_help_coming", "Help is coming: %s", [_member_text(truth, help_id)]))
 	return lines
 
-## "<Role> - <name>" for a body, from the lobby roster (PT15-2's role words).
+## A body named by the one naming rule (PT18-1: "Sam", "Daughter (bot)"), from
+## the lobby roster.
 func _member_text(world: SimWorld, entity_id: int) -> String:
 	var entity: SimEntity = world.get_entity(entity_id)
 	if entity == null:
