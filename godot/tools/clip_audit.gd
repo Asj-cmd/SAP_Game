@@ -564,9 +564,12 @@ func _check_doors() -> void:
 	var shells: Array[MeshInstance3D] = ShellBuilder.build(_level, _theme, skip)
 	var floor_y: float = _ground.end.y + ShellBuilder.GROUND_LIFT
 	var faces: PackedVector3Array = PackedVector3Array()
+	var everything: PackedVector3Array = PackedVector3Array()
 	for shell: MeshInstance3D in shells:
 		var tris: PackedVector3Array = PackedVector3Array()
 		_tris(shell, Transform3D.IDENTITY, tris)
+		everything.append_array(tris)
+		_collect_flat(shell)
 		for t: int in range(0, tris.size(), 3):
 			var n: Vector3 = (tris[t + 1] - tris[t]).cross(tris[t + 2] - tris[t])
 			if n.length() <= 0.0 or absf(n.normalized().y) < 0.9:
@@ -649,6 +652,221 @@ func _check_doors() -> void:
 			_find("doorway%s" % _xyz(box.get_center()), lo, "floor-gap-%d-points" % gaps.size(),
 				"lawn(to %s)" % _xyz(hi), maxf(hi.x - lo.x, hi.z - lo.z))
 	print("doors: %d ground-floor openings, %d samples, %d floor faces" % [doors, samples, faces.size() / 3])
+	_wall_slits(everything)
+	_fighting()
+
+## Two drawn faces in one plane, facing the same way, overlapping: the depth
+## buffer cannot order them and they flicker in thin stripes (z-fighting). Every
+## axis-aligned triangle of the shell, by plane (to 0.05 cm); overlap sampled on
+## a 6 x 6 grid over the two triangles' common box, over 2 cm^2.
+var _planes: Dictionary = {}
+var _surface_names: Array[String] = []
+
+func _collect_flat(shell: MeshInstance3D) -> void:
+	var mesh: Mesh = shell.mesh
+	for s: int in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(s)
+		var label: String = "surface%d" % s
+		var standard: StandardMaterial3D = material as StandardMaterial3D
+		if standard != null:
+			label = "%s#%s" % [standard.resource_name if standard.resource_name != "" else "mat",
+				standard.albedo_color.to_html(false)]
+		var id: int = _surface_names.size()
+		_surface_names.append("%s/%s" % [shell.name, label])
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			index = arrays[Mesh.ARRAY_INDEX]
+		var count: int = index.size() if index.size() > 0 else verts.size()
+		for t: int in range(0, count, 3):
+			var a: Vector3 = shell.transform * verts[index[t] if index.size() > 0 else t]
+			var b: Vector3 = shell.transform * verts[index[t + 1] if index.size() > 0 else t + 1]
+			var c: Vector3 = shell.transform * verts[index[t + 2] if index.size() > 0 else t + 2]
+			var n: Vector3 = (b - a).cross(c - a)
+			if n.length() < 0.01:
+				continue
+			n = n.normalized()
+			var axis: int = -1
+			for k: int in 3:
+				if absf(n[k]) > 0.999:
+					axis = k
+			if axis < 0:
+				continue
+			var u: int = (axis + 1) % 3
+			var w: int = (axis + 2) % 3
+			var key: String = "%d|%d|%d" % [axis, int(signf(n[axis])), roundi(a[axis] * 20.0)]
+			if not _planes.has(key):
+				_planes[key] = []
+			(_planes[key] as Array).append([Vector2(a[u], a[w]), Vector2(b[u], b[w]), Vector2(c[u], c[w]), id, a[axis]])
+
+func _fighting() -> void:
+	var found: Dictionary = {}
+	var compared: int = 0
+	for key: String in _planes:
+		var list: Array = _planes[key]
+		var axis: int = int(key.get_slice("|", 0))
+		for i: int in list.size():
+			var ta: Array = list[i]
+			var ba: Rect2 = Rect2(ta[0], Vector2.ZERO).expand(ta[1]).expand(ta[2])
+			for k: int in range(i + 1, list.size()):
+				var tb: Array = list[k]
+				var bb: Rect2 = Rect2(tb[0], Vector2.ZERO).expand(tb[1]).expand(tb[2])
+				var common: Rect2 = ba.intersection(bb)
+				if common.size.x <= 0.2 or common.size.y <= 0.2:
+					continue
+				var shared: int = 0
+				for p: Vector2 in [ta[0], ta[1], ta[2]]:
+					for q: Vector2 in [tb[0], tb[1], tb[2]]:
+						if p.distance_to(q) < 0.01:
+							shared += 1
+				# One material over itself draws the same colour: no visible flicker.
+				if ta[3] == tb[3] or _surface_names[ta[3]].get_slice("/", 1) == _surface_names[tb[3]].get_slice("/", 1):
+					continue
+				compared += 1
+				var inside: int = 0
+				for gx: int in 6:
+					for gy: int in 6:
+						var p: Vector2 = common.position + common.size * Vector2((float(gx) + 0.5) / 6.0,
+							(float(gy) + 0.5) / 6.0)
+						if _in_tri(p, ta) and _in_tri(p, tb):
+							inside += 1
+				var area: float = common.get_area() * float(inside) / 36.0
+				if area <= 2.0:
+					continue
+				var u: int = (axis + 1) % 3
+				var w: int = (axis + 2) % 3
+				var at: Vector3 = Vector3.ZERO
+				at[axis] = ta[4]
+				at[u] = common.get_center().x
+				at[w] = common.get_center().y
+				var label: String = "%s vs %s" % [_surface_names[ta[3]], _surface_names[tb[3]]]
+				var spot: String = "%s|%s" % [label, _xyz((at / 50.0).round() * 50.0)]
+				if not found.has(spot) or (found[spot] as Array)[1] < area:
+					found[spot] = [at, area, label]
+	for spot: String in found:
+		var row: Array = found[spot]
+		_find("shell", row[0], "coplanar-face", "%s (%.0f cm2)" % [row[2], row[1]], 0.0)
+	print("doors: %d coplanar triangle pairs compared in %d planes" % [compared, _planes.size()])
+
+static func _in_tri(p: Vector2, t: Array) -> bool:
+	var a: Vector2 = t[0]
+	var b: Vector2 = t[1]
+	var c: Vector2 = t[2]
+	var d1: float = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y)
+	var d2: float = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y)
+	var d3: float = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)
+	return not ((d1 < 0.0 or d2 < 0.0 or d3 < 0.0) and (d1 > 0.0 or d2 > 0.0 or d3 > 0.0))
+
+## See-through slits round every opening, every floor: looking straight through
+## the wall (along its thin axis) beside and over the opening, a line of sight
+## that meets no drawn face between the wall's two sides (casings included) is a
+## slit, where the wall is solid (a face missing) or where two wall pieces leave
+## a gap of air under 4 cm. Sampled 0.2 across the slit's way, 5 along it, both
+## ways (vertical and horizontal slits).
+func _wall_slits(tris: PackedVector3Array) -> void:
+	var openings: int = 0
+	var samples: int = 0
+	for box: AABB in _walls:
+		if box.size.y > 300.0 or minf(box.size.x, box.size.z) > 31.0:
+			continue
+		var under: Vector3 = box.get_center()
+		under.y = box.position.y - 1.0
+		if _solid(under):
+			continue
+		var floor_top: float = -INF
+		for other: AABB in _blockers:
+			if other.end.y <= box.position.y and other.position.x < under.x and other.end.x > under.x \
+					and other.position.z < under.z and other.end.z > under.z:
+				floor_top = maxf(floor_top, other.end.y)
+		if floor_top == -INF or box.position.y - floor_top < 100.0:
+			continue
+		openings += 1
+		var thin: int = 0 if box.size.x < box.size.z else 2
+		var along: int = 2 if thin == 0 else 0
+		var lo: float = box.position[thin] - (ShellBuilder.GROUND_LIFT + 2.5)
+		var hi: float = box.end[thin] + 2.5
+		var region: Rect2 = Rect2(box.position[along] - 60.0, floor_top + 2.0, box.size[along] + 120.0,
+			box.end.y - floor_top - 4.0)
+		# The faces that look along `thin` inside the wall's span, as (along, y) triangles.
+		var flat: PackedVector2Array = PackedVector2Array()
+		for t: int in range(0, tris.size(), 3):
+			var n: Vector3 = (tris[t + 1] - tris[t]).cross(tris[t + 2] - tris[t])
+			if n.length() <= 0.0 or absf(n.normalized()[thin]) < 0.9:
+				continue
+			var c: float = tris[t][thin]
+			if c < lo or c > hi:
+				continue
+			var tri: PackedVector2Array = PackedVector2Array([Vector2(tris[t][along], tris[t].y),
+				Vector2(tris[t + 1][along], tris[t + 1].y), Vector2(tris[t + 2][along], tris[t + 2].y)])
+			var bound: Rect2 = Rect2(tri[0], Vector2.ZERO).expand(tri[1]).expand(tri[2])
+			if bound.intersects(region, true):
+				flat.append_array(tri)
+		var near: Array[AABB] = []
+		var reach: AABB = box.grow(70.0)
+		reach = reach.merge(AABB(Vector3(reach.position.x, floor_top - 5.0, reach.position.z), Vector3.ZERO))
+		for other: AABB in _blockers:
+			if other != _ground and other.intersects(reach):
+				near.append(other)
+		var gaps: Array[Vector3] = []
+		var mid: float = (box.position[thin] + box.end[thin]) * 0.5
+		for fine_along: bool in [true, false]:
+			var a: float = region.position.x
+			while a <= region.end.x:
+				var y: float = region.position.y
+				while y <= region.end.y:
+					var here: Vector2 = Vector2(a, y)
+					if fine_along:
+						y += 10.0
+					else:
+						y += 0.2
+					samples += 1
+					# The opening's own air.
+					if a > box.position[along] + 0.5 and a < box.end[along] - 0.5 and here.y < box.position.y - 0.5:
+						continue
+					var p: Vector3 = Vector3.ZERO
+					p[thin] = mid
+					p[along] = here.x
+					p.y = here.y
+					var solid: bool = _solid_in(near, p)
+					if not solid:
+						var step: Vector3 = Vector3.ZERO
+						if fine_along:
+							step[along] = 2.0
+						else:
+							step.y = 2.0
+						if not (_solid_in(near, p + step) and _solid_in(near, p - step)):
+							continue
+					if not _flat_covered(flat, here):
+						gaps.append(p)
+				a += 0.2 if fine_along else 10.0
+		if not gaps.is_empty():
+			var g0: Vector3 = gaps[0]
+			var g1: Vector3 = gaps[0]
+			for g: Vector3 in gaps:
+				g0 = g0.min(g)
+				g1 = g1.max(g)
+			_find("opening%s" % _xyz(box.get_center()), g0, "see-through-%d-points" % gaps.size(),
+				"wall-slit(to %s)" % _xyz(g1), maxf(maxf(g1.x - g0.x, g1.z - g0.z), g1.y - g0.y))
+	print("doors: %d openings on every floor, %d wall samples for slits" % [openings, samples])
+
+static func _solid_in(boxes: Array[AABB], p: Vector3) -> bool:
+	for box: AABB in boxes:
+		if box.has_point(p):
+			return true
+	return false
+
+static func _flat_covered(flat: PackedVector2Array, p: Vector2) -> bool:
+	for t: int in range(0, flat.size(), 3):
+		var a: Vector2 = flat[t]
+		var b: Vector2 = flat[t + 1]
+		var c: Vector2 = flat[t + 2]
+		var d1: float = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y)
+		var d2: float = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y)
+		var d3: float = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)
+		if not ((d1 < 0.0 or d2 < 0.0 or d3 < 0.0) and (d1 > 0.0 or d2 > 0.0 or d3 > 0.0)):
+			return true
+	return false
 
 func _solid(p: Vector3) -> bool:
 	for box: AABB in _blockers:
