@@ -5,62 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-17: top PROGRESS entry is PT18-1 (not a PT18 picture task), so no frames judged and
 no REDO. Briefed PT18-2, PT18-3, PT18-4. Earlier planner notes are in git history. -->
 
-## PT18-2 — Automated clipping audit
-
-**Approach**
-1. Write `godot/tools/clip_audit.gd` (a headless `SceneTree` tool like `tools/end_pose_probe.gd`, run with
-   `node autobuild/run_tool.mjs clip_audit`), and `autobuild/clip_audit.mjs` that runs it, parses its lines
-   and exits non-zero on any finding. Output: one line per finding, `CLIP <check> <file or node> <x,y,z> <what> hit <what>`,
-   then a `CLIP_SUMMARY` line with counts per check.
-2. **Props**: build the house as the game does (the baked `content/levels/house.tres` plus
-   `FurnitureDresser.build`), take each placed prop's drawn AABB (from its mesh AABBs, not MultiMesh transforms,
-   which headless cannot read back) and check: inside the room, not into walls/floor/ceiling past a 1 cm
-   tolerance, not into another prop, resting on a floor or top (nothing floats > 1 cm), and every blocking
-   prop has its blocker box from `build_house.gd`'s table (rugs and wall dressing exempt).
-3. **Characters**: CPU-skin each member (slots 0-3, as `end_pose_probe.gd` does) in every clip of
-   `art/characters/figure_anims.json` at ~10 samples per clip; sweep the posed box against the collision boxes
-   (`content/collision/world_collision_def.gd`) at sample stances next to walls, door frames, under shelves
-   and on climbable props (headroom). Report only drawn-mesh penetration deeper than 2 cm.
-4. **Thrown bundles**: replay throws (several aims from stances near doors and walls) through the sim's own
-   flight (`sim/systems/carry_system.gd` `_advance_flight`) and sweep the DRAWN bundle box along each tick's
-   segment; the sim treats the bundle as a point, so a drawn half-size can poke through a wall edge.
-5. **Lineup and ending**: build `FamilyLineup` and each `EndSet` with its cast; sample at 10 Hz over the whole
-   scene; check body vs body, body vs held prop (cup, tag, piggy bank, fan), prop vs set pieces.
-6. **Green strings in doorways**: find what draws them (likely lawn showing through a seam between a door frame
-   and the wall or floor slab, as the PT4-1 stair gap was; look in `game/art/shell_builder.gd`), measure the
-   seam gaps in every doorway in both houses and report any > 0.
-7. Fix every finding (art placement first). Re-run until `CLIP_SUMMARY` is 0, or list the leftovers in
-   PROGRESS.md with why. Time the run: if under ~60 s add it to `verify.mjs` (full run only, not `--quick`),
-   else leave it as its own command like the PT16-7 network test and write the last result in PROGRESS.md.
-
-**Already decided**
-- Tolerances: 1 cm for props, 2 cm for skinned bodies (skinning and decimation noise). Log in DECISIONS.
-- The audit is a tool, not a test file; no new `tests/*_test.gd`.
-- Fixes move or resize DRAWN things. If a bundle fix needs the sim (a drawn-size margin in the flight sweep),
-  that changes the bot match: log it as REVIEW in DECISIONS, and expect the bot-match numbers to move once.
-- The ending/lineup parts of the audit must also run on PT18-3, PT18-4 and PT18-5's results later: give
-  the tool `--only=props,bodies,bundles,ending,lineup,doors` so those tasks can run just their part.
-
-**Files likely touched**
-- `godot/tools/clip_audit.gd` (new), `autobuild/clip_audit.mjs` (new)
-- `godot/tools/build_house.gd`, `godot/game/art/furniture_dresser.gd`, `godot/game/art/shell_builder.gd` (fixes)
-- `godot/game/match/end_set.gd`, `godot/game/match/end_flow.gd`, `godot/game/match/family_lineup.gd` (fixes)
-- `godot/sim/systems/carry_system.gd` (only if the bundle sweep needs it)
-- `autobuild/verify.mjs` (if fast enough), `PROGRESS.md`, `DECISIONS.md`
-
-**Done means**
-- `node autobuild/clip_audit.mjs` exits 0 (or every leftover is listed in PROGRESS.md with its reason).
-- After a fix that rebakes the house: `match_level_test` blockers/zones unchanged unless the fix needs it;
-  symmetry probe 190/190.
-- Full `node autobuild/verify.mjs` once at the end, healthy. No frames.
-
-**Do NOT**
-- Capture frames, sheets or sweeps (not a picture task).
-- Use Godot physics bodies or the editor; read the project's own collision boxes and meshes.
-- Retune bots, rooms or furniture choices; only move what clips.
-- Run the clip audit in `--quick`.
-- Remember: a tool script error never quits (memory: scratch tools hang); give `run_tool` a timeout.
-
 ## PT18-3 — Losers' ending scene fixes
 
 **Approach**

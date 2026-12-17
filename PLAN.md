@@ -1302,7 +1302,11 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     the lobby) and use the helper there too. Role words follow PT15-2 (`ArtTheme.member_for`, Kid Swap).
     Tests for the helper: human, human you, bot, Kid Swap on and off.
 
-- [ ] **PT18-2 Automated clipping audit.** Build autobuild/clip_audit.mjs plus a headless Godot tool that
+- [x] **PT18-2 Automated clipping audit.** (Done 2026-12-17: `node autobuild/clip_audit.mjs [--only=...]`,
+  ~12 min, its own command. Fixed: bundles drawn out of walls, washers, table, curtains as valances over the
+  walk-through windows, shelves off standable tops, safe trim, coat rack, body nudge. Last run: props 7,
+  doors 0, bundles 14, bodies 36, lineup 0, ending 8 / 1 (PT18-3 / PT18-4's), each listed with its reason in
+  PROGRESS.md.) Build autobuild/clip_audit.mjs plus a headless Godot tool that
   reports overlaps as a list of file, position and what hit what. It must check:
   - props against walls, floors and each other (every prop has collision; nothing floats);
   - every character in every animation next to walls, door frames, under shelves and on climbable
