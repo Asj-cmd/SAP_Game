@@ -1227,7 +1227,11 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     blocker is a box (or a few boxes) fitted to its real size in that table, never a trimesh and never
     inside the art file. Add a check that every imported piece is within 10% of its real-world size.
 
-- [ ] **PT18-8 Put the new models in both houses.** Replace the blocky Kenney furniture room by room:
+- [x] **PT18-8 Put the new models in both houses.** (Done 2026-12-16: fridge, dining table, dresser,
+  open shelf, washers, lifted bed, wardrobe, desk, screen, office chair and the yard table set placed in both
+  houses through the theme, same 301 blockers; no living room / bathroom exists, so those models are
+  unplaced (REVIEW in DECISIONS); render gate raised a little after cuts; pictures in
+  `autobuild/slice/pt18/PT18-8/`.) Replace the blocky Kenney furniture room by room:
   bedrooms, living room, kitchen, bathroom, laundry, study and the outside props. Keep both houses mirrored,
   so each family gets identical placement. The look is a rich, modern home; characters stay as they are.
   Keep these unchanged: vaults, jail, climbable props, hiding spots and paths. Any replacement must keep the

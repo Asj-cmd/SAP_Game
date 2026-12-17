@@ -7,7 +7,7 @@
     "--units=m",
     "--yaw=90",
     "--atlas",
-    "--max-tris=2000",
+    "--max-tris=5000",
     "--keep-textures"
   ]
 }

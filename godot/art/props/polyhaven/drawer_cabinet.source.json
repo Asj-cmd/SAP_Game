@@ -5,7 +5,7 @@
   "flags": [
     "--out=res://art/props/polyhaven/drawer_cabinet.glb",
     "--units=m",
-    "--max-tris=1500",
+    "--max-tris=4000",
     "--keep-textures"
   ]
 }
