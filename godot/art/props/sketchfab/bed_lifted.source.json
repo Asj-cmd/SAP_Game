@@ -1,0 +1,13 @@
+{
+  "src": "autobuild/Incoming/sketchfab/poliform_bed.glb",
+  "url": "https://sketchfab.com/3d-models/poliform-bed-16070c2e6faa405391ab7ada8bb0aed6",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/bed_lifted.glb",
+    "--height=71",
+    "--atlas",
+    "--max-tris=4000",
+    "--keep-textures",
+    "--lift=33,3.636,1.25"
+  ]
+}

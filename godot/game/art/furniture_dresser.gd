@@ -82,10 +82,17 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 ## chosen by the distance to the nearest point of the whole square, so seen from
 ## the street it drew every piece at full detail. Alone, each piece drops to its
 ## imported LODs with distance. A draw each, no shadow (indoors, like the dressing).
-const OWN_LOD_DIR: String = "res://art/props/polyhaven/"
+## PT18-8: the Sketchfab pieces likewise.
+const OWN_LOD_DIRS: Array[String] = ["res://art/props/polyhaven/", "res://art/props/sketchfab/"]
 
 static func _keeps_own_lods(placement: PropPlacement, theme: ArtTheme) -> bool:
-	return String(theme.furniture_models.get(placement.model, "")).begins_with(OWN_LOD_DIR)
+	var path: String = theme.furniture_models.get(placement.model, "")
+	if placement.family != &"":
+		path = String(theme.yard_kind(placement.family, placement.model))
+	for dir: String in OWN_LOD_DIRS:
+		if path.begins_with(dir):
+			return true
+	return false
 
 static func _no_shadow(node: Node) -> void:
 	var shown: GeometryInstance3D = node as GeometryInstance3D
@@ -763,14 +770,18 @@ class DressingMesh:
 
 ## An imported model, turned to face `yaw_deg` and fitted to its box (or stood
 ## on the box's point at its own size).
-static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = INF) -> Node3D:
-	var made: Node3D = theme.prop_instance(theme.furniture_models.get(placement.model, ""))
+static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = INF,
+		path: String = "") -> Node3D:
+	if path == "":
+		path = theme.furniture_models.get(placement.model, "")
+	var made: Node3D = theme.prop_instance(path)
 	if made == null:
 		return _stand_in(placement, theme)
 	var bounds: AABB = _bounds(made, Transform3D.IDENTITY)
 	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0 or bounds.size.z <= 0.0:
 		return _stand_in(placement, theme)
-	var yaw: float = fmod(placement.yaw_deg + theme.furniture_front_yaw, 360.0)
+	var yaw: float = fmod(placement.yaw_deg + theme.furniture_front_yaw
+		+ float(theme.furniture_turn.get(placement.model, 0.0)), 360.0)
 	var turn: Basis = Basis(Vector3.UP, deg_to_rad(yaw))
 	var basis: Basis = turn
 	var box: AABB = placement.box
@@ -783,6 +794,8 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 		var top_name: String = theme.furniture_top_surface.get(placement.model, "")
 		if top_name != "":
 			top = _surface_top(made, top_name, Transform3D.IDENTITY, bounds.end.y)
+		if theme.furniture_top_height.has(placement.model):
+			top = bounds.position.y + float(theme.furniture_top_height[placement.model])
 		# A quarter turn swaps which model axis lies along world x.
 		var quarter: bool = absf(sin(deg_to_rad(yaw))) > 0.5
 		var want: Vector3 = Vector3(box.size.z, box.size.y, box.size.x) if quarter else box.size
@@ -911,6 +924,9 @@ const YARD_FALLBACK: Dictionary[StringName, Color] = {
 ## families get different things in the same box (`ArtTheme.yard_models`).
 ## An unknown kind is the plain stand-in box.
 static func _yard(kind: StringName, placement: PropPlacement, theme: ArtTheme) -> Node3D:
+	# PT18-8: a kind that is a model path is that model fitted to the box.
+	if String(kind).begins_with("res://"):
+		return _model(placement, theme, INF, String(kind))
 	var size: Vector3 = placement.box.size
 	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
 	# Model space: front faces +z, width along x, floor at y 0.

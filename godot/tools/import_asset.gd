@@ -191,6 +191,22 @@ func _run() -> int:
 		arrays[Mesh.ARRAY_VERTEX] = verts
 	box.position -= shift
 
+	# 4b. PT18-8 --lift=SPLIT,BELOW,ABOVE (cm): every point at or under height
+	# SPLIT is raised by BELOW times its height, the rest stays SPLIT * BELOW up
+	# plus ABOVE times what is over SPLIT. A bed whose mattress must meet the
+	# house's 120 jump-on top keeps a headboard of its own proportions.
+	if _opts.has("lift"):
+		var lift: PackedStringArray = String(_opts["lift"]).split(",")
+		if lift.size() != 3:
+			print("FAIL --lift=SPLIT,BELOW,ABOVE")
+			return 2
+		var split: float = float(lift[0])
+		var below: float = float(lift[1])
+		var above: float = float(lift[2])
+		for key: String in groups:
+			_lift(groups[key][1], split, below, above)
+		_notes.append("lifted: under %s x%s, over it x%s" % [lift[0], lift[1], lift[2]])
+
 	# 5 + 6. One mesh; decimate if asked.
 	var final_mesh: ArrayMesh = _build(groups, int(_opts.get("max-tris", "0")))
 	var tris: int = _mesh_tris(final_mesh)
@@ -753,6 +769,31 @@ func _material_renames() -> Dictionary[String, String]:
 			renames[part.substr(0, colon).strip_edges()] = part.substr(colon + 1).strip_edges()
 	_notes.append("materials renamed %s" % text)
 	return renames
+
+## PT18-8 --lift: heights under `split` times `below`, the rest `above` times
+## what is over `split`; normals and tangents bent to match (each side is a
+## plain stretch along y).
+static func _lift(arrays: Array, split: float, below: float, above: float) -> void:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+	var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
+	for i: int in verts.size():
+		var y: float = verts[i].y
+		var k: float = below if y <= split else above
+		verts[i].y = y * below if y <= split else split * below + (y - split) * above
+		if normals != null:
+			var n: Vector3 = normals[i]
+			normals[i] = Vector3(n.x, n.y / k, n.z).normalized()
+		if tangents != null:
+			var t: Vector3 = Vector3(tangents[i * 4], tangents[i * 4 + 1] * k, tangents[i * 4 + 2]).normalized()
+			tangents[i * 4] = t.x
+			tangents[i * 4 + 1] = t.y
+			tangents[i * 4 + 2] = t.z
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	if normals != null:
+		arrays[Mesh.ARRAY_NORMAL] = normals
+	if tangents != null:
+		arrays[Mesh.ARRAY_TANGENT] = tangents
 
 ## Drops the vertices no triangle uses any more (after decimation the index
 ## buffer is smaller but every vertex is still there) and renumbers the rest.

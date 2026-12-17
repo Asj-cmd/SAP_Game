@@ -181,6 +181,13 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## mattress, below the headboard): the surface whose top is fitted to the
 ## collision box's top. The rest of the model rises above the box.
 @export var furniture_top_surface: Dictionary[StringName, String] = {}
+## PT18-8: the same, by height: the model's standable top in its own units over
+## its base (a washer's lid under its control panel, a table top under its
+## lip). Wins over `furniture_top_surface`.
+@export var furniture_top_height: Dictionary[StringName, float] = {}
+## PT18-8: a turn added to one model only (a piece modelled long along its
+## front, like the outdoor table set, to lie along its box's long side).
+@export var furniture_turn: Dictionary[StringName, float] = {}
 ## P3-8 yard props: what each family has in each yard slot, keyed
 ## "<team>/<slot>" (slots from tools/build_house.gd `_yard`). The collision box
 ## is the same in both yards; only the drawing differs, so each house is its
