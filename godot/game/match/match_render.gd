@@ -360,6 +360,17 @@ func _tumble_bundle(entity_id: int, entity: SimEntity, view: MeshInstance3D,
 			if lowest < ground:
 				origin.y += ground - lowest
 				base.y += ground - lowest
+	# PT18-2: the drawn box out of the walls and jambs beside it (the sim's
+	# bundle is a point, its drawing 50 cm across).
+	if main._contact_shadows != null:
+		var drawn: AABB = AABB(origin + spun * box.get_endpoint(0), Vector3.ZERO)
+		for corner: int in range(1, 8):
+			drawn = drawn.expand(origin + spun * box.get_endpoint(corner))
+		var under: float = main._contact_shadows.floor_below(placed - _view_offset(entity, 0.0))
+		var push: Vector3 = main._contact_shadows.push_box_out(drawn, under if under > -INF else drawn.position.y,
+			Vector2(box.size.x, box.size.z).length() * 0.5)
+		origin += push
+		base += push
 	view.position = origin
 	view.basis = spun
 	main._bundle_base[entity_id] = base - _view_offset(entity, 0.0)

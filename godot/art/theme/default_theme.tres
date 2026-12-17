@@ -738,9 +738,7 @@ furniture_front_yaw = 0.0
 furniture_top_surface = Dictionary[StringName, String]({})
 furniture_top_height = Dictionary[StringName, float]({
 &"bed_double": 120.0,
-&"washer": 70.0,
-&"dryer": 70.0,
-&"dining_table": 82.0,
+&"dining_table": 84.0,
 &"yard_table": 74.0
 })
 furniture_turn = Dictionary[StringName, float]({

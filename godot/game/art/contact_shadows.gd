@@ -90,6 +90,51 @@ func add(feet: Vector3, radius: float) -> void:
 func finish() -> void:
 	multimesh.visible_instance_count = _count
 
+## PT18-2: how far to move a drawn box (a loose bundle's, in world space) so it
+## is out of every blocker near it, presentation only. The sim treats a bundle as
+## a point, so its 50 cm drawing poked up to 25 cm through a wall or a jamb's
+## corner beside a throw. Each blocker the box is in is left by its shallowest
+## way: sideways (x or z), or down out of a ceiling; never up (the floor under
+## the bundle, `floor_y`, and anything at or under it lifts it elsewhere).
+## Three passes for a corner; each axis capped at `cap`.
+func push_box_out(box: AABB, floor_y: float, cap: float) -> Vector3:
+	var near: Array[AABB] = []
+	var seen: Dictionary[int, bool] = {}
+	for i: int in range(floori(box.position.x / CELL), floori(box.end.x / CELL) + 1):
+		for k: int in range(floori(box.position.z / CELL), floori(box.end.z / CELL) + 1):
+			for index: int in _cells.get(Vector2i(i, k), PackedInt32Array()):
+				if not seen.has(index):
+					seen[index] = true
+					near.append(_blockers[index])
+	return push_out(near, box, floor_y, cap)
+
+static func push_out(blockers: Array[AABB], box: AABB, floor_y: float, cap: float) -> Vector3:
+	var push: Vector3 = Vector3.ZERO
+	for _pass: int in 3:
+		var moved: AABB = AABB(box.position + push, box.size)
+		var step: Vector3 = Vector3.ZERO
+		for blocker: AABB in blockers:
+			if blocker.end.y <= floor_y + SNAP or not blocker.intersects(moved):
+				continue
+			var mid: Vector3 = moved.get_center() - blocker.get_center()
+			var ox: float = minf(moved.end.x - blocker.position.x, blocker.end.x - moved.position.x)
+			var oz: float = minf(moved.end.z - blocker.position.z, blocker.end.z - moved.position.z)
+			var oy: float = moved.end.y - blocker.position.y if mid.y < 0.0 else INF
+			if ox <= 0.0 or oz <= 0.0:
+				continue
+			if oy <= ox and oy <= oz:
+				step.y = minf(step.y, -oy)
+			elif ox <= oz:
+				var sx: float = signf(mid.x) if mid.x != 0.0 else 1.0
+				step.x = maxf(step.x, ox) if sx > 0.0 else minf(step.x, -ox)
+			else:
+				var sz: float = signf(mid.z) if mid.z != 0.0 else 1.0
+				step.z = maxf(step.z, oz) if sz > 0.0 else minf(step.z, -oz)
+		if step == Vector3.ZERO:
+			break
+		push += step
+	return Vector3(clampf(push.x, -cap, cap), clampf(push.y, -cap, 0.0), clampf(push.z, -cap, cap))
+
 ## Bisection steps for `wall_nudge`'s reach in one direction (a 30-unit probe
 ## to about 0.1 unit).
 const NUDGE_STEPS: int = 8
@@ -138,6 +183,10 @@ const _REACH_DIRECTIONS: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.
 	Vector3(0.70710678, 0.0, 0.70710678), Vector3(-0.70710678, 0.0, 0.70710678),
 	Vector3(0.70710678, 0.0, -0.70710678), Vector3(-0.70710678, 0.0, -0.70710678)]
 
+## PT18-2: a reaching pose stops this far off a wall face, so the 4 cm picture
+## frames, the certificate and the coat rack hung flush on it are not brushed.
+const DRESSING_GAP: float = 3.0
+
 static func wall_reach(collision: WorldCollisionDef, chest: Vector3, sim_radius: float,
 		reach: Vector3, facing: Basis, clearance: float) -> Vector3:
 	if collision == null:
@@ -146,7 +195,7 @@ static func wall_reach(collision: WorldCollisionDef, chest: Vector3, sim_radius:
 	var widest: float = clearance
 	var push: Vector3 = Vector3.ZERO
 	for direction: Vector3 in _REACH_DIRECTIONS:
-		var drawn: float = maxf(reach_toward(reach, to_body * direction), clearance)
+		var drawn: float = maxf(reach_toward(reach, to_body * direction) + DRESSING_GAP, clearance)
 		widest = maxf(widest, drawn)
 		if drawn <= sim_radius or not collision.blocks_segment(chest, chest + direction * drawn):
 			continue

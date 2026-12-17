@@ -39,7 +39,7 @@ yaw_deg = 90.0
 [sub_resource type="Resource" id="Resource_obgwx"]
 script = ExtResource("2_0y5oh")
 model = &"curtains/teal"
-box = AABB(380, 315, 1455, 14, 250, 230)
+box = AABB(380, 315, 1467.5, 14, 250, 205)
 yaw_deg = 90.0
 
 [sub_resource type="Resource" id="Resource_cka7o"]
@@ -577,7 +577,7 @@ fit = false
 [sub_resource type="Resource" id="Resource_b5jvc"]
 script = ExtResource("2_0y5oh")
 model = &"curtains/sage"
-box = AABB(2396, 315, 1090, 14, 250, 250)
+box = AABB(2396, 315, 1117, 14, 250, 196)
 yaw_deg = 270.0
 
 [sub_resource type="Resource" id="Resource_krjic"]
@@ -657,7 +657,7 @@ yaw_deg = 90.0
 [sub_resource type="Resource" id="Resource_a0yl7"]
 script = ExtResource("2_0y5oh")
 model = &"curtains/sage"
-box = AABB(4870, 315, 2380, 14, 250, 250)
+box = AABB(4870, 315, 2407, 14, 250, 196)
 yaw_deg = 90.0
 
 [sub_resource type="Resource" id="Resource_cmyv3"]
@@ -1188,7 +1188,7 @@ yaw_deg = 270.0
 [sub_resource type="Resource" id="Resource_ubhsf"]
 script = ExtResource("2_0y5oh")
 model = &"curtains/teal"
-box = AABB(6886, 315, 2035, 14, 250, 230)
+box = AABB(6886, 315, 2047.5, 14, 250, 205)
 yaw_deg = 270.0
 
 [sub_resource type="Resource" id="Resource_q55iw"]

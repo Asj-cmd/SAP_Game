@@ -411,18 +411,42 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 		for centre: Vector3 in centres:
 			var feet: float = centre.y - radius
 			var chest: Vector3 = Vector3(centre.x, feet + 180.0 * 0.6, centre.z)
-			var drawn: Vector3 = centre + ContactShadows.wall_reach(_level.collision, chest, radius,
-				Vector3.ZERO, Basis.IDENTITY, _theme.figure_wall_clearance)
+			var close: PackedVector3Array = PackedVector3Array()
 			for p: Vector3 in outside:
-				var band: int = int((p.y - feet) / 10.0)
-				if p.y < feet + PROP_TOL or band >= bands.size():
-					continue
-				var d: float = bands[band] - Vector2(p.x - drawn.x, p.z - drawn.z).length()
-				if d > worst:
-					worst = d
-					worst_at = p
-					worst_node = centre
-		if worst <= PROP_TOL:
+				if p.y >= feet + PROP_TOL and p.y < feet + tall \
+						and Vector2(p.x - centre.x, p.z - centre.z).length() < outer + 40.0:
+					close.append(p)
+			if close.is_empty():
+				continue
+			# As MatchRender draws it: each clip's reach nudged off the walls for
+			# its facing (idle any of 8 ways, walking along the 4 axes).
+			for clip: String in _BODY_SPACE_CLIPS:
+				var shape: Array = _clip_bands(clip)
+				for turn: int in 8:
+					if clip != "idle" and turn % 2 == 1:
+						continue
+					var facing: Basis = Basis(Vector3.UP, TAU * float(turn) / 8.0)
+					var nudge_key: String = "%s|%s|%d" % [_xyz(centre), clip, turn]
+					if not _nudges.has(nudge_key):
+						_nudges[nudge_key] = ContactShadows.wall_reach(_level.collision, chest, radius,
+							_reach_of(clip), facing, _theme.figure_wall_clearance)
+					var drawn: Vector3 = centre + (_nudges[nudge_key] as Vector3)
+					var to_body: Basis = facing.inverse()
+					for p: Vector3 in close:
+						var band: int = int((p.y - feet) / 10.0)
+						if band >= shape.size():
+							continue
+						var local: Vector3 = to_body * Vector3(p.x - drawn.x, 0.0, p.z - drawn.z)
+						var flat: float = Vector2(local.x, local.z).length()
+						var dir: Vector3 = local / flat if flat > 0.001 else Vector3.BACK
+						# Sunk into a top it stands on counts only as deep as it is over the feet.
+						var d: float = minf(ContactShadows.reach_toward(shape[band], dir) - flat, p.y - feet)
+						if d > worst:
+							worst = d
+							worst_at = p
+							worst_node = centre
+		# A body against a prop: the skinned body's tolerance (DECISIONS PT18-2).
+		if worst <= BODY_TOL:
 			continue
 		if is_loose:
 			loose += 1
@@ -432,6 +456,32 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 			_find(piece["name"], worst_at, piece["kind"], "body-standing-at%s" % _xyz(worst_node), worst)
 	print("props: %d pieces with parts in body space checked (%d loose decor a body walks through, by design)" % [
 		tested, loose])
+
+const _BODY_SPACE_CLIPS: Array[String] = ["idle", "walk", "jog"]
+var _clip_band_cache: Dictionary = {}
+var _nudges: Dictionary = {}
+
+## Per 10 cm band over the feet, the widest member's reach in `clip` as
+## Vector3(side, front, back); a moving clip's side all round (its front and back
+## are its travel).
+func _clip_bands(clip: String) -> Array:
+	if _clip_band_cache.has(clip):
+		return _clip_band_cache[clip]
+	var out: Array = []
+	out.resize(19)
+	out.fill(Vector3.ZERO)
+	var profile: Dictionary = _profile()
+	for id: StringName in profile:
+		if not profile[id].has(clip):
+			continue
+		var row: Dictionary = profile[id][clip]
+		for band: int in out.size():
+			var side: float = row["across"][band]
+			var r: Vector3 = Vector3(side, side, side) if MOVING.has(clip) \
+				else Vector3(side, row["front"][band], row["back"][band])
+			out[band] = (out[band] as Vector3).max(r)
+	_clip_band_cache[clip] = out
+	return out
 
 ## Per 10 cm band over the feet: the furthest any member reaches from its centre
 ## line standing still (idle, all round) or walking (walk / jog, across).
@@ -689,9 +739,14 @@ func _check_bundles() -> void:
 ## diagonal); at rest it lies on the point.
 func _bundle_depth(p: Vector3, half: float, cash: AABB, resting: bool) -> Array:
 	var mid_y: float = p.y + cash.size.y * 0.5
-	var push: Vector3 = ContactShadows.wall_nudge(_level.collision, Vector3(p.x, mid_y, p.z), 0.0, half)
-	var c: Vector3 = Vector3(p.x, mid_y, p.z) + push
+	var c: Vector3 = Vector3(p.x, mid_y, p.z)
 	var drawn: AABB
+	# The floor under the sim's point (ContactShadows.floor_below).
+	var under: float = -INF
+	for box: AABB in _blockers:
+		if p.x >= box.position.x and p.x <= box.end.x and p.z >= box.position.z and p.z <= box.end.z \
+				and box.end.y <= p.y + ContactShadows.SNAP:
+			under = maxf(under, box.end.y)
 	if resting:
 		drawn = AABB(Vector3(c.x - half, p.y, c.z - half), Vector3(half * 2.0, cash.size.y, half * 2.0))
 	else:
@@ -699,13 +754,10 @@ func _bundle_depth(p: Vector3, half: float, cash: AABB, resting: bool) -> Array:
 		drawn = AABB(c - Vector3(half, r, half), Vector3(half * 2.0, r * 2.0, half * 2.0))
 		# Lifted, never sunk (MatchRender._tumble_bundle): its lowest point is
 		# kept on the floor under the sim's point.
-		var under: float = -INF
-		for box: AABB in _blockers:
-			if p.x >= box.position.x and p.x <= box.end.x and p.z >= box.position.z and p.z <= box.end.z \
-					and box.end.y <= p.y + 0.5:
-				under = maxf(under, box.end.y)
 		if drawn.position.y < under:
 			drawn.position.y = under
+	# Then out of the walls and jambs beside it, as MatchRender draws it (PT18-2).
+	drawn.position += ContactShadows.push_out(_blockers, drawn, under if under > -INF else drawn.position.y, half)
 	var worst: float = 0.0
 	var hit: AABB = AABB()
 	for box: AABB in _blockers:
@@ -992,8 +1044,112 @@ static func _skinned(art: Node3D, bones: Skeleton3D, to_holder: Transform3D) -> 
 
 # ---- lineup and ending: later in this file ----
 
+## Raid 1's lineup at 4v4 as GameMain stages it (`_update_lineup`): each family's
+## row STAGE_OUT from the lot's middle, spaced as its spawns, facing the other
+## family, every member giving its gesture (FamilyLineup.pose_gesture) on the
+## wide shot's clock (the other family OTHER_LAG behind). Sampled 10 times a
+## second over the whole gesture run: body into body (ClipGeometry parts) and
+## body into the level's blockers, past BODY_TOL.
 func _check_lineup() -> void:
-	print("lineup: not built yet")
+	var size: int = 4
+	var radius: float = _level.tuning.actor_radius
+	var middles: Dictionary = {}
+	var spacing: float = 250.0
+	for team: TeamDef in _level.teams:
+		var spawns: Array[Vector3] = []
+		for slot: int in size:
+			spawns.append(team.spawn_point_for_slot(slot))
+		spacing = spawns[0].distance_to(spawns[1])
+		var indoors: Vector3 = Vector3.ZERO
+		for point: Vector3 in team.cash_points:
+			indoors += point
+		if not team.cash_points.is_empty():
+			indoors /= float(team.cash_points.size())
+		middles[team.id] = FamilyLineup.frame(spawns, indoors, radius)[0]
+	var teams: Array[TeamDef] = _level.teams
+	var a: Vector3 = middles[teams[0].id]
+	var b: Vector3 = middles[teams[1].id]
+	var centre: Vector3 = (a + b) * 0.5
+	var apart: Vector3 = a - b
+	var normal: Vector3 = Vector3(1.0, 0.0, 0.0) if absf(apart.x) > absf(apart.z) else Vector3(0.0, 0.0, 1.0)
+	var cast: Array[Dictionary] = []
+	for team: TeamDef in teams:
+		var side: float = signf((middles[team.id] - centre).dot(normal))
+		var stand: Vector3 = centre + normal * side * FamilyLineup.STAGE_OUT
+		var face: Vector3 = -normal * side
+		var along: Vector3 = face.cross(Vector3.UP)
+		for slot: int in size:
+			var member: FamilyMember = _theme.member_of(team.id, slot)
+			if member == null:
+				continue
+			var holder: Node3D = Node3D.new()
+			holder.position = stand + along * (float(slot) - float(size - 1) * 0.5) * spacing
+			holder.rotation = Vector3(0.0, atan2(face.x, face.z), 0.0)
+			root.add_child(holder)
+			var art: Node3D = _theme.member_scene(member).instantiate() as Node3D
+			_theme.shape_figure(art, member)
+			holder.add_child(art)
+			var player: AnimationPlayer = FigureAnimation.attach(art)
+			if player == null or not player.has_animation(&"idle"):
+				holder.free()
+				continue
+			player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			player.play(&"idle")
+			player.seek(0.5, true)
+			cast.append({"holder": holder, "art": art, "team": team.id, "slot": slot, "facing": face,
+				"group": FamilyLineup.title_group(member.id), "rig": FamilyLineup.rig_for(art, player),
+				"lag": 0.0 if team == teams[0] else FamilyLineup.OTHER_LAG,
+				"who": "%s/%s" % [team.id, member.id]})
+	var length: float = FamilyLineup.GESTURE_START + FamilyLineup.GESTURE_STEP * float(size - 1) \
+		+ FamilyLineup.GESTURE_TIME + FamilyLineup.OTHER_LAG
+	var reported: Dictionary = {}
+	var samples: int = 0
+	var t: float = 0.0
+	while t <= length + 0.001:
+		samples += 1
+		var bodies: Array[Dictionary] = []
+		for one: Dictionary in cast:
+			FamilyLineup.pose_gesture(one["rig"], one["group"],
+				FamilyLineup.gesture_progress(int(one["slot"]), t - float(one["lag"])), one["facing"])
+			bodies.append(ClipGeometry.solids(ClipGeometry.skinned_parts(one["art"], Transform3D.IDENTITY)))
+		for i: int in cast.size():
+			for k: int in cast.size():
+				if k == i or cast[k]["team"] != cast[i]["team"]:
+					continue
+				var hit: Array = ClipGeometry.solids_hit(bodies[i], bodies[k], BODY_TOL)
+				_lineup_note(reported, "%s %s" % [cast[i]["who"], hit[2]], "%s %s" % [cast[k]["who"], hit[3]],
+					hit, t)
+			for part: String in bodies[i]:
+				var box: AABB = bodies[i][part]["box"]
+				for blocker: AABB in _blockers:
+					if blocker == _ground or not blocker.intersects(box):
+						continue
+					var worst: float = 0.0
+					var at: Vector3 = Vector3.ZERO
+					for p: Vector3 in bodies[i][part]["points"]:
+						var d: float = _box_depth(p, blocker)
+						if d > worst:
+							worst = d
+							at = p
+					if worst > BODY_TOL:
+						_lineup_note(reported, "%s %s" % [cast[i]["who"], part], "blocker[%s..%s]" % [
+							_xyz(blocker.position), _xyz(blocker.end)], [worst, at], t)
+		t += 0.1
+	for key: String in reported:
+		var row: Array = reported[key]
+		_find(row[3], row[1], "body", "%s at %.1f s" % [row[4], row[2]], row[0])
+	for one: Dictionary in cast:
+		(one["holder"] as Node3D).free()
+	print("lineup: %d figures, %d samples over %.1f s, spacing %.0f" % [cast.size(), samples, length, spacing])
 
+func _lineup_note(reported: Dictionary, where: String, what: String, hit: Array, t: float) -> void:
+	if float(hit[0]) <= BODY_TOL:
+		return
+	var key: String = where + "|" + what
+	if not reported.has(key) or float(reported[key][0]) < float(hit[0]):
+		reported[key] = [hit[0], hit[1], t, where, what]
+
+## The ending runs in the game itself (EndClipProbe, `--clip-audit-end`), from
+## autobuild/clip_audit.mjs; nothing to do in this tool.
 func _check_ending() -> void:
-	print("ending: not built yet")
+	print("ending: run by autobuild/clip_audit.mjs in the game (EndClipProbe)")

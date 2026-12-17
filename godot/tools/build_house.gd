@@ -455,7 +455,8 @@ func _dress_rooms() -> void:
 	# south of it), a floor plant between the console and the front door, shoes
 	# by the door.
 	_hang(&"art/2", FACE_N, Vector2(1200.0, LOW), g + 180.0, 120.0, 80.0, 4.0)
-	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + 15.0, 250.0, 250.0, 14.0)
+	# PT18-2: 250 -> 196 wide, its ends were 13 cm into the side walls.
+	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + 15.0, 196.0, 250.0, 14.0)
 	_decor(&"potted_plant", Vector3(1390.0, g, 80.0), FACE_N)
 	_lay(&"shoes", Vector3(1730.0, g, 60.0), Vector2(60.0, 28.0), 8.0, FACE_N)
 	# The runner where the Kenney rug was (it drew too small to see).
@@ -477,7 +478,8 @@ func _dress_rooms() -> void:
 
 	# Back Hall (NW): curtains at the west window (G6; stair B starts just north
 	# of it), a picture over the sideboard, a runner, shoes by the back door.
-	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + 15.0, 230.0, 250.0, 14.0)
+	# PT18-2: 230 -> 205 wide, its ends were 10 cm into the side walls.
+	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + 15.0, 205.0, 250.0, 14.0)
 	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 180.0, 110.0, 80.0, 4.0)
 	_lay(&"rug/0", Vector3(650.0, g, 1560.0), Vector2(300.0, 140.0), 2.0, FACE_E)
 	_lay(&"shoes", Vector3(360.0, g, 2020.0), Vector2(60.0, 28.0), 8.0, FACE_S)

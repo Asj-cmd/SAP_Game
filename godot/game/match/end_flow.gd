@@ -21,6 +21,8 @@ var _end_plan: Array[Dictionary] = []
 ## PT17-7: the brick backdrop behind the family photo's row (a child of the
 ## winners' set), shown only while the camera is on the photo.
 var _photo_wall: MeshInstance3D = null
+## PT18-2 (debug): the ending's clipping audit while `--clip-audit-end` is given.
+var _clip_probe: EndClipProbe = null
 
 ## The match end sequence (PT6-11, EndSequence): when the confirmed world first
 ## shows MATCH_END with a winner, the losers sit with their belongings on the
@@ -181,6 +183,8 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 			if _has_body(families[shot].id, slot):
 				(present[shot] as Array[int]).append(slot)
 	_end_plan = EndSequence.plan(present[0], present[1])
+	if EndClipProbe.wanted():
+		_clip_probe = EndClipProbe.new()
 	for shot: int in families.size():
 		var team: TeamDef = families[shot]
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
@@ -376,7 +380,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	var cast: Dictionary = {"holder": holder, "art": art, "player": player, "role": role,
 		"shot": shot, "heading": heading, "skeleton": skeleton, "set": made, "height": height,
 		"bundle": null, "extras": [] as Array[Dictionary], "photo": role == EndSet.PHOTO_ROLE,
-		"from": _end_shot_start(shot, slot)}
+		"from": _end_shot_start(shot, slot), "slot": slot}
 	_end_cast.append(cast)
 	if role == &"money_angel":
 		# He ends lying on the pile: a shadow on the lawn would float off him.
@@ -617,6 +621,9 @@ func _animate_end_cast() -> void:
 				continue
 			node.global_transform = skeleton.global_transform \
 				* skeleton.get_bone_global_pose(int(extra["bone"])) * (extra["rel"] as Transform3D)
+	# PT18-2 (debug): the clipping audit of the ending, `--clip-audit-end`.
+	if _clip_probe != null:
+		_clip_probe.sample(self, t)
 
 ## PT17-5: shows or hides a cast figure with everything it holds (its contact
 ## shadow follows its holder's visibility).
