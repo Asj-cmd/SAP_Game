@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Thu, Dec 17, 5:23 PM New York time
 
-- Doing: session 10 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 77% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT18-3
 - Model: opus
 - Session: 10
-- Usage: 5-hour 75%, weekly 97%
-- Last commit: PT18-3 (part): sign hung on a string from the dad's neck, cup in his left palm, sob with one hand over his eyes and tears, piggy held by its flanks in front of her chest; ending audit losers 0
-- Updated: 2026-12-17T18:16:24.393Z (Thu, Dec 17, 1:16 PM, New York)
+- Usage: 5-hour 77%, weekly 97%
+- Last commit: PT18-3 (part): stopped by the usage guard (5-hour usage reached 75% (stop at 75%)); saved by the loop
+- Updated: 2026-12-17T18:17:57.994Z (Thu, Dec 17, 1:17 PM, New York)
