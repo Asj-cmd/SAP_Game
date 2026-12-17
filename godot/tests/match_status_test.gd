@@ -2035,6 +2035,13 @@ func _test_end_bodies() -> void:
 			found += 1 if box["name"] == "sold_post" else 0
 		posts.append(found)
 	_count(posts == [1, 1, 1], "squalor: SOLD posts at 2v2 / 3v3 / 4v4: %s, expected [1, 1, 1]" % [posts])
+	# PT18-4: held notes wear the very material every bundle wears (no copy, so
+	# no other shade of green).
+	var fan: Node3D = EndSet.note_fan(ArtTheme.current().cash)
+	var fan_view: MeshInstance3D = fan.get_child(0) as MeshInstance3D
+	_count(fan_view != null and fan_view.material_override == ArtTheme.current().cash,
+		"held note fan: its material is the shared cash material")
+	fan.free()
 
 ## Whether two footprints with heights (`EndSet.footprints` form) meet: their
 ## heights overlap and they overlap on the ground.

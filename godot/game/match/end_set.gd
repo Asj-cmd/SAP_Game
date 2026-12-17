@@ -1087,6 +1087,10 @@ static func coin_at(from: Vector3, since: float, ground: float) -> Vector3:
 ## hand holds it), spread NOTE_SPREAD degrees in the XY plane, faces toward +Z;
 ## each a thin card with the note's face (`material`: the theme's cash note,
 ## whose texture's face is its top 0.8). Null material: plain pale green.
+## PT18-4: both sides are built as their own faces (each wound and lit its own
+## way), so the card wears the SAME material object as every bundle; it was a
+## copy with culling off, whose back faces took the front's normal and shaded
+## a different green from the cash on the ground.
 static func note_fan(material: Material = null) -> Node3D:
 	var made: Node3D = Node3D.new()
 	made.name = "NoteFan"
@@ -1103,11 +1107,7 @@ static func note_fan(material: Material = null) -> Node3D:
 			Vector3(h * 0.5, w * 1.05, z), Vector3(-h * 0.5, w * 1.05, z)]
 		# The note's face turned on its side: u along its length (up), v across.
 		var uvs: Array[Vector2] = [Vector2(0.0, 0.8), Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.8)]
-		for tri: Array in [[0, 1, 2], [0, 2, 3]]:
-			for k: int in tri:
-				tool.set_normal(Vector3.BACK)
-				tool.set_uv(uvs[k])
-				tool.add_vertex(basis * corners[k])
+		_two_sided_card(tool, basis, corners, uvs)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = tool.commit()
 	if material != null:
@@ -1116,14 +1116,22 @@ static func note_fan(material: Material = null) -> Node3D:
 		var plain: StandardMaterial3D = StandardMaterial3D.new()
 		plain.albedo_color = Color(0.66, 0.7, 0.58)
 		view.material_override = plain
-	# Both sides show: a fan is seen from either.
-	if view.material_override is BaseMaterial3D:
-		var both: BaseMaterial3D = (view.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
-		both.cull_mode = BaseMaterial3D.CULL_DISABLED
-		view.material_override = both
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	made.add_child(view)
 	return made
+
+## PT18-4: a flat card (four `corners` in order round it, turned by `basis`) as
+## two faces, one per side, each wound to be seen from its own side with its own
+## normal, so a culling material shows both sides lit correctly.
+static func _two_sided_card(tool: SurfaceTool, basis: Basis, corners: Array[Vector3], uvs: Array[Vector2]) -> void:
+	var normal: Vector3 = (basis * (corners[1] - corners[0])).cross(basis * (corners[2] - corners[0])).normalized()
+	for side: float in [1.0, -1.0]:
+		var tris: Array = [[0, 2, 1], [0, 3, 2]] if side > 0.0 else [[0, 1, 2], [0, 2, 3]]
+		for tri: Array in tris:
+			for k: int in tri:
+				tool.set_normal(normal * side)
+				tool.set_uv(uvs[k])
+				tool.add_vertex(basis * corners[k])
 
 ## An instant-noodle cup (for a hand), base at the origin.
 static func noodle_cup() -> Node3D:
