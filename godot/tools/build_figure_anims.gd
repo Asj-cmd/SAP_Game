@@ -103,13 +103,13 @@ const CLIPS: Array[Dictionary] = [
 	# clips as authored wherever one fits (jog, crouch, swim, chat); arms that
 	# hold something are IK poses solved in _end_poses, held, or keyed between
 	# held poses (smoothstep), never a sine.
-	# Losers' dad on his box: sobs into both hands, shoulders jerking up every
-	# 0.4 s, his noodle cup set down on the box beside him (PT15-16 REDO; the
-	# slurp is gone). 3.0 s a loop.
+	# Losers' dad on his box (PT18-3): head bowed, his right hand pressed over his
+	# eyes, his noodle cup on his left palm in his lap; a sob is two quick heaves
+	# of the shoulders and a pause, twice a loop (it was a steady jerk every
+	# 0.2 s with both hands on his face: it read as washing his face). 3.0 s a loop.
 	{"name": "noodle_sob", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "sob",
-		"speed": 0.5556, "arms": [[0.0, "sob"], [0.2, "sob_up"], [0.4, "sob"], [0.6, "sob_up"], [0.8, "sob"],
-			[1.0, "sob_up"], [1.2, "sob"], [1.4, "sob_up"], [1.6, "sob"], [1.8, "sob_up"], [2.0, "sob"],
-			[2.2, "sob_up"], [2.4, "sob"], [2.6, "sob_up"], [2.8, "sob"], [3.0, "sob"]]},
+		"speed": 0.5556, "arms": [[0.0, "sob"], [0.12, "sob_up"], [0.27, "sob"], [0.4, "sob_up"], [0.58, "sob"],
+			[1.5, "sob"], [1.62, "sob_up"], [1.77, "sob"], [1.9, "sob_up"], [2.08, "sob"], [3.0, "sob"]]},
 	# Losers' mom selling the sofa to a car: the library's standing chat, the
 	# right arm held out to the car, palm up (the left arm keeps the clip's).
 	{"name": "pitch", "src": "Idle_Talking_Loop", "loop": true, "arms": "pitch"},
@@ -139,9 +139,10 @@ const CLIPS: Array[Dictionary] = [
 	{"name": "fan_dance", "src": "Dance_Loop", "loop": true, "speed": 0.6,
 		"arms": [[0.0, "fan_a"], [0.208, "fan_b"], [0.417, "fan_a"], [0.625, "fan_b"], [0.833, "fan_a"],
 			[1.042, "fan_b"], [1.25, "fan_a"], [1.458, "fan_b"], [1.667, "fan_a"]]},
-	# The losers' daughter: an upside-down piggy bank held over her face in both
-	# hands, shaken hard (up / down every 0.15 s).
-	{"name": "piggy", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2,
+	# The losers' daughter: an upside-down piggy bank held in both hands, shaken
+	# hard (up / down every 0.15 s).
+	# PT18-3: held out in front of her chest, her head bowed to it (LEANS "piggy").
+	{"name": "piggy", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2, "lean": "piggy",
 		"arms": [[0.0, "piggy_up"], [0.15, "piggy_down"], [0.3, "piggy_up"], [0.45, "piggy_down"],
 			[0.6, "piggy_up"], [0.75, "piggy_down"], [0.9, "piggy_up"], [1.05, "piggy_down"], [1.2, "piggy_up"]]},
 	# The winners' daughter in the gold tub: seated (EndSet tips her back), both
@@ -180,8 +181,11 @@ const CLIPS: Array[Dictionary] = [
 ## degrees (a sine on top), breaths per clip, extra head degrees]. The arm poses
 ## for these bodies are solved on the body bent this way.
 const LEANS: Dictionary[String, Array] = {
-	"sob": [16.0, 0.0, 1.0, 14.0],
+	# PT18-3: bowed lower (was 16 + 14), into his hand.
+	"sob": [20.0, 0.0, 1.0, 20.0],
 	"toast": [6.0, 0.0, 1.0, 12.0],
+	# PT18-3: the losers' daughter looks down at the piggy bank she holds out.
+	"piggy": [4.0, 0.0, 1.0, 14.0],
 	"skim": [12.0, 0.0, 1.0, 0.0],
 	# PT15-16: the idle leans forward; lying on his back, this straightens it.
 	"angel": [-25.0, 0.0, 1.0, 0.0],
@@ -544,16 +548,22 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	var face_up: Vector3 = up.rotated(_bend_axis, bend)
 	var face_fwd: Vector3 = fwd.rotated(_bend_axis, bend)
 	var head: Vector3 = _at(bones, "Head")
-	for shrug: float in [0.0, 9.0]:
+	var seat_pelvis: Vector3 = _at(bones, "pelvis")
+	for shrug: float in [0.0, 11.0]:
 		_bend_into(bones, sit, 0.0, true, LEANS["sob"])
 		if shrug > 0.0:
 			_raise_clavicles(bones, sides, shrug)
 		var sob: Dictionary = {}
-		for side: String in ["l", "r"]:
-			# PT17-5 redo: palms at eye height (at the chin it read as thinking).
-			var face_hand: Vector3 = head + face_up * 0.085 + face_fwd * 0.125 + sides[side] * 0.028
-			_solve_arm(bones, side, face_hand, sides[side] * 0.5 - face_up + face_fwd * 0.2, sob,
-				(face_up - sides[side] * 0.2).normalized(), sides[side], -face_fwd)
+		# PT18-3: the right wrist at his right cheekbone, the palm over his eyes,
+		# fingers up and across to the left temple, the elbow forward and down
+		# (clear of the sign hanging from his neck).
+		var cheek: Vector3 = head + face_up * 0.06 + face_fwd * 0.13 + sides["r"] * 0.045
+		_solve_arm(bones, "r", cheek, face_fwd * 0.7 - up * 0.7 + sides["r"] * 0.3, sob,
+			(face_up * 0.8 - sides["r"] * 0.6).normalized(), sides["r"], -face_fwd)
+		# The left palm up in his lap over his left thigh, fingers forward: the
+		# noodle cup stands on it (EndFlow), below the sign's bottom edge.
+		var lap: Vector3 = seat_pelvis + up * 0.11 + fwd * 0.28 + sides["l"] * 0.07
+		_solve_arm(bones, "l", lap, sides["l"] - up * 0.6, sob, _carry_hand_aim(fwd, sides["l"]), sides["l"])
 		poses["sob_up" if shrug > 0.0 else "sob"] = sob
 
 	# PT15-16 REDO, the winners' dad's money angel (the body is laid on its back
@@ -643,11 +653,19 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	# holding the pig between them (palms in) above her crown, not in front of
 	# her head (PT17-5 redo: at face height it hid the head), its coin falling in
 	# front of her, 8 cm apart in height: the shake.
+	# PT18-3: held out in front of her chest at arm's length instead, palms on
+	# its flanks 0.105 either side (was 0.075, a 26 cm pig held by its snout
+	# and rump: both hands through it). Over the crown it went into her head:
+	# her arms reach no higher than her crown (palms 160-162 cm on a 160 cm
+	# body), so it can't clear it there. At chest height it stays under her
+	# face from the camera and the coin falls clear of her (EndFlow sizes the
+	# pig to the palms' gap).
+	var chest: Vector3 = (_at(bones, "upperarm_l") + _at(bones, "upperarm_r")) * 0.5
 	for low: bool in [false, true]:
 		var piggy: Dictionary = {}
 		for side: String in ["l", "r"]:
-			var hand: Vector3 = face + up * (0.42 if low else 0.5) + fwd * 0.2 + sides[side] * 0.075
-			_solve_arm(bones, side, hand, sides[side] - up * 0.3, piggy, (up + fwd * 0.3).normalized(),
+			var hand: Vector3 = chest + up * (-0.02 if low else 0.06) + fwd * 0.36 + sides[side] * 0.105
+			_solve_arm(bones, side, hand, sides[side] - up * 0.6, piggy, (fwd + up * 0.35).normalized(),
 				sides[side], -sides[side])
 		poses["piggy_down" if low else "piggy_up"] = piggy
 	# SHOW_FAN (partial, the right arm): the hand in front of the right side of

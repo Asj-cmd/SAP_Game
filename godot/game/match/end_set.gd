@@ -128,6 +128,7 @@ const NOTE_SPREAD: float = 70.0
 ## leaves the slot COIN_AT seconds into her shot (L-B) and falls to the
 ## pavement, COIN_RADIUS wide.
 const PIGGY_LENGTH: float = 26.0
+const PIGGY_SMALLEST: float = 18.0
 const COIN_AT: float = 1.35
 const COIN_RADIUS: float = 3.6
 const COIN_GRAVITY: float = 981.0
@@ -231,6 +232,9 @@ const COLOURS: Dictionary[StringName, Array] = {
 	# reflect drew it as a dark dot), and its bright rim.
 	&"coin": [Color(1.0, 0.78, 0.28), 0.35, 0.15],
 	&"coin_rim": [Color(1.0, 0.95, 0.72), 0.3, 0.0],
+	# PT18-3: the dad's tears (`_material` adds a faint glow of the same colour,
+	# so a drop in his shadow stays pale blue).
+	&"tear": [Color(0.66, 0.86, 1.0), 0.08, 0.0],
 }
 ## PT15-15: set colours drawn with the house's furniture materials instead
 ## (PT15-12's oak and linen, ArtTheme `by_source_name`), so the winners' lounge
@@ -335,11 +339,22 @@ const SIT_DEFAULT_KNEE: Vector3 = Vector3(0.0, 0.29, -0.06)
 const SIT_DEFAULT_LIFT: float = 0.029
 ## The box the losers' dad sits on is this wide.
 const SEAT_BOX_WIDTH: float = 52.0
-## PT15-16 REDO: the crying dad's box is SOB_CUP_ROOM wider, so his noodle cup
-## (SOB_CUP_RADIUS, `_cup`'s widest) stands on it beside his thigh while both
-## his hands are on his face.
-const SOB_CUP_ROOM: float = 16.0
-const SOB_CUP_RADIUS: float = 5.2
+## PT18-3: the crying dad's "DAD - OFFERS" card hangs on a string from his neck
+## (`neck_tag`): the card's top NECK_TAG_DROP under the string's knot at the
+## front of his neck, the two strands from the card's holes, NECK_TAG_STRING thick.
+const NECK_TAG_DROP: float = 10.0
+const NECK_TAG_STRING: float = 0.35
+## PT18-3 (REVIEW, D2: the end sequence only): his tears, TEAR_COUNT pale-blue
+## drops (`tear`, TEAR_RADIUS round) leaving from under his right hand one every
+## TEAR_EVERY seconds, each falling for TEAR_FALL under TEAR_GRAVITY (cm/s²) and
+## then gone (it reaches his lap), alternately TEAR_SPREAD either side. A pure
+## function of the scene's time (`tear_at`).
+const TEAR_COUNT: int = 4
+const TEAR_EVERY: float = 0.16
+const TEAR_FALL: float = 0.32
+const TEAR_GRAVITY: float = 520.0
+const TEAR_RADIUS: float = 1.3
+const TEAR_SPREAD: float = 1.8
 ## PT15-15 (REVIEW): the bin fire, two flames drawn by `fire.gdshader` on quads
 ## that turn about UP to face the camera (size cm, offset from the bin's middle
 ## (x, z), noise seed), their feet FIRE_SINK inside the bin's rim, and one smoke
@@ -692,18 +707,8 @@ static func role_prop(role: StringName, height: float, sit: Dictionary = {}) -> 
 	var seat: Vector3 = seat_for(sit, height)
 	var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
 	var depth: float = seat.z - seat.y
-	var wide: float = SEAT_BOX_WIDTH + (SOB_CUP_ROOM if role == &"noodle_sob" else 0.0)
 	return {"file": "cardboard_box", "ahead": seat.y + depth * 0.5,
-		"size": Vector3(wide, seat.x, depth), "lift": lift}
-
-## PT15-16 REDO: where the crying dad's noodle cup stands (its base centre, in
-## his standing spot's space, as `role_prop`): on his box's top beside his
-## thigh on `side` (+1 / -1 along the spot's x), near its front edge.
-static func sob_cup_at(sit: Dictionary, height: float, side: float) -> Vector3:
-	var prop: Dictionary = role_prop(&"noodle_sob", height, sit)
-	var size: Vector3 = prop["size"]
-	var seat: Vector3 = seat_for(sit, height)
-	return Vector3(signf(side) * (size.x * 0.5 - SOB_CUP_RADIUS - 1.5), size.y, seat.z - SOB_CUP_RADIUS - 4.0)
+		"size": Vector3(SEAT_BOX_WIDTH, seat.x, depth), "lift": lift}
 
 ## PT12-2: the set's props resolved from its table: per row {name, file, at
 ## (Transform3D, base centre, set frame), size (cm), colours}. Rows whose file
@@ -978,6 +983,54 @@ static func price_tag(text: String, width: float, font: Font = null) -> Node3D:
 	made.add_child(words)
 	return made
 
+## PT18-3: the crying dad's sign hung round his neck: a cream card `width` cm
+## wide (half as tall) with `text` on it, NECK_TAG_DROP under the origin (the
+## string's knot, at the front of his neck), two dark strands in a V from the
+## card's top corners up to the knot. Faces +Z; it hangs plumb (EndFlow keeps
+## it upright as his neck bends), so it stays off his chest and thighs.
+static func neck_tag(text: String, width: float, font: Font = null) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "NeckTag"
+	var tall: float = width * 0.5
+	var middle: Vector3 = Vector3(0.0, -NECK_TAG_DROP - tall * 0.5, 0.0)
+	made._box(&"card", Vector3(width, tall, 0.25), Transform3D(Basis(), middle))
+	for side: float in [-1.0, 1.0]:
+		var hole: Vector3 = middle + Vector3(side * width * 0.36, tall * 0.32, 0.0)
+		made._cylinder(&"dark", 0.6, 0.6, 0.3, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), hole + Vector3(0.0, 0.0, 0.05)))
+		made._tube(&"dark", NECK_TAG_STRING, NECK_TAG_STRING, hole + Vector3(0.0, 0.0, 0.2), Vector3(0.0, 0.0, -0.6))
+	made._finish()
+	var pixel: float = minf(tall * 0.6 / 64.0, width * 0.8 / (maxf(text.length(), 1.0) * 35.0))
+	var words: Label3D = _ink(text, pixel, font)
+	words.position = middle + Vector3(0.0, -tall * 0.08, 0.16)
+	made.add_child(words)
+	return made
+
+## PT18-3: one tear drop (TEAR_RADIUS), its round bottom's middle at the origin,
+## its point up.
+static func tear() -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "Tear"
+	made._sphere(&"tear", TEAR_RADIUS, Transform3D.IDENTITY)
+	made._cylinder(&"tear", 0.0, TEAR_RADIUS * 0.92, TEAR_RADIUS * 1.9,
+		Transform3D(Basis(), Vector3(0.0, TEAR_RADIUS * 0.95, 0.0)))
+	made._finish()
+	for child: Node in made.get_children():
+		if child is GeometryInstance3D:
+			(child as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return made
+
+## PT18-3: where tear `index` (0 .. TEAR_COUNT-1) is `t` seconds into the scene,
+## leaving `from` (world), TEAR_SPREAD either way along `across`: {shown, at}.
+## Drop `index` leaves at index * TEAR_EVERY and again every TEAR_COUNT *
+## TEAR_EVERY, falls TEAR_FALL, then is gone. Pure.
+static func tear_at(from: Vector3, t: float, index: int, across: Vector3 = Vector3.RIGHT) -> Dictionary:
+	var cycle: float = TEAR_COUNT * TEAR_EVERY
+	var since: float = fposmod(t - index * TEAR_EVERY, cycle)
+	if t < index * TEAR_EVERY or since > TEAR_FALL:
+		return {"shown": false}
+	var side: float = TEAR_SPREAD * (1.0 if index % 2 == 0 else -1.0)
+	return {"shown": true, "at": from + across * side + Vector3.DOWN * 0.5 * TEAR_GRAVITY * since * since}
+
 ## PT17-5: a piggy bank `length` cm long, standing on its feet (origin under its
 ## belly), snout toward +Z, the coin slot on its back (`piggy_slot`).
 static func piggy_bank(length: float = PIGGY_LENGTH) -> Node3D:
@@ -998,6 +1051,13 @@ static func piggy_bank(length: float = PIGGY_LENGTH) -> Node3D:
 	made._box(&"dark", Vector3(r * 0.12, 0.6, r * 0.7), Transform3D(Basis(), Vector3(0.0, belly + r * 0.85, 0.0)))
 	made._finish()
 	return made
+
+## PT18-3: the piggy bank's length for palms `grip` cm either side of its
+## middle (held by its flanks, upside down): its body, the ellipsoid
+## `piggy_bank` draws, is 0.9 r = 0.324 length wide either side, so the flanks
+## meet the palms; never longer than PIGGY_LENGTH nor shorter than PIGGY_SMALLEST.
+static func piggy_fit_length(grip: float) -> float:
+	return clampf(grip / (0.36 * 0.9), PIGGY_SMALLEST, PIGGY_LENGTH)
 
 ## The piggy bank's coin slot (its own space, `piggy_bank`).
 static func piggy_slot(length: float = PIGGY_LENGTH) -> Vector3:
@@ -1557,6 +1617,10 @@ func _material(key: StringName) -> Material:
 		made.albedo_color = spec[0]
 		made.roughness = spec[1]
 		made.metallic = spec[2]
+		if key == &"tear":
+			made.emission_enabled = true
+			made.emission = spec[0]
+			made.emission_energy_multiplier = 0.45
 		_materials[key] = made
 	return _materials[key]
 
