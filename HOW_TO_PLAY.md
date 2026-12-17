@@ -238,7 +238,8 @@ game's `settings.cfg`, section `[player]`) and used for Single player, Host and 
 letters (accents are fine), digits, spaces, hyphens and apostrophes; anything else is removed as you
 type. An empty box means "Player". If two players in one game type the same name, the host adds
 " 2" (then " 3") to the later one. The name shows in the lobby, the round start lineup
-("Dad - Sam (you)"; bots say "Bot"), the match end, the results card and the debug HUD.
+("Sam (you)"; a bot says its role, "Mom (bot)"), the event lines, the match end, the results card and
+the newspaper. Names show with each word capitalised ("aj" shows "Aj").
 
 ## Crouch rule
 
@@ -367,7 +368,7 @@ cash from a cannon and (4v4) the son skims bundles across the water. The board's
 
 Before the first raid of a feud, both families line up on either side of the main gate for seven
 seconds: about 2 s of a wide shot of both families, then about 5 s on your own family. Each member
-shows their role and who plays them ("Dad - Sam (you)", "Mom - Bot"). Later raids show only your
+shows who plays them ("Sam (you)", "Mom (bot)"). Later raids show only your
 family, for three seconds.
 
 The timings are in the mode files `godot/content/modes/house_2v2.tres` (and `house_3v3`,

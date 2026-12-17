@@ -153,8 +153,8 @@ the round start lineup, the match end and the results card.
 The first raid of a feud starts with both families facing each other across the
 fence at the main gate for 7 seconds: about 2 s of both families, then about 5 s
 of your own family close. Every later round starts with your family lined up on
-your own front lawn, facing you, for 3 seconds: your family's name above, and under each body its role and who
-plays it, for example "Dad - Sam (you)", "Mom - Alex", "Daughter - Bot". Nobody
+your own front lawn, facing you, for 3 seconds: your family's name above, and under each body who
+plays it, for example "Sam (you)", "Alex", "Daughter (bot)". Nobody
 can move until the countdown ends, then the camera goes back behind you.
 
 The bar across the top is a tug of war: each family's colour fills from its own
@@ -218,8 +218,8 @@ the receipt. Space skips after 3 s; on the page Enter or Continue goes on, and
 it goes on by itself after 3 s (30 s if you moved the mouse over it).
 Please look at:
 
-1. **The front page.** The photo caption names players as "Dad (Sam)" and bots
-   as just "Mom". Does "Save picture" save something you would share? It goes
+1. **The front page.** The photo caption names players as "Sam (you)" / "Alex" and bots
+   as "Mom (bot)" (PT18-1: one naming rule everywhere). Does "Save picture" save something you would share? It goes
    to `Pictures/Cash Grab/`; Open folder shows it.
 2. **The gags in motion**: the sobbing dad, the piggy-bank coin, the dad doing
    a money angel on the cash pile, the son with the leaf blower. Do they read?

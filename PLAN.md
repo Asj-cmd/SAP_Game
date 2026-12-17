@@ -1286,7 +1286,10 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     `CREDITS.md` too. Check the credits screen still fits at 1366x768 with the new lines (it scrolls if
     needed).
 
-- [ ] **PT18-1 One naming rule everywhere.** A human shows as their name, plus " (you)" for the local
+- [x] **PT18-1 One naming rule everywhere.** (Done 2026-12-17: `FamilyLineup.player_text` is the one
+  helper: "Sam" / "Sam (you)" / "Daughter (bot)", names capitalised per word; lineup, roster (MVP, records,
+  jail HUD), newspaper, event lines (family-coloured), lobby cards, Kick, dropped/rejoined lines.
+  `match_status_test` 1124 -> 1128. See PROGRESS.md.) A human shows as their name, plus " (you)" for the local
   player, e.g. "AJ" / "AJ (you)". A bot shows as role + "(bot)", e.g. "Daughter (bot)". Apply this to the
   lineup (FamilyLineup.player_text, which now gives "Daughter - aj (you)" / "Son - Bot"), the MVP line ("MVP
   - AJ (you)" / "MVP - Daughter (bot)"), the newspaper (now "Dad (Sam)"), the event feed
