@@ -410,7 +410,6 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 							centres.append(node.lerp(other, 0.5))
 		for centre: Vector3 in centres:
 			var feet: float = centre.y - radius
-			var chest: Vector3 = Vector3(centre.x, feet + 180.0 * 0.6, centre.z)
 			var close: PackedVector3Array = PackedVector3Array()
 			for p: Vector3 in outside:
 				if p.y >= feet + PROP_TOL and p.y < feet + tall \
@@ -428,8 +427,9 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 					var facing: Basis = Basis(Vector3.UP, TAU * float(turn) / 8.0)
 					var nudge_key: String = "%s|%s|%d" % [_xyz(centre), clip, turn]
 					if not _nudges.has(nudge_key):
-						_nudges[nudge_key] = ContactShadows.wall_reach(_level.collision, chest, radius,
-							_reach_of(clip), facing, _theme.figure_wall_clearance)
+						_nudges[nudge_key] = ContactShadows.body_reach(_level.collision,
+							Vector3(centre.x, feet, centre.z), 180.0, radius, _reach_of(clip), facing,
+							_theme.figure_wall_clearance)
 					var drawn: Vector3 = centre + (_nudges[nudge_key] as Vector3)
 					var to_body: Basis = facing.inverse()
 					for p: Vector3 in close:
@@ -741,12 +741,14 @@ func _bundle_depth(p: Vector3, half: float, cash: AABB, resting: bool) -> Array:
 	var mid_y: float = p.y + cash.size.y * 0.5
 	var c: Vector3 = Vector3(p.x, mid_y, p.z)
 	var drawn: AABB
-	# The floor under the sim's point (ContactShadows.floor_below).
+	# The floor under the drawn footprint (ContactShadows.floor_under).
 	var under: float = -INF
-	for box: AABB in _blockers:
-		if p.x >= box.position.x and p.x <= box.end.x and p.z >= box.position.z and p.z <= box.end.z \
-				and box.end.y <= p.y + ContactShadows.SNAP:
-			under = maxf(under, box.end.y)
+	for q: Vector3 in [p, p + Vector3(half, 0, 0), p - Vector3(half, 0, 0), p + Vector3(0, 0, half),
+			p - Vector3(0, 0, half)]:
+		for box: AABB in _blockers:
+			if q.x >= box.position.x and q.x <= box.end.x and q.z >= box.position.z and q.z <= box.end.z \
+					and box.end.y <= q.y + ContactShadows.SNAP:
+				under = maxf(under, box.end.y)
 	if resting:
 		drawn = AABB(Vector3(c.x - half, p.y, c.z - half), Vector3(half * 2.0, cash.size.y, half * 2.0))
 	else:
@@ -873,8 +875,9 @@ func _check_bodies() -> void:
 					if moving and _level.collision.blocks_segment(chest, chest + facing.z * 30.0):
 						continue
 					tests += 1
-					var c: Vector3 = start + ContactShadows.wall_reach(_level.collision, chest, radius,
-						_reach_of(clip), facing, _theme.figure_wall_clearance)
+					var c: Vector3 = start + ContactShadows.body_reach(_level.collision,
+						Vector3(start.x, feet, start.z), 180.0, radius, _reach_of(clip), facing,
+						_theme.figure_wall_clearance)
 					for band: int in range(3, (row["across"] as PackedFloat32Array).size()):
 						var reach: Vector3 = Vector3(row["across"][band], row["front"][band], row["back"][band])
 						if moving:

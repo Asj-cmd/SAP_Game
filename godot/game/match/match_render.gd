@@ -286,15 +286,15 @@ func _wall_nudge(entity_id: int, entity: SimEntity, centre: Vector3, height: flo
 		sim_radius *= MovementSystem.CROUCH_RADIUS_SCALE
 	if not entity.is_captured:
 		var feet: float = centre.y - sim_radius
-		var chest: Vector3 = Vector3(centre.x, feet + height * 0.6, centre.z)
 		# PT18-2: as far as the pose being played reaches (a crouch's arms, a
-		# throw's), and off a jamb's corner too (ContactShadows.wall_reach).
+		# throw's), and off a jamb's corner and a counter too (ContactShadows.body_reach).
 		var animator: FigureAnimator = main._animators.get(entity_id, null)
 		var reach: Vector3 = ContactShadows.clip_reach(animator.shown_clip()) if animator != null \
 			else Vector3.ZERO
 		var view: Node3D = main._actor_views.get(entity_id, null)
-		wanted = ContactShadows.wall_reach(collision, chest, main.level.tuning.actor_radius, reach,
-			view.basis if view != null else Basis.IDENTITY, ArtTheme.current().figure_wall_clearance)
+		wanted = ContactShadows.body_reach(collision, Vector3(centre.x, feet, centre.z), height,
+			main.level.tuning.actor_radius, reach, view.basis if view != null else Basis.IDENTITY,
+			ArtTheme.current().figure_wall_clearance)
 	var now: Vector3 = _wall_push.get(entity_id, Vector3.ZERO)
 	now = now.lerp(wanted, clampf(delta * WALL_NUDGE_RATE, 0.0, 1.0))
 	_wall_push[entity_id] = now
@@ -351,8 +351,12 @@ func _tumble_bundle(entity_id: int, entity: SimEntity, view: MeshInstance3D,
 	var centre: Vector3 = box.get_center()
 	var base: Vector3 = placed + Vector3(0.0, tumble[&"lift"], 0.0)
 	var origin: Vector3 = base + rest * centre - spun * centre
+	var reach: float = Vector2(box.size.x, box.size.z).length() * 0.5
 	if not tumble[&"resting"] and main._contact_shadows != null:
-		var ground: float = main._contact_shadows.floor_below(placed - _view_offset(entity, 0.0))
+		# PT18-2: the floor under the whole drawn footprint, not only its middle
+		# (in an upstairs doorway the middle is over the wall below and the bundle
+		# sank into the landing's floor beside it).
+		var ground: float = main._contact_shadows.floor_under(placed - _view_offset(entity, 0.0), reach)
 		if ground > -INF:
 			var lowest: float = INF
 			for corner: int in 8:
@@ -366,9 +370,9 @@ func _tumble_bundle(entity_id: int, entity: SimEntity, view: MeshInstance3D,
 		var drawn: AABB = AABB(origin + spun * box.get_endpoint(0), Vector3.ZERO)
 		for corner: int in range(1, 8):
 			drawn = drawn.expand(origin + spun * box.get_endpoint(corner))
-		var under: float = main._contact_shadows.floor_below(placed - _view_offset(entity, 0.0))
+		var under: float = main._contact_shadows.floor_under(placed - _view_offset(entity, 0.0), reach)
 		var push: Vector3 = main._contact_shadows.push_box_out(drawn, under if under > -INF else drawn.position.y,
-			Vector2(box.size.x, box.size.z).length() * 0.5)
+			reach)
 		origin += push
 		base += push
 	view.position = origin

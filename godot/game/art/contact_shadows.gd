@@ -90,6 +90,14 @@ func add(feet: Vector3, radius: float) -> void:
 func finish() -> void:
 	multimesh.visible_instance_count = _count
 
+## PT18-2: the highest floor under any of `point` and the four points `reach`
+## from it along the axes (a drawn bundle's footprint); -INF over nothing.
+func floor_under(point: Vector3, reach: float) -> float:
+	var best: float = floor_below(point)
+	for step: Vector3 in [Vector3(reach, 0, 0), Vector3(-reach, 0, 0), Vector3(0, 0, reach), Vector3(0, 0, -reach)]:
+		best = maxf(best, floor_below(point + step))
+	return best
+
 ## PT18-2: how far to move a drawn box (a loose bundle's, in world space) so it
 ## is out of every blocker near it, presentation only. The sim treats a bundle as
 ## a point, so its 50 cm drawing poked up to 25 cm through a wall or a jamb's
@@ -119,7 +127,10 @@ static func push_out(blockers: Array[AABB], box: AABB, floor_y: float, cap: floa
 			var mid: Vector3 = moved.get_center() - blocker.get_center()
 			var ox: float = minf(moved.end.x - blocker.position.x, blocker.end.x - moved.position.x)
 			var oz: float = minf(moved.end.z - blocker.position.z, blocker.end.z - moved.position.z)
-			var oy: float = moved.end.y - blocker.position.y if mid.y < 0.0 else INF
+			# Down only out of something whose underside is above the box's middle
+			# (a ceiling, a lintel); never down beside a counter.
+			var oy: float = moved.end.y - blocker.position.y \
+				if blocker.position.y > moved.get_center().y else INF
 			if ox <= 0.0 or oz <= 0.0:
 				continue
 			if oy <= ox and oy <= oz:
@@ -182,6 +193,18 @@ static func wall_nudge(collision: WorldCollisionDef, chest: Vector3, sim_radius:
 const _REACH_DIRECTIONS: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD,
 	Vector3(0.70710678, 0.0, 0.70710678), Vector3(-0.70710678, 0.0, 0.70710678),
 	Vector3(0.70710678, 0.0, -0.70710678), Vector3(-0.70710678, 0.0, -0.70710678)]
+
+## PT18-2: `wall_reach` for a body whose feet are at `feet` (its centre's x, z),
+## `height` tall, probed at the chest (0.6) and the waist (0.35, which meets a
+## 120 counter the chest probe passes over), the larger push on each axis.
+static func body_reach(collision: WorldCollisionDef, feet: Vector3, height: float, sim_radius: float,
+		reach: Vector3, facing: Basis, clearance: float) -> Vector3:
+	var chest: Vector3 = wall_reach(collision, feet + Vector3.UP * height * 0.6, sim_radius, reach, facing,
+		clearance)
+	var waist: Vector3 = wall_reach(collision, feet + Vector3.UP * height * 0.35, sim_radius, reach, facing,
+		clearance)
+	return Vector3(chest.x if absf(chest.x) >= absf(waist.x) else waist.x, 0.0,
+		chest.z if absf(chest.z) >= absf(waist.z) else waist.z)
 
 ## PT18-2: a reaching pose stops this far off a wall face, so the 4 cm picture
 ## frames, the certificate and the coat rack hung flush on it are not brushed.

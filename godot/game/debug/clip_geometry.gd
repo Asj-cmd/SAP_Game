@@ -26,8 +26,9 @@ static func tris(node: Node, to_root: Transform3D, out: PackedVector3Array) -> v
 		here = to_root * spatial.transform
 	var view: MeshInstance3D = node as MeshInstance3D
 	if view != null and view.mesh != null and view.skin == null:
+		var as_array: ArrayMesh = view.mesh as ArrayMesh
 		for s: int in view.mesh.get_surface_count():
-			if view.mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			if as_array != null and as_array.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 				continue
 			var arrays: Array = view.mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
