@@ -5,6 +5,8 @@
   "flags": [
     "--out=res://art/props/sketchfab/washer.glb",
     "--height=85",
-    "--keep-textures"
+    "--atlas",
+    "--keep-textures",
+    "--max-tris=1200"
   ]
 }

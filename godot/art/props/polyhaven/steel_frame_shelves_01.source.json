@@ -5,6 +5,7 @@
   "flags": [
     "--out=res://art/props/polyhaven/steel_frame_shelves_01.glb",
     "--units=10",
-    "--keep-textures"
+    "--keep-textures",
+    "--max-tris=1500"
   ]
 }

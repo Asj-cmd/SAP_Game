@@ -54,6 +54,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		if not merge or _keeps_own_lods(placement, theme):
 			if merge:
 				_no_shadow(piece)
+				_lod_bias(piece, OWN_LOD_BIAS)
 			root.add_child(piece)
 			continue
 		var centre: Vector3 = placement.box.get_center() if placement.box.size.x > 0.0 else placement.box.position
@@ -93,6 +94,18 @@ static func _keeps_own_lods(placement: PropPlacement, theme: ArtTheme) -> bool:
 		if path.begins_with(dir):
 			return true
 	return false
+
+## PT18-8: the realistic pieces drop to their coarser LODs sooner (Godot's
+## default keeps a 1-pixel error, so a room's worth of them drew at full detail
+## from the street and over the render budget). Indoors, behind walls.
+const OWN_LOD_BIAS: float = 0.35
+
+static func _lod_bias(node: Node, bias: float) -> void:
+	var shown: GeometryInstance3D = node as GeometryInstance3D
+	if shown != null:
+		shown.lod_bias = bias
+	for child: Node in node.get_children():
+		_lod_bias(child, bias)
 
 static func _no_shadow(node: Node) -> void:
 	var shown: GeometryInstance3D = node as GeometryInstance3D

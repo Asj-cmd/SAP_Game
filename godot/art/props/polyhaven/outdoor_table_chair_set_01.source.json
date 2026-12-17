@@ -6,7 +6,8 @@
     "--out=res://art/props/polyhaven/outdoor_table_chair_set_01.glb",
     "--units=m",
     "--yaw=90",
-    "--max-tris=5000",
+    "--atlas",
+    "--max-tris=2000",
     "--keep-textures"
   ]
 }

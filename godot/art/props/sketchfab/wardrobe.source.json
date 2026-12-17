@@ -6,7 +6,7 @@
     "--out=res://art/props/sketchfab/wardrobe.glb",
     "--height=210",
     "--atlas",
-    "--max-tris=4000",
+    "--max-tris=1800",
     "--keep-textures"
   ]
 }

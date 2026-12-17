@@ -2,21 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bcmidj7rrnfoq"
-path.s3tc="res://.godot/imported/washer_initialShadingGroup_albedo.png-09787ba9f27a46aadec51e3e2dd2a918.s3tc.ctex"
-path.etc2="res://.godot/imported/washer_initialShadingGroup_albedo.png-09787ba9f27a46aadec51e3e2dd2a918.etc2.ctex"
+uid="uid://cqw5e7doqa85y"
+path.s3tc="res://.godot/imported/outdoor_table_chair_set_01_atlas_albedo.png-9b509d7f0688914c0b3efb0f8017c57b.s3tc.ctex"
+path.etc2="res://.godot/imported/outdoor_table_chair_set_01_atlas_albedo.png-9b509d7f0688914c0b3efb0f8017c57b.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "f1d780e435bee95dd0eff9988feb621b"
-}
 
 [deps]
 
-source_file="res://art/props/sketchfab/washer_initialShadingGroup_albedo.png"
-dest_files=["res://.godot/imported/washer_initialShadingGroup_albedo.png-09787ba9f27a46aadec51e3e2dd2a918.s3tc.ctex", "res://.godot/imported/washer_initialShadingGroup_albedo.png-09787ba9f27a46aadec51e3e2dd2a918.etc2.ctex"]
+source_file="res://art/props/polyhaven/outdoor_table_chair_set_01_atlas_albedo.png"
+dest_files=["res://.godot/imported/outdoor_table_chair_set_01_atlas_albedo.png-9b509d7f0688914c0b3efb0f8017c57b.s3tc.ctex", "res://.godot/imported/outdoor_table_chair_set_01_atlas_albedo.png-9b509d7f0688914c0b3efb0f8017c57b.etc2.ctex"]
 
 [params]
 

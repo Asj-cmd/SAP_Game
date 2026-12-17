@@ -390,26 +390,24 @@ func _furnish() -> void:
 	_piece(&"bed_double", Rect2(1440.0, HIGH - 300.0, 240.0, 300.0), u, TOP, FACE_S)
 	_run([&"wardrobe", &"wardrobe"] as Array[StringName],
 		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W)
-	# PT18-8: the chest is two drawer cabinets in the old box; cushions on the
-	# bed in front of its own pillows.
+	# PT18-8: the chest is two drawer cabinets in the old box.
 	_run([&"dresser", &"dresser"] as Array[StringName],
 		Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
 	_decor(&"table_lamp", Vector3(MID_HIGH + 40.0, u + TOP, 1160.0), FACE_E)
-	_decor(&"throw_pillows", Vector3(1560.0, u + TOP, HIGH - 75.0), FACE_S)
 
 	# Study (SW, cash). Desk on the south wall, bookcases on the north, the
 	# safe in the corner by the landing-A door.
 	# PT18-8: two office desks side by side in the old desk's box; the screen
-	# and an office chair (inside the box, under the top) at the east one, an
-	# arm lamp on the west one.
+	# and an office chair (inside the box, under the top) at the east one, the
+	# lamp on the west one.
 	_run([&"desk", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
 	_run([&"bookcase", &"bookcase"] as Array[StringName],
 		Rect2(LOW, MID_LOW - 70.0, 320.0, 70.0), u, TALL, FACE_S)
 	_piece(&"safe", Rect2(MID_LOW - 140.0, LOW, 140.0, 110.0), u, TOP, FACE_N)
 	_decor(&"screen", Vector3(645.0, u + TOP, LOW + 30.0), FACE_N)
 	_decor(&"office_chair", Vector3(645.0, u, LOW + 72.0), FACE_S)
-	_decor(&"desk_lamp", Vector3(360.0, u + TOP, LOW + 40.0), FACE_N)
+	_decor(&"table_lamp", Vector3(360.0, u + TOP, LOW + 50.0), FACE_N)
 
 	# Landing B (NW, upstairs): a sideboard on the north wall with a plant.
 	_piece(&"sideboard", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), u, TOP, FACE_S)
