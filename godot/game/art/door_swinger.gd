@@ -30,6 +30,11 @@ const LEAF_DEPTH_SCALE: float = 0.7
 const FLOOR_GAP: float = 1.5
 const HEAD_GAP: float = 1.0
 const EDGE_GAP: float = 1.0
+## Each leaf runs this far past the opening's middle (round 1: 0.4 still showed
+## a crack of sky down the meeting edge), and the high leaf sits this far off the
+## wall's middle plane so the overlapping faces do not fight.
+const MEET_OVERLAP: float = 2.0
+const MEET_OFFSET: float = 0.6
 
 ## A body's feet this close (horizontally, to the opening) opens the door.
 const OPEN_REACH: float = 180.0
@@ -155,7 +160,9 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var along: int = 2 if door.thin == 0 else 0
 	var o0: float = door.box.position[along]
 	var o1: float = door.box.end[along]
-	leaf.width = (o1 - o0) * 0.5 - EDGE_GAP * 1.5
+	# The two leaves meet with a hair's overlap: a gap showed the lawn behind a
+	# shut outside door as a bright line.
+	leaf.width = (o1 - o0) * 0.5 - EDGE_GAP + MEET_OVERLAP
 	var height: float = door.box.size.y - FLOOR_GAP - HEAD_GAP
 	# The pivot's +x runs along the closed leaf from its hinge.
 	var left_base: float = 0.0 if along == 0 else -PI * 0.5
@@ -163,6 +170,8 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var hinge: Vector3 = door.box.get_center()
 	hinge[along] = (o1 - EDGE_GAP) if right else (o0 + EDGE_GAP)
 	hinge.y = door.floor_y + FLOOR_GAP
+	if right:
+		hinge[door.thin] += MEET_OFFSET
 	leaf.hinge = Vector2(hinge.x, hinge.z)
 	var dir: Vector3 = Basis(Vector3.UP, leaf.base) * Vector3.RIGHT
 	leaf.along = Vector2(dir.x, dir.z)

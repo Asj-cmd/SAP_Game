@@ -142,6 +142,11 @@ func _arm_capture() -> void:
 			main._shadow_extras.append(prop)
 	if not request.figures.is_empty() or not request.props.is_empty():
 		await main.get_tree().process_frame
+		# PT19-3: `--capture-figure-wait=s` lets what reacts to a stand-in (a door
+		# swinging open) move that long before the shot.
+		var figure_wait: float = float(main._argument("--capture-figure-wait=", "0"))
+		if figure_wait > 0.0:
+			await main.get_tree().create_timer(figure_wait).timeout
 	if request.crouch:
 		# Through Input, like the grab below: the same key LocalPlayerInput
 		# polls, so the frame shows a real crouch rather than a posed mesh.
