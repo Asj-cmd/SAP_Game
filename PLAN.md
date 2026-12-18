@@ -1366,6 +1366,248 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     texture or 2D multisampling) at 1366x768, 1920x1080, 2560x1440 and 2x scale, and make sure the saved
     picture (PT17-6) is clean too.
 
+## Playtest 19 (user, 2026-12-18): do these next, in this order
+
+Written from the user's eighteenth playtest. **Order: PT19-1 first (it needs the downloaded files), then
+PT19-2, PT19-3 and PT19-4, then PT19-5 to PT19-11, and PT19-12 last**, which is the order they are listed in
+below (the loop takes the first open line). The task text is the user's; the "Plan notes" under a task were
+added at the plan update (2026-12-18, quick lookups, file:line as of then) and the planner's brief reads the
+code again. Planner and workers are Opus; no task is tagged with a worker model. **Never tick a task the
+user would still see broken.**
+**Pictures (the user, 2026-12-18):** only PT19-1, PT19-2, PT19-3, PT19-4, PT19-6, PT19-7, PT19-8, PT19-9 and
+PT19-10 may capture them: one set at the end plus up to two redo rounds each (`PROMPT.md` says which views).
+Where a task compares the houses, take the same camera spot in both houses (mirrored), as in PT18-8. Save
+each task's final pictures in `autobuild/slice/pt19/<task id>/` (committed) and list every path in
+`PROGRESS.md`. Every other PT19 task is checked by tests, numbers and the clip audit. Where a task needs
+tests, add the checks to the existing test files and raise their counts in `autobuild/test_baseline.json`.
+**Refresh the class list before each commit**, as in PT18: run Godot headless with `--import` on the project
+(`"$GODOT_BIN" --headless --path godot --import`), so a new or renamed `class_name` is in
+`godot/.godot/global_script_class_cache.cfg` before the commit. Run the full `verify.mjs` once at the end of
+each task.
+
+**Assets:** CC0 first; CC-BY 4.0 with credit (the 20 Sketchfab models are CC-BY 4.0, the user's choice;
+PT19-11 has the credit lines); log every file in `ASSETS.md`; nothing paid, nothing behind a login (if a
+source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT
+730M, High and Low presets (PT19-12 measures it). The characters stay as they are.
+
+- [ ] **PT19-1 Import the 20 new models.** In C:\Users\Jampa\Downloads there are 20 .glb files downloaded on
+  18 Dec 2026. Some are named by an ID code instead of a name. If any are missing, tell me which. Otherwise
+  copy them (don't move them) into the git-ignored incoming folder and give each a clear name. Use the same
+  import rules as PT18-7: textures no bigger than 1024, mipmaps on, compressed, real-world scale, one fitted
+  collision box per piece, and Godot auto-LOD on.
+  The 20 are: interior wood doors pack, wood front double doors, clothes dryer, laundry basket, modern
+    nightstand, table lamp, floor lamp, wall mirror, monstera plant, microwave, toaster, wheelie bin,
+    mailbox, piggy bank, gold/silver/copper coins, set of cardboard boxes, folding table, maple tree,
+    low-poly realistic tree, silver car.
+  Also fetch these from Poly Haven (CC0) at 1k: shrub_03, shrub_sorrel_01,
+    garden_hose_wall_mounted_01, planter_pot_clay.
+  Poly Haven potted_plant_01 (96k faces) and potted_plant_02 (70k) are too heavy. Swap them for the
+    monstera or potted_plant_04, or make sure LOD brings them under 10k faces.
+  The car: remove or blank every badge, logo and number plate.
+  The mailbox: replace the "US MAIL" text with plain metal or the family's surname.
+  Plan notes: all 20 were found at the plan update (2026-12-18, 01:01 to 01:13), and every one is
+    named, none by an ID code. They are already copied (the originals in Downloads untouched) into
+    `autobuild/Incoming/sketchfab19/` (gitignored) with clear names: `doors_interior_pack.glb`,
+    `doors_front_double.glb`, `dryer.glb`, `laundry_basket.glb`, `nightstand.glb`, `table_lamp.glb`,
+    `floor_lamp.glb`, `wall_mirror.glb`, `monstera.glb`, `microwave.glb`, `toaster.glb`, `wheelie_bin.glb`,
+    `mailbox.glb`, `piggy_bank.glb`, `coins.glb`, `cardboard_boxes.glb`, `folding_table.glb`,
+    `tree_maple.glb`, `tree_lowpoly.glb`, `car_silver.glb`. Work from those copies. Triangles as downloaded:
+    car 18.4k, piggy bank 11.0k (no textures), maple tree 12.5k, interior doors pack 10.2k (several doors in
+    one file: split them), monstera 9.3k, front doors 8.6k, wheelie bin 6.8k, laundry basket 5.8k (12
+    textures), folding table 5.6k, toaster 4.3k, the rest under 4k. Pieces seen often (trees, doors, the
+    car) need LODs that drop well under that at a distance; the piggy bank is only in the ending. Several
+    use glTF material extensions (specular, clearcoat, texture transform) that Godot may not import: check
+    each piece's look after import. The pipeline and the collision rule are PT18-7's
+    (`autobuild/import_asset.mjs`, `godot/tools/import_asset.gd`; the art never carries collision, the box
+    is the blocker in `godot/tools/build_house.gd`'s table). The car's badges and plates and the mailbox's
+    text are probably in their textures: paint them out in the texture (these are changes to CC-BY works, so
+    PT19-11's credit says so).
+
+- [ ] **PT19-2 Use the new models and replace the low-poly leftovers.** In both houses, mirrored:
+  - table lamp on the hall console and bedside tables;
+  - monstera instead of the low-poly plant;
+  - mirror in each bathroom;
+  - nightstand on both sides of each double bed;
+  - floor lamp in the living room;
+  - toaster and microwave on the kitchen counter;
+  - wheelie bins and mailbox outside;
+  - the trees (mix maple and the other tree, varied scale and rotation) instead of the leaf-card
+    trees;
+  - the parked car on the street;
+  - shrubs and planters in the gardens.
+  Yard-sale ending: folding table, cardboard boxes, and the microwave, toaster and floor lamp as the
+    items for sale.
+  When done, write a "Still low-poly" list in PROGRESS.md of every remaining blocky item (name and
+    where it is), so I know what to look for next.
+  Plan notes: the outside is built in `game/art/exterior_builder.gd` (the leaf-card trees and the
+    Kenney cars are there); the furniture table is `godot/tools/build_house.gd`, drawn by
+    `game/art/furniture_dresser.gd`. The yard sale is in `game/match/end_set.gd` (PT17-5, PT18-3; the "DAD -
+    OFFERS" sign stays); update `autobuild/ENDING_STORYBOARD.md`. Keep the vaults, jail, climbable props,
+    hiding spots and paths as they are, as in PT18-8. Add the "Still low-poly" list to `godot/PLAYTEST.md`
+    too.
+
+- [ ] **PT19-3 Doors and doorways.**
+  (a) No furniture or decor may block any doorway or entry/exit. Keep a clear zone the full width of
+    each doorway, 1.0 m deep on both sides. Enforce it in the placement code and add it to the clipping
+    audit. Fix every room in both houses: at least one door in nearly every room is currently blocked, e.g.
+    the hall console table is covering a door.
+  (b) Replace bare openings with real doors: interior doors and frames from the wood doors pack, and
+    the double doors at the front. Doors are presentation-only and have no collision. They swing open
+    smoothly when anyone is within about 1.5 m and close after, and they must never block movement or change
+    the simulation.
+  Plan notes: the clipping audit is `autobuild/clip_audit.mjs` with `godot/tools/clip_audit.gd`
+    (PT18-2). The doorways come from the level (`build_house.gd`); enforce the clear zone where the
+    furniture table is placed, with a test in `tests/match_level_test.gd` that no blocker or prop box enters
+    any doorway's zone. The doors read the bodies' drawn positions (presentation, like the rest of
+    `game/art`) and never feed the sim; a door must swing away from the person and never clip through them
+    or the furniture next to it, and the chase camera must not snap on a door. Check the guest sees the same
+    doors (they follow the drawn bodies, so no network traffic is needed).
+
+- [ ] **PT19-4 Nothing floats or overlaps.** Add a "resting contact" check to the clipping audit: every
+  prop's base must touch the floor or a supporting surface within 1 cm, except wall-mounted items. Fix
+  everything it finds, including:
+  - the laundry room has 4 washers: make it one washer plus the new dryer, side by side;
+  - the laundry basket floats: put it on the floor or on top of the dryer;
+  - the bed hovers: give it a plinth/base that touches the floor;
+  - in the bedroom, two shelf/drawer units overlap each other: separate them and space them properly.
+  Plan notes: in both houses. Mark wall-mounted items (mirrors, clocks, pictures, the hose reel) in
+    the furniture table so the check knows them. The clip audit must pass with zero findings at the end, and
+    its result goes in `PROGRESS.md`.
+
+- [ ] **PT19-5 Losers' scene.**
+  - Dad's fingers still go through his face while crying. Keep both hands just in front of the face
+    with a visible gap; it should still read as sobbing into his hands.
+  - Replace the yellow "egg yolk" coins with the new gold coin model: metallic shine, edge rim,
+    spinning and bouncing as they drop from the piggy bank, with a coin clink sound.
+  - Use the new piggy bank model, held properly in both hands.
+  Plan notes: the scene is in `game/match/end_set.gd` (PT18-3's sob and piggy bank); the clip audit
+    samples the ending 10 times a second, so add the hands-to-face gap to it. The clink goes through
+    `GameAudio` (CC0 or made; logged). No pictures for this task (the user's list); it is checked by the
+    clip audit and numbers.
+
+- [ ] **PT19-6 Winners' scene.**
+  - The son's "make it rain" looks fake. He holds a fat bundle in one hand and flicks bills off it
+    with the other in a steady rhythm. Each bill spins, flutters and drifts down with a little randomness,
+    and they pile up around his feet.
+  - Remove the gold tub sitting in the middle of the garden. Instead, the daughter sits on a throne of
+    stacked cash bundles, legs crossed, sunglasses on, fanning herself with a fan of bills.
+  - Any held or stacked cash uses the same banknote colour and model as gameplay cash.
+  Plan notes: `end_set.gd` (PT18-4's make-it-rain, the gold tub); the bills' randomness comes from the
+    match seed, so a replay looks the same. The family photo and the newspaper page (PT17-6) must still show
+    the winners properly. Update `autobuild/ENDING_STORYBOARD.md`; PT18-4's test that held cash uses the
+    shared material covers the throne and the fan too.
+
+- [ ] **PT19-7 HUD bar symmetry.** The red team bar is dashed and the green one isn't. Make both bars the
+  same style. Add a setting, "Colour-blind patterns" (off by default). When it's on, BOTH bars get a
+  pattern, a different one each: stripes for one, dots for the other. Apply the same rule to the team
+  squares on the receipt and anywhere else that uses that hatch.
+  Plan notes: this replaces PA-1's rule that the second family is always hatched so the bar never
+    relies on hue (`ArtTheme.HATCHED_TEAM` = team_b, `art_theme.gd` about line 491; the bar in
+    `match_hud.gd` about lines 88-90, 251-252 and 447-449; `UiTheme.draw_hatch`, `ui_theme.gd` about line
+    642, also used about line 687, and `team_tell_overlay.gd` about line 335). Log a `DECISIONS.md` row that
+    the user replaced it. Find the existing colour-blind setting (PT14) and decide whether "Colour-blind
+    patterns" joins it or sits next to it; there must be one clear switch, saved in the settings file, with
+    a test.
+
+- [ ] **PT19-8 Receipt clean-up.**
+  - Rename "Dropped when busted" to an obvious roast, e.g. "Butterfingers · Mom (bot) · dropped 4
+    bundles when busted". The flavour line under it stays a joke.
+  - Add how long each raid took on its line, e.g. "Raid 1 · Donga Family · 7-1 · 3:12", and the total
+    feud time near the top.
+  - Rearrange for calm and clean:
+  1. header and date;
+  2. raid lines with scores and times;
+  3. one small two-column stats table (busts, rescues, time in jail, total bundles);
+  4. the winner stamp;
+  5. at most two awards (MVP and Butterfingers).
+  - Keep the same width, generous spacing and no new boxes or lines. It must not get more crowded than
+    now.
+  Plan notes: the receipt is `game/match/results_panel.gd` (the dropped row about line 419, words
+    `record_dropped` in `content/words.cfg` line 230, the MVP row about line 512); names follow PT18-1's one
+    naming rule. Raid times: if the sim does not keep each raid's start and end tick yet, record them there
+    (deterministic, ticks not wall clock). Check it fits at 1366x768.
+
+- [ ] **PT19-9 Sound dies after switching windows.** After alt-tabbing to another window and back, all music
+  and sound effects stop until restart. Find the cause (focus or pause handling, a paused music player, a
+  muted bus, or the audio device changing) and fix it so audio always comes back on focus. Test: switch away
+  and back 10 times, plus minimise and restore. Everything must play each time.
+  Plan notes: no game code handles focus or pause notifications today (no
+    `NOTIFICATION_APPLICATION_FOCUS_OUT/IN` or `NOTIFICATION_APPLICATION_PAUSED` handler found); the music
+    runs through `GameAudio._step_music` and the pure `music_step` (`game_audio.gd` about lines 215-245),
+    and buses are muted only from the volume settings (`player_settings.gd` about line 399). Also check what
+    the audio driver does when the output device changes (`AudioServer` device list) and whether the window
+    losing focus changes `Engine.max_fps` or the low-processor mode. Make the recovery a pure step with a
+    test (in `tests/music_rule_test.gd`), and log the 10-switch test's result in `PROGRESS.md`. Pictures are
+    allowed but not needed (sound).
+
+- [ ] **PT19-10 Polished boot splash.** The CASH GRAB logo currently sits on plain green. Make an original
+  background in the same green: fine banknote-style guilloché engraving (line rosettes and wavy borders), a
+  subtle paper texture, a soft vignette, and a faint frame like a bill's border. No real currency images.
+  Logo centred with a soft shadow, tagline underneath. Crisp at 1080p and 1440p, under 1 MB. Use the same
+  background for any loading screen right after it, so it flows straight into the menu.
+  Plan notes: the boot splash is `res://art/icon/splash.png` on `boot_splash/bg_color` Color(0.16,
+    0.38, 0.25) in `project.godot` (PT15-17). Draw the engraving in code with a tool (like PT17-2's
+    banknote) and commit the PNG; Godot shows the boot image scaled to the window, so check it is not
+    blurred or cropped at 1366x768, 1920x1080 and 2560x1440.
+
+- [ ] **PT19-11 Credits for the new models.** Add these to ASSETS.md and the in-game credits. Poly Haven
+  items are CC0 (credit "Poly Haven"). The 20 Sketchfab models are CC BY 4.0; credit each with title, author
+  and link:
+  1. "Interior Wood Doors Pack 1" by Hawtor Studio -
+    https://sketchfab.com/3d-models/interior-wood-doors-pack-1-32707dcfa6304f49bf99148d0211f5f7
+  2. "Wood Front Double Doors" by Adel Belloulhi -
+    https://sketchfab.com/3d-models/wood-front-double-doors-8c7d8004ecfe4b26a7adaffc46e32eb2
+  3. "Modern Clothes Dryer" by Glowbox 3D -
+    https://sketchfab.com/3d-models/modern-clothes-dryer-ea0080f2433b41578145944a3d0b350c
+  4. "laundry basket" by chanmagomed -
+    https://sketchfab.com/3d-models/laundry-basket-2049ca95ca424b66a8e1948660c68b7e
+  5. "Modern Nightstand" by Blaž Mraz -
+    https://sketchfab.com/3d-models/modern-nightstand-65bf302726be4dbdb31fc9394cd83746
+  6. "Table Lamp 01" by Nick Havas -
+    https://sketchfab.com/3d-models/table-lamp-01-6c395859886f405fb065b31b3e41d680
+  7. "Floor Lamp" by bilgehan.korkmaz -
+    https://sketchfab.com/3d-models/floor-lamp-33eb258d9873435690254cfbb0ea46ec
+  8. "Wall Mirror" by rickmaolly -
+    https://sketchfab.com/3d-models/wall-mirror-6177cc5abd5746a4b5ff6986b8b81edc
+  9. "Monstera Deliciosa Potted Mid-Century plant" by Giora -
+    https://sketchfab.com/3d-models/monstera-deliciosa-potted-mid-century-plant-1ab9bf841df04c07b1819be596327629
+  10. "Microwave Oven" by MustafaYerebasmaz -
+    https://sketchfab.com/3d-models/microwave-oven-3421e492257f40959859104f46128304
+  11. "Toaster" by Artem P - https://sketchfab.com/3d-models/toaster-0dd620043178479db6752ab103b1e04e
+  12. "wheelie bin game asset" by BLENDERBROCPT -
+    https://sketchfab.com/3d-models/wheelie-bin-game-asset-390046444cab4de0b668fe702269b5c1
+  13. "Home US Mailbox" by Glowbox 3D -
+    https://sketchfab.com/3d-models/home-us-mailbox-132c790ac74c42a0bb1a5fc7e3d43d7e
+  14. "Piggy bank" by noitamina_ -
+    https://sketchfab.com/3d-models/piggy-bank-07624b0d085540678601b07c36f80de0
+  15. "Fantasy Designed Coins - (Gold, Silver, Copper)" by Kigha -
+    https://sketchfab.com/3d-models/fantasy-designed-coins-gold-silver-copper-71a3526b3403419f97717865afb27a41
+  16. "Set of Cardboard Boxes" by NotAnotherApocalypticCo. -
+    https://sketchfab.com/3d-models/set-of-cardboard-boxes-8986ba512f704ac5b253286a0d1ad8bb
+  17. "Folding Table" by AK STUDIO -
+    https://sketchfab.com/3d-models/folding-table-dba1b4270fee431290c464742f5fd4f5
+  18. "Maple tree" by atrodler -
+    https://sketchfab.com/3d-models/maple-tree-4b27adcf92f644bdabf8ecc6c5bef399
+  19. "Tree low poly lowpoly" by 00amza -
+    https://sketchfab.com/3d-models/tree-low-poly-lowpoly-73201f05280d48dcb10ed4ca362d69f8
+  20. "Low- Poly Car No. 1" by Arcturus3D -
+    https://sketchfab.com/3d-models/low-poly-car-no-1-d77a948b14044894bd24f9ef4ee83c5c
+  Plan notes: credit them the same way as PT18-10 (`CREDITS.md`, shown by `main_menu.gd`'s credits
+    screen, "Licensed under CC BY 4.0"). CC BY 4.0 asks that changes be indicated: add "(modified)" with a
+    few words for every model that was changed beyond scaling and texture size (the car's badges and plates,
+    the mailbox's text, the doors pack split into separate doors). Check the credits screen still fits and
+    scrolls at 1366x768.
+
+- [ ] **PT19-12 Speed check and full audit.** Re-measure FPS on the High and Low presets in the busiest room
+  and on the street. Low must not drop below the PT18-9 numbers. If it does: use LOD, hide small props on
+  Low, and share materials. Then run the full clipping audit (doorway zones, resting contact, characters,
+  bundles) and fix everything it finds.
+  Plan notes: PT18-9's numbers are in `PROGRESS.md`; measure with `godot/tools/perf_probe.gd` against
+    `autobuild/render_budget.json` and `autobuild/metrics_budget.json`. The street view is new: take its
+    "before" number at the start of PT19-2 (before the trees and the car change) and write it in
+    `PROGRESS.md`. The audit must end with zero findings; anything it cannot fix goes to the user as a list
+    in `PROGRESS.md`.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
