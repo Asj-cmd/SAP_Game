@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 98
+const EXPECTED_CHECKS: int = 128
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -167,6 +167,48 @@ const REAL_SIZES: Array[Array] = [
 	["polyhaven/street_lamp_01", Vector3(70.4, 387.1, 38.6)],
 	["polyhaven/outdoor_table_chair_set_01", Vector3(183.1, 85.9, 77.6)],
 	["polyhaven/planter_box_01", Vector3(91.3, 41.4, 42.5)],
+	# PT19-1. Real products: an 81 x 203 interior door leaf and its 101 x 210
+	# frame, a 72" x 82" double entry door, a compact 27" dryer, a round woven
+	# hamper, a mid-century nightstand, a 46 cm table lamp, a 165 cm floor lamp,
+	# an 80 x 150 wall mirror, a monstera on a plant stand (height only), a 1.6
+	# cu ft microwave, a two-slice toaster, a 240 L wheelie bin (its height and
+	# depth; the lid and handle overhang its 58 cm body), a post-mount mailbox
+	# (box top 120, box 48 long), a ceramic piggy bank, a 33 mm gold coin, a 31 mm
+	# silver half dollar, a 26 mm copper coin, the boxes' own labelled sizes
+	# (290 mm cube; the set stacks 85 high), a 6' folding table, a young maple and
+	# the pack's trees at their own height, a mid-size sedan (184 wide without
+	# mirrors). Poly Haven: the published sizes (shrub_03's are its four shrubs in
+	# a row, so only the tallest's height).
+	["sketchfab/door_interior_a", Vector3(81, 203, 0)],
+	["sketchfab/door_interior_b", Vector3(81, 203, 0)],
+	["sketchfab/door_frame_a", Vector3(101, 210, 0)],
+	["sketchfab/door_frame_b", Vector3(101, 210, 0)],
+	["sketchfab/doors_front_double", Vector3(183, 208, 0)],
+	["sketchfab/dryer", Vector3(65, 85, 63)],
+	["sketchfab/laundry_basket", Vector3(45, 50, 45)],
+	["sketchfab/nightstand", Vector3(45, 55, 33)],
+	["sketchfab/table_lamp_sf", Vector3(28, 46, 28)],
+	["sketchfab/floor_lamp", Vector3(43, 165, 43)],
+	["sketchfab/wall_mirror", Vector3(80, 150, 0)],
+	["sketchfab/monstera", Vector3(0, 135, 0)],
+	["sketchfab/microwave_sf", Vector3(55, 33, 47)],
+	["sketchfab/toaster_sf", Vector3(29, 19, 16)],
+	["sketchfab/wheelie_bin", Vector3(0, 107, 74)],
+	["sketchfab/mailbox", Vector3(0, 120, 48)],
+	["sketchfab/piggy_bank", Vector3(16, 18, 22)],
+	["sketchfab/coin_gold", Vector3(3.3, 0, 3.3)],
+	["sketchfab/coin_silver", Vector3(3.1, 0, 3.1)],
+	["sketchfab/coin_copper", Vector3(2.6, 0, 2.6)],
+	["sketchfab/cardboard_box", Vector3(29, 29, 29)],
+	["sketchfab/cardboard_boxes", Vector3(0, 85, 0)],
+	["sketchfab/folding_table", Vector3(183, 74, 76)],
+	["sketchfab/tree_maple", Vector3(0, 950, 0)],
+	["sketchfab/tree_lowpoly", Vector3(0, 900, 0)],
+	["sketchfab/tree_lowpoly_b", Vector3(0, 850, 0)],
+	["sketchfab/car_silver", Vector3(184, 145, 482)],
+	["polyhaven/shrub_03", Vector3(0, 40.3, 0)],
+	["polyhaven/shrub_sorrel_01", Vector3(35.2, 5.8, 14.6)],
+	["polyhaven/planter_pot_clay", Vector3(26.6, 22.2, 26.3)],
 ]
 
 func _test_real_sizes() -> void:
