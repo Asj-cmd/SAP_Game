@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/laundry_basket.glb",
+  "url": "https://sketchfab.com/3d-models/laundry-basket-2049ca95ca424b66a8e1948660c68b7e",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/laundry_basket.glb",
+    "--height=50",
+    "--max-tris=2000",
+    "--atlas",
+    "--keep-textures"
+  ]
+}

@@ -121,13 +121,16 @@ func _run() -> int:
 		return 1
 
 	# 2. Collect static meshes, refuse skins, count what is dropped.
-	var pieces: Array[Array] = []  # [Mesh, Transform3D]
-	if not _collect(scene, Transform3D.IDENTITY, pieces):
+	var pieces: Array[Array] = []  # [Mesh, Transform3D, node name, node path]
+	if not _collect(scene, Transform3D.IDENTITY, pieces, ""):
 		scene.free()
 		return 1
 	scene.free()
+	if _opts.has("list"):
+		_list(pieces)
+	pieces = _filter_nodes(pieces)
 	if pieces.is_empty():
-		print("FAIL %s has no mesh" % src)
+		print("FAIL %s has no mesh%s" % [src, " left after --node/--skip-node" if _opts.has("node") or _opts.has("skip-node") else ""])
 		return 1
 	var source_tris: int = 0
 	var source_surfaces: int = 0
@@ -268,11 +271,12 @@ func _run() -> int:
 
 ## Walks the generated scene; appends [mesh, transform-to-root] per mesh node.
 ## False (and a FAIL line) on anything that must not be imported as a prop.
-func _collect(node: Node, above: Transform3D, into: Array[Array]) -> bool:
+func _collect(node: Node, above: Transform3D, into: Array[Array], above_path: String) -> bool:
 	var here: Transform3D = above
 	var spatial: Node3D = node as Node3D
 	if spatial != null:
 		here = above * spatial.transform
+	var path: String = String(node.name) if above_path == "" else "%s/%s" % [above_path, node.name]
 	var lower: String = String(node.name).to_lower()
 	for suffix: String in COLLISION_SUFFIXES:
 		if lower.ends_with(suffix):
@@ -308,11 +312,79 @@ func _collect(node: Node, above: Transform3D, into: Array[Array]) -> bool:
 		if raw.mesh != null:
 			mesh = raw.mesh.get_mesh()
 	if mesh != null:
-		into.append([mesh, here, String(node.name)])
+		into.append([mesh, here, String(node.name), path])
 	for child: Node in node.get_children():
-		if not _collect(child, here, into):
+		if not _collect(child, here, into, path):
 			return false
 	return true
+
+## PT19-1 `--list`: every mesh node's path, triangles, world-space box (source
+## units, node transforms applied) and materials with their texture sizes, to
+## pick `--node` / `--skip-node` names and `--paint` areas.
+func _list(pieces: Array[Array]) -> void:
+	for piece: Array in pieces:
+		var mesh: Mesh = piece[0]
+		var placed: Transform3D = piece[1]
+		var box: AABB = placed * mesh.get_aabb()
+		var mats: PackedStringArray = PackedStringArray()
+		for s: int in mesh.get_surface_count():
+			var m: BaseMaterial3D = mesh.surface_get_material(s) as BaseMaterial3D
+			var label: String = "?" if m == null else m.resource_name
+			if m != null and m.albedo_texture != null:
+				label += "(albedo %dpx)" % m.albedo_texture.get_width()
+				# `--list=<dir>` also writes each colour map out, to find --paint areas.
+				if _opts["list"] != "true":
+					var image: Image = m.albedo_texture.get_image()
+					if image != null:
+						if image.is_compressed():
+							image.decompress()
+						DirAccess.make_dir_recursive_absolute(_opts["list"])
+						image.save_png(_opts["list"].path_join("%s.png" % m.resource_name.validate_filename()))
+			if m != null and m.normal_texture != null:
+				label += "(normal)"
+			mats.append(label)
+		print("node      %s  %d tris  box %s .. %s  [%s]" % [piece[3], _mesh_tris(mesh),
+			box.position.snappedf(0.001), box.end.snappedf(0.001), ", ".join(mats)])
+
+## PT19-1 `--node=a|b` keeps only the mesh nodes whose path contains one of the
+## names (case-insensitive); `--skip-node=c|d` drops those whose path contains
+## one. Splits a pack of several models into one file each.
+func _filter_nodes(pieces: Array[Array]) -> Array[Array]:
+	var keep: PackedStringArray = String(_opts.get("node", "")).to_lower().split("|", false)
+	var skip: PackedStringArray = String(_opts.get("skip-node", "")).to_lower().split("|", false)
+	# `--thin=<material>:<n>[:<max tris>][|...]` keeps one of every n mesh nodes
+	# drawn in that source material (only nodes of at most <max tris>, if given),
+	# in file order: a tree's 1,600 separate leaf cards and 400 twigs, which the
+	# simplifier cannot reduce one by one.
+	var thins: Dictionary[String, Array] = {}  # material -> [every, max tris, seen]
+	for rule: String in String(_opts.get("thin", "")).split("|", false):
+		var thin: PackedStringArray = rule.split(":")
+		thins[thin[0]] = [maxi(1, int(thin[1])) if thin.size() > 1 else 2, int(thin[2]) if thin.size() > 2 else 1 << 30, 0]
+	if keep.is_empty() and skip.is_empty() and thins.is_empty():
+		return pieces
+	var out: Array[Array] = []
+	for piece: Array in pieces:
+		var path: String = String(piece[3]).to_lower()
+		var wanted: bool = keep.is_empty()
+		for name: String in keep:
+			wanted = wanted or path.contains(name)
+		for name: String in skip:
+			if path.contains(name):
+				wanted = false
+		if wanted and not thins.is_empty():
+			var mesh: Mesh = piece[0]
+			var first: Material = mesh.surface_get_material(0) if mesh.get_surface_count() > 0 else null
+			if first != null and thins.has(first.resource_name) and _mesh_tris(mesh) <= int(thins[first.resource_name][1]):
+				var rule: Array = thins[first.resource_name]
+				wanted = int(rule[2]) % int(rule[0]) == 0
+				rule[2] = int(rule[2]) + 1
+		if wanted:
+			out.append(piece)
+		else:
+			_drop("node left out by --node/--skip-node/--thin")
+	for material: String in thins:
+		_notes.append("thinned %s: kept 1 of every %d of its %d nodes" % [material, thins[material][0], thins[material][2]])
+	return out
 
 func _drop(what: String) -> void:
 	_dropped[what] = _dropped.get(what, 0) + 1
@@ -556,7 +628,8 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 				var picked: PackedInt32Array = PackedInt32Array()
 				for lod: int in step.get_surface_lod_count(0):
 					var level: PackedInt32Array = step.get_surface_lod_indices(0, lod)
-					if not _keeps_box(_index_box(welded[Mesh.ARRAY_VERTEX], level), full):
+					if not _keeps_box(_index_box(welded[Mesh.ARRAY_VERTEX], level), full,
+							float(_opts.get("box-slack", "0.02"))):
 						shrunk += 1
 						break
 					picked = level
@@ -590,13 +663,13 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 ## keeps its source name, so ArtTheme.dress leaves it alone (no `by_source_name`
 ## row) and the theme's Low preset can turn the normal map off.
 func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
-	var colour: Texture2D = _capped(source.albedo_texture)
+	var colour: Texture2D = _painted(_capped(source.albedo_texture), source.resource_name, false)
 	if colour != null:
 		into.albedo_texture = colour
 		into.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if source.normal_enabled and source.normal_texture != null and _opts["keep-textures"] != "diff":
 		into.normal_enabled = true
-		into.normal_texture = _capped(source.normal_texture)
+		into.normal_texture = _painted(_capped(source.normal_texture), source.resource_name, true)
 		into.normal_scale = source.normal_scale
 	into.roughness = clampf(source.roughness, 0.35, 1.0) if source.roughness_texture != null else source.roughness
 	into.metallic = source.metallic if source.metallic_texture == null else minf(source.metallic, 0.2)
@@ -738,6 +811,66 @@ static func _blit_cell(into: Image, source: Image, lo: Vector2, hi: Vector2, ori
 		scaled.resize(int(step[0]), int(step[0]), Image.INTERPOLATE_CUBIC)
 		into.blit_rect(scaled, Rect2i(Vector2i.ZERO, scaled.get_size()), origin + (step[1] as Vector2i))
 
+## PT19-1 `--paint=u0,v0,u1,v1[,#rrggbb][,material];...` (UV 0..1 of the source
+## texture, rects separated by `;`): paints over a badge, plate or lettering in
+## the colour map: with the colour given, else with the per-channel median of a
+## 3 px ring just outside the rect. The same rect is flattened in the normal map.
+## A rect naming a material applies to that source material only.
+func _painted(texture: Texture2D, material_name: String, is_normal: bool) -> Texture2D:
+	if texture == null or not _opts.has("paint"):
+		return texture
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var w: int = image.get_width()
+	var h: int = image.get_height()
+	var count: int = 0
+	for rect_text: String in String(_opts["paint"]).split(";", false):
+		var parts: PackedStringArray = rect_text.split(",")
+		if parts.size() < 4:
+			continue
+		var colour: Variant = null
+		var only: String = ""
+		for extra: int in range(4, parts.size()):
+			if parts[extra].begins_with("#"):
+				colour = Color.html(parts[extra])
+			else:
+				only = parts[extra]
+		if only != "" and only != material_name:
+			continue
+		var r: Rect2i = Rect2i(Vector2i(int(float(parts[0]) * w), int(float(parts[1]) * h)), Vector2i.ZERO)
+		r = r.expand(Vector2i(ceili(float(parts[2]) * w), ceili(float(parts[3]) * h)))
+		r = r.intersection(Rect2i(0, 0, w, h))
+		if r.has_area():
+			var fill: Color = Color(0.5, 0.5, 1.0) if is_normal else (colour if colour != null else _ring_median(image, r))
+			image.fill_rect(r, fill)
+			count += 1
+	if count == 0:
+		return texture
+	if not is_normal:
+		_notes.append("painted out %d area(s) of %s's colour map" % [count, material_name])
+	return ImageTexture.create_from_image(image)
+
+static func _ring_median(image: Image, r: Rect2i) -> Color:
+	var outer: Rect2i = r.grow(3).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var chans: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	for y: int in range(outer.position.y, outer.end.y):
+		for x: int in range(outer.position.x, outer.end.x):
+			if r.has_point(Vector2i(x, y)):
+				continue
+			var c: Color = image.get_pixel(x, y)
+			chans[0].append(c.r)
+			chans[1].append(c.g)
+			chans[2].append(c.b)
+	if chans[0].is_empty():
+		return Color.GRAY
+	var out: Array[float] = []
+	for chan: PackedFloat32Array in chans:
+		chan.sort()
+		out.append(chan[chan.size() / 2])
+	return Color(out[0], out[1], out[2])
+
 static func _capped(texture: Texture2D) -> Texture2D:
 	if texture == null:
 		return null
@@ -848,9 +981,10 @@ static func _index_box(verts: PackedVector3Array, indices: PackedInt32Array) -> 
 		box = box.expand(verts[i])
 	return box
 
-## A decimated box keeps every face within 2 % of the model's size (0.5 cm at least).
-static func _keeps_box(box: AABB, full: AABB) -> bool:
-	var slack: Vector3 = (full.size * 0.02).max(Vector3(0.5, 0.5, 0.5))
+## A decimated box keeps every face within 2 % of the model's size (0.5 cm at
+## least); PT19-1 `--box-slack=0.05` loosens it for a piece checked by eye.
+static func _keeps_box(box: AABB, full: AABB, fraction: float = 0.02) -> bool:
+	var slack: Vector3 = (full.size * fraction).max(Vector3(0.5, 0.5, 0.5))
 	var low: Vector3 = (box.position - full.position).abs()
 	var high: Vector3 = (box.end - full.end).abs()
 	for axis: int in 3:  # (Vector3 <= compares x first, not each axis)

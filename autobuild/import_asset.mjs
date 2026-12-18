@@ -5,7 +5,7 @@
 //        [--units=auto|m|cm|<factor>] [--height=cm | --fit=x,y,z] [--yaw=deg]
 //        [--pivot=base|centre|keep] [--role=prop|hero|cash] [--max-tris=N]
 //        [--material=wood | --material=Seat:fabric,Legs:wood] [--url=... --licence=...] [--dry]
-//   node autobuild/import_asset.mjs --again=godot/art/props/<name>.source.json
+//   node autobuild/import_asset.mjs --again=godot/art/props/<name>.source.json[,<another>.source.json...]
 //   node autobuild/import_asset.mjs --all      # re-run every *.source.json under godot/art
 //
 // Runs godot/tools/import_asset.gd headless (scale to 1 unit = 1 cm, pivot, one
@@ -28,7 +28,8 @@ if (args.includes("--all")) {
   }
   if (jobs.length === 0) console.log("no *.source.json under godot/art");
 } else if (again) {
-  jobs.push(JSON.parse(readFileSync(resolve(again.slice(8)), "utf8")));
+  // PT19-1: several sidecars, comma-separated, share one editor import at the end.
+  for (const file of again.slice(8).split(",")) jobs.push(JSON.parse(readFileSync(resolve(file), "utf8")));
 } else {
   const src = args.find((a) => !a.startsWith("--"));
   if (!src) {

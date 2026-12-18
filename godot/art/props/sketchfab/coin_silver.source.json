@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/coins.glb",
+  "url": "https://sketchfab.com/3d-models/fantasy-designed-coins-gold-silver-copper-71a3526b3403419f97717865afb27a41",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/coin_silver.glb",
+    "--node=Coin_Silver-New",
+    "--units=0.6",
+    "--role=cash",
+    "--keep-textures"
+  ]
+}

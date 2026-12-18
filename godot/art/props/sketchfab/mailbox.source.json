@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/mailbox.glb",
+  "url": "https://sketchfab.com/3d-models/home-us-mailbox-132c790ac74c42a0bb1a5fc7e3d43d7e",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/mailbox.glb",
+    "--height=120",
+    "--paint=0.47,0.665,0.575,0.78",
+    "--keep-textures"
+  ]
+}

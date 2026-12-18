@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/doors_front_double.glb",
+  "url": "https://sketchfab.com/3d-models/wood-front-double-doors-8c7d8004ecfe4b26a7adaffc46e32eb2",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/doors_front_double.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures"
+  ]
+}

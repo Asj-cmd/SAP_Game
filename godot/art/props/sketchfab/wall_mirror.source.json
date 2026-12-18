@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/wall_mirror.glb",
+  "url": "https://sketchfab.com/3d-models/wall-mirror-6177cc5abd5746a4b5ff6986b8b81edc",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/wall_mirror.glb",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

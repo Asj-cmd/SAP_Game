@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/piggy_bank.glb",
+  "url": "https://sketchfab.com/3d-models/piggy-bank-07624b0d085540678601b07c36f80de0",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/piggy_bank.glb",
+    "--units=m",
+    "--yaw=-90",
+    "--max-tris=6000",
+    "--keep-textures"
+  ]
+}

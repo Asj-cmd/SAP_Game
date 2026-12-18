@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/microwave.glb",
+  "url": "https://sketchfab.com/3d-models/microwave-oven-3421e492257f40959859104f46128304",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/microwave_sf.glb",
+    "--units=cm",
+    "--keep-textures"
+  ]
+}

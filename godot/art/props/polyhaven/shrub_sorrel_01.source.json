@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/shrub_sorrel_01/gltf/shrub_sorrel_01_1k.gltf",
+  "url": "https://polyhaven.com/a/shrub_sorrel_01",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/shrub_sorrel_01.glb",
+    "--units=m",
+    "--max-tris=2000",
+    "--keep-textures"
+  ]
+}

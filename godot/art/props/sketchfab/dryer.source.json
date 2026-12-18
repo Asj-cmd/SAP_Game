@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/dryer.glb",
+  "url": "https://sketchfab.com/3d-models/modern-clothes-dryer-ea0080f2433b41578145944a3d0b350c",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/dryer.glb",
+    "--height=85",
+    "--keep-textures"
+  ]
+}

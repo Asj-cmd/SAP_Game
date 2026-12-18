@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/planter_pot_clay/gltf/planter_pot_clay_1k.gltf",
+  "url": "https://polyhaven.com/a/planter_pot_clay",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/planter_pot_clay.glb",
+    "--units=m",
+    "--max-tris=1500",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/tree_lowpoly.glb",
+  "url": "https://sketchfab.com/3d-models/tree-low-poly-lowpoly-73201f05280d48dcb10ed4ca362d69f8",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/tree_lowpoly_b.glb",
+    "--node=tree 2/",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/cardboard_boxes.glb",
+  "url": "https://sketchfab.com/3d-models/set-of-cardboard-boxes-8986ba512f704ac5b253286a0d1ad8bb",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/cardboard_boxes.glb",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

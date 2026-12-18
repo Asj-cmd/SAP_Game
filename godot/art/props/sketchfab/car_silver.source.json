@@ -1,0 +1,15 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/car_silver.glb",
+  "url": "https://sketchfab.com/3d-models/low-poly-car-no-1-d77a948b14044894bd24f9ef4ee83c5c",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/car_silver.glb",
+    "--skip-node=Brake_Pad",
+    "--units=0.93",
+    "--role=street",
+    "--max-tris=6000",
+    "--box-slack=0.08",
+    "--paint=0.7646,0.3975,0.871,0.419,Wheels__Accesories",
+    "--keep-textures"
+  ]
+}

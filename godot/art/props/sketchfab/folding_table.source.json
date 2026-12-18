@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/folding_table.glb",
+  "url": "https://sketchfab.com/3d-models/folding-table-dba1b4270fee431290c464742f5fd4f5",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/folding_table.glb",
+    "--height=74",
+    "--max-tris=2000",
+    "--keep-textures"
+  ]
+}

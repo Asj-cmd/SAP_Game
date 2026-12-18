@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/shrub_03/gltf/shrub_03_1k.gltf",
+  "url": "https://polyhaven.com/a/shrub_03",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/shrub_03.glb",
+    "--node=shrub_03_a",
+    "--units=m",
+    "--keep-textures"
+  ]
+}

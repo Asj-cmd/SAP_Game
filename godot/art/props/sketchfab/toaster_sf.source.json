@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/toaster.glb",
+  "url": "https://sketchfab.com/3d-models/toaster-0dd620043178479db6752ab103b1e04e",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/toaster_sf.glb",
+    "--height=19",
+    "--yaw=180",
+    "--max-tris=2000",
+    "--keep-textures"
+  ]
+}

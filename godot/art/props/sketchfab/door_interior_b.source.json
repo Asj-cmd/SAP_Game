@@ -1,0 +1,13 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/doors_interior_pack.glb",
+  "url": "https://sketchfab.com/3d-models/interior-wood-doors-pack-1-32707dcfa6304f49bf99148d0211f5f7",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/door_interior_b.glb",
+    "--node=D2-Door",
+    "--units=40",
+    "--yaw=90",
+    "--max-tris=1400",
+    "--keep-textures"
+  ]
+}

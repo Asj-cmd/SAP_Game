@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/wheelie_bin.glb",
+  "url": "https://sketchfab.com/3d-models/wheelie-bin-game-asset-390046444cab4de0b668fe702269b5c1",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/wheelie_bin.glb",
+    "--units=m",
+    "--max-tris=2500",
+    "--keep-textures"
+  ]
+}

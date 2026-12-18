@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/nightstand.glb",
+  "url": "https://sketchfab.com/3d-models/modern-nightstand-65bf302726be4dbdb31fc9394cd83746",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/nightstand.glb",
+    "--units=cm",
+    "--atlas",
+    "--keep-textures"
+  ]
+}

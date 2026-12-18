@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/table_lamp.glb",
+  "url": "https://sketchfab.com/3d-models/table-lamp-01-6c395859886f405fb065b31b3e41d680",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/table_lamp_sf.glb",
+    "--units=cm",
+    "--max-tris=1500",
+    "--keep-textures"
+  ]
+}

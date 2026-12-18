@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab19/floor_lamp.glb",
+  "url": "https://sketchfab.com/3d-models/floor-lamp-33eb258d9873435690254cfbb0ea46ec",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/floor_lamp.glb",
+    "--height=165",
+    "--max-tris=2000",
+    "--keep-textures"
+  ]
+}
