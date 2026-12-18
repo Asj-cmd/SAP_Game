@@ -64,9 +64,12 @@ const PHOTO_SPOTS: Array[Vector2] = [Vector2(0, -300), Vector2(95, -300), Vector
 const PHOTO_FACE: Vector2 = Vector2(0, 1)
 ## PT18-4: the photo's cash pyramid, only in the photo: PHOTO_PYRAMID_LAYERS rows
 ## of bundles (4-3-2-1, each row PHOTO_PYRAMID_DEEP bundles deep), its base's
-## middle at PHOTO_PYRAMID_AT (set x, z), right of the son and in front of the
-## dad's bed pile; turned so the bundles' "100" reads upright from the camera.
-const PHOTO_PYRAMID_AT: Vector2 = Vector2(306.0, -262.0)
+## middle PHOTO_PYRAMID_GAP right of the rightmost member in the row (the son at
+## 4v4: set x 306; PT18-4 round 1: at 2v2 it stood 2 m from the mom) and at
+## PHOTO_PYRAMID_Z, in front of the dad's bed pile; turned so the bundles' "100"
+## reads upright from the camera.
+const PHOTO_PYRAMID_GAP: float = 121.0
+const PHOTO_PYRAMID_Z: float = -262.0
 const PHOTO_PYRAMID_LAYERS: int = 4
 const PHOTO_PYRAMID_DEEP: int = 2
 ## The drawn heights the pure paths and bundle plans assume per slot (STYLE.md
@@ -143,8 +146,10 @@ const TUB_FILL: float = 16.0
 ## bigger his lenses are; BLING_WRIST the watch band's radius.
 const BLING_CHAINS: Array[Vector3] = [Vector3(9.0, 17.0, 0.0), Vector3(7.0, 11.0, 6.0)]
 const BLING_CHEST_BACK: float = 5.0
-const BLING_LENS: float = 1.3
+const BLING_LENS: float = 1.6
 const BLING_WRIST: float = 3.3
+## PT18-4 round 1: a chain link's thickness (cm; 0.9 did not read with him lying down in W-A).
+const BLING_LINK: float = 1.5
 ## The fan of notes (the winners' mom, every winner in the photo): NOTE_FAN
 ## notes each NOTE_SIZE (cm), spread NOTE_SPREAD degrees, pinned at the bottom.
 const NOTE_FAN: int = 5
@@ -536,15 +541,19 @@ static func is_photo(role: StringName) -> bool:
 ## PT18-4: the photo's cash pyramid (set frame), each bundle's bottom middle:
 ## rows of PHOTO_PYRAMID_LAYERS, PHOTO_PYRAMID_LAYERS - 1, ... 1 bundles side by
 ## side along x, every row PHOTO_PYRAMID_DEEP deep, PILE_GAP / LAYER_GAP apart.
-static func photo_pyramid(bundle: Vector3 = BUNDLE_SIZE) -> Array[Vector3]:
+static func photo_pyramid(bundle: Vector3 = BUNDLE_SIZE, slots: int = 4) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	var right: float = -INF
+	for slot: int in roles_for(slots):
+		right = maxf(right, PHOTO_SPOTS[slot].x)
+	var at: Vector2 = Vector2(right + PHOTO_PYRAMID_GAP, PHOTO_PYRAMID_Z)
 	for layer: int in PHOTO_PYRAMID_LAYERS:
 		var count: int = PHOTO_PYRAMID_LAYERS - layer
 		for i: int in count:
 			for j: int in PHOTO_PYRAMID_DEEP:
-				out.append(Vector3(PHOTO_PYRAMID_AT.x + (i - (count - 1) * 0.5) * (bundle.x + PILE_GAP),
+				out.append(Vector3(at.x + (i - (count - 1) * 0.5) * (bundle.x + PILE_GAP),
 					layer * (bundle.y + LAYER_GAP),
-					PHOTO_PYRAMID_AT.y + (j - (PHOTO_PYRAMID_DEEP - 1) * 0.5) * (bundle.z + PILE_GAP)))
+					at.y + (j - (PHOTO_PYRAMID_DEEP - 1) * 0.5) * (bundle.z + PILE_GAP)))
 	return out
 
 ## What a role's figure plays `t` seconds into its scene: {clip, at (seconds
@@ -1006,7 +1015,7 @@ static func sunglasses(head: float, big: bool = false) -> Node3D:
 	made._box(&"shades", Vector3(head * 0.12, head * 0.04, head * 0.04),
 		Transform3D(Basis(), Vector3(0.0, head * 0.05, 0.0)))
 	if big:
-		made._box(&"gold", Vector3(apart * 2.0 + lens.x, head * 0.035, head * 0.06),
+		made._box(&"gold", Vector3(apart * 2.0 + lens.x, head * 0.07, head * 0.07),
 			Transform3D(Basis(), Vector3(0.0, lens.y * 0.5, head * 0.01)))
 	made._finish()
 	return made
@@ -1033,7 +1042,7 @@ static func gold_chains(height: float) -> Node3D:
 			var from: Vector3 = points[i]
 			var to: Vector3 = points[i + 1]
 			var link: Basis = Basis.looking_at(to - from, Vector3.BACK)
-			made._box(&"gold", Vector3(0.9, 0.9, from.distance_to(to) * 1.05) * maxf(s, 0.8),
+			made._box(&"gold", Vector3(BLING_LINK, BLING_LINK, from.distance_to(to) * 1.05) * maxf(s, 0.8),
 				Transform3D(link, (from + to) * 0.5))
 	# The medallion on the long chain's lowest link.
 	made._cylinder(&"gold", 2.4 * s, 2.4 * s, 0.6, Transform3D(Basis(Vector3.RIGHT, PI * 0.5),
@@ -1448,7 +1457,7 @@ func _luxury() -> void:
 		add_child(_flyers)
 	# PT18-4: the photo's cash pyramid (`photo_pyramid`), hidden until the photo
 	# (EndFlow shows it with the row).
-	var stacked: Array[Vector3] = photo_pyramid(_bundle_size)
+	var stacked: Array[Vector3] = photo_pyramid(_bundle_size, _slots)
 	var pyramid: MultiMesh = MultiMesh.new()
 	pyramid.transform_format = MultiMesh.TRANSFORM_3D
 	pyramid.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()

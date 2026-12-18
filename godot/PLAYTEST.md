@@ -222,8 +222,9 @@ Please look at:
    as "Mom (bot)" (PT18-1: one naming rule everywhere). Does "Save picture" save something you would share? It goes
    to `Pictures/Cash Grab/`; Open folder shows it.
 2. **The gags in motion**: the sobbing dad, the piggy-bank coin, the dad doing
-   a money angel on the cash pile, the son with the leaf blower. Do they read?
-   Are they funny?
+   a money angel on the cash pile in gold chains and a gold watch, the son making
+   it rain with single notes, the daughter in the gold tub, the photo's swagger
+   poses and cash pyramid (PT18-4). Do they read? Are they funny?
 3. **The sounds**: page whoosh, stamp, camera shutter, the winners' jingle
    (four choices: HOW_TO_PLAY.md, "Winners' stinger").
 4. **The page's spin-in**: it is nearly full size half way through the spin.
