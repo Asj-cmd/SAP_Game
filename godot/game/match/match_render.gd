@@ -267,6 +267,27 @@ func _render(alpha: float, delta: float) -> void:
 	_pre_reach(mine)
 	_update_tell(truth, mine)
 	_place_contact_shadows(truth)
+	_swing_doors(truth, delta)
+
+## PT19-3: the doors open for the bodies as drawn this frame (their feet), and
+## for the drawn-only capture stand-ins; never from sim state, so a guest's doors
+## follow its own drawing with no network traffic.
+func _swing_doors(truth: SimWorld, delta: float) -> void:
+	if main._doors == null:
+		return
+	var feet: PackedVector3Array = PackedVector3Array()
+	for entity_id: int in main._actor_views:
+		var entity: SimEntity = truth.get_entity(entity_id)
+		var view: MeshInstance3D = main._actor_views[entity_id]
+		if entity == null or not view.visible or not entity.is_actor():
+			continue
+		feet.append(view.position - Vector3(0.0,
+			main._view_heights.get(entity_id, GameMain.ACTOR_HEIGHT) * 0.5, 0.0))
+	for extra: Node3D in main._shadow_extras:
+		if is_instance_valid(extra) and extra.is_inside_tree() and extra.visible \
+				and extra.has_meta(&"drawn_height"):
+			feet.append(extra.global_position)
+	main._doors.update(feet, delta)
 
 ## The drawn body's offset off nearby walls this frame (PT9-2): the figure is
 ## wider than the sim's 20-radius sphere, so flush against a wall its shoulder

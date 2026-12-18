@@ -114,6 +114,9 @@ var _tell_extras: Array[TeamTellOverlay.Body] = []
 ## origin; meta `shadow_radius`).
 var _contact_shadows: ContactShadows = null
 var _shadow_extras: Array[Node3D] = []
+## PT19-3: the doors in the doorways, swung from the drawn bodies (MatchRender).
+const DOOR_SWINGER := preload("res://game/art/door_swinger.gd")
+var _doors: DOOR_SWINGER = null
 ## Enter was pressed on the result screen; sent with the next tick.
 var _rematch_asked: bool = false
 ## Start was pressed (PT14-1): the start command goes out with the next tick.
@@ -1370,6 +1373,10 @@ func _build_geometry() -> void:
 				lot_ground.end.y if not blockers.is_empty() else INF,
 				PlayerSettings.current().shows_small_props(),
 				PlayerSettings.current().prop_lod_bias(FurnitureDresser.OWN_LOD_BIAS)))
+		# PT19-3: the doors (drawn only, no collision and no camera body).
+		_doors = DOOR_SWINGER.build(level, theme) as DOOR_SWINGER
+		if _doors != null:
+			_geometry.add_child(_doors)
 
 	for blocker: AABB in blockers:
 		if (not theme.shell or blocker == lot_ground) and not furniture.has(blocker):

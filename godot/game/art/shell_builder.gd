@@ -80,6 +80,8 @@ var _houses: Array[House] = []
 var _lot: House = null
 var _materials: Dictionary[StringName, StandardMaterial3D] = {}
 var _shading: RoomShading = null
+## PT19-3: the door openings (LevelDef.doorways but the windows).
+var _doors: Array[AABB] = []
 var quads: int = 0
 
 ## The shell for `level`: one node per house plus one for anything outside
@@ -101,6 +103,10 @@ func _build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance
 	if level.level != null:
 		for box: AABB in level.level.furniture:
 			furniture[box] = true
+		# PT19-3: openings with a swinging door (door_swinger.gd) get no flat leaves.
+		for i: int in level.level.doorways.size():
+			if i >= level.level.doorway_kinds.size() or level.level.doorway_kinds[i] != &"window":
+				_doors.append(level.level.doorways[i])
 	var skip_box: AABB = level.collision.blockers[skip] if skip >= 0 else AABB()
 	_blockers = []
 	for box: AABB in level.collision.blockers:
@@ -474,7 +480,8 @@ func _dress_opening(house: House, lintel: AABB, thin: int, along: int, floor_y: 
 			size[thin] = depth
 			_box(house, key, AABB(at, size), false)
 		if exterior and indoor[s] and house != _lot:
-			_leaves(house, paint, o0, o1, floor_y, head, thin, along, plane, sign)
+			if not _is_door(mid):
+				_leaves(house, paint, o0, o1, floor_y, head, thin, along, plane, sign)
 			if _shading != null:
 				_shade_opening(o0, o1, along, thin, plane, sign, floor_y, head, mid)
 
@@ -532,6 +539,13 @@ func _leaves(house: House, paint: StringName, o0: float, o1: float, floor_y: flo
 		pane.size[thin] += 0.8
 		if pane.size[along] > 0.0 and pane.size.y > 0.0:
 			_box(house, &"glass", pane, false)
+
+## True when `point` is in a door opening (the doors are drawn elsewhere).
+func _is_door(point: Vector3) -> bool:
+	for opening: AABB in _doors:
+		if opening.grow(5.0).has_point(point):
+			return true
+	return false
 
 ## True when `other` is the wall the leaf lies against (it ends at the plane).
 static func _flush_behind(other: AABB, plane: float, thin: int, sign: float) -> bool:
