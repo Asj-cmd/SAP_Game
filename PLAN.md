@@ -1374,8 +1374,8 @@ below (the loop takes the first open line). The task text is the user's; the "Pl
 added at the plan update (2026-12-18, quick lookups, file:line as of then) and the planner's brief reads the
 code again. Planner and workers are Opus; no task is tagged with a worker model. **Never tick a task the
 user would still see broken.**
-**Pictures (the user, 2026-12-18):** only PT19-1, PT19-2, PT19-3, PT19-4, PT19-6, PT19-7, PT19-8, PT19-9 and
-PT19-10 may capture them: one set at the end plus up to two redo rounds each (`PROMPT.md` says which views).
+**Pictures (the user, 2026-12-18):** only PT19-1, PT19-2, PT19-3, PT19-4, PT19-5, PT19-6, PT19-7, PT19-8 and PT19-10 may capture them
+(PT19-5 swapped in for PT19-9 by the user, 2026-12-18): one set at the end plus up to two redo rounds each (`PROMPT.md` says which views).
 Where a task compares the houses, take the same camera spot in both houses (mirrored), as in PT18-8. Save
 each task's final pictures in `autobuild/slice/pt19/<task id>/` (committed) and list every path in
 `PROGRESS.md`. Every other PT19 task is checked by tests, numbers and the clip audit. Where a task needs
@@ -1482,8 +1482,8 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
   - Use the new piggy bank model, held properly in both hands.
   Plan notes: the scene is in `game/match/end_set.gd` (PT18-3's sob and piggy bank); the clip audit
     samples the ending 10 times a second, so add the hands-to-face gap to it. The clink goes through
-    `GameAudio` (CC0 or made; logged). No pictures for this task (the user's list); it is checked by the
-    clip audit and numbers.
+    `GameAudio` (CC0 or made; logged). Pictures: one per losers' shot with each family losing, plus close-ups of the dad's hands at his face
+  and of the coins falling.
 
 - [ ] **PT19-6 Winners' scene.**
   - The son's "make it rain" looks fake. He holds a fat bundle in one hand and flicks bills off it
@@ -1537,8 +1537,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     and buses are muted only from the volume settings (`player_settings.gd` about line 399). Also check what
     the audio driver does when the output device changes (`AudioServer` device list) and whether the window
     losing focus changes `Engine.max_fps` or the low-processor mode. Make the recovery a pure step with a
-    test (in `tests/music_rule_test.gd`), and log the 10-switch test's result in `PROGRESS.md`. Pictures are
-    allowed but not needed (sound).
+    test (in `tests/music_rule_test.gd`), and log the 10-switch test's result in `PROGRESS.md`. No pictures (sound): it is checked by the test and the 10-switch log.
 
 - [ ] **PT19-10 Polished boot splash.** The CASH GRAB logo currently sits on plain green. Make an original
   background in the same green: fine banknote-style guilloché engraving (line rosettes and wavy borders), a
