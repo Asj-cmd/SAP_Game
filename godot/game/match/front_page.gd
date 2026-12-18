@@ -91,6 +91,24 @@ void fragment() {
 }
 """
 
+## PT18-6 (REVIEW): the tilted sheet's edges, anti-aliased. The sheet is a texture
+## on a turned quad, drawn with no multisampling, so its opaque edge stepped. Here
+## the quad fades out over its outer `edge_px` real pixels (the UV's change per
+## screen pixel gives the distance to the edge in screen pixels, so it holds at any
+## window size, scale and spin), over the shadow panel, inset under it. The
+## texture itself, and so the saved picture, stays opaque to its straight edges.
+const EDGE_PX: float = 2.0
+const EDGE_SHADER: String = """
+shader_type canvas_item;
+uniform float edge_px = 2.0;
+void fragment() {
+	vec2 to_edge = min(UV, vec2(1.0) - UV);
+	vec2 per_px = vec2(length(vec2(dFdx(UV.x), dFdy(UV.x))), length(vec2(dFdx(UV.y), dFdy(UV.y))));
+	vec2 px = to_edge / max(per_px, vec2(1e-6));
+	COLOR.a *= clamp(min(px.x, px.y) / edge_px, 0.0, 1.0);
+}
+"""
+
 ## The "RICH!" stamp: a rounded double border and the word, drawn in one colour.
 class StampMark extends Control:
 	var word: String = "RICH!"
@@ -123,6 +141,8 @@ class StampMark extends Control:
 var _vp: SubViewport = null
 var _sheet: Control = null
 var _view: TextureRect = null
+## The sheet's shadow and the newsprint fill under its faded edge.
+var _shadow: Panel = null
 var _paper: PanelContainer = null
 var _masthead: Label = null
 var _date: Label = null
@@ -169,21 +189,30 @@ func _ready() -> void:
 	_sheet = Control.new()
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sheet)
-	var shadow: Panel = Panel.new()
+	_shadow = Panel.new()
 	var sheet: StyleBoxFlat = StyleBoxFlat.new()
 	sheet.bg_color = NEWSPRINT
 	sheet.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
 	sheet.shadow_size = 14
 	sheet.shadow_offset = Vector2(6.0, 8.0)
-	shadow.add_theme_stylebox_override("panel", sheet)
-	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sheet.add_child(shadow)
-	shadow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# StyleBoxFlat anti-aliases its fill only with rounded corners.
+	sheet.anti_aliasing = true
+	sheet.set_corner_radius_all(1)
+	_shadow.add_theme_stylebox_override("panel", sheet)
+	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.add_child(_shadow)
+	_shadow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view = TextureRect.new()
 	_view.texture = _vp.get_texture()
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_view.stretch_mode = TextureRect.STRETCH_SCALE
 	_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var edge: ShaderMaterial = ShaderMaterial.new()
+	var edge_shader: Shader = Shader.new()
+	edge_shader.code = EDGE_SHADER
+	edge.shader = edge_shader
+	edge.set_shader_parameter(&"edge_px", EDGE_PX)
+	_view.material = edge
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(_view)
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -507,10 +536,17 @@ func _layout() -> void:
 	_sheet.pivot_offset = sheet.size * 0.5
 	# The SubViewport draws at the sheet's size in real pixels (the canvas times
 	# the window's stretch), so the type is crisp; a save draws it bigger.
+	var px: float = maxf(get_viewport().get_final_transform().x.length(), 0.01)
 	if not _saving:
-		var px: float = get_viewport().get_final_transform().x.length()
-		_vp.size = Vector2i(maxi(int(round(sheet.size.x * maxf(px, 0.01))), 64),
-			maxi(int(round(sheet.size.y * maxf(px, 0.01))), 64))
+		_vp.size = Vector2i(maxi(int(round(sheet.size.x * px)), 64),
+			maxi(int(round(sheet.size.y * px)), 64))
+	# PT18-6: the newsprint fill under the sheet ends where the fade does (in real
+	# pixels), so its edge is under the opaque sheet and never shows through.
+	var inset: float = EDGE_PX / px
+	_shadow.offset_left = inset
+	_shadow.offset_top = inset
+	_shadow.offset_right = -inset
+	_shadow.offset_bottom = -inset
 	var buttons: Rect2 = placed[&"buttons"]
 	_buttons.position = buttons.position
 	_buttons.size = buttons.size
