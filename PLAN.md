@@ -1345,7 +1345,10 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     the same material as every other bundle (PT17-2's notes); add a test that the held bundle's material is
     the shared one. Update `autobuild/ENDING_STORYBOARD.md`.
 
-- [ ] **PT18-5 Lineup taunts.** The lineup barely moves. Give each member big, clear, hostile and cool
+- [x] **PT18-5 Lineup taunts.** (Done 2026-12-18: eight taunt clips, one rule `FamilyLineup.taunt_at`
+  (neighbours and the members facing each other never alike, table test 2v2-4v4), menu backdrop too;
+  `match_status_test` 1132 -> 1129; clip audit lineup 0, ending 0 / 0 after the PT18-4 REDO. Frames in
+  `autobuild/slice/pt18/PT18-5/` and `PT18-4/redo/`, two redo rounds; see PROGRESS.md.) The lineup barely moves. Give each member big, clear, hostile and cool
   actions: "I'm watching you" (two fingers to eyes, then point), a slow mocking clap, a head shake, shoulder
   dusting, a finger wag, a beckoning "come here", flexing, and a fake yawn. Cycle them so no two neighbours
   do the same one at once.

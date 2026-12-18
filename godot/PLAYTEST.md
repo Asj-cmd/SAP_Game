@@ -229,6 +229,11 @@ Please look at:
    (four choices: HOW_TO_PLAY.md, "Winners' stinger").
 4. **The page's spin-in**: it is nearly full size half way through the spin.
    Fine, or too quick?
+5. **The raid 1 lineup taunts** (PT18-5): every member now taunts the other family in
+   turn (I'm watching you, slow clap, head shake, shoulder dust, finger wag, come here,
+   flex, fake yawn), neighbours never doing the same one. Do they read from the wide
+   shot as well as the close one? Too busy, or about right? The title screen's families
+   taunt each other the same way.
 
 ## 6. If it goes wrong
 
