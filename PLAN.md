@@ -1423,7 +1423,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     text are probably in their textures: paint them out in the texture (these are changes to CC-BY works, so
     PT19-11's credit says so).
 
-- [ ] **PT19-2 Use the new models and replace the low-poly leftovers.** In both houses, mirrored:
+- [x] **PT19-2 Use the new models and replace the low-poly leftovers.** In both houses, mirrored:
   - table lamp on the hall console and bedside tables;
   - monstera instead of the low-poly plant;
   - mirror in each bathroom;
