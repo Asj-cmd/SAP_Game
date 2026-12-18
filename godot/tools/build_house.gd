@@ -209,6 +209,11 @@ var _solids: Array[AABB] = []
 ## `_furnish`, so a drawn piece and its collision are one entry, never two.
 var _furniture: Array[AABB] = []
 var _props: Array[Dictionary] = []
+## PT19-3: every walk-through opening (house-local, the gap x the wall's
+## thickness, floor to HEAD) and its kind (LevelDef.doorways): stamped as
+## `doorway_*` markers, and the clear zone nothing may stand in.
+var _doorways: Array[AABB] = []
+var _doorway_kinds: Array[StringName] = []
 ## While true, _solid writes lot-space blockers directly instead of house-local
 ## geometry awaiting the stamp.
 var _terrain_slab: bool = false
@@ -225,6 +230,9 @@ func _initialize() -> void:
 		return
 
 	_draw_house()
+	if not _doorways_clear():
+		quit(1)
+		return
 
 	_root = Node3D.new()
 	_root.name = "HouseBlockout"
@@ -270,6 +278,44 @@ func _draw_house() -> void:
 	_back_stair()
 	_furnish()
 	_yard()
+
+## PT19-3: an opening a body walks through, `width` across centred on `centre`
+## along a wall whose middle line is at `wall_at`; `along_x` when the wall runs
+## along x (a z-wall). Recorded for LevelDef.doorways; the wall itself is cut by
+## the `_wall_*` call beside it, as before.
+func _doorway(kind: StringName, along_x: bool, centre: float, wall_at: float, base: float,
+		width: float) -> void:
+	if along_x:
+		_doorways.append(AABB(Vector3(centre - width * 0.5, base, wall_at - WALL * 0.5),
+			Vector3(width, HEAD, WALL)))
+	else:
+		_doorways.append(AABB(Vector3(wall_at - WALL * 0.5, base, centre - width * 0.5),
+			Vector3(WALL, HEAD, width)))
+	_doorway_kinds.append(kind)
+
+## PT19-3: no blocker and no drawn piece stands in any opening's clear zone
+## (LevelDef.doorway_zone, DOORWAY_CLEAR each side). Every clash is printed with
+## the piece and the opening; false fails the build before anything is written.
+func _doorways_clear() -> bool:
+	var zones: Array[AABB] = []
+	for opening: AABB in _doorways:
+		zones.append(LevelDef.doorway_zone(opening))
+	var clashes: int = 0
+	for box: AABB in _furniture:
+		var hit: int = LevelDef.doorway_clash(&"blocker", box, zones)
+		if hit >= 0:
+			clashes += 1
+			push_error("doorway: blocker %s stands in the clear zone of %s %s" % [box,
+				_doorway_kinds[hit], _doorways[hit]])
+	for prop: Dictionary in _props:
+		var model: StringName = prop["model"]
+		var hit_prop: int = LevelDef.doorway_clash(model, prop["box"], zones)
+		if hit_prop >= 0:
+			clashes += 1
+			push_error("doorway: %s %s stands in the clear zone of %s %s" % [model, prop["box"],
+				_doorway_kinds[hit_prop], _doorways[hit_prop]])
+	print("doorways: %d openings, %d pieces in a clear zone" % [_doorways.size(), clashes])
+	return clashes == 0
 
 ## P3-8. Outside the north wall: a platform at upper-floor height in front of
 ## the Landing B door, and twelve steps down from it running east along the
@@ -701,6 +747,11 @@ func _ground() -> void:
 	_wall_z(HOUSE - WALL * 0.5, WALL, HOUSE - WALL, GROUND, top, [
 		_at(NEAR_MID, DOOR), # G5 BACK DOOR, Back Hall (NW) north
 	] as Array[Vector2])
+	_doorway(&"window", false, 1225.0, WALL * 0.5, GROUND, 240.0) # G6
+	_doorway(&"outer", false, FAR_MID, HOUSE - WALL * 0.5, GROUND, DOOR) # G4
+	_doorway(&"window", false, 865.0, HOUSE - WALL * 0.5, GROUND, 240.0) # G2
+	_doorway(&"front", true, FAR_MID, WALL * 0.5, GROUND, DOOR) # G1
+	_doorway(&"outer", true, NEAR_MID, HOUSE - WALL * 0.5, GROUND, DOOR) # G5
 	_ring(GROUND, top, [
 		&"D1", # Front Hall <-> Kitchen
 		&"D2", # Kitchen <-> Back Hall
@@ -774,6 +825,8 @@ func _upper() -> void:
 	_wall_z(HOUSE - WALL * 0.5, WALL, HOUSE - WALL, UPPER, top, [
 		_at(BACK_DOOR_X, DOOR), # U5 Landing B (NW) north, to the back staircase
 	] as Array[Vector2])
+	_doorway(&"window", false, NEAR_MID, WALL * 0.5, UPPER, WINDOW) # U4
+	_doorway(&"outer", true, BACK_DOOR_X, HOUSE - WALL * 0.5, UPPER, DOOR) # U5
 	_ring(UPPER, top, [
 		&"D5", # Landing A <-> Master Bedroom
 		&"D6", # Master Bedroom <-> Landing B
@@ -801,6 +854,9 @@ func _ring(level: float, top: float, _tags: Array[StringName]) -> void:
 		_at(NEAR_MID, DOOR), # NW <-> SW / Back Hall <-> Jail, Landing B <-> Study
 		_at(FAR_MID, DOOR), # NE <-> SE / Kitchen <-> Front Hall, Bedroom <-> Landing A
 	] as Array[Vector2])
+	for centre: float in [FAR_MID, NEAR_MID]:
+		_doorway(&"interior", false, centre, SPLIT, level, DOOR)
+		_doorway(&"interior", true, centre, SPLIT, level, DOOR)
 
 ## §2. One straight flight per stair, ten steps, no switchback. Both stairs
 ## climb ONE storey (ground -> upper) since Phase 1 has no basement.
@@ -956,6 +1012,15 @@ func _stamp(turned: bool, team: StringName, side: String) -> void:
 		if prop.get("yard", false) or prop.get("family", false):
 			marker.set_meta(&"family", team)
 		_root.add_child(marker)
+	# PT19-3: the openings (LevelDef.doorways), data for the art only.
+	for i: int in _doorways.size():
+		var opening: Marker3D = Marker3D.new()
+		var placed_opening: AABB = _place(_doorways[i], turned)
+		opening.name = "doorway_%s_%d" % [side, i]
+		opening.position = placed_opening.get_center()
+		opening.set_meta(&"box", placed_opening)
+		opening.set_meta(&"kind", _doorway_kinds[i])
+		_root.add_child(opening)
 
 	# §3 vertical stacking. Both floors share the same four quadrants.
 	var rooms: Array[Array] = [

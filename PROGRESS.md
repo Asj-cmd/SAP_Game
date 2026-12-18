@@ -1,5 +1,7 @@
 # Progress log
 
+**2026-12-18, PT19-3 unfinished (part committed):** doorways baked into LevelDef.doorways (15 a house: 12 doors, 3 walk-through windows), 125 cm clear zone enforced in build_house.gd, match_level_test (+6 rows, 134) and clip_audit props (0 doorway findings; nothing needed moving: the blocked look was the old flat-open glazed leaves against the console, sideboard and lamp). LEFT: door_swinger.gd (interior_a leaves, front pair split, drop shell _leaves on doorways), wire into game_main/match_render, render gate check, frames, DECISIONS rows, full verify.
+
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
 ## 2026-12-18 — PT19-2 Use the new models and replace the low-poly leftovers (done, sessions 1-3)

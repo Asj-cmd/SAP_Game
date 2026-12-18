@@ -224,7 +224,30 @@ func _check_props() -> void:
 	_prop_walls(pieces)
 	_prop_pairs(pieces)
 	_prop_floating(pieces)
+	_prop_doorways(pieces)
 	_prop_body_space(pieces)
+
+## PT19-3: nothing drawn stands in a doorway's clear zone (LevelDef.doorway_zone:
+## the opening's full width, DOORWAY_CLEAR each side of its wall, floor to head),
+## by its DRAWN bounds, deeper than PROP_TOL. Rugs and mats are flat and left out;
+## the blocking boxes are checked by build_house.gd and match_level_test.
+func _prop_doorways(pieces: Array[Dictionary]) -> void:
+	var zones: Array[AABB] = []
+	for opening: AABB in _level.level.doorways:
+		zones.append(LevelDef.doorway_zone(opening))
+	var checked: int = 0
+	for piece: Dictionary in pieces:
+		if FLAT.has(piece["kind"]):
+			continue
+		checked += 1
+		var box: AABB = piece["box"]
+		for i: int in zones.size():
+			var inside: AABB = box.intersection(zones[i])
+			var depth: float = minf(inside.size.x, minf(inside.size.y, inside.size.z))
+			if box.intersects(zones[i]) and depth > PROP_TOL:
+				_find(piece["name"], inside.get_center(), piece["kind"], "doorway-zone-%s[%s..%s]" % [
+					_level.level.doorway_kinds[i], _xyz(zones[i].position), _xyz(zones[i].end)], depth)
+	print("props: %d pieces checked against %d doorway clear zones" % [checked, zones.size()])
 
 ## Every blocking piece has its box blocker (build_house.gd's table): fitted,
 ## not dressing. Runs share one box; the pen is several.

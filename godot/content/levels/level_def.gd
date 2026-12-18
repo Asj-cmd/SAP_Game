@@ -29,6 +29,48 @@ extends Resource
 ## so the shell does not draw them as walls.
 @export var props: Array[PropPlacement] = []
 @export var furniture: Array[AABB] = []
+## PT19-3: every opening a body walks through (lot space: the gap's width, the
+## wall's thickness, floor to the head), and what it is: &"interior", &"outer"
+## (an outside door), &"front" (the front door) or &"window" (a walk-through
+## window: a clear zone, no door). Data only, for the furniture's clear zones and
+## the drawn doors; the sim never reads it. Parallel arrays, same order.
+@export var doorways: Array[AABB] = []
+@export var doorway_kinds: Array[StringName] = []
+
+## PT19-3 (REVIEW): nothing that stands may enter this far in front of an
+## opening, on either side of its wall, across its full width, floor to head. A
+## 120 door leaf swung square reaches 120 into the room, so the zone covers the
+## sweep (the user asked for at least 1.0 m).
+const DOORWAY_CLEAR: float = 125.0
+## Flat on the floor: a body and a door leaf pass over them (rugs, doormats).
+const DOORWAY_FLAT_KINDS: Array[String] = ["rug", "doormat"]
+## A piece placed by a point (decor kept at its own size) counts this far round.
+const DOORWAY_POINT_REACH: float = 30.0
+
+## The clear zone in front of and behind `opening`: its full width, the wall's
+## thickness plus DOORWAY_CLEAR each side (the thin axis is the opening's
+## smaller horizontal side), floor to head.
+static func doorway_zone(opening: AABB) -> AABB:
+	var zone: AABB = opening
+	var thin: int = 0 if opening.size.x < opening.size.z else 2
+	zone.position[thin] -= DOORWAY_CLEAR
+	zone.size[thin] += DOORWAY_CLEAR * 2.0
+	return zone
+
+## The index of the first zone `box` goes into (more than a millimetre), or -1.
+## A flat piece (`model`'s kind in DOORWAY_FLAT_KINDS) never counts; a zero-size
+## box is a point grown by DOORWAY_POINT_REACH across (not up).
+static func doorway_clash(model: StringName, box: AABB, zones: Array[AABB]) -> int:
+	if DOORWAY_FLAT_KINDS.has(String(model).get_slice("/", 0)):
+		return -1
+	var reach: AABB = box
+	if box.size.x <= 0.0 and box.size.z <= 0.0:
+		reach = AABB(box.position - Vector3(DOORWAY_POINT_REACH, 0.0, DOORWAY_POINT_REACH),
+			Vector3(DOORWAY_POINT_REACH * 2.0, maxf(box.size.y, 1.0), DOORWAY_POINT_REACH * 2.0))
+	for i: int in zones.size():
+		if reach.grow(-0.1).intersects(zones[i]):
+			return i
+	return -1
 
 ## Deep copy, for a caller that needs to vary something without editing the
 ## shared asset every other caller is reading.
@@ -41,6 +83,8 @@ func duplicated() -> LevelDef:
 	copy.surface = surface
 	copy.props = props
 	copy.furniture = furniture
+	copy.doorways = doorways
+	copy.doorway_kinds = doorway_kinds
 	var zone_copies: Array[ZoneDef] = []
 	for zone: ZoneDef in zones:
 		zone_copies.append(zone.duplicate())

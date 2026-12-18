@@ -28,6 +28,9 @@ const FURNITURE_PREFIX: String = "blocker_furniture"
 ## A drawn piece (LevelDef.props): presentation only, never collision. Its
 ## model, box (lot space), facing and fit are node metadata.
 const PROP_PREFIX: String = "prop"
+## PT19-3: a walk-through opening (LevelDef.doorways): its box (lot space) and
+## kind are node metadata. Data for the art; never collision.
+const DOORWAY_PREFIX: String = "doorway"
 
 var failures: PackedStringArray = PackedStringArray()
 
@@ -58,6 +61,7 @@ func bake(
 	var found_shell: bool = false
 	var furniture: Array[AABB] = []
 	var props: Array[PropPlacement] = []
+	var doorways: Array[Array] = []
 
 	for placed: Dictionary in _walk(root, Transform3D.IDENTITY):
 		var node: Node = placed["node"]
@@ -89,6 +93,9 @@ func bake(
 				furniture.append(_box_bounds(solid, world))
 		elif node_name.begins_with(PROP_PREFIX):
 			props.append(_prop(node, world))
+		elif node_name.begins_with(DOORWAY_PREFIX):
+			var opening: AABB = node.get_meta(&"box", AABB(world.origin, Vector3.ZERO))
+			doorways.append([opening, StringName(node.get_meta(&"kind", &"interior"))])
 		elif node_name.begins_with(SPAWN_PREFIX):
 			_record_marker(node, world, SPAWN_PREFIX, spawns)
 		elif node_name.begins_with(CASH_PREFIX):
@@ -109,6 +116,10 @@ func bake(
 	level.furniture = furniture
 	props.sort_custom(_compare_props)
 	level.props = props
+	doorways.sort_custom(func(a: Array, b: Array) -> bool: return _compare_boxes(a[0], b[0]))
+	for opening: Array in doorways:
+		level.doorways.append(opening[0])
+		level.doorway_kinds.append(opening[1])
 	level.zones = zones
 	level.teams = _build_teams(spawns, cash)
 

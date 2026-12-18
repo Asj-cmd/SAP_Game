@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 128
+const EXPECTED_CHECKS: int = 134
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_minimap_outline()
 	_test_rug_gaps()
 	_test_real_sizes()
+	_test_doorway_zones()
 
 	if _passed + _failed != EXPECTED_CHECKS:
 		_failed += 1
@@ -228,6 +229,43 @@ func _test_real_sizes() -> void:
 				problems.append("%s %.1f, real %.1f" % ["xyz"[axis], size[axis], real[axis]])
 		print("  %-40s %.1f x %.1f x %.1f cm" % [row[0], size.x, size.y, size.z])
 		_check("size/%s" % row[0], ", ".join(problems), "")
+
+## PT19-3: the baked openings (12 doors and 3 walk-through windows a house), and
+## per house no blocker (level.furniture) and no drawn piece (level.props, a
+## point grown by DOORWAY_POINT_REACH) in any opening's clear zone. A box planted
+## in front of the first opening must be seen, or the check proves nothing.
+func _test_doorway_zones() -> void:
+	var level: MatchLevel = MatchLevel.new()
+	var openings: Array[AABB] = level.level.doorways
+	var kinds: Dictionary[StringName, int] = {}
+	for kind: StringName in level.level.doorway_kinds:
+		kinds[kind] = kinds.get(kind, 0) + 1
+	_check("doorways/openings and kinds", [openings.size(), level.level.doorway_kinds.size(),
+		kinds.get(&"interior", 0), kinds.get(&"outer", 0), kinds.get(&"front", 0), kinds.get(&"window", 0)],
+		[30, 30, 16, 6, 2, 6])
+	var zones: Array[AABB] = []
+	for opening: AABB in openings:
+		zones.append(LevelDef.doorway_zone(opening))
+	for house: Array in [["a", 0.0, LOT_CENTRE.x], ["b", LOT_CENTRE.x, INF]]:
+		var blocked: PackedStringArray = PackedStringArray()
+		for box: AABB in level.level.furniture:
+			if box.get_center().x < house[1] or box.get_center().x >= house[2]:
+				continue
+			var hit: int = LevelDef.doorway_clash(&"blocker", box, zones)
+			if hit >= 0:
+				blocked.append("%s in %s" % [box, openings[hit]])
+		_check("doorways/house %s no blocker in a clear zone" % house[0], ", ".join(blocked), "")
+		var crowded: PackedStringArray = PackedStringArray()
+		for placement: PropPlacement in level.level.props:
+			var at: Vector3 = placement.box.get_center()
+			if at.x < house[1] or at.x >= house[2]:
+				continue
+			var hit_prop: int = LevelDef.doorway_clash(placement.model, placement.box, zones)
+			if hit_prop >= 0:
+				crowded.append("%s %s in %s" % [placement.model, placement.box, openings[hit_prop]])
+		_check("doorways/house %s no prop in a clear zone" % house[0], ", ".join(crowded), "")
+	var planted: AABB = AABB(zones[0].get_center() - Vector3(20.0, 20.0, 20.0), Vector3(40.0, 40.0, 40.0))
+	_check("doorways/a planted box is seen", LevelDef.doorway_clash(&"blocker", planted, zones), 0)
 
 func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	if actual == expected:
