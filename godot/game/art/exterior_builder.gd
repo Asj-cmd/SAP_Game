@@ -105,6 +105,8 @@ var _sphere_faces: PackedInt32Array = PackedInt32Array()
 ## Gates in the south and the north railings, as (centre along the side, width).
 var _gates_south: Array[Vector2] = []
 var _gates_north: Array[Vector2] = []
+## Models drawn as their own instances, not merged (`_add_single`).
+var _singles: Array[Node3D] = []
 
 ## The exterior for `level`; `ground_y` is the top of the lot's ground box.
 static func build(level: MatchLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D]:
@@ -558,8 +560,12 @@ const STREET_SIGN: String = "res://art/props/kenney/street_sign.glb"
 ## PT19-2: the near parked car, the mailbox and the wheelie bins (Sketchfab, CC
 ## BY 4.0, badges / plate / lettering painted out in PT19-1), each cut to the
 ## triangles after it (ModelLod; merged into `street`, they have no LODs).
+## The silver car is NOT merged (round 2): every cut of it under its whole 3,920
+## triangles loses the tyres and the glass, so it is drawn whole as its own
+## instance and Godot's own mesh LODs thin it only far away (`_add_single`).
 const SILVER_CAR: String = "res://art/props/sketchfab/car_silver.glb"
-const SILVER_CAR_TRIS: int = 2000
+const SINGLE_LOD_BIAS: float = 0.5
+const SINGLE_RANGE: float = 3000.0
 const MAILBOX_MODEL: String = "res://art/props/sketchfab/mailbox.glb"
 const MAILBOX_TRIS: int = 300
 const BIN_MODEL: String = "res://art/props/sketchfab/wheelie_bin.glb"
@@ -607,7 +613,7 @@ func _street_dressing(f: Frame, gates: Array[Vector2]) -> void:
 		var at: Vector3 = f.at(gate - away * (gate_half + 480.0 + silver.size.z * 0.5), ROAD_LIFT,
 			PAVEMENT_WIDTH + PARK_GAP + silver.size.x * 0.5)
 		var turn: Basis = Basis(Vector3.UP, atan2(f.dir.x, f.dir.z))
-		_append_textured(&"street", SILVER_CAR, Transform3D(turn, at - turn * middle), SILVER_CAR_TRIS)
+		_add_single(SILVER_CAR, Transform3D(turn, at - turn * middle))
 	elif near != null:
 		var size: Vector3 = near.get_aabb().size
 		_park(f, near, gate - away * (gate_half + 480.0 + size.z * 0.5),
@@ -1185,6 +1191,23 @@ func _append_textured(group: StringName, path: String, place: Transform3D, max_t
 				tool.add_vertex(to_world * verts[i])
 	return true
 
+## PT19-2: the model at `path` as its own instances (one per mesh of the scene,
+## its own materials), so the importer's LODs still apply. Committed with the
+## groups. Nothing happens when the file is not there.
+func _add_single(path: String, place: Transform3D) -> void:
+	for piece: Array in ModelLod.pieces(path):
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.name = "exterior_%s_%d" % [path.get_file().get_basename(), _singles.size()]
+		view.mesh = piece[0]
+		view.transform = place * (piece[1] as Transform3D)
+		view.layers = WorldBackdrop.OUTDOOR_LAYER
+		# Coarser LODs sooner, and not drawn past SINGLE_RANGE: the other
+		# street's car is that far off and behind a house (the approach view drew
+		# both whole: 305.6k triangles of the 300k cap).
+		view.lod_bias = SINGLE_LOD_BIAS
+		view.visibility_range_end = SINGLE_RANGE
+		_singles.append(view)
+
 func _tool(group: StringName, key: StringName) -> SurfaceTool:
 	if not _tools.has(group):
 		_tools[group] = {}
@@ -1268,6 +1291,7 @@ func _commit() -> Array[Node3D]:
 			shadow.layers = WorldBackdrop.OUTDOOR_LAYER
 			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			nodes.append(shadow)
+	nodes.append_array(_singles)
 	return nodes
 
 ## Built-in looks for names the theme does not list.

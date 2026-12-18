@@ -235,6 +235,41 @@ Please look at:
    shot as well as the close one? Too busy, or about right? The title screen's families
    taunt each other the same way.
 
+### Still low-poly (2026-12-18, PT19-2)
+
+After PT19-2 these are the blocky or plain pieces left, by place (both houses
+the same, mirrored). The house has no bathroom and no living room: the mirrors
+hang over the front-hall console and the bedroom chest, and the floor lamp
+stands in the back hall.
+
+- **Kitchen:** the counter, sink, stove and drawer units (Kenney), and the
+  island (two Kenney drawer units).
+- **Front hall:** the console table, the coat stand and the doormat (Kenney);
+  the runner rug (Kenney).
+- **Back hall:** the sideboard, the coat rack with its pegs and the doormat
+  (Kenney); the rug.
+- **Landing B:** the sideboard (Kenney); the runner.
+- **Every room:** the rugs (Kenney, flat), the picture frames, the wall clock,
+  the trophy shelf and the certificate (code-built boxes); the ceiling lights
+  (flat discs).
+- **Cash rooms:** the safes (code-built boxes with a painted dial and handle).
+- **Laundry (jail):** the pen's bars (code-built) and the basket on the dryer
+  (a code-built box; the imported Sketchfab laundry basket is not placed yet).
+- **Yards:** House A's shed and compost bin, House B's barbecue, outhouse and
+  planter (Kenney).
+- **Street:** the two cars on the far kerb, a sedan and a van (Kenney; the
+  silver car is the only realistic one); the street sign (Kenney); the
+  fire hydrant and the lamp posts (code-built); the hedges (textured boxes).
+- **Garden trees:** the belts are the low-poly realistic trees; the maple
+  stands only at the lane ends and is thin (a sparse young tree even whole).
+- **Ending, losers' kerb:** the sofa, the teddy bear, the open box, the
+  dustbin and the lounge chair (Kenney); the noodle cups and the sign
+  (primitives). **Winners' lawn:** the armchairs, the potted plants and the gold
+  bathtub (Kenney); the pool (code-built).
+- **Title screen:** the passing car (one of four Kenney cars).
+- **Not placed:** the wall hose reel (7,016 triangles at best, over the 6,000
+  limit; PT19-1).
+
 ## 6. If it goes wrong
 
 | What you see | What it means |
