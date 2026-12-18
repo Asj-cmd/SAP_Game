@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Thu, Dec 17, 10:23 PM New York time
 
-- Doing: planner wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 77% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT18-5
 - Model: opus
 - Session: before session 13
-- Usage: 5-hour 75%, weekly 4%
-- Last commit: PT18-4 (part): round-1 redo (bigger gold-browed shades, thicker chains, pyramid beside the rightmost member), son's bundle clear of his hand, storyboard and decisions
-- Updated: 2026-12-18T02:42:15.490Z (Thu, Dec 17, 9:42 PM, New York)
+- Usage: 5-hour 77%, weekly 4%
+- Last commit: PT18-5 (part): stopped by the usage guard (5-hour usage reached 75% (stop at 75%)); saved by the loop
+- Updated: 2026-12-18T02:43:52.674Z (Thu, Dec 17, 9:43 PM, New York)
