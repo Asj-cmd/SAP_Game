@@ -94,7 +94,9 @@ godot --path godot -- --capture --capture-clean \
   leaf cards the simplifier cannot reduce); `--paint=u0,v0,u1,v1[,#rrggbb][,material][;...]`
   paints a logo, plate or lettering out of the colour map (a colour, or the median of a ring
   around it) and flattens it in the normal map; `--box-slack=0.05` loosens the 2 % part-loss
-  check for a piece checked by eye.
+  check for a piece checked by eye; `--scissor=<material>[:<brightness>]` cuts a material out
+  by its alpha (with a brightness, an alpha built from the colour map first: darker is kept);
+  `--recolour=#from,#top,#bottom,tolerance` turns one flat colour into a vertical gradient.
 - Prints a draft `ASSETS.md` row.
 
 `autobuild/import_asset.mjs` runs it, lets Godot import the `.glb`, and writes

@@ -48,6 +48,8 @@ extends SceneTree
 ##        --thin=<material>:<n>[:<max tris>][|...] (keep 1 of every n such nodes)
 ##        --paint=u0,v0,u1,v1[,#rrggbb][,material][;...] (paint out a logo or text)
 ##        --box-slack=<fraction> (decimation's part-loss check, default 0.02)
+##        --scissor=<material>[:<brightness>][|...] (cut out; with a brightness, the alpha
+##        is built from the colour map first) --recolour=#from,#top,#bottom,tolerance
 ##
 ## PT9-6: Kenney's newer kits (car kit, city kits) paint a whole model with ONE
 ## material whose texture is a palette of colour swatches (`colormap.png`).
@@ -670,6 +672,9 @@ func _build(groups: Dictionary[String, Array], max_tris: int) -> ArrayMesh:
 ## row) and the theme's Low preset can turn the normal map off.
 func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 	var colour: Texture2D = _painted(_capped(source.albedo_texture), source.resource_name, false)
+	var key: float = _scissor_luma(source.resource_name)
+	if colour != null and key > 0.0:
+		colour = _luma_keyed(colour, key)
 	if colour != null:
 		into.albedo_texture = colour
 		into.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -683,7 +688,8 @@ func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 	into.cull_mode = source.cull_mode
 	# PT19-1 `--scissor=a|b`: these source materials are cut out by their colour
 	# map's alpha even when the file marks them opaque (a SketchUp tree's leaves).
-	var cut: bool = String(_opts.get("scissor", "")).split("|", false).has(source.resource_name)
+	# `name:luma` builds that alpha first, for a colour map with none (see _luma_keyed).
+	var cut: bool = key >= 0.0
 	if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or cut:
 		into.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		into.alpha_scissor_threshold = 0.5
@@ -890,6 +896,34 @@ func _recoloured(texture: Texture2D, is_normal: bool) -> Texture2D:
 				image.set_pixel(x, y, Color(to.r, to.g, to.b, c.a))
 				changed += 1
 	_notes.append("recoloured %d pixel(s) near #%s" % [changed, from.to_html(false)])
+	return ImageTexture.create_from_image(image)
+
+## PT19-1 `--scissor=a|b:0.56`: -1 when material `name` is not listed, 0 when it
+## is listed without a brightness, else that brightness (0..1).
+func _scissor_luma(material_name: String) -> float:
+	for entry: String in String(_opts.get("scissor", "")).split("|", false):
+		if entry.get_slice(":", 0) == material_name:
+			return float(entry.get_slice(":", 1)) if entry.contains(":") else 0.0
+	return -1.0
+
+## PT19-1: an alpha channel from brightness, for a cut-out colour map saved
+## without one (the maple's leaves: dark leaves on a pale green / white ground).
+## Darker than `luma` is kept, lighter is cut, with a 0.06 soft edge so the
+## mipmaps fade the cut-out instead of stepping it.
+func _luma_keyed(texture: Texture2D, luma: float) -> Texture2D:
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var cut: int = 0
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			var a: float = clampf((luma + 0.03 - c.get_luminance()) / 0.06, 0.0, 1.0)
+			if a < 0.5:
+				cut += 1
+			image.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+	_notes.append("alpha from brightness below %.2f: %d pixel(s) cut" % [luma, cut])
 	return ImageTexture.create_from_image(image)
 
 static func _ring_median(image: Image, r: Rect2i) -> Color:

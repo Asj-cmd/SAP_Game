@@ -7,7 +7,7 @@
     "--skip-node=sketchup/material22069|sketchup/material22070",
     "--thin=sugar_maple_leaf:2|sugar_maple_bark:3:12",
     "--height=600",
-    "--scissor=sugar_maple_leaf",
+    "--scissor=sugar_maple_leaf:0.56",
     "--max-tris=6000",
     "--box-slack=0.04",
     "--keep-textures"
