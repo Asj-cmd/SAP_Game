@@ -555,6 +555,15 @@ const ALL_CARS: Array[String] = ["res://art/props/kenney/car_sedan.glb",
 	"res://art/props/kenney/car_van.glb", "res://art/props/kenney/car_suv.glb",
 	"res://art/props/kenney/car_hatchback.glb"]
 const STREET_SIGN: String = "res://art/props/kenney/street_sign.glb"
+## PT19-2: the near parked car, the mailbox and the wheelie bins (Sketchfab, CC
+## BY 4.0, badges / plate / lettering painted out in PT19-1), each cut to the
+## triangles after it (ModelLod; merged into `street`, they have no LODs).
+const SILVER_CAR: String = "res://art/props/sketchfab/car_silver.glb"
+const SILVER_CAR_TRIS: int = 1200
+const MAILBOX_MODEL: String = "res://art/props/sketchfab/mailbox.glb"
+const MAILBOX_TRIS: int = 300
+const BIN_MODEL: String = "res://art/props/sketchfab/wheelie_bin.glb"
+const BIN_TRIS: int = 400
 ## A parked car's side stands this far off its kerb.
 const PARK_GAP: float = 22.0
 ## Built-in street colours (sRGB) for names `ArtTheme.street_colours` lacks.
@@ -589,8 +598,17 @@ func _street_dressing(f: Frame, gates: Array[Vector2]) -> void:
 		# A far-kerb car faces the way traffic on that side drives (on the right).
 		_park(f, mesh, along, far_kerb - PARK_GAP - size.x * 0.5, -f.dir, slot)
 		along += away * (size.z * 0.5 + 130.0)
+	# PT19-2: the near car (on the house's side, the one a player sees most) is
+	# the silver Sketchfab car in its own textures; the far two stay Kenney.
+	var silver: AABB = ModelLod.bounds(SILVER_CAR)
 	var near: Mesh = street_model(STREET_CARS[2])
-	if near != null:
+	if silver.size.x > 0.0:
+		var middle: Vector3 = Vector3(silver.get_center().x, silver.position.y, silver.get_center().z)
+		var at: Vector3 = f.at(gate - away * (gate_half + 480.0 + silver.size.z * 0.5), ROAD_LIFT,
+			PAVEMENT_WIDTH + PARK_GAP + silver.size.x * 0.5)
+		var turn: Basis = Basis(Vector3.UP, atan2(f.dir.x, f.dir.z))
+		_append_textured(&"street", SILVER_CAR, Transform3D(turn, at - turn * middle), SILVER_CAR_TRIS)
+	elif near != null:
 		var size: Vector3 = near.get_aabb().size
 		_park(f, near, gate - away * (gate_half + 480.0 + size.z * 0.5),
 			PAVEMENT_WIDTH + PARK_GAP + size.x * 0.5, f.dir, 2)
@@ -854,6 +872,10 @@ func _street_lamp(foot: Vector3, f: Frame) -> void:
 
 ## A kerbside mailbox on a wooden post: a box with a rounded top, its door to the road.
 func _mailbox(foot: Vector3, f: Frame) -> void:
+	# PT19-2: the mailbox model, its door (+z) to the road.
+	if _append_textured(&"street", MAILBOX_MODEL, Transform3D(Basis(Vector3.UP, atan2(f.out.x, f.out.z)), foot),
+			MAILBOX_TRIS):
+		return
 	_paint_box(foot + Vector3.UP * 52.0, f.dir, f.out, Vector3(5.0, 52.0, 5.0),
 		street_colour(_theme, &"mailbox_post"))
 	var box: Color = street_colour(_theme, &"mailbox")
@@ -865,6 +887,10 @@ func _mailbox(foot: Vector3, f: Frame) -> void:
 
 ## A wheelie bin against the railings, lid hinge to the rail, wheels at the back.
 func _wheelie_bin(foot: Vector3, f: Frame) -> void:
+	# PT19-2: the bin model, its front (+z) to the road.
+	if _append_textured(&"street", BIN_MODEL, Transform3D(Basis(Vector3.UP, atan2(f.out.x, f.out.z)), foot),
+			BIN_TRIS):
+		return
 	var body: Color = street_colour(_theme, &"bin")
 	_paint_box(foot + Vector3.UP * 52.0, f.dir, f.out, Vector3(29.0, 47.0, 34.0), body)
 	_paint_box(foot + Vector3.UP * 102.0, f.dir, f.out, Vector3(31.0, 3.0, 37.0),
@@ -934,13 +960,35 @@ func _garden_hedge(f: Frame) -> void:
 			_rng.randf_range(310.0, 380.0))
 		along += _rng.randf_range(520.0, 640.0)
 
-## A tree at (along, out): a tapered trunk and a crown of a few lumps.
+## PT19-2 (REVIEW): the tree models (Sketchfab, CC BY 4.0) drawn in the tree
+## slots instead of the code-built crowns: per slot [path, its base scale, the
+## triangles it is cut to (ModelLod; the belts are all 14 m out or more)], picked
+## by TREE_PICK from a hash of the slot's place in its frame (so both sides, and
+## every machine, draw the same trees), turned any way and scaled TREE_SCALE.
+## The maple is 6 m as imported (its leaf cards grow with it), drawn a bit taller.
+const TREE_MODELS: Array[Array] = [
+	["res://art/props/sketchfab/tree_lowpoly.glb", 1.0, 450],
+	["res://art/props/sketchfab/tree_lowpoly_b.glb", 1.05, 450],
+	["res://art/props/sketchfab/tree_maple.glb", 1.3, 700],
+]
+## Which TREE_MODELS row each hash bucket draws: two low-poly trees to a maple.
+const TREE_PICK: Array[int] = [0, 2, 1, 0, 1, 2]
+const TREE_SCALE: Vector2 = Vector2(0.85, 1.15)
+
+## A tree at (along, out): a tree model (PT19-2), or without the models a
+## tapered trunk and a crown of a few lumps.
 func _tree(f: Frame, along: float, outward: float, trunk: float, radius: float) -> void:
 	var foot: Vector3 = f.at(along, 0.0, outward)
 	# Trees are most of the exterior's triangles: they go in a mesh per
 	# TREE_CELL square, so the view and the sun's shadow pass can each cull
 	# the ones they do not see (P3-6). Everything else stays in `solid`.
 	var group: StringName = StringName("trees_%d_%d" % [floori(foot.x / TREE_CELL), floori(foot.z / TREE_CELL)])
+	var pick: int = absi(hash(Vector2i(roundi(along), roundi(outward))))
+	var row: Array = TREE_MODELS[TREE_PICK[pick % TREE_PICK.size()]]
+	var grow: float = float(row[1]) * lerpf(TREE_SCALE.x, TREE_SCALE.y, float((pick >> 4) % 101) / 100.0)
+	var turn: Basis = Basis(Vector3.UP, deg_to_rad(float((pick >> 11) % 360))) * Basis.from_scale(Vector3.ONE * grow)
+	if _append_textured(group, row[0], Transform3D(turn, foot), row[2]):
+		return
 	var girth: float = radius * 0.075 + 7.0
 	var sides: int = 8
 	var top: float = trunk + radius * 0.45
@@ -1084,6 +1132,49 @@ func _sphere(detail: int) -> void:
 	_sphere_faces = PackedInt32Array(faces)
 
 # ---- mesh building ----
+
+## PT19-2: the model at `path` appended to `group` at `place` (its own origin;
+## the importer puts it at the base's middle), cut to `max_tris` (ModelLod; 0:
+## as it is), each source surface merged by its own material (textures kept), so
+## every copy of a model in a group is one draw per material. False when the
+## file is not there (the caller keeps its code-built piece).
+func _append_textured(group: StringName, path: String, place: Transform3D, max_tris: int = 0) -> bool:
+	var pieces: Array = ModelLod.pieces(path)
+	if pieces.is_empty():
+		return false
+	var normal_basis: Basis = place.basis.inverse().transposed()
+	for p: int in pieces.size():
+		var mesh: Mesh = ModelLod.reduced(pieces[p][0], max_tris)
+		var to_world: Transform3D = place * (pieces[p][1] as Transform3D)
+		var turn: Basis = normal_basis * (pieces[p][1] as Transform3D).basis.inverse().transposed()
+		for s: int in mesh.get_surface_count():
+			var key: StringName = StringName("model_%s_%d_%d" % [path.get_file().get_basename(), p, s])
+			if not _materials.has(key):
+				_materials[key] = mesh.surface_get_material(s)
+			var arrays: Array = mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null \
+				else PackedVector3Array()
+			var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null \
+				else PackedVector2Array()
+			var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT] != null \
+				else PackedFloat32Array()
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+				else PackedInt32Array()
+			var tool: SurfaceTool = _tool(group, key)
+			var count: int = indices.size() if indices.size() > 0 else verts.size()
+			for n: int in count:
+				var i: int = indices[n] if indices.size() > 0 else n
+				if i < norms.size():
+					tool.set_normal((turn * norms[i]).normalized())
+				if i * 4 + 3 < tangents.size():
+					var along: Vector3 = (to_world.basis * Vector3(tangents[i * 4], tangents[i * 4 + 1],
+						tangents[i * 4 + 2])).normalized()
+					tool.set_tangent(Plane(along, tangents[i * 4 + 3]))
+				if i < uvs.size():
+					tool.set_uv(uvs[i])
+				tool.add_vertex(to_world * verts[i])
+	return true
 
 func _tool(group: StringName, key: StringName) -> SurfaceTool:
 	if not _tools.has(group):

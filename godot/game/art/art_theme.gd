@@ -188,6 +188,9 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## PT18-8: a turn added to one model only (a piece modelled long along its
 ## front, like the outdoor table set, to lie along its box's long side).
 @export var furniture_turn: Dictionary[StringName, float] = {}
+## PT19-2: a size for one decor model only (an unfitted piece, `_decor`): the
+## counter plants are the floor monstera drawn small.
+@export var furniture_decor_scale: Dictionary[StringName, float] = {}
 ## P3-8 yard props: what each family has in each yard slot, keyed
 ## "<team>/<slot>" (slots from tools/build_house.gd `_yard`). The collision box
 ## is the same in both yards; only the drawing differs, so each house is its

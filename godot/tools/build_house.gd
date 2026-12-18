@@ -334,6 +334,13 @@ const FACE_S: float = 180.0
 const FACE_W: float = 270.0
 const TOP: float = 120.0 ## vault_height: every surface you can get onto
 const TALL: float = 230.0 ## above 210: every piece that stops you
+## PT19-2: decor sizes (the imported models, cm): the nightstand, the wall
+## mirror (front +z, 10 deep), the floor lamp's square base, and how high a
+## mirror's bottom hangs over the 120 top it is over.
+const NIGHTSTAND: Vector3 = Vector3(45.0, 54.0, 32.0)
+const MIRROR_DEPTH: float = 10.0
+const MIRROR_OVER_TOP: float = 10.0
+const FLOOR_LAMP: float = 43.0
 const PEN_HEIGHT: float = 220.0
 
 func _furnish() -> void:
@@ -371,7 +378,8 @@ func _furnish() -> void:
 	# PT18-2: 18 -> 16.7 off the wall: at 18 a body beside it brushed the pegs
 	# by 3.1 cm, at 16 its back was 1.5 cm into the wall.
 	_decor(&"coat_rack", Vector3(MID_LOW - 16.7, g + 150.0, 1860.0), FACE_W)
-	_decor(&"plant_small", Vector3(960.0, g + TOP, 2025.0), FACE_S)
+	# PT19-2: the sideboard's plant is gone (the monstera that replaces it is 876
+	# triangles at its coarsest; the render gate).
 
 	# Jail (SW): a laundry. Washer and dryer on the west wall, open shelving in
 	# the corner, and the pen round the holding spot with its gate toward the
@@ -396,7 +404,12 @@ func _furnish() -> void:
 	_run([&"dresser", &"dresser"] as Array[StringName],
 		Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
-	_decor(&"table_lamp", Vector3(MID_HIGH + 40.0, u + TOP, 1160.0), FACE_E)
+	# PT19-2 (REVIEW): a nightstand either side of the bed, flush on the north
+	# wall, 1 cm off the bed's box, a table lamp on each (the chest's lamp moved
+	# to them). Decor: they block nothing, a body can stand in them.
+	for x: float in [1440.0 - NIGHTSTAND.x * 0.5 - 1.0, 1680.0 + NIGHTSTAND.x * 0.5 + 1.0]:
+		_decor(&"nightstand", Vector3(x, u, HIGH - NIGHTSTAND.z * 0.5 - 0.5), FACE_S)
+		_decor(&"table_lamp", Vector3(x, u + NIGHTSTAND.y, HIGH - NIGHTSTAND.z * 0.5 - 2.0), FACE_S)
 
 	# Study (SW, cash). Desk on the south wall, bookcases on the north, the
 	# safe in the corner by the landing-A door.
@@ -411,9 +424,9 @@ func _furnish() -> void:
 	_decor(&"office_chair", Vector3(645.0, u, LOW + 72.0), FACE_S)
 	_decor(&"table_lamp", Vector3(360.0, u + TOP, LOW + 50.0), FACE_N)
 
-	# Landing B (NW, upstairs): a sideboard on the north wall with a plant.
+	# Landing B (NW, upstairs): a sideboard on the north wall (PT19-2: its plant
+	# is gone, as in the back hall).
 	_piece(&"sideboard", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), u, TOP, FACE_S)
-	_decor(&"plant_small", Vector3(960.0, u + TOP, 2025.0), FACE_S)
 
 	_dress_rooms()
 
@@ -466,7 +479,10 @@ func _dress_rooms() -> void:
 	# (G2; the panels stay inside the opening, the stair's top tread is just
 	# south of it), a floor plant between the console and the front door, shoes
 	# by the door.
-	_hang(&"art/2", FACE_N, Vector2(1200.0, LOW), g + 180.0, 120.0, 80.0, 4.0)
+	# PT19-2 (REVIEW): a wall mirror over the console instead of the picture (the
+	# house has no bathroom), its bottom MIRROR_OVER_TOP over the console's top.
+	_decor(&"wall_mirror", Vector3(MID_HIGH + 140.0, g + TOP + MIRROR_OVER_TOP,
+		LOW + MIRROR_DEPTH * 0.5 + 0.5), FACE_N)
 	# PT18-2: 250 -> 196 wide, its ends were 13 cm into the side walls; a
 	# valance over the opening (VALANCE_BOTTOM).
 	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + VALANCE_BOTTOM, 196.0, VALANCE, 14.0)
@@ -498,6 +514,9 @@ func _dress_rooms() -> void:
 	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + VALANCE_BOTTOM, 205.0, VALANCE, 14.0)
 	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 180.0, 110.0, 80.0, 4.0)
 	_lay(&"rug/0", Vector3(650.0, g, 1560.0), Vector2(300.0, 140.0), 2.0, FACE_E)
+	# PT19-2 (REVIEW): a floor lamp in the corner west of the sideboard, flush on
+	# the north wall, clear of the back door (410-650).
+	_decor(&"floor_lamp", Vector3(730.0 - FLOOR_LAMP * 0.5 - 2.0, g, HIGH - FLOOR_LAMP * 0.5 - 1.0), FACE_S)
 	_lay(&"shoes", Vector3(360.0, g, 2020.0), Vector2(60.0, 28.0), 8.0, FACE_S)
 
 	# Landing A (SE, upstairs): two pictures on the south wall, one on the east
@@ -544,6 +563,18 @@ func _dress_rooms() -> void:
 	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
 	_decor(&"plant_small_2", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
 	_lay(&"books", Vector3(1100.0, u + TOP, 1240.0), Vector2(22.0, 30.0), 10.0, FACE_E)
+	# PT19-2 (REVIEW): a wall mirror over the chest's middle (no bathroom).
+	_decor(&"wall_mirror", Vector3(MID_HIGH + MIRROR_DEPTH * 0.5 + 0.5, u + TOP + MIRROR_OVER_TOP, 1230.0),
+		FACE_E)
+
+	# PT19-2 (REVIEW): the front garden. A clay pot with a shrub each side of the
+	# front door (1440-1680), and a few shrubs along the front wall, 120 short of
+	# the spawn row (z -150). Decor on the lawn: none blocks.
+	for x: float in [1440.0 - 45.0, 1680.0 + 45.0]:
+		_decor(&"planter_pot", Vector3(x, g, -22.0), FACE_S)
+		_decor(&"shrub_potted", Vector3(x, g + 18.0, -22.0), FACE_S)
+	for x: float in [350.0, 800.0, 1250.0, 1900.0]:
+		_decor(&"shrub", Vector3(x, g, -28.0), FACE_S)
 
 ## A cash room's vault wall (PT17-3, replacing PT6-13's banner, drapes and
 ## wall band): `what` (the family portrait or the framed certificate) centred

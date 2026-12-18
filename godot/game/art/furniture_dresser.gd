@@ -86,8 +86,11 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 ## (placed unfitted by build_house.gd's `_decor`) and that no room needs to be
 ## read: plants, lamps, the kitchen's small appliances and the study's office
 ## chair. Doormats, the coat rack and the study's screen stay.
+## PT19-2: plus the new decor: the mirrors, the floor lamp, the garden's shrubs
+## and pots (the nightstands stay).
 const SMALL_DECOR: Array[StringName] = [&"plant_small", &"plant_small_2", &"potted_plant",
-	&"table_lamp", &"toaster", &"microwave", &"office_chair"]
+	&"table_lamp", &"toaster", &"microwave", &"office_chair", &"wall_mirror", &"floor_lamp",
+	&"shrub", &"shrub_potted", &"planter_pot"]
 
 static func is_small_decor(placement: PropPlacement) -> bool:
 	return not placement.fit and placement.family == &"" and SMALL_DECOR.has(placement.model)
@@ -100,7 +103,21 @@ static func is_small_decor(placement: PropPlacement) -> bool:
 ## PT18-8: the Sketchfab pieces likewise.
 const OWN_LOD_DIRS: Array[String] = ["res://art/props/polyhaven/", "res://art/props/sketchfab/"]
 
+## PT19-2: realistic pieces that come in rows (the garden's shrubs and pots) ARE
+## merged: one draw per material for a whole row instead of one per piece.
+const MERGED_ANYWAY: Array[StringName] = [&"shrub", &"shrub_potted", &"planter_pot"]
+## PT19-2 (REVIEW): the new decor models cut to at most this many triangles
+## (ModelLod, the coarsest of their own LODs under it) before they are drawn:
+## frustum culling has no walls, so every house's plants, lamps and mirrors were
+## drawn from the street (the approach view 293k -> 406k triangles at full size).
+const DECOR_TRIS: Dictionary[StringName, int] = {&"shrub": 300, &"shrub_potted": 300,
+	&"planter_pot": 150, &"plant_small": 500, &"plant_small_2": 500, &"potted_plant": 1000,
+	&"table_lamp": 350, &"microwave": 500, &"toaster": 500, &"nightstand": 400,
+	&"wall_mirror": 250, &"floor_lamp": 400}
+
 static func _keeps_own_lods(placement: PropPlacement, theme: ArtTheme) -> bool:
+	if MERGED_ANYWAY.has(placement.model):
+		return false
 	var path: String = theme.furniture_models.get(placement.model, "")
 	if placement.family != &"":
 		path = String(theme.yard_kind(placement.family, placement.model))
@@ -809,6 +826,13 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 	var made: Node3D = theme.prop_instance(path)
 	if made == null:
 		return _stand_in(placement, theme)
+	if DECOR_TRIS.has(placement.model):
+		var views: Array[Node] = made.find_children("*", "MeshInstance3D", true, false)
+		if made is MeshInstance3D:
+			views.append(made)
+		for node: Node in views:
+			var view: MeshInstance3D = node as MeshInstance3D
+			view.mesh = ModelLod.reduced(view.mesh, DECOR_TRIS[placement.model])
 	var bounds: AABB = _bounds(made, Transform3D.IDENTITY)
 	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0 or bounds.size.z <= 0.0:
 		return _stand_in(placement, theme)
@@ -816,6 +840,8 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 		+ float(theme.furniture_turn.get(placement.model, 0.0)), 360.0)
 	var turn: Basis = Basis(Vector3.UP, deg_to_rad(yaw))
 	var basis: Basis = turn
+	if not placement.fit:
+		basis = turn * Basis.from_scale(Vector3.ONE * float(theme.furniture_decor_scale.get(placement.model, 1.0)))
 	var box: AABB = placement.box
 	# Bottom centre to bottom centre.
 	var anchor: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)

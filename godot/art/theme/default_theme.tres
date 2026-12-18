@@ -711,28 +711,34 @@ furniture_models = Dictionary[StringName, String]({
 &"kitchen_sink": "res://art/props/kenney/kitchen_sink.glb",
 &"kitchen_stove": "res://art/props/kenney/kitchen_stove.glb",
 &"dining_table": "res://art/props/polyhaven/dining_table.glb",
-&"microwave": "res://art/props/kenney/microwave.glb",
-&"toaster": "res://art/props/kenney/toaster.glb",
-&"plant_small": "res://art/props/kenney/plant_small.glb",
-&"potted_plant": "res://art/props/kenney/potted_plant.glb",
-&"plant_small_2": "res://art/props/kenney/plant_small_2.glb",
+&"microwave": "res://art/props/sketchfab/microwave_sf.glb",
+&"toaster": "res://art/props/sketchfab/toaster_sf.glb",
+&"plant_small": "res://art/props/sketchfab/monstera.glb",
+&"potted_plant": "res://art/props/sketchfab/monstera.glb",
+&"plant_small_2": "res://art/props/sketchfab/monstera.glb",
 &"console": "res://art/props/kenney/console.glb",
 &"coat_stand": "res://art/props/kenney/coat_stand.glb",
 &"coat_rack": "res://art/props/kenney/coat_rack.glb",
 &"doormat": "res://art/props/kenney/doormat.glb",
 &"rug": "res://art/props/kenney/rug.glb",
-&"table_lamp": "res://art/props/kenney/table_lamp.glb",
+&"table_lamp": "res://art/props/sketchfab/table_lamp_sf.glb",
 &"sideboard": "res://art/props/kenney/sideboard.glb",
 &"dresser": "res://art/props/polyhaven/drawer_cabinet.glb",
 &"bookcase": "res://art/props/polyhaven/display_shelves.glb",
 &"shelf_open": "res://art/props/polyhaven/steel_frame_shelves_01.glb",
 &"washer": "res://art/props/sketchfab/washer.glb",
-&"dryer": "res://art/props/sketchfab/washer.glb",
+&"dryer": "res://art/props/sketchfab/dryer.glb",
 &"bed_double": "res://art/props/sketchfab/bed_lifted.glb",
 &"wardrobe": "res://art/props/sketchfab/wardrobe.glb",
 &"desk": "res://art/props/polyhaven/metal_office_desk.glb",
 &"screen": "res://art/props/sketchfab/tv.glb",
-&"office_chair": "res://art/props/sketchfab/office_chair.glb"
+&"office_chair": "res://art/props/sketchfab/office_chair.glb",
+&"nightstand": "res://art/props/sketchfab/nightstand.glb",
+&"wall_mirror": "res://art/props/sketchfab/wall_mirror.glb",
+&"floor_lamp": "res://art/props/sketchfab/floor_lamp.glb",
+&"shrub": "res://art/props/polyhaven/shrub_03.glb",
+&"shrub_potted": "res://art/props/polyhaven/shrub_03.glb",
+&"planter_pot": "res://art/props/polyhaven/planter_pot_clay.glb"
 })
 furniture_front_yaw = 0.0
 furniture_top_surface = Dictionary[StringName, String]({})
@@ -740,6 +746,11 @@ furniture_top_height = Dictionary[StringName, float]({
 &"bed_double": 120.0,
 &"dining_table": 84.0,
 &"yard_table": 74.0
+})
+furniture_decor_scale = Dictionary[StringName, float]({
+&"plant_small": 0.38,
+&"plant_small_2": 0.38,
+&"shrub": 1.7
 })
 furniture_turn = Dictionary[StringName, float]({
 &"yard_table": 90.0,
