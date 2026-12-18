@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Fri, Dec 18, 6:23 PM New York time
 
-- Doing: session 5 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 76% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT19-3
 - Model: opus
 - Session: 5
-- Usage: 5-hour 75%, weekly 28%
-- Last commit: PT19-2: new models in both houses, the street, the trees and the yard sale; final frames; still-low-poly list; full verify healthy
-- Updated: 2026-12-18T19:16:20.817Z (Fri, Dec 18, 2:16 PM, New York)
+- Usage: 5-hour 76%, weekly 28%
+- Last commit: PT19-3 (part): doorways baked into LevelDef, 125 cm clear zones checked in the build, test and clip audit
+- Updated: 2026-12-18T19:16:59.979Z (Fri, Dec 18, 2:16 PM, New York)
