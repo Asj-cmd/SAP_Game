@@ -40,6 +40,11 @@ func _initialize() -> void:
 			var at: Vector2 = Vector2(LEFT + c * (_cell.x + GAP), TOP + r * (_cell.y + GAP))
 			var index: int = 4 + r * columns.size() + c
 			var path: String = args[index] if index < args.size() else ""
+			# PT19-1 "path~caption": a caption over the cell's top-left corner.
+			var caption: String = ""
+			if path.contains("~"):
+				caption = path.get_slice("~", 1)
+				path = path.get_slice("~", 0)
 			# "path#x,y,w,h": crop to that part of the frame (fractions of its size).
 			var crop: PackedFloat64Array = []
 			if path.contains("#"):
@@ -65,6 +70,13 @@ func _initialize() -> void:
 			shown.position = at
 			shown.size = _cell
 			root.add_child(shown)
+			if caption != "":
+				var plate: ColorRect = ColorRect.new()
+				plate.color = Color(0, 0, 0, 0.6)
+				plate.position = at
+				plate.size = Vector2(_cell.x, 26)
+				root.add_child(plate)
+				_label(caption, 17, at + Vector2(6, 1), Color(1, 1, 1, 0.95))
 
 func _label(text: String, size: int, at: Vector2, colour: Color) -> void:
 	var label: Label = Label.new()

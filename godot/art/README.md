@@ -87,6 +87,14 @@ godot --path godot -- --capture --capture-clean \
   (1k max) instead of a theme material. `--atlas` (PT18-7) then packs a model with several
   materials into one surface and one material: each material's used UV area becomes a
   cell of a 1024 atlas (colour and normal), an untextured material a flat cell.
+- **Packs and clean-up** (PT19-1): `--list[=dir]` prints every mesh node (path, triangles,
+  box, materials) and with a dir writes the colour maps out; `--node=a|b` / `--skip-node=c|d`
+  keep or drop nodes whose path contains a name (one file per door, coin or tree of a pack);
+  `--thin=<material>:<n>[:<max tris>]` keeps one of every n nodes in that material (separate
+  leaf cards the simplifier cannot reduce); `--paint=u0,v0,u1,v1[,#rrggbb][,material][;...]`
+  paints a logo, plate or lettering out of the colour map (a colour, or the median of a ring
+  around it) and flattens it in the normal map; `--box-slack=0.05` loosens the 2 % part-loss
+  check for a piece checked by eye.
 - Prints a draft `ASSETS.md` row.
 
 `autobuild/import_asset.mjs` runs it, lets Godot import the `.glb`, and writes

@@ -5,6 +5,8 @@
   "flags": [
     "--out=res://art/props/sketchfab/dryer.glb",
     "--height=85",
+    "--yaw=270",
+    "--paint=0.106,0.538,0.16,0.714",
     "--keep-textures"
   ]
 }

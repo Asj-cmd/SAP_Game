@@ -5,6 +5,7 @@
   "flags": [
     "--out=res://art/props/sketchfab/wall_mirror.glb",
     "--units=m",
+    "--recolour=#bebebe,#d4e0e6,#8ea2ae,0.08",
     "--keep-textures"
   ]
 }

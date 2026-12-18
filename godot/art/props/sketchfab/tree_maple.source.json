@@ -6,7 +6,8 @@
     "--out=res://art/props/sketchfab/tree_maple.glb",
     "--skip-node=sketchup/material22069|sketchup/material22070",
     "--thin=sugar_maple_leaf:2|sugar_maple_bark:3:12",
-    "--height=950",
+    "--height=600",
+    "--scissor=sugar_maple_leaf",
     "--max-tris=6000",
     "--box-slack=0.04",
     "--keep-textures"

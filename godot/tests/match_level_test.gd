@@ -202,7 +202,7 @@ const REAL_SIZES: Array[Array] = [
 	["sketchfab/cardboard_box", Vector3(29, 29, 29)],
 	["sketchfab/cardboard_boxes", Vector3(0, 85, 0)],
 	["sketchfab/folding_table", Vector3(183, 74, 76)],
-	["sketchfab/tree_maple", Vector3(0, 950, 0)],
+	["sketchfab/tree_maple", Vector3(0, 600, 0)],
 	["sketchfab/tree_lowpoly", Vector3(0, 900, 0)],
 	["sketchfab/tree_lowpoly_b", Vector3(0, 850, 0)],
 	["sketchfab/car_silver", Vector3(184, 145, 482)],

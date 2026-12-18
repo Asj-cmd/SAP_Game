@@ -42,6 +42,12 @@ extends SceneTree
 ##        --colormap=<png, relative to the source's folder> [--colormap-report]
 ##        --round=<node name prefix> --keep-textures[=diff] (PT15-12: the source's own
 ##        colour + normal maps, 1k max, instead of a theme material)
+##        --atlas (PT18-7) --lift=SPLIT,BELOW,ABOVE (PT18-8)
+##        PT19-1: --list[=dir] (print the mesh nodes; dir: write the colour maps)
+##        --node=a|b --skip-node=c|d (keep / drop nodes whose path contains a name)
+##        --thin=<material>:<n>[:<max tris>][|...] (keep 1 of every n such nodes)
+##        --paint=u0,v0,u1,v1[,#rrggbb][,material][;...] (paint out a logo or text)
+##        --box-slack=<fraction> (decimation's part-loss check, default 0.02)
 ##
 ## PT9-6: Kenney's newer kits (car kit, city kits) paint a whole model with ONE
 ## material whose texture is a palette of colour swatches (`colormap.png`).
@@ -675,7 +681,10 @@ func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 	into.metallic = source.metallic if source.metallic_texture == null else minf(source.metallic, 0.2)
 	# glTF doubleSided (thin leaves, cards): drawn from both sides as in the source.
 	into.cull_mode = source.cull_mode
-	if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+	# PT19-1 `--scissor=a|b`: these source materials are cut out by their colour
+	# map's alpha even when the file marks them opaque (a SketchUp tree's leaves).
+	var cut: bool = String(_opts.get("scissor", "")).split("|", false).has(source.resource_name)
+	if source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or cut:
 		into.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		into.alpha_scissor_threshold = 0.5
 		into.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -817,8 +826,10 @@ static func _blit_cell(into: Image, source: Image, lo: Vector2, hi: Vector2, ori
 ## 3 px ring just outside the rect. The same rect is flattened in the normal map.
 ## A rect naming a material applies to that source material only.
 func _painted(texture: Texture2D, material_name: String, is_normal: bool) -> Texture2D:
-	if texture == null or not _opts.has("paint"):
+	if texture == null or not (_opts.has("paint") or _opts.has("recolour")):
 		return texture
+	if not _opts.has("paint"):
+		return _recoloured(texture, is_normal)
 	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
@@ -847,9 +858,38 @@ func _painted(texture: Texture2D, material_name: String, is_normal: bool) -> Tex
 			image.fill_rect(r, fill)
 			count += 1
 	if count == 0:
-		return texture
+		return _recoloured(texture, is_normal)
 	if not is_normal:
 		_notes.append("painted out %d area(s) of %s's colour map" % [count, material_name])
+	return _recoloured(ImageTexture.create_from_image(image), is_normal)
+
+## PT19-1 `--recolour=#from,#top,#bottom,tolerance`: every colour-map pixel within
+## `tolerance` (0..1, per channel) of `from` becomes a vertical gradient from `top`
+## (v = 0) to `bottom` (v = 1). A mirror's flat grey glass, which shares its
+## texture with the frame, made to read as glass.
+func _recoloured(texture: Texture2D, is_normal: bool) -> Texture2D:
+	if is_normal or not _opts.has("recolour"):
+		return texture
+	var parts: PackedStringArray = String(_opts["recolour"]).split(",")
+	if parts.size() < 4:
+		return texture
+	var from: Color = Color.html(parts[0])
+	var top: Color = Color.html(parts[1])
+	var bottom: Color = Color.html(parts[2])
+	var tolerance: float = float(parts[3])
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var changed: int = 0
+	for y: int in image.get_height():
+		var to: Color = top.lerp(bottom, float(y) / float(maxi(1, image.get_height() - 1)))
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			if absf(c.r - from.r) <= tolerance and absf(c.g - from.g) <= tolerance and absf(c.b - from.b) <= tolerance:
+				image.set_pixel(x, y, Color(to.r, to.g, to.b, c.a))
+				changed += 1
+	_notes.append("recoloured %d pixel(s) near #%s" % [changed, from.to_html(false)])
 	return ImageTexture.create_from_image(image)
 
 static func _ring_median(image: Image, r: Rect2i) -> Color:
