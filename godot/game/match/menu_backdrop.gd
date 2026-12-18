@@ -6,8 +6,8 @@ extends Node3D
 ##
 ## - Both families on their own lawns, either side of the boundary fence in the
 ##   gap between the two houses, facing each other: the drawn figures held in
-##   the lineup's idle pose, each giving its lineup gesture now and then
-##   (FamilyLineup.pose_gesture, as at the round start).
+##   the lineup's idle pose, taunting each other round and round (PT18-5:
+##   FamilyLineup.taunt_at / pose_taunt, as at the round start).
 ## - The menu camera stands at the front of the lot and sways slowly from side
 ##   to side round them (a full orbit this close would pass through the
 ##   houses), aimed so the families stand to the right of the menu's buttons.
@@ -20,8 +20,8 @@ const MEMBERS: int = 4
 ## Each family's row stands this far from the fence, its members this far apart.
 const STAND_OUT: float = 430.0
 const SPACING: float = 220.0
-## A family's gestures start again this often; the second family is half a beat later.
-const GESTURE_EVERY: float = 7.0
+## PT18-5: the second family's taunt clock runs this far behind the first's.
+const SECOND_LAG: float = 1.1
 
 ## The camera: this far from the families, on the front (-z) side and turned
 ## SWAY_FROM_DEG toward one family's side, this high above the lawn (high
@@ -136,9 +136,9 @@ func aim(camera: Camera3D, delta: float) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	for cast: Dictionary in _cast:
-		var into: float = fmod(_time + GESTURE_EVERY * 0.5 * float(cast["family"]), GESTURE_EVERY)
-		FamilyLineup.pose_gesture(cast["rig"], cast["group"],
-			FamilyLineup.gesture_progress(int(cast["slot"]), into), cast["facing"])
+		var family: int = int(cast["family"])
+		FamilyLineup.pose_taunt(cast["rig"], FamilyLineup.taunt_at(int(cast["slot"]), family == 0,
+			_time - SECOND_LAG * float(family)))
 	for cloud: Node3D in _clouds:
 		cloud.position.x += CLOUD_SPEED * delta
 		if cloud.position.x > _centre.x + CLOUD_SPAN * 0.5:

@@ -124,7 +124,9 @@ const RAIN_HAND: Vector3 = Vector3(0.26, 1.02, 0.12)
 const RAIN_RISE: float = 45.0
 const RAIN_RISE_TIME: float = 0.3
 const RAIN_RANGES: Array[float] = [110.0, 150.0, 90.0, 170.0, 130.0]
-const RAIN_SIDES: Array[float] = [-35.0, 20.0, 45.0, -10.0, -50.0, 30.0, 5.0]
+## PT18-5 (PT18-4 REDO): every note drifts out to his right, away from his body
+## (two of them went across him and one fell through his right shin).
+const RAIN_SIDES: Array[float] = [35.0, 20.0, 55.0, 15.0, 50.0, 30.0, 25.0]
 const RAIN_FALL_TIME: float = 1.7
 const RAIN_SWAY: float = 14.0
 ## A thrown note: NOTE_SIZE, this thin, lying flat a hair over the lawn.
@@ -429,6 +431,10 @@ var spots: Array[Dictionary] = []
 var photo_spots: Array[Dictionary] = []
 ## PT18-4 (LUXURY): the photo's cash pyramid, hidden until the photo.
 var photo_pyramid_node: MultiMeshInstance3D = null
+## PT18-5 (PT18-4 REDO): the set's bundle piles (`piles`), which EndFlow hides
+## while the photo row is up (cut off at the frame's edges, they crowded the
+## pyramid).
+var pile_nodes: Array[MultiMeshInstance3D] = []
 
 var _materials: Dictionary[StringName, Material] = {}
 var _tools: Dictionary[StringName, SurfaceTool] = {}
@@ -1711,6 +1717,7 @@ func _pile(at: Transform3D, base: int, layers: int, wide: int = 0) -> void:
 	if _bundle_material != null:
 		drawn.material_override = _bundle_material
 	add_child(drawn)
+	pile_nodes.append(drawn)
 
 func _bundle_aabb_bottom() -> float:
 	return _bundle_mesh.get_aabb().position.y if _bundle_mesh != null else -_bundle_size.y * 0.5

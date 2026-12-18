@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1132 # +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1129 # -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -1569,13 +1569,16 @@ func _test_hint_text() -> void:
 			_count(not got.contains("tick") and not got.contains("HOSTING") and not got.contains("[F1]"),
 				"hint %s shows debug words: '%s'" % [case[0], got])
 
-## PT9-4: every member gestures in the lineup. Raid 1 (staged): both families
-## part-way through a gesture during the wide shot, only the own family during
-## its close shot; a later raid's single shot: the own family. Within a family
-## the members start at different times. Every member has its own gesture, and
-## the gesture shows nothing at its two ends (stiff, no overshoot).
+## PT9-4 / PT18-5: every member taunts in the lineup. Raid 1 (staged): both
+## families part-way through a taunt during the wide shot, only the own family
+## during its close shot; a later raid's single shot: the own family. Within a
+## family the members start at different times. PT18-5: at 2v2, 3v3 and 4v4,
+## whichever family is the local one, sampled every 0.05 s over raid 1's lineup,
+## no two neighbours in a row share a taunt, nor two members facing each other
+## across the fence in the wide shot; every taunt shows at 4v4; every taunt is a
+## shipped clip TAUNT_TIME long.
 func _test_lineup_gestures() -> void:
-	print("=== Lineup gestures ===")
+	print("=== Lineup taunts ===")
 	var mode: GameModeDef = load("res://content/modes/house_4v4.tres") as GameModeDef
 	var wide: float = mode.lineup_wide_seconds
 	# name, staged, lineup length
@@ -1596,9 +1599,9 @@ func _test_lineup_gestures() -> void:
 				var steps: int = int(round(length / 0.05))
 				for i: int in steps + 1:
 					var t: float = 0.05 * float(i)
-					var p: float = FamilyLineup.gesture_progress(slot,
+					var taunt: Dictionary = FamilyLineup.taunt_at(slot, own,
 						FamilyLineup.gesture_into(own, t, wide, staged))
-					var moving: bool = p > 0.0 and p < 1.0
+					var moving: bool = taunt["kind"] != &"" and float(taunt["progress"]) > 0.0
 					var in_wide: bool = staged and t < wide
 					if in_wide and moving:
 						moved_wide = true
@@ -1611,8 +1614,8 @@ func _test_lineup_gestures() -> void:
 				starts_wide.append(start_wide)
 				starts_close.append(start_close)
 				if staged:
-					_count(moved_wide, "gesture %s slot %d: never moves in the wide shot" % [family, slot])
-				_count(moved_close == own, "gesture %s slot %d: moves in its close shot %s, expected %s" % [
+					_count(moved_wide, "taunt %s slot %d: never moves in the wide shot" % [family, slot])
+				_count(moved_close == own, "taunt %s slot %d: moves in its close shot %s, expected %s" % [
 					family, slot, moved_close, own])
 			for starts: Array[float] in [starts_wide, starts_close]:
 				if starts.has(-1.0):
@@ -1620,22 +1623,54 @@ func _test_lineup_gestures() -> void:
 				var distinct: Dictionary = {}
 				for start: float in starts:
 					distinct[snappedf(start, 0.01)] = true
-				_count(distinct.size() == starts.size(), "gesture %s: members start together %s" % [
+				_count(distinct.size() == starts.size(), "taunt %s: members start together %s" % [
 					family, starts])
-	for group: StringName in [&"dad", &"mom", &"son", &"daughter"]:
-		_count(FamilyLineup.gesture_kind(group) != &"", "gesture: %s has none" % group)
-	var f: Vector3 = Vector3.FORWARD
-	var right: Vector3 = f.cross(Vector3.UP)
-	# group, out, right arm, moves
-	var arms: Array[Array] = [[&"mom", right, true, true], [&"mom", -right, false, true],
-		[&"son", right, true, true], [&"son", -right, false, false],
-		[&"daughter", -right, false, true], [&"dad", right, true, false]]
-	for arm: Array in arms:
-		var aim: Dictionary = FamilyLineup.arm_targets(arm[0], f, arm[1], arm[2])
-		_count(aim.is_empty() != arm[3], "gesture: %s %s arm moves %s, expected %s" % [
-			arm[0], "right" if arm[2] else "left", not aim.is_empty(), arm[3]])
-	_count(FamilyLineup.gesture_weight(0.0) == 0.0 and FamilyLineup.gesture_weight(1.0) == 0.0
-		and FamilyLineup.gesture_weight(0.5) == 1.0, "gesture weight not 0 / 1 / 0")
+	# The cycle rule (FamilyLineup.taunt_at) as GameMain plays it: the local family
+	# (`own_first`: the level's first family or the second) on its own clock, the
+	# other OTHER_LAG behind in the wide shot and off screen in the close shot.
+	# Rows face each other, so own slot s stands opposite other slot size-1-s.
+	var seen_at_4: Dictionary = {}
+	for size: int in [2, 3, 4]:
+		for own_first: bool in [true, false]:
+			var bad: String = ""
+			var steps: int = int(round(mode.first_pre_round_seconds / 0.05))
+			for i: int in steps + 1:
+				var t: float = 0.05 * float(i)
+				var kinds: Dictionary = {}
+				for own: bool in [true, false]:
+					var row: Array[StringName] = []
+					for slot: int in size:
+						var into: float = FamilyLineup.gesture_into(own, t, wide, true)
+						var kind: StringName = FamilyLineup.taunt_at(slot, own == own_first, into)["kind"]
+						row.append(kind)
+						if size == 4 and kind != &"":
+							seen_at_4[kind] = true
+					kinds[own] = row
+					for slot: int in size - 1:
+						if row[slot] != &"" and row[slot] == row[slot + 1] and bad == "":
+							bad = "%s slots %d and %d both %s at %.2f s" % ["own" if own else "other", slot,
+								slot + 1, row[slot], t]
+				for slot: int in size:
+					var mine: StringName = (kinds[true] as Array[StringName])[slot]
+					var facing: StringName = (kinds[false] as Array[StringName])[size - 1 - slot]
+					if mine != &"" and mine == facing and bad == "":
+						bad = "own slot %d and the other's slot %d face each other, both %s at %.2f s" % [
+							slot, size - 1 - slot, mine, t]
+			_count(bad == "", "taunts at %dv%d (own family %s): %s" % [size, size,
+				"first" if own_first else "second", bad])
+	var missing: Array[StringName] = []
+	for kind: StringName in FamilyLineup.TAUNTS:
+		if not seen_at_4.has(kind):
+			missing.append(kind)
+	_count(missing.is_empty(), "taunts at 4v4: never shown %s" % [missing])
+	var library: AnimationLibrary = load("res://art/characters/figure_anims.res") as AnimationLibrary
+	var wrong: Array[String] = []
+	for kind: StringName in FamilyLineup.TAUNTS:
+		var clip: Animation = library.get_animation(kind) if library != null and library.has_animation(kind) else null
+		if clip == null or absf(clip.length - FamilyLineup.TAUNT_TIME) > 0.01 or clip.loop_mode != Animation.LOOP_NONE:
+			wrong.append(String(kind))
+	_count(wrong.is_empty() and FamilyLineup.TAUNT_TIME < FamilyLineup.TAUNT_CYCLE,
+		"taunt clips missing / not TAUNT_TIME long / looping: %s" % [wrong])
 
 ## PT11-4: every end-sequence role plays a shipped clip that loops and moves;
 ## the four winners' clips all differ; exactly one loser cries.

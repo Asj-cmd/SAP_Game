@@ -183,6 +183,56 @@ const CLIPS: Array[Dictionary] = [
 	{"name": "emote_rub", "src": "Idle_Loop", "still_body": true, "to": 1.5,
 		"arms": [[0.0, "rest"], [0.25, "rub_a"], [0.45, "rub_b"], [0.65, "rub_a"], [0.85, "rub_b"],
 			[1.05, "rub_a"], [1.25, "rub_b"], [1.5, "rest"]]},
+	# PT18-5 (REVIEW): the lineup's taunts (FamilyLineup.TAUNTS), raid 1 only,
+	# played by progress (never looped by the player). Each is 1.8 s
+	# (FamilyLineup.TAUNT_TIME) on the still idle body, from and back to the
+	# lineup's held pose ("held": the idle's own arms; the head level), big arm
+	# moves that read at the wide shot's distance; faces stay blank (D2).
+	# `head` keys: [t, degrees turned to his right, degrees chin down].
+	# I'm watching you: the right hand's tip to the eyes, then the arm straight
+	# out at the other family.
+	{"name": "taunt_watch", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.3, "watch_eyes"], [0.75, "watch_eyes"], [1.0, "watch_point"], [1.5, "watch_point"],
+			[1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.85, 0.0, 0.0], [1.0, 0.0, 8.0], [1.5, 0.0, 8.0], [1.8, 0.0, 0.0]]},
+	# A slow mocking clap, three beats, chin up.
+	{"name": "taunt_clap", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.3, "clap_open"], [0.5, "clap_shut"], [0.75, "clap_open"], [0.95, "clap_shut"],
+			[1.2, "clap_open"], [1.4, "clap_shut"], [1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.3, 0.0, -10.0], [1.4, 0.0, -10.0], [1.8, 0.0, 0.0]]},
+	# Arms crossed, the head shaken slowly, no.
+	{"name": "taunt_head_shake", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.35, "photo_cross"], [1.45, "photo_cross"], [1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.35, 0.0, 0.0], [0.55, 30.0, 0.0], [0.8, -30.0, 0.0], [1.05, 30.0, 0.0],
+			[1.3, -30.0, 0.0], [1.5, 0.0, 0.0], [1.8, 0.0, 0.0]]},
+	# Dusting off the right shoulder with the left hand, eyes on it, then a look
+	# back at the other family, chin up.
+	{"name": "taunt_dust", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.35, "dust_on"], [0.55, "dust_off"], [0.75, "dust_on"], [0.95, "dust_off"],
+			[1.15, "dust_on"], [1.35, "dust_off"], [1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.3, 30.0, 14.0], [1.2, 30.0, 14.0], [1.45, 0.0, -8.0], [1.8, 0.0, 0.0]]},
+	# The finger wag: the right forearm up in front of the shoulder, the hand
+	# swung side to side, no, no, no.
+	{"name": "taunt_wag", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.3, "wag_a"], [0.48, "wag_b"], [0.66, "wag_a"], [0.84, "wag_b"], [1.02, "wag_a"],
+			[1.2, "wag_b"], [1.4, "wag_a"], [1.8, "held"]]},
+	# Come here: the right arm out to them, palm up, the forearm curled in twice.
+	{"name": "taunt_beckon", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.3, "beckon_out"], [0.55, "beckon_in"], [0.8, "beckon_out"], [1.05, "beckon_in"],
+			[1.3, "beckon_out"], [1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.3, 0.0, -6.0], [1.3, 0.0, -6.0], [1.8, 0.0, 0.0]]},
+	# A double biceps flex, pumped twice (shoulders up).
+	{"name": "taunt_flex", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.4, "flex"], [0.6, "flex_pump"], [0.8, "flex"], [1.0, "flex_pump"], [1.2, "flex"],
+			[1.45, "flex"], [1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.4, 0.0, -8.0], [1.45, 0.0, -8.0], [1.8, 0.0, 0.0]]},
+	# A fake yawn: both arms stretched up, head back, then the right hand at the
+	# mouth. Bored of them.
+	{"name": "taunt_yawn", "src": "Idle_Loop", "still_body": true, "to": 1.8,
+		"arms": [[0.0, "held"], [0.5, "yawn_up"], [0.95, "yawn_up"], [1.25, "yawn_mouth"], [1.5, "yawn_mouth"],
+			[1.8, "held"]],
+		"head": [[0.0, 0.0, 0.0], [0.5, 0.0, -20.0], [0.95, 0.0, -20.0], [1.25, 0.0, -4.0], [1.5, 0.0, -4.0],
+			[1.8, 0.0, 0.0]]},
 ]
 
 ## PT11-4: a bend forward at the waist and neck for the end-sequence clips:
@@ -197,7 +247,10 @@ const LEANS: Dictionary[String, Array] = {
 	"piggy": [4.0, 0.0, 1.0, 14.0],
 	"skim": [12.0, 0.0, 1.0, 0.0],
 	# PT15-16: the idle leans forward; lying on his back, this straightens it.
-	"angel": [-25.0, 0.0, 1.0, 0.0],
+	# PT18-5 (PT18-4 REDO): the head brought forward 40 (chin down), so lying on
+	# his back his face looks up at the sky and the big shades lie flat on it (his
+	# head was tipped back, the shades stood up off it like a raised visor).
+	"angel": [-25.0, 0.0, 1.0, 40.0],
 }
 ## PT15-16 REDO: the money angel's arms, degrees out from hanging at the sides
 ## (down / up), and how far behind the pelvis joint each hand goes (a share of
@@ -228,6 +281,10 @@ var _lean_axes: Dictionary[String, Vector3] = {}
 ## The body's forward and its bend axis (UP x forward), skeleton space.
 var _forward: Vector3 = Vector3.FORWARD
 var _bend_axis: Vector3 = Vector3.RIGHT
+## PT18-5: the body's up in the Head bone's parent's space (a head turn's axis),
+## and the sign that makes a positive turn look to the body's right.
+var _head_yaw_axis: Vector3 = Vector3.UP
+var _right_turn: float = 1.0
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
@@ -363,6 +420,8 @@ func _build(row: Dictionary, source: Animation, skeleton_path: String,
 				turn = _arm_rotation(row["legs"], bone, t, poses, source, start, length)
 			if is_arm and not (arms is String and arms == ""):
 				turn = _arm_rotation(arms, bone, t, poses, source, start, length)
+			if bone == "Head" and row.has("head"):
+				turn = _head_turn(row["head"], t) * turn
 			made.rotation_track_insert_key(track, t, turn)
 	if not arms_only:
 		var track: int = made.add_track(Animation.TYPE_POSITION_3D)
@@ -399,6 +458,25 @@ func _arm_rotation(arms: Variant, bone: String, t: float,
 	# Smoothstep between keys: arms that move stiffly, without a snap at each key.
 	var w: float = clampf((t - float(before[0])) / span, 0.0, 1.0)
 	return a.slerp(b, w * w * (3.0 - 2.0 * w))
+
+## PT18-5: a `head` keys row ([t, degrees to his right, degrees chin down], eased
+## between keys like the arms) at `t`, as a turn of the Head bone in its parent's
+## space, laid over the clip's own.
+func _head_turn(keys: Array, t: float) -> Quaternion:
+	var before: Array = keys[0]
+	var after: Array = keys[keys.size() - 1]
+	for i: int in keys.size():
+		var key: Array = keys[i]
+		if float(key[0]) <= t:
+			before = key
+			after = keys[mini(i + 1, keys.size() - 1)]
+	var span: float = float(after[0]) - float(before[0])
+	var w: float = clampf((t - float(before[0])) / span, 0.0, 1.0) if span > 0.0 else 0.0
+	w = w * w * (3.0 - 2.0 * w)
+	var yaw: float = lerpf(float(before[1]), float(after[1]), w)
+	var pitch: float = lerpf(float(before[2]), float(after[2]), w)
+	return Quaternion(_head_yaw_axis, deg_to_rad(yaw * _right_turn)) \
+		* Quaternion(_lean_axes["Head"], deg_to_rad(pitch))
 
 func _pose_rotation(pose: String, bone: String, poses: Dictionary[String, Dictionary],
 		source: Animation, at: float) -> Quaternion:
@@ -474,8 +552,112 @@ func _arm_poses(bones: Skeleton3D, library: AnimationPlayer) -> Dictionary[Strin
 		poses[pose] = table
 	_end_poses(bones, library, poses)
 	_emote_poses(bones, library, poses)
+	_taunt_poses(bones, library, poses)
 	bones.reset_bone_poses()
 	return poses
+
+## PT18-5: the lineup taunts' arm poses, solved on the standing idle (as the
+## emotes). "held" is the idle's own arms at its first frame (the lineup holds
+## the `idle` clip there), so a taunt starts and ends exactly on it. A one-arm
+## pose gives the other arm the held one (not the clip's, which would drift).
+func _taunt_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[String, Dictionary]) -> void:
+	var stand: Animation = library.get_animation(&"Idle_Loop")
+	var held: Dictionary = {}
+	for bone: String in ARM_BONES:
+		held[bone] = _rotation_at(stand, bone, 0.0)
+	poses["held"] = held
+	var up: Vector3 = Vector3.UP
+	var fwd: Vector3 = _forward
+	_bend_into(bones, stand, 0.0)
+	var sides: Dictionary[String, Vector3] = {}
+	for side: String in ["l", "r"]:
+		sides[side] = Vector3(signf(_at(bones, "upperarm_" + side).x - _at(bones, "pelvis").x), 0.0, 0.0)
+	var r: Vector3 = sides["r"]
+	var shoulder_l: Vector3 = _at(bones, "upperarm_l")
+	var shoulder_r: Vector3 = _at(bones, "upperarm_r")
+	var upper: float = shoulder_r.distance_to(_at(bones, "lowerarm_r"))
+	var fore: float = _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
+	var reach: float = upper + fore
+	var head: Vector3 = _at(bones, "Head")
+	var one_arm: Callable = func(side: String, table: Dictionary) -> Dictionary:
+		var other: String = "l" if side == "r" else "r"
+		for bone: String in ["clavicle_", "upperarm_", "lowerarm_", "hand_"]:
+			table[bone + other] = held[bone + other]
+		return table
+
+	# WATCH: the right hand in front of the face, its tip back at the eyes (the
+	# hands are mittens: the tip stands for two fingers), elbow down and out.
+	var eyes: Vector3 = head + up * 0.1 + fwd * 0.13
+	var to_eyes: Vector3 = (up * 0.45 - fwd * 0.9).normalized()
+	var watch: Dictionary = {}
+	_solve_arm(bones, "r", eyes + fwd * 0.04 - to_eyes * 0.17, r - up * 0.8 + fwd * 0.2, watch, to_eyes)
+	poses["watch_eyes"] = one_arm.call("r", watch)
+	# ...then the right arm straight out at the other family (ahead), shoulder
+	# high, palm down.
+	var point: Dictionary = {}
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.97 + up * 0.08 - r * 0.04) * reach, r * 0.3 - up, point,
+		(fwd + up * 0.05).normalized(), r, -up)
+	poses["watch_point"] = one_arm.call("r", point)
+
+	# DUST: the left hand on the top of the right shoulder, fingers out over it
+	# (on), then swept off past it, out and up (off).
+	var dust_on: Dictionary = {}
+	_solve_arm(bones, "l", shoulder_r + up * 0.1 + fwd * 0.13 - r * 0.1, -up + fwd * 0.6, dust_on,
+		(r - fwd * 0.35 + up * 0.05).normalized())
+	poses["dust_on"] = one_arm.call("l", dust_on)
+	var dust_off: Dictionary = {}
+	_solve_arm(bones, "l", shoulder_r + up * 0.14 + fwd * 0.2 + r * 0.06, -up + fwd * 0.6, dust_off,
+		(r + up * 0.45 + fwd * 0.2).normalized())
+	poses["dust_off"] = one_arm.call("l", dust_off)
+
+	# WAG: the right forearm up in front of the right shoulder, elbow down, the
+	# hand (and forearm) swung across and back: a forefinger's "no, no".
+	for b: bool in [false, true]:
+		var wag: Dictionary = {}
+		var lean: float = 0.55 if b else -0.55
+		_solve_arm(bones, "r", shoulder_r + fwd * 0.3 + up * 0.04 + r * (0.06 if b else -0.04), r * 0.3 - up,
+			wag, (up + r * lean + fwd * 0.1).normalized())
+		poses["wag_b" if b else "wag_a"] = one_arm.call("r", wag)
+
+	# BECKON: the right arm out ahead, low, palm up (out); the forearm curled up
+	# and in toward the chest, the palm toward him (in).
+	var out: Dictionary = {}
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.82 - up * 0.3 + r * 0.12) * reach, r - up * 0.8, out,
+		_carry_hand_aim(fwd, r), r)
+	poses["beckon_out"] = one_arm.call("r", out)
+	var curl: Dictionary = {}
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.42 - up * 0.12 + r * 0.12) * reach, r - up * 0.8, curl,
+		(up + fwd * 0.15).normalized(), r, -fwd)
+	poses["beckon_in"] = one_arm.call("r", curl)
+
+	# FLEX: a double biceps: each upper arm out level to its side, the forearm
+	# straight up, fists by the head; PUMP: the same, shoulders raised.
+	for pump: bool in [false, true]:
+		_bend_into(bones, stand, 0.0)
+		if pump:
+			_raise_clavicles(bones, sides, 9.0)
+		var flex: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var shoulder: Vector3 = _at(bones, "upperarm_" + side)
+			_solve_arm(bones, side, shoulder + sides[side] * upper * 0.96 + up * fore * 0.92 + fwd * 0.04,
+				sides[side] - up * 0.5, flex, (up - sides[side] * 0.3).normalized())
+		poses["flex_pump" if pump else "flex"] = flex
+	_bend_into(bones, stand, 0.0)
+
+	# YAWN: both arms stretched up over the head, elbows out a little (up); then
+	# the right hand's back at the mouth, the left arm down (mouth).
+	var yawn: Dictionary = {}
+	for side: String in ["l", "r"]:
+		var shoulder: Vector3 = _at(bones, "upperarm_" + side)
+		_solve_arm(bones, side, shoulder + (up * 0.93 + sides[side] * 0.22 + fwd * 0.06) * reach,
+			sides[side] + fwd * 0.2, yawn, (up + sides[side] * 0.1).normalized())
+	poses["yawn_up"] = yawn
+	var mouth: Dictionary = {}
+	_solve_arm(bones, "r", head + up * 0.02 + fwd * 0.17 + r * 0.06, r - up * 0.8, mouth,
+		(up * 0.25 - r * 0.95).normalized(), r, -fwd)
+	poses["yawn_mouth"] = one_arm.call("r", mouth)
+	print("taunts: reach %.3f, upper %.3f, fore %.3f, shoulders %.3f apart" % [reach, upper, fore,
+		shoulder_l.distance_to(shoulder_r)])
 
 ## PT15-8: the emotes' arm poses, solved on the standing idle. Offsets are
 ## skeleton units (metres at the model's size); targets are the wrists.
@@ -792,6 +974,13 @@ func _lean_setup(bones: Skeleton3D) -> void:
 		var index: int = bones.find_bone(bone)
 		var parent: Basis = bones.get_bone_global_rest(bones.get_bone_parent(index)).basis.orthonormalized()
 		_lean_axes[bone] = (parent.inverse() * _bend_axis).normalized()
+	var head: int = bones.find_bone("Head")
+	_head_yaw_axis = (bones.get_bone_global_rest(bones.get_bone_parent(head)).basis.orthonormalized().inverse()
+		* Vector3.UP).normalized()
+	# The body's right: the side of the right upper arm.
+	var right: Vector3 = Vector3(signf(_at(bones, "upperarm_r").x - _at(bones, "pelvis").x), 0.0, 0.0)
+	_right_turn = 1.0 if _forward.rotated(Vector3.UP, 0.5).dot(right) > 0.0 else -1.0
+	print("lean: forward %s, bend axis %s, right %s, head turn sign %+.0f" % [_forward, _bend_axis, right, _right_turn])
 
 ## PT15-16 REDO: one leg made straight (knee locked) along `way` from the hip,
 ## on the skeleton's current pose: local rotations of thigh and calf into

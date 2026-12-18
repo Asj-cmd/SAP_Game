@@ -189,6 +189,46 @@
     "loop": true,
     "stride_speed": 808.1
   },
+  "taunt_beckon": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_clap": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_dust": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_flex": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_head_shake": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_wag": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_watch": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
+  "taunt_yawn": {
+    "length": 1.8,
+    "loop": false,
+    "stride_speed": 0.0
+  },
   "throw": {
     "length": 0.9,
     "loop": false,

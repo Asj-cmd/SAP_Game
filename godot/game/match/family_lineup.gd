@@ -58,25 +58,26 @@ const FALLBACK_TITLES: Dictionary[StringName, String] = {
 static var _titles: Dictionary[StringName, PackedStringArray] = {}
 static var _titles_loaded: bool = false
 
-## The idle gesture (PT6-9): each member's starts this long into its family's
-## shot, one after another by slot, and takes GESTURE_TIME there and back.
-## PT9-4: longer and further apart (1.3 / 0.25 before), so a still catches
-## different members mid-gesture; the other family runs OTHER_LAG behind.
+## The lineup's acting (PT6-9, PT9-4; PT18-5 taunts): each member's clock starts
+## this long into its family's shot, one after another by slot, GESTURE_STEP
+## apart, so a still catches members at different points; the other family runs
+## OTHER_LAG behind.
 const GESTURE_START: float = 0.15
 const GESTURE_STEP: float = 0.45
-const GESTURE_TIME: float = 1.6
 const OTHER_LAG: float = GESTURE_STEP * 0.5
-## Degrees: mom lifts her chin, a daughter tilts her head. A glance aside was
-## tried first and could not be seen on the blank egg head. Dad reaches forward
-## (the "interact" clip) as if to shake hands over the fence. PT9-4: the head
-## turn alone could not be seen either, so mom, son and daughter move their arms
-## (arm_targets): stiff, held, no waggle (D2); the son's nod is gone.
-const CHIN_DEG: float = 16.0
-const TILT_DEG: float = 15.0
-## The arm chain each side, shoulder out (bones `<name>_l` / `<name>_r`).
-const ARM_BONES: Array[String] = ["clavicle", "upperarm", "lowerarm", "hand"]
-## How far a shrug lifts the shoulder: the clavicle's direction gains this much up.
-const SHRUG_LIFT: float = 0.35
+## PT18-5 (REVIEW): the taunts, clips in the figures' animation set
+## (build_figure_anims.gd), each TAUNT_TIME long from and back to the held idle;
+## a member plays one every TAUNT_CYCLE (a held idle between), for the whole
+## lineup. Which one is `taunt_at`. They replace PT9-4's one gesture per role.
+const TAUNTS: Array[StringName] = [&"taunt_watch", &"taunt_clap", &"taunt_head_shake", &"taunt_dust",
+	&"taunt_wag", &"taunt_beckon", &"taunt_flex", &"taunt_yawn"]
+const TAUNT_TIME: float = 1.8
+const TAUNT_CYCLE: float = 2.2
+## Neighbours in a row are TAUNT_SLOT_STEP apart in TAUNTS, the other family
+## TAUNT_OTHER on: with the stagger (GESTURE_STEP < TAUNT_CYCLE) two neighbours
+## are 2 or 3 apart at any moment, never 0.
+const TAUNT_SLOT_STEP: int = 3
+const TAUNT_OTHER: int = 4
 
 var active: bool = false
 var _camera: Camera3D = null
@@ -172,8 +173,8 @@ static func kind_for(first_countdown: bool, team_count: int) -> StringName:
 static func shot_at(elapsed: float, wide: float) -> int:
 	return 0 if elapsed < wide else 1
 
-## PT9-4: how many seconds into its gesture clock a family is (`gesture_progress`'s
-## `into_shot`), `elapsed` seconds into the lineup, the wide shot lasting `wide`;
+## PT9-4: how many seconds into its gesture clock a family is (`taunt_at`'s
+## `into`), `elapsed` seconds into the lineup, the wide shot lasting `wide`;
 ## -1 while the family is not on screen. Raid 1 (`staged`): both families from
 ## the start of the wide shot, the other family OTHER_LAG behind, then the own
 ## family again from the start of its close shot. A later raid's single shot of
@@ -185,61 +186,23 @@ static func gesture_into(own: bool, elapsed: float, wide: float, staged: bool) -
 		return elapsed if own else elapsed - OTHER_LAG
 	return elapsed - wide if own else -1.0
 
-## PT9-4: what each member does in the lineup: dad reaches (the "interact" clip),
-## mom puts her hands on her hips, a son gives one stiff raised-hand wave, a
-## daughter shrugs. &"" for anyone else.
-static func gesture_kind(group: StringName) -> StringName:
-	match group:
-		&"dad":
-			return &"reach"
-		&"mom":
-			return &"hands_on_hips"
-		&"son":
-			return &"wave"
-		&"daughter":
-			return &"shrug"
-	return &""
-
-## PT9-4: where one arm points at the height of its gesture (world directions,
-## not normalised): "upper" shoulder to elbow, "lower" elbow to wrist (ZERO =
-## left as held), and "lift" how far the shoulder shrugs up. `facing` is the way
-## the body faces, `out` the way this arm's shoulder lies from the body's middle
-## (level), `right` whether it is the right arm. Empty when this arm stays still.
-static func arm_targets(group: StringName, facing: Vector3, out: Vector3, right: bool) -> Dictionary:
-	var f: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
-	var s: Vector3 = Vector3(out.x, 0.0, out.z).normalized()
-	var u: Vector3 = Vector3.UP
-	match gesture_kind(group):
-		&"hands_on_hips":
-			# Elbows out and a little back, wrists in to the waist.
-			return {"upper": -u * 0.75 + s * 0.55 - f * 0.25, "lower": -u * 0.45 - s * 0.8 + f * 0.3,
-				"lift": 0.0}
-		&"wave":
-			# The right arm only: upper arm out level to the side (about 85° from
-			# the body) and a little forward, forearm up and leaning out, so the
-			# hand is at head height, well outside the head and in front of it.
-			# PT9-5 REDO: the PT9-4 aim (elbow up, forearm straight up, the hand
-			# behind the body's plane) read from the angled close shot as a hand
-			# scratching behind the head.
-			if not right:
-				return {}
-			return {"upper": s + f * 0.3, "lower": u + s * 0.5 + f * 0.25, "lift": 0.0}
-		&"shrug":
-			# Shoulders up, elbows at the sides, forearms out forward and apart.
-			return {"upper": -u * 0.95 + s * 0.2 + f * 0.1, "lower": f * 0.75 + s * 0.55 + u * 0.1,
-				"lift": SHRUG_LIFT}
-	return {}
-
-## How far through its idle gesture member `slot` is, 0..1, `into_shot` seconds
-## into its family's gesture clock (gesture_into); 0 before it starts and 1
-## after it ends.
-static func gesture_progress(slot: int, into_shot: float) -> float:
-	return clampf((into_shot - GESTURE_START - GESTURE_STEP * float(slot)) / GESTURE_TIME, 0.0, 1.0)
-
-## How much of the gesture shows at `progress`: eases in, holds, eases out, and
-## is exactly 0 at both ends (stiff, D2: no overshoot).
-static func gesture_weight(progress: float) -> float:
-	return smoothstep(0.0, 0.25, progress) * (1.0 - smoothstep(0.75, 1.0, progress))
+## PT18-5 (REVIEW): THE taunt rule. What member `slot` of a family (`first`: the
+## level's first family, else the second) does `into` seconds into its family's
+## clock (gesture_into): {kind: a TAUNTS clip, or &"" while it holds the idle
+## (before its first taunt, between taunts, or off screen), progress: 0..1
+## through it}. Its cycle k = floor((into - GESTURE_START - GESTURE_STEP * slot)
+## / TAUNT_CYCLE); its taunt TAUNTS[(k + TAUNT_SLOT_STEP * slot + TAUNT_OTHER *
+## second) % 8]. A pure function of the slot, the family and the clock.
+static func taunt_at(slot: int, first: bool, into: float) -> Dictionary:
+	var since: float = into - GESTURE_START - GESTURE_STEP * float(slot)
+	if into < 0.0 or since < 0.0:
+		return {"kind": &"", "progress": 0.0}
+	var k: int = int(floor(since / TAUNT_CYCLE))
+	var phase: float = since - float(k) * TAUNT_CYCLE
+	if phase >= TAUNT_TIME:
+		return {"kind": &"", "progress": 0.0}
+	var index: int = posmod(k + TAUNT_SLOT_STEP * slot + (0 if first else TAUNT_OTHER), TAUNTS.size())
+	return {"kind": TAUNTS[index], "progress": phase / TAUNT_TIME}
 
 ## The row's middle on the lawn and the way out of the house, from the spawn
 ## points of the seats in play and the family's cash (which is indoors): the
@@ -460,135 +423,29 @@ func _hide_from(pool: Array[Label], first: int) -> void:
 	for i: int in range(first, pool.size()):
 		pool[i].visible = false
 
-## Poses one stand-in's idle gesture (PT6-9) at `progress` (gesture_progress).
-## `rig` is what `rig_for` returned for it; `facing` the way it faces (world).
-## Dad plays part of the "interact" clip (a stiff reach forward); the others move
-## their arms (arm_targets, PT9-4), and mom and a daughter turn the head about a
-## world axis from the pose it was held in: mom lifts her chin, a daughter tilts
-## hers. Exactly the held pose at 0 and 1. Drawn only.
-static func pose_gesture(rig: Dictionary, group: StringName, progress: float, facing: Vector3) -> void:
+## PT18-5: poses one stand-in at `taunt` (`taunt_at`: its clip and how far
+## through): the clip sought to that point, or the held idle when its kind is
+## &"" (or the figure has no such clip). `rig` is what `rig_for` returned for it.
+## Exactly the held pose at both ends of a taunt. Drawn only.
+static func pose_taunt(rig: Dictionary, taunt: Dictionary) -> void:
 	if rig.is_empty():
 		return
 	var player: AnimationPlayer = rig["player"]
-	if group == &"dad":
-		if progress > 0.0 and progress < 1.0 and player.has_animation(&"interact"):
-			if player.current_animation != &"interact":
-				player.play(&"interact")
-			player.seek(0.4 + 1.2 * progress, true)
-		elif player.current_animation != &"idle":
-			player.play(&"idle")
-			player.seek(0.5, true)
-		return
-	var skeleton: Skeleton3D = rig["skeleton"]
-	var head: int = rig["head"]
-	if skeleton == null or head < 0:
-		return
-	var weight: float = gesture_weight(progress)
-	_pose_arms(rig, group, weight, facing)
-	var axis: Vector3 = facing.cross(Vector3.UP).normalized()
-	var degrees: float = 0.0
-	match group:
-		# About the body's side axis (facing x up), a positive angle turns the
-		# front of the head upward.
-		&"mom":
-			degrees = CHIN_DEG
-		&"son":
-			# PT9-4: no nod under the wave (the head dropped under the raised
-			# arm and read as ducking).
-			degrees = 0.0
-		&"daughter":
-			axis = facing.normalized()
-			degrees = TILT_DEG
-	# The axis in the head's own frame at the held pose (rotation about a world
-	# axis through the head: G' = R G, so locally R' = G^-1 R G).
-	var to_skeleton: Basis = skeleton.global_transform.basis.orthonormalized().inverse()
-	var head_basis: Basis = (rig["head_global"] as Basis).orthonormalized()
-	var own_axis: Vector3 = (head_basis.inverse() * (to_skeleton * axis)).normalized()
-	var held: Quaternion = rig["head_rest"]
-	skeleton.set_bone_pose_rotation(head, held * Quaternion(own_axis, deg_to_rad(degrees * weight)))
+	var kind: StringName = taunt.get("kind", &"")
+	if kind != &"" and player.has_animation(kind):
+		if player.current_animation != kind:
+			player.play(kind)
+		player.seek(float(taunt.get("progress", 0.0)) * player.current_animation_length, true)
+	elif player.current_animation != &"idle":
+		player.play(&"idle")
+		player.seek(0.5, true)
 
-## PT9-4: both arms back to the held pose, then, `weight` of the way, each one
-## pointed as arm_targets says: the shoulder lifted, the upper arm, then the
-## forearm (each turned the shortest way, so the hand follows unturned).
-static func _pose_arms(rig: Dictionary, group: StringName, weight: float, facing: Vector3) -> void:
-	var skeleton: Skeleton3D = rig["skeleton"]
-	var arms: Array = rig.get("arms", [])
-	for arm: Dictionary in arms:
-		var bones: Array[int] = arm["bones"]
-		var held: Array[Quaternion] = arm["held"]
-		for k: int in bones.size():
-			skeleton.set_bone_pose_rotation(bones[k], held[k])
-	if weight <= 0.0 or arms.size() != 2:
-		return
-	var to_world: Transform3D = skeleton.global_transform
-	var to_skeleton: Basis = to_world.basis.orthonormalized().inverse()
-	var shoulders: Array[Vector3] = []
-	for arm: Dictionary in arms:
-		shoulders.append(to_world * skeleton.get_bone_global_pose(arm["bones"][1]).origin)
-	var middle: Vector3 = (shoulders[0] + shoulders[1]) * 0.5
-	var right_way: Vector3 = facing.cross(Vector3.UP)
-	for i: int in arms.size():
-		var out: Vector3 = shoulders[i] - middle
-		out.y = 0.0
-		var aim: Dictionary = arm_targets(group, facing, out, out.dot(right_way) > 0.0)
-		if aim.is_empty():
-			continue
-		var bones: Array[int] = arms[i]["bones"]
-		var lift: float = aim["lift"]
-		if lift > 0.0:
-			var reach: Vector3 = skeleton.get_bone_global_pose(bones[1]).origin \
-				- skeleton.get_bone_global_pose(bones[0]).origin
-			_aim(skeleton, bones[0], bones[1], reach.normalized() + to_skeleton * Vector3.UP * lift, weight)
-		_aim(skeleton, bones[1], bones[2], to_skeleton * (aim["upper"] as Vector3), weight)
-		_aim(skeleton, bones[2], bones[3], to_skeleton * (aim["lower"] as Vector3), weight)
-
-## Turns `bone` (skeleton space) `weight` of the shortest way from pointing at
-## `child` to pointing along `target`.
-static func _aim(skeleton: Skeleton3D, bone: int, child: int, target: Vector3, weight: float) -> void:
-	var from: Vector3 = skeleton.get_bone_global_pose(child).origin - skeleton.get_bone_global_pose(bone).origin
-	if from.length_squared() < 1e-8 or target.length_squared() < 1e-8:
-		return
-	var a: Vector3 = from.normalized()
-	var b: Vector3 = a.slerp(target.normalized(), weight).normalized()
-	if a.dot(b) > 0.99999:
-		return
-	var turn: Quaternion = Quaternion(a, b)
-	var parent: int = skeleton.get_bone_parent(bone)
-	var parent_turn: Quaternion = Quaternion.IDENTITY
-	if parent >= 0:
-		parent_turn = skeleton.get_bone_global_pose(parent).basis.orthonormalized().get_rotation_quaternion()
-	skeleton.set_bone_pose_rotation(bone, (parent_turn.inverse() * turn * parent_turn
-		* skeleton.get_bone_pose_rotation(bone)).normalized())
-
-## What pose_gesture needs for one stand-in whose `art` (in the tree) has just been
-## held still in "idle" by `player`: the skeleton, its head bone and the head's
-## held pose, and per arm (left, right) its ARM_BONES and their held rotations.
-## Empty when the figure has no skeleton or no player.
-static func rig_for(art: Node3D, player: AnimationPlayer) -> Dictionary:
+## What pose_taunt needs for one stand-in whose `art` has just been held still in
+## "idle" by `player`: {player}. Empty when there is no player.
+static func rig_for(_art: Node3D, player: AnimationPlayer) -> Dictionary:
 	if player == null:
 		return {}
-	var found: Array[Node] = art.find_children("*", "Skeleton3D", true, false)
-	var skeleton: Skeleton3D = found[0] as Skeleton3D if not found.is_empty() else null
-	var head: int = skeleton.find_bone("Head") if skeleton != null else -1
-	var arms: Array[Dictionary] = []
-	if skeleton != null:
-		for side: String in ["l", "r"]:
-			var bones: Array[int] = []
-			var held: Array[Quaternion] = []
-			for bone_name: String in ARM_BONES:
-				var bone: int = skeleton.find_bone("%s_%s" % [bone_name, side])
-				bones.append(bone)
-				held.append(skeleton.get_bone_pose_rotation(bone) if bone >= 0 else Quaternion.IDENTITY)
-			if not bones.has(-1):
-				arms.append({"bones": bones, "held": held})
-	return {
-		"player": player,
-		"skeleton": skeleton,
-		"head": head,
-		"head_rest": skeleton.get_bone_pose_rotation(head) if head >= 0 else Quaternion.IDENTITY,
-		"head_global": skeleton.get_bone_global_pose(head).basis if head >= 0 else Basis.IDENTITY,
-		"arms": arms,
-	}
+	return {"player": player}
 
 ## Ends the lineup: the overlay hides and `chase` is the seat's camera again.
 func hide(chase: Camera3D) -> void:

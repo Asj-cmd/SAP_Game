@@ -83,6 +83,10 @@ const END_WATCH_BACK: float = 3.0
 ## PT18-4: the son's bundle sits this much (cm) higher on his left palm than the
 ## palm's half thickness, clear of his fingers.
 const END_HELD_CLEAR: float = 3.0
+## PT18-5 (PT18-4 REDO): the son's bundle lies across his palm (long side left to
+## right) with its top, the note face and the tan band, tipped this many degrees
+## toward W-B's camera; from the front it read as a white box (its paper edges).
+const END_HELD_TILT_DEG: float = 50.0
 
 ## `--end-after=S` (PT13-1, debug): S seconds into play the end sequence starts as
 ## if this seat's family had won the feud (as the "end" capture does), and the
@@ -520,8 +524,14 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 			var held: Node3D = EndSet.held_bundle(bundle)
 			if at != Vector3.INF and held != null:
 				# (Lifted END_HELD_CLEAR more: the audit had the hand 2.3 cm into it.)
-				_end_attach_at(cast, held, &"hand_l", Transform3D(Basis(Vector3.UP, heading + PI * 0.5),
-					at + Vector3.UP * (END_PALM_HALF * height / GameMain.ACTOR_HEIGHT + END_HELD_CLEAR)))
+				# PT18-5: tipped toward the camera about its long side (its bottom
+				# middle over the palm), lifted so its front bottom edge stays as
+				# high as the untipped bottom, clear of his fingers.
+				var tilt: float = deg_to_rad(END_HELD_TILT_DEG)
+				var depth: float = bundle.get_aabb().size.z * 0.5 if bundle != null else 0.0
+				_end_attach_at(cast, held, &"hand_l", Transform3D(Basis(Vector3.UP, heading)
+					* Basis(Vector3.RIGHT, tilt), at + Vector3.UP * (END_PALM_HALF * height / GameMain.ACTOR_HEIGHT
+					+ END_HELD_CLEAR + depth * sin(tilt))))
 		&"toast_noodle":
 			# The stick from the right hand to just over the bin's flames
 			# (PT15-16 REDO: its noodle curl hangs above them, not in them).
@@ -674,6 +684,10 @@ func _animate_end_cast() -> void:
 	for made: EndSet in _end_sets:
 		if made.photo_pyramid_node != null:
 			made.photo_pyramid_node.visible = photo and not on_page
+		# PT18-5 (PT18-4 REDO): the other shots' piles (the angel's bed pile and the
+		# rest) are hidden in the photo: cut off at the frame's edges they crowded it.
+		for pile: MultiMeshInstance3D in made.pile_nodes:
+			pile.visible = not photo
 	for cast: Dictionary in _end_cast:
 		if int(cast["shot"]) == 1:
 			_end_show(cast, bool(cast["photo"]) == photo and not on_page)

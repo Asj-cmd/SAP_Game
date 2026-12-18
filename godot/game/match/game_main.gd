@@ -977,10 +977,11 @@ func _update_lineup() -> void:
 	else:
 		_lineup.shoot_row(viewport, stand[own.team], facing[own.team])
 		_lineup.label([rows[own.team]] as Array[Dictionary], true)
+	# PT18-5: every member taunts (FamilyLineup.taunt_at); the second family's
+	# taunts are offset from the first's on every machine.
 	for cast: Dictionary in _lineup_cast:
-		var progress: float = FamilyLineup.gesture_progress(int(cast["slot"]),
-			into_shot.get(cast["team"], -1.0))
-		FamilyLineup.pose_gesture(cast["rig"], cast["group"], progress, cast["facing"])
+		FamilyLineup.pose_taunt(cast["rig"], FamilyLineup.taunt_at(int(cast["slot"]),
+			cast["team"] == level.teams[0].id, into_shot.get(cast["team"], -1.0)))
 	posing._take_lineup_shots(elapsed)
 
 ## Where member `slot` of a row stands in the lineup, at its feet: on a staged

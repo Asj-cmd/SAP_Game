@@ -1267,10 +1267,12 @@ static func _skinned(art: Node3D, bones: Skeleton3D, to_holder: Transform3D) -> 
 
 ## Raid 1's lineup at 4v4 as GameMain stages it (`_update_lineup`): each family's
 ## row STAGE_OUT from the lot's middle, spaced as its spawns, facing the other
-## family, every member giving its gesture (FamilyLineup.pose_gesture) on the
-## wide shot's clock (the other family OTHER_LAG behind). Sampled 10 times a
-## second over the whole gesture run: body into body (ClipGeometry parts) and
-## body into the level's blockers, past BODY_TOL.
+## family, every member taunting (PT18-5: FamilyLineup.taunt_at / pose_taunt) on
+## the wide shot's clock (the other family OTHER_LAG behind). Sampled 10 times a
+## second over LINEUP_CLOCK s: body into body (ClipGeometry parts) and body into
+## the level's blockers, past BODY_TOL.
+const LINEUP_CLOCK: float = 5.0
+
 func _check_lineup() -> void:
 	var size: int = 4
 	var radius: float = _level.tuning.actor_radius
@@ -1318,11 +1320,12 @@ func _check_lineup() -> void:
 			player.play(&"idle")
 			player.seek(0.5, true)
 			cast.append({"holder": holder, "art": art, "team": team.id, "slot": slot, "facing": face,
-				"group": FamilyLineup.title_group(member.id), "rig": FamilyLineup.rig_for(art, player),
+				"first": team == teams[0], "rig": FamilyLineup.rig_for(art, player),
 				"lag": 0.0 if team == teams[0] else FamilyLineup.OTHER_LAG,
 				"who": "%s/%s" % [team.id, member.id]})
-	var length: float = FamilyLineup.GESTURE_START + FamilyLineup.GESTURE_STEP * float(size - 1) \
-		+ FamilyLineup.GESTURE_TIME + FamilyLineup.OTHER_LAG
+	# PT18-5: the taunts loop for the whole lineup; the own family's close shot
+	# (up to LINEUP_CLOCK into its clock) covers every cycle either shot shows.
+	var length: float = LINEUP_CLOCK + FamilyLineup.OTHER_LAG
 	var reported: Dictionary = {}
 	var samples: int = 0
 	var t: float = 0.0
@@ -1330,8 +1333,8 @@ func _check_lineup() -> void:
 		samples += 1
 		var bodies: Array[Dictionary] = []
 		for one: Dictionary in cast:
-			FamilyLineup.pose_gesture(one["rig"], one["group"],
-				FamilyLineup.gesture_progress(int(one["slot"]), t - float(one["lag"])), one["facing"])
+			FamilyLineup.pose_taunt(one["rig"], FamilyLineup.taunt_at(int(one["slot"]), bool(one["first"]),
+				t - float(one["lag"])))
 			bodies.append(ClipGeometry.solids(ClipGeometry.skinned_parts(one["art"], Transform3D.IDENTITY)))
 		for i: int in cast.size():
 			for k: int in cast.size():
