@@ -532,8 +532,8 @@ func _street(f: Frame) -> void:
 	var out: float = -150.0
 	while out < hedge_out + HEDGE_DEPTH + 200.0:
 		_tree(f, a0 - _rng.randf_range(180.0, 320.0), out, _rng.randf_range(380.0, 440.0),
-			_rng.randf_range(300.0, 360.0))
-		out += _rng.randf_range(380.0, 460.0)
+			_rng.randf_range(300.0, 360.0), true)
+		out +=_rng.randf_range(380.0, 460.0)
 	# The tree belt behind the far hedge, from past the lane's end to past the
 	# shut corner.
 	var along: float = a0 - 300.0
@@ -559,7 +559,7 @@ const STREET_SIGN: String = "res://art/props/kenney/street_sign.glb"
 ## BY 4.0, badges / plate / lettering painted out in PT19-1), each cut to the
 ## triangles after it (ModelLod; merged into `street`, they have no LODs).
 const SILVER_CAR: String = "res://art/props/sketchfab/car_silver.glb"
-const SILVER_CAR_TRIS: int = 1200
+const SILVER_CAR_TRIS: int = 2000
 const MAILBOX_MODEL: String = "res://art/props/sketchfab/mailbox.glb"
 const MAILBOX_TRIS: int = 300
 const BIN_MODEL: String = "res://art/props/sketchfab/wheelie_bin.glb"
@@ -969,22 +969,28 @@ func _garden_hedge(f: Frame) -> void:
 const TREE_MODELS: Array[Array] = [
 	["res://art/props/sketchfab/tree_lowpoly.glb", 1.0, 450],
 	["res://art/props/sketchfab/tree_lowpoly_b.glb", 1.05, 450],
-	["res://art/props/sketchfab/tree_maple.glb", 1.3, 700],
+	["res://art/props/sketchfab/tree_maple.glb", 1.3, 2000],
 ]
-## Which TREE_MODELS row each hash bucket draws: two low-poly trees to a maple.
+## Which TREE_MODELS row each hash bucket draws where maples may stand (the
+## lane ends, a few trees a street): two low-poly trees to a maple. The belts
+## draw the low-poly two only: the maple is a sparse tree even whole (4,849
+## triangles), at 1,144 a trunk with a thin crown, under 942 its LODs drop the
+## trunk and leave leaf cards in the air, and the belts are ~100 trees in the
+## approach view (the render gate: whole maples put it at 308k of 300k).
 const TREE_PICK: Array[int] = [0, 2, 1, 0, 1, 2]
 const TREE_SCALE: Vector2 = Vector2(0.85, 1.15)
 
 ## A tree at (along, out): a tree model (PT19-2), or without the models a
 ## tapered trunk and a crown of a few lumps.
-func _tree(f: Frame, along: float, outward: float, trunk: float, radius: float) -> void:
+func _tree(f: Frame, along: float, outward: float, trunk: float, radius: float,
+		maples: bool = false) -> void:
 	var foot: Vector3 = f.at(along, 0.0, outward)
 	# Trees are most of the exterior's triangles: they go in a mesh per
 	# TREE_CELL square, so the view and the sun's shadow pass can each cull
 	# the ones they do not see (P3-6). Everything else stays in `solid`.
 	var group: StringName = StringName("trees_%d_%d" % [floori(foot.x / TREE_CELL), floori(foot.z / TREE_CELL)])
 	var pick: int = absi(hash(Vector2i(roundi(along), roundi(outward))))
-	var row: Array = TREE_MODELS[TREE_PICK[pick % TREE_PICK.size()]]
+	var row: Array = TREE_MODELS[TREE_PICK[pick % TREE_PICK.size()] if maples else pick % 2]
 	var grow: float = float(row[1]) * lerpf(TREE_SCALE.x, TREE_SCALE.y, float((pick >> 4) % 101) / 100.0)
 	var turn: Basis = Basis(Vector3.UP, deg_to_rad(float((pick >> 11) % 360))) * Basis.from_scale(Vector3.ONE * grow)
 	if _append_textured(group, row[0], Transform3D(turn, foot), row[2]):

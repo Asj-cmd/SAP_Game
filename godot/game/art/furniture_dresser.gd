@@ -110,8 +110,8 @@ const MERGED_ANYWAY: Array[StringName] = [&"shrub", &"shrub_potted", &"planter_p
 ## (ModelLod, the coarsest of their own LODs under it) before they are drawn:
 ## frustum culling has no walls, so every house's plants, lamps and mirrors were
 ## drawn from the street (the approach view 293k -> 406k triangles at full size).
-const DECOR_TRIS: Dictionary[StringName, int] = {&"shrub": 300, &"shrub_potted": 300,
-	&"planter_pot": 150, &"plant_small": 500, &"plant_small_2": 500, &"potted_plant": 1000,
+const DECOR_TRIS: Dictionary[StringName, int] = {&"shrub": 150, &"shrub_potted": 150,
+	&"planter_pot": 80, &"plant_small": 500, &"plant_small_2": 500, &"potted_plant": 1000,
 	&"table_lamp": 350, &"microwave": 500, &"toaster": 500, &"nightstand": 400,
 	&"wall_mirror": 250, &"floor_lamp": 400}
 

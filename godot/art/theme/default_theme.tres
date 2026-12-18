@@ -754,8 +754,7 @@ furniture_decor_scale = Dictionary[StringName, float]({
 })
 furniture_turn = Dictionary[StringName, float]({
 &"yard_table": 90.0,
-&"washer": 90.0,
-&"dryer": 90.0
+&"washer": 90.0
 })
 yard_models = Dictionary[StringName, StringName]({
 &"team_a/yard_table": &"res://art/props/polyhaven/outdoor_table_chair_set_01.glb",
