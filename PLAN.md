@@ -1390,7 +1390,7 @@ PT19-11 has the credit lines); log every file in `ASSETS.md`; nothing paid, noth
 source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT
 730M, High and Low presets (PT19-12 measures it). The characters stay as they are.
 
-- [~] **PT19-1 Import the 20 new models.** In C:\Users\Jampa\Downloads there are 20 .glb files downloaded on
+- [x] **PT19-1 Import the 20 new models.** In C:\Users\Jampa\Downloads there are 20 .glb files downloaded on
   18 Dec 2026. Some are named by an ID code instead of a name. If any are missing, tell me which. Otherwise
   copy them (don't move them) into the git-ignored incoming folder and give each a clear name. Use the same
   import rules as PT18-7: textures no bigger than 1024, mipmaps on, compressed, real-world scale, one fitted
