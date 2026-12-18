@@ -1,5 +1,7 @@
 # Progress log
 
+**Unfinished (2026-12-18, usage wrap-up):** PT19-2 is built (models placed, render gate views under budget: approach 460 / 295k, railing 390 / 272k, kitchen B 361 / 209k; props audit 7 old leftovers only, ending 0 / 0; match_status 1174; DECISIONS rows logged). Left: judge the round-1 frames (`node autobuild/logs/shoot_pt19_2.mjs --dir=r1`, gitignored script, frames in `autobuild/slice/pt19/PT19-2/r1/`), the dryer's facing (it keeps the washer's 90 turn), the "Still low-poly" list (PROGRESS + godot/PLAYTEST.md), the PROGRESS entry, then the one full verify and tick.
+
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
 ## 2026-12-18 — PT19-1 Import the 20 new models (done, sessions 1-3)
