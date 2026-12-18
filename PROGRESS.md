@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-18, after PT18-6: no open task is left in `PLAN.md`** (every other line is `[x]`, `[B]` or `[-]`); waiting for the user's next playtest or plan update.
+
 ## 2026-12-18 — PT18-6 Newspaper edges (done)
 - **Fix** (`game/match/front_page.gd`, DECISIONS REVIEW): the sheet's TextureRect gets a canvas shader (`EDGE_SHADER`) that fades the quad out over its outer `EDGE_PX` = 2 real pixels, the distance measured in screen pixels from the UV's derivatives (so it holds at every window size, UI scale and through the spin-in, with nothing to resize). The shadow panel's newsprint fill is inset 2 real pixels under it (recomputed in `_layout`) and has a 1-unit corner radius, because StyleBoxFlat anti-aliases its fill only with rounded corners. The SubViewport and the saved picture are untouched. Not the brief's transparent margin in the texture: the linear filter would blend its clear black texels into a dark fringe, `size_2d_override` is whole units only and the paper's layout would shrink per window (the code wins; DECISIONS). No MSAA, `project.godot` unchanged, no test change (`layout_for` unchanged).
 - **Round 1** (`autobuild/slice/pt18/PT18-6/r1/`, shader only): the 6x corner crops (`r1/edge_1366_topleft.png`, `r1/edge_1366_bottomright.png`) still showed hard 1-px stair-steps every ~45 px along the top and bottom edges, with a faint grey line outside them: the fill panel under the sheet drew its own hard edge through the fade. Redo: the fill inset by the whole fade and rounded (above).
