@@ -1356,7 +1356,10 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     `GESTURE_TIME`, `OTHER_LAG`, about lines 65-68). Make the cycling rule a pure function with a test (no
     two neighbours share a taunt at any moment, at 2v2, 3v3 and 4v4). PT18-2's audit covers the lineup.
 
-- [ ] **PT18-6 Newspaper edges.** Make the newspaper edges clean and anti-aliased at every window size,
+- [x] **PT18-6 Newspaper edges.** (Done 2026-12-18: the sheet's quad fades out over its outer 2 real
+  pixels in a canvas shader (screen-space distance, so every window size, scale and the spin), the newsprint
+  fill under it inset to match with its anti-aliasing on; the saved picture untouched (opaque, straight).
+  Frames in `autobuild/slice/pt18/PT18-6/`, one redo round; see PROGRESS.md.) Make the newspaper edges clean and anti-aliased at every window size,
   including fullscreen.
   Plan notes: the sheet is a tilted Control (`TILT_DEG` -1.2, `front_page.gd` about line 41), so its
     edges are drawn without anti-aliasing; fix it (for example a soft one-pixel border in the sheet's
