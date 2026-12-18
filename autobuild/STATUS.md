@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: session 3 wrapping up: 5-hour usage reached 76% (stop at 75%)
 - Task: PT19-1
 - Model: opus
 - Session: 3
-- Usage: weekly 18%
-- Last commit: PT19-1 (part): maple leaves cut out by brightness, final picture set; full verify left
-- Updated: 2026-12-18T13:23:00.560Z (Fri, Dec 18, 8:23 AM, New York)
+- Usage: 5-hour 76%, weekly 23%
+- Last commit: PT19-2 (part): yard sale with the new models; ModelLod keeps only drawn vertices; mirrors hung; audit knows pieces resting on pieces
+- Updated: 2026-12-18T14:07:23.910Z (Fri, Dec 18, 9:07 AM, New York)
