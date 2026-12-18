@@ -1145,7 +1145,10 @@ func _append_textured(group: StringName, path: String, place: Transform3D, max_t
 	var normal_basis: Basis = place.basis.inverse().transposed()
 	for p: int in pieces.size():
 		var mesh: Mesh = ModelLod.reduced(pieces[p][0], max_tris)
-		var to_world: Transform3D = place * (pieces[p][1] as Transform3D)
+		# A coarse LOD may have dropped the foot (a trunk's base): stood on what
+		# is still drawn.
+		var drop: float = (pieces[p][0] as Mesh).get_aabb().position.y - mesh.get_aabb().position.y
+		var to_world: Transform3D = place * (pieces[p][1] as Transform3D) * Transform3D(Basis(), Vector3(0.0, drop, 0.0))
 		var turn: Basis = normal_basis * (pieces[p][1] as Transform3D).basis.inverse().transposed()
 		for s: int in mesh.get_surface_count():
 			var key: StringName = StringName("model_%s_%d_%d" % [path.get_file().get_basename(), p, s])

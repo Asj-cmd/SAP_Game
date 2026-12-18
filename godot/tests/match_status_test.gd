@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1129 # -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1174 # -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0

@@ -20,7 +20,8 @@ const BODY_TOL: float = 2.0
 const CELL: float = 2.0
 const SECTIONS: Array[String] = ["props", "doors", "bundles", "bodies", "lineup", "ending"]
 ## Wall-hung dressing: never stands on anything.
-const HUNG: Array[String] = ["art", "clock", "curtains", "portrait", "certificate", "shelf", "coat_rack"]
+const HUNG: Array[String] = ["art", "clock", "curtains", "portrait", "certificate", "shelf", "coat_rack",
+	"wall_mirror"]
 ## Flat on the floor, their edges reach under it on purpose (PT10-6).
 const FLAT: Array[String] = ["rug", "doormat"]
 ## The play clips a body uses in a match (the end-sequence and lineup clips are
@@ -231,7 +232,8 @@ func _prop_blockers(pieces: Array[Dictionary]) -> void:
 	var checked: int = 0
 	for piece: Dictionary in pieces:
 		var placement: PropPlacement = piece["p"]
-		if not placement.fit or FurnitureDresser.is_dressing(placement.model) or placement.box.size.x <= 0.0:
+		if not placement.fit or FurnitureDresser.is_dressing(placement.model) or placement.box.size.x <= 0.0 \
+				or HUNG.has(piece["kind"]):
 			continue
 		checked += 1
 		var found: bool = false
@@ -335,6 +337,14 @@ func _prop_floating(pieces: Array[Dictionary]) -> void:
 						or p.z > blocker.end.z or blocker.end.y > p.y + PROP_TOL:
 					continue
 				top = maxf(top, blocker.end.y)
+			# PT19-2: or on (or in) another drawn piece: a lamp on a nightstand,
+			# a shrub in its pot.
+			for other: Dictionary in pieces:
+				var under: AABB = other["box"]
+				if is_same(other, piece) or HUNG.has(other["kind"]) or p.x < under.position.x or p.x > under.end.x \
+						or p.z < under.position.z or p.z > under.end.z or under.position.y > p.y + PROP_TOL:
+					continue
+				top = maxf(top, minf(under.end.y, p.y))
 			if p.y - top < best:
 				best = p.y - top
 				at = p

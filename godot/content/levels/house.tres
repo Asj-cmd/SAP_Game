@@ -341,9 +341,8 @@ yaw_deg = 90.0
 [sub_resource type="Resource" id="Resource_cq6nl"]
 script = ExtResource("2_0y5oh")
 model = &"wall_mirror"
-box = AABB(1415.5, 790, 1580, 0, 0, 0)
+box = AABB(1410, 790, 1540, 10, 150, 80)
 yaw_deg = 90.0
-fit = false
 
 [sub_resource type="Resource" id="Resource_7qaid"]
 script = ExtResource("2_0y5oh")
@@ -366,15 +365,14 @@ fit = false
 
 [sub_resource type="Resource" id="Resource_mwqy7"]
 script = ExtResource("2_0y5oh")
-model = &"kitchen_counter"
-box = AABB(1530, 300, 2310, 146.66667, 120, 100)
-yaw_deg = 180.0
+model = &"wall_mirror"
+box = AABB(1510, 430, 380, 80, 150, 10)
 
 [sub_resource type="Resource" id="Resource_rs8ag"]
 script = ExtResource("2_0y5oh")
-model = &"wall_mirror"
-box = AABB(1550, 430, 385.5, 0, 0, 0)
-fit = false
+model = &"kitchen_counter"
+box = AABB(1530, 300, 2310, 146.66667, 120, 100)
+yaw_deg = 180.0
 
 [sub_resource type="Resource" id="Resource_fp73d"]
 script = ExtResource("2_0y5oh")
@@ -1011,9 +1009,8 @@ fit = false
 [sub_resource type="Resource" id="Resource_m7wg8"]
 script = ExtResource("2_0y5oh")
 model = &"wall_mirror"
-box = AABB(5730, 430, 3334.5, 0, 0, 0)
+box = AABB(5690, 430, 3330, 80, 150, 10)
 yaw_deg = 180.0
-fit = false
 
 [sub_resource type="Resource" id="Resource_tyg5k"]
 script = ExtResource("2_0y5oh")
@@ -1061,9 +1058,8 @@ fit = false
 [sub_resource type="Resource" id="Resource_jbeey"]
 script = ExtResource("2_0y5oh")
 model = &"wall_mirror"
-box = AABB(5864.5, 790, 2140, 0, 0, 0)
+box = AABB(5860, 790, 2100, 10, 150, 80)
 yaw_deg = 270.0
-fit = false
 
 [sub_resource type="Resource" id="Resource_i0oj6"]
 script = ExtResource("2_0y5oh")

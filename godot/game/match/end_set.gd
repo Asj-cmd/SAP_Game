@@ -168,9 +168,11 @@ const COIN_GRAVITY: float = 981.0
 ## The yard sale's price tags (text, where on the set: a point in front of the
 ## piece it hangs on, set frame) and the sign leaning on the table. Words come
 ## from words.cfg (`Words`), these are the fallbacks.
+## PT19-2: on the microwave's front, the toaster's front and the floor lamp's pole.
 const SALE_TAGS: Array[Dictionary] = [
-	{"key": &"end_tag_tv", "text": "20", "at": Vector3(-112.0, 86.0, 19.0)},
-	{"key": &"end_tag_lamp", "text": "5", "at": Vector3(-52.0, 80.0, 15.0)},
+	{"key": &"end_tag_microwave", "text": "10", "at": Vector3(-128.0, 92.0, 28.5)},
+	{"key": &"end_tag_toaster", "text": "2", "at": Vector3(-55.0, 85.0, 13.5)},
+	{"key": &"end_tag_lamp", "text": "5", "at": Vector3(-210.0, 100.0, -26.5)},
 ]
 const SALE_SIGN_AT: Vector3 = Vector3(-95.0, 0.0, 40.0)
 const SALE_SIGN: Vector2 = Vector2(76.0, 30.0)
@@ -274,11 +276,8 @@ const THEME_DRESSED: Dictionary[StringName, String] = {&"teak": "wood", &"cushio
 const NO_COLOURS: Dictionary[String, StringName] = {}
 const SHABBY_ARMCHAIR: Dictionary[String, StringName] = {"fabric": &"armchair", "wood": &"wood"}
 const SHABBY_SOFA: Dictionary[String, StringName] = {"fabric": &"sofa", "wood": &"wood"}
-const SHABBY_TV: Dictionary[String, StringName] = {"screen": &"screen", "wood": &"wood"}
 const SHABBY_BEAR: Dictionary[String, StringName] = {"fabric": &"bear", "screen": &"dark"}
 const SHABBY_BIN: Dictionary[String, StringName] = {"steel": &"bin", "painted": &"ash"}
-const SHABBY_TABLE: Dictionary[String, StringName] = {"wood": &"wood"}
-const SHABBY_LAMP: Dictionary[String, StringName] = {"lampshade": &"shade", "steel": &"chrome"}
 ## PT17-5: the gold tub (enamel and metal all gold).
 const GOLD_TUB: Dictionary[String, StringName] = {"enamel": &"gold", "steel": &"gold"}
 
@@ -293,12 +292,17 @@ const SQUALOR_PROPS: Array[Dictionary] = [
 	{"name": "sofa", "file": "sofa", "at": Vector2(-385, -80), "turn": 6.0, "width": 170.0, "colours": SHABBY_SOFA},
 	{"name": "bear", "file": "bear", "on": "sofa", "at": Vector2(45, 4), "y": 0.42, "turn": -20.0, "scale": 1.0,
 		"colours": SHABBY_BEAR},
-	# PT17-5: the yard sale: their TV and a lamp on a table, priced (SALE_TAGS).
-	{"name": "sale_table", "file": "table", "at": Vector2(-95, 0), "size": Vector3(150, 74, 66), "colours": SHABBY_TABLE},
-	{"name": "tv", "file": "tv_vintage", "on": "sale_table", "at": Vector2(-35, 0), "y": 1.0, "turn": 8.0, "width": 50.0,
-		"colours": SHABBY_TV},
-	{"name": "lamp", "file": "table_lamp", "on": "sale_table", "at": Vector2(43, -4), "y": 1.0, "width": 24.0,
-		"colours": SHABBY_LAMP},
+	# PT17-5: the yard sale, priced (SALE_TAGS). PT19-2 (REVIEW): the Sketchfab
+	# folding table (in the old table's footprint), their microwave and toaster on
+	# it, the floor lamp beside it, a box under it and a pile of boxes behind.
+	{"name": "sale_table", "file": "sketchfab/folding_table", "at": Vector2(-95, 0), "size": Vector3(150, 74, 66)},
+	{"name": "microwave", "file": "sketchfab/microwave_sf", "on": "sale_table", "at": Vector2(-35, 2), "y": 1.0,
+		"turn": 8.0, "scale": 1.0},
+	{"name": "toaster", "file": "sketchfab/toaster_sf", "on": "sale_table", "at": Vector2(40, 4), "y": 1.0,
+		"turn": -12.0, "scale": 1.0},
+	{"name": "floor_lamp", "file": "sketchfab/floor_lamp", "at": Vector2(-210, -30), "scale": 1.0},
+	{"name": "box_under", "file": "sketchfab/cardboard_box", "at": Vector2(-130, -6), "turn": 10.0, "scale": 1.0},
+	{"name": "boxes", "file": "sketchfab/cardboard_boxes", "at": Vector2(-235, -108), "turn": 8.0, "scale": 0.6},
 	{"name": "open_box", "file": "cardboard_box_open", "at": Vector2(410, -84), "turn": 12.0,
 		"size": Vector3(52.0 * 37.2 / 21.3, 40, 46)},
 	{"name": "bin", "file": "trashcan", "at": Vector2(168, 40), "turn": 10.0, "scale": 1.0, "colours": SHABBY_BIN},
@@ -1549,7 +1553,8 @@ static func kenney_size(file: String) -> Vector3:
 static func _kenney_mesh(file: String) -> Mesh:
 	if _mesh_cache.has(file):
 		return _mesh_cache[file]
-	var path: String = KENNEY_DIR + file + ".glb"
+	# PT19-2: "<dir>/<name>" is an imported model under res://art/props/.
+	var path: String = ("res://art/props/" if file.contains("/") else KENNEY_DIR) + file + ".glb"
 	if file == "" or not ResourceLoader.exists(path):
 		return null
 	var scene: PackedScene = load(path) as PackedScene
@@ -1580,6 +1585,11 @@ func _kenney(file: String, size: Vector3, at: Transform3D,
 		var material: Material = mesh.surface_get_material(surface)
 		var named: String = material.resource_name if material != null else ""
 		var key: StringName = colours.get(named, KENNEY_COLOURS.get(named, &"cardboard"))
+		if file.contains("/"):
+			# PT19-2: an imported model keeps its own (textured) materials.
+			key = StringName("tex_%s_%d" % [file.get_file(), surface])
+			if not _materials.has(key):
+				_materials[key] = material
 		_append_stretched(key, mesh.surface_get_arrays(surface), stretch, at)
 	return true
 
@@ -1832,6 +1842,10 @@ func _sphere(key: StringName, radius: float, at: Transform3D) -> void:
 ## Commits every material's merged geometry as one mesh instance each.
 func _finish() -> void:
 	for key: StringName in _tools:
+		if String(key).begins_with("tex_"):
+			# PT19-2: the imported models' normal maps (_append_stretched drops
+			# the source tangents).
+			_tools[key].generate_tangents()
 		var mesh: ArrayMesh = _tools[key].commit()
 		if mesh.get_surface_count() == 0:
 			continue

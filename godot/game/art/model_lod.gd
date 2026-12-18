@@ -92,9 +92,60 @@ static func reduced(mesh: Mesh, max_tris: int) -> Mesh:
 				picked = importer.get_surface_lod_indices(0, lod)
 				if picked.size() / 3 <= want:
 					break
-			arrays[Mesh.ARRAY_INDEX] = picked
+			arrays = _compact(arrays, picked)
 		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		made.surface_set_material(s, mesh.surface_get_material(s))
 	# The source rides along so its instance id is not reused while cached.
 	_reduced[key] = [mesh, made]
 	return made
+
+## `arrays` with only the vertices `indices` use (renumbered), so the copy's box
+## is what is drawn: a coarse LOD can drop a trunk's foot, and the full vertex
+## list would still stand the piece on it, in the air.
+static func _compact(arrays: Array, indices: PackedInt32Array) -> Array:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var remap: PackedInt32Array = PackedInt32Array()
+	remap.resize(verts.size())
+	remap.fill(-1)
+	var kept: PackedInt32Array = PackedInt32Array()
+	var renumbered: PackedInt32Array = PackedInt32Array()
+	renumbered.resize(indices.size())
+	for n: int in indices.size():
+		var i: int = indices[n]
+		if remap[i] < 0:
+			remap[i] = kept.size()
+			kept.append(i)
+		renumbered[n] = remap[i]
+	var out: Array = []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_INDEX] = renumbered
+	var v: PackedVector3Array = PackedVector3Array()
+	for i: int in kept:
+		v.append(verts[i])
+	out[Mesh.ARRAY_VERTEX] = v
+	if arrays[Mesh.ARRAY_NORMAL] != null:
+		var source: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var n3: PackedVector3Array = PackedVector3Array()
+		for i: int in kept:
+			n3.append(source[i])
+		out[Mesh.ARRAY_NORMAL] = n3
+	if arrays[Mesh.ARRAY_TANGENT] != null:
+		var source: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+		var t4: PackedFloat32Array = PackedFloat32Array()
+		for i: int in kept:
+			t4.append_array(source.slice(i * 4, i * 4 + 4))
+		out[Mesh.ARRAY_TANGENT] = t4
+	if arrays[Mesh.ARRAY_COLOR] != null:
+		var source: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var c: PackedColorArray = PackedColorArray()
+		for i: int in kept:
+			c.append(source[i])
+		out[Mesh.ARRAY_COLOR] = c
+	for channel: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		if arrays[channel] != null:
+			var source: PackedVector2Array = arrays[channel]
+			var uv: PackedVector2Array = PackedVector2Array()
+			for i: int in kept:
+				uv.append(source[i])
+			out[channel] = uv
+	return out

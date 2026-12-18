@@ -338,6 +338,7 @@ const TALL: float = 230.0 ## above 210: every piece that stops you
 ## mirror (front +z, 10 deep), the floor lamp's square base, and how high a
 ## mirror's bottom hangs over the 120 top it is over.
 const NIGHTSTAND: Vector3 = Vector3(45.0, 54.0, 32.0)
+const MIRROR: Vector2 = Vector2(80.0, 150.0)
 const MIRROR_DEPTH: float = 10.0
 const MIRROR_OVER_TOP: float = 10.0
 const FLOOR_LAMP: float = 43.0
@@ -481,8 +482,8 @@ func _dress_rooms() -> void:
 	# by the door.
 	# PT19-2 (REVIEW): a wall mirror over the console instead of the picture (the
 	# house has no bathroom), its bottom MIRROR_OVER_TOP over the console's top.
-	_decor(&"wall_mirror", Vector3(MID_HIGH + 140.0, g + TOP + MIRROR_OVER_TOP,
-		LOW + MIRROR_DEPTH * 0.5 + 0.5), FACE_N)
+	_hang(&"wall_mirror", FACE_N, Vector2(MID_HIGH + 140.0, LOW), g + TOP + MIRROR_OVER_TOP,
+		MIRROR.x, MIRROR.y, MIRROR_DEPTH)
 	# PT18-2: 250 -> 196 wide, its ends were 13 cm into the side walls; a
 	# valance over the opening (VALANCE_BOTTOM).
 	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + VALANCE_BOTTOM, 196.0, VALANCE, 14.0)
@@ -564,8 +565,8 @@ func _dress_rooms() -> void:
 	_decor(&"plant_small_2", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
 	_lay(&"books", Vector3(1100.0, u + TOP, 1240.0), Vector2(22.0, 30.0), 10.0, FACE_E)
 	# PT19-2 (REVIEW): a wall mirror over the chest's middle (no bathroom).
-	_decor(&"wall_mirror", Vector3(MID_HIGH + MIRROR_DEPTH * 0.5 + 0.5, u + TOP + MIRROR_OVER_TOP, 1230.0),
-		FACE_E)
+	_hang(&"wall_mirror", FACE_E, Vector2(MID_HIGH, 1230.0), u + TOP + MIRROR_OVER_TOP,
+		MIRROR.x, MIRROR.y, MIRROR_DEPTH)
 
 	# PT19-2 (REVIEW): the front garden. A clay pot with a shrub each side of the
 	# front door (1440-1680), and a few shrubs along the front wall, 120 short of
