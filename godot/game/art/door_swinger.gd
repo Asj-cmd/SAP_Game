@@ -101,7 +101,8 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 	var front_mesh: Mesh = _first_mesh(FRONT_MODEL)
 	var front_halves: Array[Mesh] = []
 	if front_mesh != null:
-		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))	var defs: LevelDef = level.level
+		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))
+	var defs: LevelDef = level.level
 	for i: int in defs.doorways.size():
 		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
 		if kind == &"window":
