@@ -80,6 +80,10 @@ const END_TEAR_AHEAD: float = 2.5
 ## from the wrist joint.
 const END_CHAIN_OUT: float = 1.2
 const END_WATCH_BACK: float = 3.0
+## PT18-5 (PT18-4 REDO): on the lying dad (his head turned to W-A's camera, chin
+## a little down) the chains sit this much (cm, for a 180 cm body) lower on his
+## chest: at the standing height his chin went 6.3 cm into them (clip audit).
+const END_CHAIN_LYING_DROP: float = 8.0
 ## PT18-4: the son's bundle sits this much (cm) higher on his left palm than the
 ## palm's half thickness, clear of his fingers.
 const END_HELD_CLEAR: float = 3.0
@@ -87,6 +91,9 @@ const END_HELD_CLEAR: float = 3.0
 ## right) with its top, the note face and the tan band, tipped this many degrees
 ## toward W-B's camera; from the front it read as a white box (its paper edges).
 const END_HELD_TILT_DEG: float = 50.0
+## ...and set this much (cm) lower than the tip alone asks (the audit had it
+## 3.1 cm off his palm, 0.1 over its floating limit).
+const END_HELD_TILT_DROP: float = 0.6
 
 ## `--end-after=S` (PT13-1, debug): S seconds into play the end sequence starts as
 ## if this seat's family had won the feud (as the "end" capture does), and the
@@ -529,9 +536,11 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 				# high as the untipped bottom, clear of his fingers.
 				var tilt: float = deg_to_rad(END_HELD_TILT_DEG)
 				var depth: float = bundle.get_aabb().size.z * 0.5 if bundle != null else 0.0
-				_end_attach_at(cast, held, &"hand_l", Transform3D(Basis(Vector3.UP, heading)
-					* Basis(Vector3.RIGHT, tilt), at + Vector3.UP * (END_PALM_HALF * height / GameMain.ACTOR_HEIGHT
-					+ END_HELD_CLEAR + depth * sin(tilt))))
+				# (Turned half round first, so the print reads upright from the
+				# front: tipped the other way it was upside down, "OOL".)
+				_end_attach_at(cast, held, &"hand_l", Transform3D(Basis(Vector3.UP, heading + PI)
+					* Basis(Vector3.RIGHT, -tilt), at + Vector3.UP * (END_PALM_HALF * height / GameMain.ACTOR_HEIGHT
+					+ END_HELD_CLEAR + depth * sin(tilt) - END_HELD_TILT_DROP)))
 		&"toast_noodle":
 			# The stick from the right hand to just over the bin's flames
 			# (PT15-16 REDO: its noodle curl hangs above them, not in them).
@@ -586,6 +595,8 @@ func _end_attach_bling(cast: Dictionary) -> void:
 		var tall: float = (meshes[0] as MeshInstance3D).mesh.get_aabb().size.y
 		var unit: float = maxf(skeleton.global_transform.basis.get_scale().x, 0.0001)
 		var drop: float = (EndSet.BLING_CHAINS[0].y + EndSet.BLING_CHAINS[0].z) * s / unit
+		if cast["role"] == &"money_angel":
+			drop += END_CHAIN_LYING_DROP * s / unit
 		var share: float = (skeleton.get_bone_global_rest(neck).origin.y - drop
 			- skeleton.get_bone_global_rest(chest).origin.y) / maxf(tall, 0.001)
 		_end_attach_front(cast, &"spine_03", share, EndSet.gold_chains(height), END_CHAIN_OUT, true)

@@ -123,7 +123,10 @@ const CLIPS: Array[Dictionary] = [
 	# body with the arms swept in its own plane from the sides to over the head
 	# and back, and the legs opening and closing with them, like a snow angel.
 	# EndSet lays the body on its back (front up), so the sweep slides along the pile.
+	# PT18-5 (PT18-4 REDO): his head turned 35 to his right, which faces W-A's
+	# camera, so his big shades are seen on his face, not edge-on like a visor.
 	{"name": "angel", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.6, "lean": "angel",
+		"head": [[0.0, 35.0, 0.0], [1.6, 35.0, 0.0]],
 		"arms": [[0.0, "angel_down"], [0.4, "angel_mid"], [0.8, "angel_up"], [1.2, "angel_mid"], [1.6, "angel_down"]],
 		"legs": [[0.0, "angel_legs_in"], [0.8, "angel_legs_out"], [1.6, "angel_legs_in"]]},
 	# Winners' mom jogging laps round the pool: a stack on the left palm, the
@@ -197,8 +200,8 @@ const CLIPS: Array[Dictionary] = [
 		"head": [[0.0, 0.0, 0.0], [0.85, 0.0, 0.0], [1.0, 0.0, 8.0], [1.5, 0.0, 8.0], [1.8, 0.0, 0.0]]},
 	# A slow mocking clap, three beats, chin up.
 	{"name": "taunt_clap", "src": "Idle_Loop", "still_body": true, "to": 1.8,
-		"arms": [[0.0, "held"], [0.3, "clap_open"], [0.5, "clap_shut"], [0.75, "clap_open"], [0.95, "clap_shut"],
-			[1.2, "clap_open"], [1.4, "clap_shut"], [1.8, "held"]],
+		"arms": [[0.0, "held"], [0.3, "tclap_open"], [0.5, "tclap_shut"], [0.75, "tclap_open"], [0.95, "tclap_shut"],
+			[1.2, "tclap_open"], [1.4, "tclap_shut"], [1.8, "held"]],
 		"head": [[0.0, 0.0, 0.0], [0.3, 0.0, -10.0], [1.4, 0.0, -10.0], [1.8, 0.0, 0.0]]},
 	# Arms crossed, the head shaken slowly, no.
 	{"name": "taunt_head_shake", "src": "Idle_Loop", "still_body": true, "to": 1.8,
@@ -247,10 +250,11 @@ const LEANS: Dictionary[String, Array] = {
 	"piggy": [4.0, 0.0, 1.0, 14.0],
 	"skim": [12.0, 0.0, 1.0, 0.0],
 	# PT15-16: the idle leans forward; lying on his back, this straightens it.
-	# PT18-5 (PT18-4 REDO): the head brought forward 40 (chin down), so lying on
+	# PT18-5 (PT18-4 REDO): the head brought forward 25 (chin down), so lying on
 	# his back his face looks up at the sky and the big shades lie flat on it (his
-	# head was tipped back, the shades stood up off it like a raised visor).
-	"angel": [-25.0, 0.0, 1.0, 40.0],
+	# head was tipped back, the shades stood up off it like a raised visor). At 40
+	# his chin went 9.9 cm into his gold chains (clip audit).
+	"angel": [-25.0, 0.0, 1.0, 25.0],
 }
 ## PT15-16 REDO: the money angel's arms, degrees out from hanging at the sides
 ## (down / up), and how far behind the pelvis joint each hand goes (a share of
@@ -592,12 +596,25 @@ func _taunt_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary
 	var watch: Dictionary = {}
 	_solve_arm(bones, "r", eyes + fwd * 0.04 - to_eyes * 0.17, r - up * 0.8 + fwd * 0.2, watch, to_eyes)
 	poses["watch_eyes"] = one_arm.call("r", watch)
-	# ...then the right arm straight out at the other family (ahead), shoulder
-	# high, palm down.
+	# ...then the right arm straight out at the other family, ahead, a little up
+	# and out to the side (round 1: straight ahead it pointed into the close
+	# camera and foreshortened to nothing), palm down.
 	var point: Dictionary = {}
-	_solve_arm(bones, "r", shoulder_r + (fwd * 0.97 + up * 0.08 - r * 0.04) * reach, r * 0.3 - up, point,
-		(fwd + up * 0.05).normalized(), r, -up)
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.8 + up * 0.3 + r * 0.45) * reach, r * 0.3 - up, point,
+		(fwd + up * 0.3 + r * 0.45).normalized(), r, -up)
 	poses["watch_point"] = one_arm.call("r", point)
+
+	# CLAP (round 1: the emotes' clap, hands a span apart at the chest, read
+	# small at the lineup's distance): the arms swung wide open, then palms
+	# together in front of the chest.
+	var mid: Vector3 = (shoulder_l + shoulder_r) * 0.5
+	for shut: bool in [false, true]:
+		var clap: Dictionary = {}
+		for side: String in ["l", "r"]:
+			var wrist: Vector3 = mid - up * 0.06 + fwd * (0.32 if shut else 0.22) + sides[side] * (-0.012 if shut else 0.34)
+			_solve_arm(bones, side, wrist, sides[side] - up * 0.6, clap,
+				(fwd + up * 0.45 - sides[side] * 0.45).normalized(), sides[side], -sides[side])
+		poses["tclap_shut" if shut else "tclap_open"] = clap
 
 	# DUST: the left hand on the top of the right shoulder, fingers out over it
 	# (on), then swept off past it, out and up (off).
@@ -614,19 +631,21 @@ func _taunt_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary
 	# hand (and forearm) swung across and back: a forefinger's "no, no".
 	for b: bool in [false, true]:
 		var wag: Dictionary = {}
-		var lean: float = 0.55 if b else -0.55
-		_solve_arm(bones, "r", shoulder_r + fwd * 0.3 + up * 0.04 + r * (0.06 if b else -0.04), r * 0.3 - up,
+		var lean: float = 0.75 if b else -0.75
+		# (Round 1: higher and further out, so the hand clears the face.)
+		_solve_arm(bones, "r", shoulder_r + fwd * 0.22 + up * 0.16 + r * (0.15 if b else 0.04), r * 0.4 - up,
 			wag, (up + r * lean + fwd * 0.1).normalized())
 		poses["wag_b" if b else "wag_a"] = one_arm.call("r", wag)
 
 	# BECKON: the right arm out ahead, low, palm up (out); the forearm curled up
 	# and in toward the chest, the palm toward him (in).
 	var out: Dictionary = {}
-	_solve_arm(bones, "r", shoulder_r + (fwd * 0.82 - up * 0.3 + r * 0.12) * reach, r - up * 0.8, out,
+	# (Round 1: out to the side as well as ahead, not into the camera.)
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.7 - up * 0.22 + r * 0.45) * reach, r - up * 0.8, out,
 		_carry_hand_aim(fwd, r), r)
 	poses["beckon_out"] = one_arm.call("r", out)
 	var curl: Dictionary = {}
-	_solve_arm(bones, "r", shoulder_r + (fwd * 0.42 - up * 0.12 + r * 0.12) * reach, r - up * 0.8, curl,
+	_solve_arm(bones, "r", shoulder_r + (fwd * 0.35 + r * 0.32) * reach, r - up * 0.8, curl,
 		(up + fwd * 0.15).normalized(), r, -fwd)
 	poses["beckon_in"] = one_arm.call("r", curl)
 
