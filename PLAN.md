@@ -1334,7 +1334,7 @@ a source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside
     `end_sequence.gd` and the storyboard in `autobuild/ENDING_STORYBOARD.md` (PT17-5); update the storyboard
     with the change. Check it with PT18-2's audit on the ending.
 
-- [ ] **PT18-4 Winners' ending scene redo:**
+- [x] **PT18-4 Winners' ending scene redo:**
   - no leaf blower; the son "makes it rain" by throwing bills;
   - the daughter is fully visible in the gold tub;
   - dad wears gold chains, big sunglasses and a gold watch;
