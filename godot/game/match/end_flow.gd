@@ -362,7 +362,7 @@ func _end_bundle_mesh() -> Mesh:
 ## which way, what role), playing its role's clip; a seat fitted under it if it
 ## sits, sunglasses on every winner (shot 1), and what its role holds (PT17-5:
 ## the dad's noodle cup and his price tag, the piggy bank and its coin, the fan
-## of notes, the leaf blower, the toasting stick). A moving role is placed at its
+## of notes, the bundle the son makes it rain from, the toasting stick). A moving role is placed at its
 ## pose for the scene's start. A PHOTO_ROLE figure stands in the family photo.
 func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSet, shot: int,
 		bundle: Mesh = null) -> void:
@@ -501,15 +501,15 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 			if at != Vector3.INF:
 				_end_attach_at(cast, EndSet.note_fan(ArtTheme.current().cash), &"hand_r",
 					Transform3D(Basis(Vector3.UP, heading), at + Vector3.DOWN * 2.0))
-		&"blower_fence":
-			# The tube from the right hand to the muzzle the notes leave from
-			# (EndSet.blower_muzzle, the flyers' start), riding the right hand.
-			var at: Vector3 = palm.call("r")
-			var muzzle: Vector3 = to_world * EndSet.blower_muzzle(EndSet.pose_at(role, 0.0, height), height)
-			if at != Vector3.INF and at.distance_to(muzzle) > 20.0:
-				var back: Vector3 = at - (muzzle - at).normalized() * 12.0
-				_end_attach_at(cast, EndSet.cash_cannon(back.distance_to(muzzle), bundle), &"hand_r",
-					Transform3D(Basis.looking_at(back - muzzle, Vector3.UP), back))
+		&"make_rain":
+			# PT18-4: the bundle he peels the notes off, lying on his left palm
+			# (the clip holds it palm up in front of his chest), riding the hand;
+			# the notes themselves are the set's flyers (EndSet.flyers).
+			var at: Vector3 = palm.call("l")
+			var held: Node3D = EndSet.held_bundle(bundle)
+			if at != Vector3.INF and held != null:
+				_end_attach_at(cast, held, &"hand_l", Transform3D(Basis(Vector3.UP, heading + PI * 0.5),
+					at + Vector3.UP * END_PALM_HALF * height / GameMain.ACTOR_HEIGHT))
 		&"toast_noodle":
 			# The stick from the right hand to just over the bin's flames
 			# (PT15-16 REDO: its noodle curl hangs above them, not in them).

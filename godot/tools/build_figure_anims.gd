@@ -130,9 +130,12 @@ const CLIPS: Array[Dictionary] = [
 	# right hand flinging a bundle out to the side twice a stride (feeding birds).
 	{"name": "feed", "src": "Jog_Fwd_Loop", "loop": true, "arms": [[0.0, "feed_hold"], [0.2, "feed_fling"],
 		[0.467, "feed_hold"], [0.667, "feed_fling"], [0.933, "feed_hold"]]},
-	# Winners' daughter: a cash cannon held at the hip in both hands.
-	# PT17-5: the winners' son's leaf blower (the same pose).
-	{"name": "cannon", "src": "Idle_Loop", "loop": true, "arms": "cannon"},
+	# PT18-4: the winners' son makes it rain (EndSet.flyers; replaces PT17-5's gadget):
+	# standing, a bundle on his left palm in front of his chest, his right hand
+	# peeling a note off it and flicking it up and out, twice a 0.6 s loop (the
+	# notes leave at EndSet.RAIN_FIRST + k * RAIN_EVERY: 0.12, 0.42, ...).
+	{"name": "make_rain", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 0.6,
+		"arms": [[0.0, "rain_hold"], [0.12, "rain_flick"], [0.3, "rain_hold"], [0.42, "rain_flick"], [0.6, "rain_hold"]]},
 	# PT17-5, the ending's new gags (EndSet.clip_for). The winners' mom: the
 	# library's dance slowed to a small smug sway, her right hand fanning her face
 	# with a fan of notes (the left arm keeps the dance's own).
@@ -633,16 +636,24 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 		sides["r"] - up * 0.7, toast, (fwd - up * 0.35).normalized())
 	poses["toast"] = toast
 
-	# The winners' daughter: the cannon at the hip, the right hand at its back
-	# end, the left under its barrel further forward.
+	# PT18-4, the winners' son making it rain (standing). RAIN_HOLD: the bundle
+	# on the left palm (palm up, in front of the chest), the right fingertips on
+	# it; RAIN_FLICK: the right hand up and out past the shoulder, fingers up and
+	# forward (where EndSet.RAIN_HAND says the note leaves).
 	_bend_into(bones, stand, 0.0)
-	var pelvis: Vector3 = _at(bones, "pelvis")
-	var cannon: Dictionary = {}
-	_solve_arm(bones, "r", pelvis + up * 0.12 + fwd * 0.22 + sides["r"] * 0.14, sides["r"] - up * 0.5, cannon,
-		fwd)
-	_solve_arm(bones, "l", pelvis + up * 0.2 + fwd * 0.46 + sides["l"] * 0.02, sides["l"] - up * 0.8, cannon,
-		(fwd - sides["l"] * 0.3).normalized(), sides["l"])
-	poses["cannon"] = cannon
+	var pelvis: Vector3
+	var rain_l: Vector3 = _at(bones, "upperarm_l")
+	var rain_r: Vector3 = _at(bones, "upperarm_r")
+	var rain_reach: float = rain_r.distance_to(_at(bones, "lowerarm_r")) + _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
+	var rain_stack: Vector3 = rain_l + (-sides["l"] * 0.3 - up * 0.45 + fwd * 0.65) * rain_reach
+	for flick: bool in [false, true]:
+		var rain: Dictionary = {}
+		_solve_arm(bones, "l", rain_stack, sides["l"] - up * 0.8, rain, _carry_hand_aim(fwd, sides["l"]), sides["l"])
+		var hand: Vector3 = rain_r + (sides["r"] * 0.45 + up * 0.6 + fwd * 0.35) * rain_reach if flick \
+			else rain_stack + sides["r"] * 0.09 + up * 0.07
+		_solve_arm(bones, "r", hand, sides["r"] - up * 0.7, rain,
+			(up + fwd * 0.5 + sides["r"] * 0.3).normalized() if flick else (fwd - sides["r"] * 0.5).normalized())
+		poses["rain_flick" if flick else "rain_hold"] = rain
 
 	# PT17-5. FAN_A / FAN_B (partial, the right arm): the hand beside the right
 	# cheek, fingers up, flapping the fan in (A) and out (B) at the wrist.

@@ -47,11 +47,12 @@ enum Kind { SQUALOR, LUXURY }
 ## bin fire (L-B). Winners: the dad on his back on the cash pile doing the money
 ## angel (W-A); the mom fans herself with a fan of notes, a small smug dance (W-A);
 ## the daughter lounges in the gold tub full of cash, hands behind her head (W-B);
-## the son's leaf blower blows notes over the fence into the losers' yard (W-B).
+## the son makes it rain, flicking single notes up off a bundle in his hand
+## (W-B; PT18-4, replacing PT17-5's gadget that sent bundles over the fence).
 ## Then every winner stands in a row for the family photo (PHOTO_ROLE). Where
 ## they are is `pose_at` (a pure function of the scene's time), what they play `clip_at`.
 const SQUALOR_ROLES: Array[StringName] = [&"noodle_sob", &"yard_sale", &"piggy_shake", &"toast_noodle"]
-const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"fan_dance", &"tub_lounge", &"blower_fence"]
+const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"fan_dance", &"tub_lounge", &"make_rain"]
 ## The family photo: every winner in a row in front of their house, facing the
 ## camera, a fan of notes held up (PHOTO_SPOTS by slot).
 const PHOTO_ROLE: StringName = &"photo"
@@ -87,29 +88,33 @@ const SOLD_BOARD_BOTTOM: float = 185.0
 ## LUXURY (PT17-5): the dad's old lane (his bed pile, LUXURY_PILES[0], is where
 ## he lies: `angel_lying`), the mom beside his head fanning herself, the
 ## daughter in the gold tub (TUB_AT) facing back toward W-B's camera (her feet
-## toward -x), the son on the lawn by the fence side (+x) facing the fence, his
-## blower aimed over it.
+## toward -x), the son on the lawn by the fence side (+x). PT18-4: he faces
+## W-B's camera (was the fence), flicking notes toward it.
 const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(330, -330), Vector2(760, 230), Vector2(860, 40)]
-const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0.35, 1), Vector2(-1, 0), Vector2(1, -0.35)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0.35, 1), Vector2(-1, 0), Vector2(-1, 0.2)]
 ## PT17-5: the boundary fence in the LUXURY frame (measured: the set's +x is the
 ## way to the fence for both families, the houses are point-symmetric): its line
 ## (x) and how high a bundle must be to clear it.
 const FENCE_X: float = 1690.0
 const FENCE_CLEAR: float = 170.0
-## The winners' son's leaf blower: a bundle leaves the muzzle (shares of his
-## height: right, up, forward) every BLOWER_EVERY from BLOWER_FIRST, flies
-## BLOWER_RANGES ahead (cycled) in BLOWER_FLIGHT on an arc BLOWER_ARC high, over
-## the fence, and is gone when it lands in the losers' yard.
-const BLOWER_EVERY: float = 0.22
-const BLOWER_FIRST: float = 0.15
-const BLOWER_RANGES: Array[float] = [1400.0, 1520.0, 1360.0, 1580.0, 1460.0]
-const BLOWER_FLIGHT: float = 1.5
-const BLOWER_ARC: float = 300.0
-## The muzzle the bundles leave from (the cannon's, PT15-15), and how far his
-## heading sweeps either side (degrees) every BLOWER_SWEEP_TIME.
-const CANNON_MUZZLE: Vector3 = Vector3(0.05, 0.5, 0.62)
-const BLOWER_SWEEP: float = 8.0
-const BLOWER_SWEEP_TIME: float = 2.0
+## PT18-4 (REVIEW): the winners' son makes it rain. A single note leaves his
+## right hand (RAIN_HAND: shares of his height, right / up / forward, where the
+## `make_rain` clip's flick puts it) every RAIN_EVERY from RAIN_FIRST (the
+## clip's flicks), rises RAIN_RISE in RAIN_RISE_TIME, drifts RAIN_RANGES ahead
+## (cycled) and RAIN_SIDES across, flutters down in RAIN_FALL_TIME (spinning,
+## swaying RAIN_SWAY, rocking), then lies flat on the lawn for the rest of the
+## scene. A pure function of the scene's time (`flyer_at`).
+const RAIN_EVERY: float = 0.3
+const RAIN_FIRST: float = 0.12
+const RAIN_HAND: Vector3 = Vector3(0.26, 1.02, 0.12)
+const RAIN_RISE: float = 45.0
+const RAIN_RISE_TIME: float = 0.3
+const RAIN_RANGES: Array[float] = [110.0, 150.0, 90.0, 170.0, 130.0]
+const RAIN_SIDES: Array[float] = [-35.0, 20.0, 45.0, -10.0, -50.0, 30.0, 5.0]
+const RAIN_FALL_TIME: float = 1.7
+const RAIN_SWAY: float = 14.0
+## A thrown note: NOTE_SIZE, this thin, lying flat a hair over the lawn.
+const RAIN_NOTE_LIFT: float = 0.4
 ## The gold tub (Kenney bathtub, its long side along x) and the daughter in it:
 ## her hips TUB_HIP_BACK in from its +x end, her body tipped back TUB_RECLINE
 ## degrees about the hips, the bundles' bottoms TUB_FILL under the rim (their
@@ -219,9 +224,6 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"tile": [Color(0.78, 0.88, 0.9), 0.35, 0.0],
 	&"glass": [Color(0.85, 0.9, 0.88), 0.1, 0.0],
 	&"drink": [Color(0.95, 0.62, 0.2), 0.3, 0.0],
-	# PT15-15: the leaf-blower cash cannon.
-	&"blower": [Color(0.93, 0.43, 0.09), 0.42, 0.0],
-	&"blower_dark": [Color(0.62, 0.27, 0.06), 0.5, 0.0],
 	&"black_plastic": [Color(0.05, 0.05, 0.05), 0.5, 0.0],
 	&"grey_plastic": [Color(0.32, 0.33, 0.34), 0.6, 0.0],
 	# PT17-5: the piggy bank, its coin, the tags' card and ink.
@@ -369,15 +371,11 @@ const FIRE_FLAMES: Array[Dictionary] = [
 const FIRE_SINK: float = 6.0
 const SMOKE_SIZE: Vector2 = Vector2(90.0, 210.0)
 const SMOKE_LIFT: float = 30.0
-## PT15-15: the cash cannon is a leaf blower: its motor hangs CANNON_BELOW under
-## the hand's line, its hopper of bundles stands CANNON_ABOVE over it (cm).
-const CANNON_BELOW: float = 30.0
-const CANNON_ABOVE: float = 16.0
 ## How long the winners' set runs before the front page (its scene's length,
 ## every shot played: W-A, W-B and the photo).
 const WIN_SCENE: float = EndSequence.PAGE_AT - EndSequence.WIN_AT
 
-## Open lawn (`rain_lands_clear`, the blower's landings): RAIN_CLEAR outside the
+## Open lawn (`rain_lands_clear`, the thrown notes' landings): RAIN_CLEAR outside the
 ## pool and its coping, every prop, pile and family spot. PT17-5: the cash rain
 ## itself is gone (not in the storyboard; it fell through W-A's lens).
 const RAIN_CLEAR: float = 45.0
@@ -492,8 +490,8 @@ static func clip_for(role: StringName) -> StringName:
 			return &"fan_dance"
 		&"tub_lounge":
 			return &"lounge"
-		&"blower_fence":
-			return &"cannon"
+		&"make_rain":
+			return &"make_rain"
 		PHOTO_ROLE:
 			return &"show_fan"
 	return &"idle"
@@ -523,13 +521,10 @@ static func photo_pose(slot: int) -> Transform3D:
 ## feet, facing +Z of the basis), for a figure `height` tall. Pure: every
 ## machine draws the same thing, and a skip just stops the clock. A sitting
 ## role: its standing spot (`dress_role` raises it onto the seat).
-static func pose_at(role: StringName, t: float, height: float) -> Transform3D:
+static func pose_at(role: StringName, _t: float, height: float) -> Transform3D:
 	match role:
 		&"money_angel":
 			return angel_lying(height)
-		&"blower_fence":
-			var turn: float = _heading(LUXURY_FACES[3]) + deg_to_rad(BLOWER_SWEEP) * sin(TAU * t / BLOWER_SWEEP_TIME)
-			return Transform3D(Basis(Vector3.UP, turn), Vector3(LUXURY_SPOTS[3].x, 0.0, LUXURY_SPOTS[3].y))
 	for set_kind: Kind in [Kind.SQUALOR, Kind.LUXURY]:
 		var roles: Array[StringName] = SQUALOR_ROLES if set_kind == Kind.SQUALOR else LUXURY_ROLES
 		var slot: int = roles.find(role)
@@ -589,9 +584,7 @@ static func pile_bundles(base: int, layers: int, bundle: Vector3, wide: int = 0)
 ## as footprints (`footprints` form, with bottom / top) in the set frame. The
 ## winners' dad: his measured boxes while he dives and lies on the pile (a
 ## FIGURE_RADIUS square before); the winners' mom: her square and her flinging
-## arm out to her right; the cannon's holder: its square and the leaf-blower
-## cannon from the hip to its muzzle (PT15-15: its motor hangs under the hand,
-## its hopper over it); any other: its square.
+## arm out to her right; any other: its square.
 static func role_body(role: StringName, t: float, height: float) -> Array[Dictionary]:
 	var pose: Transform3D = pose_at(role, t, height)
 	var s: float = height / 180.0
@@ -603,12 +596,6 @@ static func role_body(role: StringName, t: float, height: float) -> Array[Dictio
 			yaw = Basis(Vector3.UP, _heading(LUXURY_FACES[0]))
 			for box: AABB in ANGEL_LYING_BODY:
 				out.append(body_box(String(role), pose, yaw, AABB(box.position * s, box.size * s)))
-			return out
-		&"blower_fence":
-			out.append(body_box(String(role), pose, yaw, square))
-			var muzzle: Vector3 = Vector3(-CANNON_MUZZLE.x, CANNON_MUZZLE.y, CANNON_MUZZLE.z) * height
-			out.append(body_box("blower", pose, yaw, AABB(Vector3(muzzle.x - 14.0, muzzle.y - CANNON_BELOW, 0.0),
-				Vector3(28.0, CANNON_BELOW + CANNON_ABOVE, muzzle.z + 5.0))))
 			return out
 	out.append(body_box(String(role), Transform3D(yaw, pose.origin), yaw, square))
 	return out
@@ -831,21 +818,19 @@ static func seat_for(sit: Dictionary, height: float) -> Vector3:
 func advance(scene: float) -> void:
 	var local: float = scene
 	if _flyers != null:
-		var lift: Vector3 = Vector3.UP * -_bundle_aabb_bottom()
 		for i: int in _flyer_plan.size():
 			var now: Dictionary = flyer_at(_flyer_plan[i], local)
 			var at: Transform3D = Transform3D(Basis(), Vector3(0.0, -10000.0, 0.0))
 			if now["shown"]:
 				at = now["at"]
-				at.origin += lift
 			_flyers.multimesh.set_instance_transform(i, at)
 
-## PT17-5: every bundle that flies in a set's scene: the winners' son's leaf
-## blower (LUXURY, only when slot 3 plays, `roles_for`), each {legs: [[t0, t1,
-## from, to, apex], ...] (scene seconds; set-frame points where the bundle's
-## bottom is; a parabola `apex` over the straight line), sink (false), gone (it
-## is gone once it lands: past the fence, in the losers' yard), skim (false),
-## axis / turn (its tumble axis, its turn lying flat), who ("blower")}.
+## PT17-5 / PT18-4: everything that flies in a set's scene: the single notes
+## the winners' son flicks up (LUXURY, only when slot 3 plays, `roles_for`),
+## each {legs: [[t0, t1, from, to, 0]] (scene seconds; set-frame points where
+## the note's middle is), flutter (true), side (the sway's direction), sink
+## (false), gone (false: it lies on the lawn), skim (false), axis / turn (its
+## rock axis, its turn lying flat), who ("rain")}.
 static func flyers(set_kind: Kind, slots: int = 4) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if set_kind != Kind.LUXURY or not roles_for(slots).has(3):
@@ -853,26 +838,52 @@ static func flyers(set_kind: Kind, slots: int = 4) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1305
 	var height: float = role_height(3)
+	var pose: Transform3D = pose_at(&"make_rain", 0.0, height)
+	var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
+	var across: Vector3 = ahead.cross(Vector3.UP)
+	var hand: Vector3 = rain_hand(pose, height)
 	var k: int = 0
-	while BLOWER_FIRST + k * BLOWER_EVERY <= WIN_SCENE - 0.3:
-		var t0: float = BLOWER_FIRST + k * BLOWER_EVERY
-		var pose: Transform3D = pose_at(&"blower_fence", t0, height)
-		var muzzle: Vector3 = blower_muzzle(pose, height)
-		var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
-		var to: Vector3 = muzzle + ahead * BLOWER_RANGES[k % BLOWER_RANGES.size()]
-		to.y = 0.0
-		var plan: Dictionary = _flyer("blower", [[t0, t0 + BLOWER_FLIGHT, muzzle, to, BLOWER_ARC]], false, false, rng)
-		plan["gone"] = true
+	while RAIN_FIRST + k * RAIN_EVERY <= WIN_SCENE - 0.3:
+		var t0: float = RAIN_FIRST + k * RAIN_EVERY
+		var to: Vector3 = hand + ahead * RAIN_RANGES[k % RAIN_RANGES.size()] \
+			+ across * RAIN_SIDES[k % RAIN_SIDES.size()]
+		to.y = RAIN_NOTE_LIFT
+		var plan: Dictionary = _flyer("rain", [[t0, t0 + RAIN_RISE_TIME + RAIN_FALL_TIME, hand, to, 0.0]], false,
+			false, rng)
+		plan["flutter"] = true
+		plan["side"] = across * (1.0 if k % 2 == 0 else -1.0)
 		out.append(plan)
 		k += 1
 	return out
 
-## The blower's muzzle (set frame) for its holder posed at `pose`, `height` tall:
-## CANNON_MUZZLE (shares of the height: right, up, forward; right is -X of a
-## figure's basis, it faces +Z).
-static func blower_muzzle(pose: Transform3D, height: float) -> Vector3:
-	return pose.origin - pose.basis.x * CANNON_MUZZLE.x * height + Vector3.UP * CANNON_MUZZLE.y * height \
-		+ pose.basis.z * CANNON_MUZZLE.z * height
+## PT18-4: where a thrown note leaves the son's right hand (set frame), for him
+## posed at `pose`, `height` tall (RAIN_HAND; right is -X of a figure's basis,
+## it faces +Z).
+static func rain_hand(pose: Transform3D, height: float) -> Vector3:
+	return pose.origin - pose.basis.x * RAIN_HAND.x * height + Vector3.UP * RAIN_HAND.y * height \
+		+ pose.basis.z * RAIN_HAND.z * height
+
+## PT18-4: a fluttering note `s` seconds after it left `from` for `to`: up
+## RAIN_RISE (easing out) while it drifts, then down at a steady rate,
+## swaying along `side`, spinning and rocking about `axis`; flat on landing.
+static func _flutter(plan: Dictionary, from: Vector3, to: Vector3, s: float) -> Transform3D:
+	var total: float = RAIN_RISE_TIME + RAIN_FALL_TIME
+	var u: float = clampf(s / total, 0.0, 1.0)
+	var drift: Vector3 = from.lerp(to, 1.0 - (1.0 - u) * (1.0 - u))
+	var peak: float = from.y + RAIN_RISE
+	var y: float
+	if s < RAIN_RISE_TIME:
+		var r: float = s / RAIN_RISE_TIME
+		y = from.y + RAIN_RISE * (1.0 - (1.0 - r) * (1.0 - r))
+	else:
+		y = lerpf(peak, to.y, clampf((s - RAIN_RISE_TIME) / RAIN_FALL_TIME, 0.0, 1.0))
+	var falling: float = clampf((s - RAIN_RISE_TIME) / RAIN_FALL_TIME, 0.0, 1.0)
+	# The sway and the rock die away as it settles.
+	var settle: float = 1.0 - smoothstep(0.85, 1.0, falling)
+	var sway: Vector3 = (plan["side"] as Vector3) * RAIN_SWAY * sin(s * TAU * 1.4) * settle
+	var spin: Basis = Basis(Vector3.UP, float(plan["turn"]) + s * 4.0 * settle)
+	var rock: Basis = Basis(plan["axis"], 0.9 * sin(s * TAU * 1.4 + 0.6) * settle)
+	return Transform3D(rock * spin, Vector3(drift.x, y, drift.z) + sway)
 
 static func _flyer(who: String, legs: Array, sink: bool, skim: bool, rng: RandomNumberGenerator) -> Dictionary:
 	var axis: Vector3 = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
@@ -888,6 +899,8 @@ static func flyer_at(plan: Dictionary, t: float) -> Dictionary:
 	var start: float = float(first[0])
 	if t < start:
 		return {"shown": false}
+	if plan.get("flutter", false):
+		return {"shown": true, "at": _flutter(plan, first[2], first[3], t - start)}
 	var flat: Basis = Basis(Vector3.UP, float(plan["turn"]))
 	var skim: bool = plan["skim"]
 	for n: int in legs.size():
@@ -1141,54 +1154,34 @@ static func noodle_cup() -> Node3D:
 	made._finish()
 	return made
 
-## PT15-15 (REVIEW): the cash cannon as a leaf blower, its muzzle `length`
-## along +Z from the origin (the line through the holding hand runs along +Z,
-## the palm 12 in): an orange motor housing hanging under the hand with a dark
-## intake at its back, a handle on top where the hand is, a black tube from the
-## housing's front rising to a flared nozzle at the muzzle, and an open hopper
-## over the housing's front with two bundles of `bundle_mesh` in it (none
-## without it). About 600 triangles without the bundles.
-static func cash_cannon(length: float, bundle_mesh: Mesh = null) -> Node3D:
-	var made: EndSet = EndSet.new()
-	made.name = "CashCannon"
-	var reach: float = maxf(length, 60.0)
-	var low: float = -CANNON_BELOW + 12.0
-	# The housing: an oval drum along Z, its back 4 behind the origin.
-	var drum: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(0.85, 1.0, 1.0)), Vector3(0.0, low, 14.0))
-	made._cylinder_scaled(&"blower", 12.0, 12.0, 36.0, drum)
-	made._cylinder(&"black_plastic", 10.0, 10.0, 1.2, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, low, -4.4)))
-	made._cylinder(&"grey_plastic", 6.0, 6.0, 1.6, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, low, -5.2)))
-	# The handle the hand holds, on two posts.
-	made._box(&"black_plastic", Vector3(3.6, 3.6, 22.0), Transform3D(Basis(), Vector3(0.0, 1.0, 12.0)))
-	for z: float in [2.5, 21.5]:
-		made._box(&"black_plastic", Vector3(3.2, 1.0 - (low + 12.0), 3.2), Transform3D(Basis(), Vector3(0.0, (1.0 + low + 12.0) * 0.5, z)))
-	# The tube from the housing's front up to the nozzle.
-	var nozzle_from: Vector3 = Vector3(0.0, 0.0, reach - 9.0)
-	made._tube(&"black_plastic", 5.4, 4.4, Vector3(0.0, low + 2.0, 30.0), nozzle_from)
-	made._tube(&"black_plastic", 4.4, 7.0, nozzle_from, Vector3(0.0, 0.0, reach))
-	made._cylinder(&"dark", 5.6, 5.6, 0.6, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.0, reach + 0.1)))
-	# The hopper: an open tray over the housing's front.
-	var hopper: Vector3 = Vector3(26.0, 13.0, 26.0)
-	var floor_y: float = low + 12.0
-	var middle: Vector3 = Vector3(0.0, floor_y + hopper.y * 0.5, 34.0)
-	made._box(&"blower_dark", Vector3(hopper.x, 1.5, hopper.z), Transform3D(Basis(), Vector3(0.0, floor_y + 0.75, middle.z)))
-	for side: float in [-1.0, 1.0]:
-		made._box(&"blower_dark", Vector3(1.5, hopper.y, hopper.z), Transform3D(Basis(), middle + Vector3(side * (hopper.x - 1.5) * 0.5, 0.0, 0.0)))
-		made._box(&"blower_dark", Vector3(hopper.x, hopper.y, 1.5), Transform3D(Basis(), middle + Vector3(0.0, 0.0, side * (hopper.z - 1.5) * 0.5)))
-	made._finish()
-	if bundle_mesh != null:
-		# Two bundles in it, long side along Z, the top one tipped up out of it.
-		var box: AABB = bundle_mesh.get_aabb()
-		var fit: float = (hopper.z - 4.0) / box.size.x
-		var lie: Basis = Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * fit)
-		var bottom: float = floor_y + 1.5 - box.position.y * fit
-		for row: Array in [[lie, Vector3(0.0, bottom, middle.z)],
-				[Basis(Vector3.RIGHT, deg_to_rad(-24.0)) * lie, Vector3(0.0, bottom + box.size.y * fit + 3.0, middle.z + 2.0)]]:
-			var cash: MeshInstance3D = MeshInstance3D.new()
-			cash.mesh = bundle_mesh
-			cash.transform = Transform3D(row[0], row[1])
-			cash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			made.add_child(cash)
+## PT18-4: one thrown note (the son's rain): a NOTE_SIZE card lying flat in the
+## XZ plane, its middle at the origin, both sides built (`_two_sided_card`) so
+## it wears `material` itself, the very cash material every bundle wears.
+static func note_card() -> Mesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w: float = NOTE_SIZE.x * 0.5
+	var h: float = NOTE_SIZE.y * 0.5
+	var corners: Array[Vector3] = [Vector3(-w, 0.0, h), Vector3(w, 0.0, h), Vector3(w, 0.0, -h), Vector3(-w, 0.0, -h)]
+	var uvs: Array[Vector2] = [Vector2(0.0, 0.8), Vector2(1.0, 0.8), Vector2(1.0, 0.0), Vector2(0.0, 0.0)]
+	_two_sided_card(tool, Basis(), corners, uvs)
+	return tool.commit()
+
+## PT18-4: the bundle the son holds on his left palm while he makes it rain:
+## `bundle_mesh` as it is (its surfaces keep the dressed, shared cash
+## materials), its bottom middle at the origin, long side along X. Null without
+## the model.
+static func held_bundle(bundle_mesh: Mesh) -> Node3D:
+	if bundle_mesh == null:
+		return null
+	var made: Node3D = Node3D.new()
+	made.name = "HeldBundle"
+	var cash: MeshInstance3D = MeshInstance3D.new()
+	cash.mesh = bundle_mesh
+	var box: AABB = bundle_mesh.get_aabb()
+	cash.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
+	cash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.add_child(cash)
 	return made
 
 ## PT13-5: the losers' daughter's toasting stick, `length` long along +Z from
@@ -1341,19 +1334,19 @@ func _luxury() -> void:
 		in_tub.material_override = _bundle_material
 	add_child(in_tub)
 	# PT17-5: no cash rain (the storyboard has none; it fell through W-A's lens).
-	# PT13-5: the bundles the winners fling, fire and skim (`flyers`), one
-	# multimesh; each is parked out of sight until it is thrown and once sunk.
+	# PT13-5 / PT18-4: the notes the winners' son throws (`flyers`), one
+	# multimesh of note cards in the shared cash material; each is parked out of
+	# sight until it is thrown.
 	_flyer_plan = flyers(kind, _slots)
 	if not _flyer_plan.is_empty():
 		_flyers = MultiMeshInstance3D.new()
 		_flyers.name = "Flyers"
 		var flying: MultiMesh = MultiMesh.new()
 		flying.transform_format = MultiMesh.TRANSFORM_3D
-		flying.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+		flying.mesh = note_card()
 		flying.instance_count = _flyer_plan.size()
 		_flyers.multimesh = flying
-		if _bundle_material != null:
-			_flyers.material_override = _bundle_material
+		_flyers.material_override = ArtTheme.current().cash
 		_flyers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The parked ones are far below: never cull the lot by its huge AABB.
 		_flyers.custom_aabb = AABB(Vector3(-1500.0, -100.0, -1500.0), Vector3(3000.0, 1600.0, 3000.0))

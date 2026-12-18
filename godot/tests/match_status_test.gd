@@ -1891,11 +1891,11 @@ func _test_end_paths() -> void:
 	for row: Array in [[1, [0]], [2, [0, 1]], [3, [0, 1, 2]], [4, [0, 1, 2, 3]]]:
 		_count(EndSet.roles_for(row[0]) == row[1], "roles for %d: %s" % [row[0], EndSet.roles_for(row[0])])
 	_test_end_bodies()
-	# PT17-5: the bundles in flight, per family size: only the winners' son's
-	# blower (slot 3, 4v4), every bundle blown in the scene, over the fence
-	# (FENCE_CLEAR high where it crosses FENCE_X) and gone in the losers' yard;
-	# none in the pool.
-	var expect: Dictionary = {2: [], 3: [], 4: ["blower"]}
+	# PT18-4: what flies, per family size: only the single notes the winners'
+	# son flicks up (slot 3, 4v4), every one thrown in the scene, landing on
+	# open lawn (not in the pool, on a prop or by a family spot) and staying
+	# there, flat on the lawn once it has landed.
+	var expect: Dictionary = {2: [], 3: [], 4: ["rain"]}
 	var keep: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
 	for slots: int in [2, 3, 4]:
 		var seen: Dictionary = {}
@@ -1908,17 +1908,15 @@ func _test_end_paths() -> void:
 			var where: int = EndSet.landing(Vector2(end.x, end.z), keep)
 			if (start < 0.0 or start > EndSet.WIN_SCENE) and bad == "":
 				bad = "%s's thrown at %.2f s" % [plan["who"], start]
-			if where != 3 and bad == "":
-				bad = "%s's lands this side of the fence at %s" % [plan["who"], end]
-			if (bool(plan["sink"]) or not bool(plan.get("gone", false))) and bad == "":
-				bad = "%s's sinks %s / stays %s" % [plan["who"], plan["sink"], not plan.get("gone", false)]
-			# Its height where it crosses the fence line.
-			var leg: Array = legs[legs.size() - 1]
-			var from: Vector3 = leg[2]
-			var u: float = (EndSet.FENCE_X - from.x) / maxf((leg[3] as Vector3).x - from.x, 0.001)
-			var over: float = from.lerp(leg[3], u).y + float(leg[4]) * 4.0 * u * (1.0 - u)
-			if (u <= 0.0 or u >= 1.0 or over < EndSet.FENCE_CLEAR) and bad == "":
-				bad = "%s's crosses the fence %.0f high (u %.2f)" % [plan["who"], over, u]
+			if where != 1 and bad == "":
+				bad = "%s's lands off open lawn (%d) at %s" % [plan["who"], where, end]
+			if (bool(plan["sink"]) or bool(plan.get("gone", false))) and bad == "":
+				bad = "%s's sinks %s / is gone %s" % [plan["who"], plan["sink"], plan.get("gone", false)]
+			var landed: Dictionary = EndSet.flyer_at(plan, start + EndSet.RAIN_RISE_TIME + EndSet.RAIN_FALL_TIME + 0.5)
+			var lying: Transform3D = landed.get("at", Transform3D())
+			if (not landed["shown"] or absf(lying.origin.y - end.y) > 0.01 or lying.basis.y.dot(Vector3.UP) < 0.999) \
+					and bad == "":
+				bad = "%s's not lying flat where it landed: %s" % [plan["who"], lying]
 		var who: Array = seen.keys()
 		who.sort()
 		var want: Array = expect[slots]
@@ -2011,15 +2009,15 @@ func _test_end_bodies() -> void:
 				if _boxes_meet(body, thing, 0.0) and lying == "":
 					lying = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
 	_count(lying == "", "luxury: lying on the pile %s" % lying)
-	# PT17-5: the fanning mom and the son with his blower (body and blower) 5 cm
-	# clear of every prop, pile, the pool and the dad at every sample (the
-	# daughter is in the tub: `_test_end_paths`).
+	# PT17-5: the fanning mom and the son making it rain (PT18-4) 5 cm clear of
+	# every prop, pile, the pool and the dad at every sample (the daughter is in
+	# the tub: `_test_end_paths`).
 	var worst: String = ""
 	for n: int in 61:
 		var t: float = scene * n / 60.0
 		var others: Array[Dictionary] = placed.duplicate()
 		others.append_array(EndSet.role_body(&"money_angel", EndSet.role_time(&"money_angel", t), H))
-		for role: StringName in [&"fan_dance", &"blower_fence"]:
+		for role: StringName in [&"fan_dance", &"make_rain"]:
 			var slot: int = EndSet.LUXURY_ROLES.find(role)
 			for body: Dictionary in EndSet.role_body(role, t, EndSet.SLOT_HEIGHTS[slot]):
 				for thing: Dictionary in others:

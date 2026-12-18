@@ -9,11 +9,6 @@
     "loop": false,
     "stride_speed": 0.0
   },
-  "cannon": {
-    "length": 2.5,
-    "loop": true,
-    "stride_speed": 0.0
-  },
   "carry_crouch_idle": {
     "length": 0.033,
     "loop": false,
@@ -131,6 +126,11 @@
   },
   "lounge": {
     "length": 1.667,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "make_rain": {
+    "length": 0.6,
     "loop": true,
     "stride_speed": 0.0
   },
