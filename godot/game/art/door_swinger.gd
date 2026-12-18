@@ -24,6 +24,9 @@ const FRONT_TRIS: int = 1100
 ## The front model's frame jambs (|x| past this in the model) are dropped: the
 ## shell's casing frames the opening.
 const FRONT_JAMB_X: float = 92.5
+## A front-model triangle reaching past this either side of the middle belongs
+## to neither leaf (the frame's head and sill).
+const FRONT_MIDDLE: float = 3.0
 ## The leaf model's depth, scaled (its slab is 11 thick, handles 22 across).
 const LEAF_DEPTH_SCALE: float = 0.7
 ## Gaps: off the floor, under the head, at each jamb and between the leaves.
@@ -75,6 +78,9 @@ class Door:
 	var leaves: Array[Leaf] = []
 
 var _doors: Array[Door] = []
+## `--door-slow=N` (captures only): the springs run N times slower, so a frame
+## can catch a leaf part way (a stand-in's first frames hitch past a real swing).
+var _rate_scale: float = 1.0
 
 ## The doors for `level`'s doorways, or null when the level has none.
 static func build(level: MatchLevel, theme: ArtTheme) -> Node3D:
@@ -86,14 +92,16 @@ static func build(level: MatchLevel, theme: ArtTheme) -> Node3D:
 	return made
 
 func _build(level: MatchLevel, theme: ArtTheme) -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--door-slow=") and float(arg.get_slice("=", 1)) > 0.0:
+			_rate_scale = 1.0 / float(arg.get_slice("=", 1))
 	var leaf_mesh: Mesh = _first_mesh(LEAF_MODEL)
 	if leaf_mesh != null:
 		leaf_mesh = ModelLod.reduced(leaf_mesh, LEAF_TRIS)
 	var front_mesh: Mesh = _first_mesh(FRONT_MODEL)
 	var front_halves: Array[Mesh] = []
 	if front_mesh != null:
-		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))
-	var defs: LevelDef = level.level
+		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))	var defs: LevelDef = level.level
 	for i: int in defs.doorways.size():
 		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
 		if kind == &"window":
@@ -254,7 +262,7 @@ func _swing(door: Door, feet: PackedVector3Array, delta: float) -> void:
 		if _blocked(leaf, side_dir, target, on_floor):
 			leaf.speed = 0.0
 			continue
-		var rate: float = OPEN_RATE if target > leaf.amount else CLOSE_RATE
+		var rate: float = (OPEN_RATE if target > leaf.amount else CLOSE_RATE) * _rate_scale
 		var left: float = delta
 		while left > 0.0:
 			var dt: float = minf(left, STEP)
@@ -302,6 +310,10 @@ static func _halves(mesh: Mesh) -> Array[Mesh]:
 				var b: Vector3 = verts[indices[t + 1]]
 				var c: Vector3 = verts[indices[t + 2]]
 				if absf(a.x) >= FRONT_JAMB_X and absf(b.x) >= FRONT_JAMB_X and absf(c.x) >= FRONT_JAMB_X:
+					continue
+				# Round 1: the frame's head and sill run across both leaves; in one
+				# half they doubled its box and drew that leaf at half its width.
+				if minf(a.x, minf(b.x, c.x)) < -FRONT_MIDDLE and maxf(a.x, maxf(b.x, c.x)) > FRONT_MIDDLE:
 					continue
 				if ((a.x + b.x + c.x) > 0.0) != (right == 1):
 					continue
