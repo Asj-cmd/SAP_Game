@@ -75,6 +75,11 @@ const END_PALM_HALF: float = 1.7
 ## the dad's right palm (over his eyes) and END_TEAR_AHEAD in front of it.
 const END_TEAR_UNDER: float = 5.0
 const END_TEAR_AHEAD: float = 2.5
+## PT18-4: the winners' dad's chains sit this far (cm) in front of his chest's
+## skin; his watch band's middle this far (cm, for a 180 cm body) up the forearm
+## from the wrist joint.
+const END_CHAIN_OUT: float = 1.2
+const END_WATCH_BACK: float = 3.0
 
 ## `--end-after=S` (PT13-1, debug): S seconds into play the end sequence starts as
 ## if this seat's family had won the feud (as the "end" capture does), and the
@@ -363,7 +368,7 @@ func _end_bundle_mesh() -> Mesh:
 ## sits, sunglasses on every winner (shot 1), and what its role holds (PT17-5:
 ## the dad's noodle cup and his price tag, the piggy bank and its coin, the fan
 ## of notes, the bundle the son makes it rain from, the toasting stick). A moving role is placed at its
-## pose for the scene's start. A PHOTO_ROLE figure stands in the family photo.
+## pose for the scene's start. A PHOTO_ROLES figure stands in the family photo.
 func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSet, shot: int,
 		bundle: Mesh = null) -> void:
 	var holder: Node3D = main.drawing._figure_instance(team, null, slot)
@@ -393,7 +398,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	var skeleton: Skeleton3D = found[0] as Skeleton3D if not found.is_empty() else null
 	var cast: Dictionary = {"holder": holder, "art": art, "player": player, "role": role,
 		"shot": shot, "heading": heading, "skeleton": skeleton, "set": made, "height": height,
-		"bundle": null, "extras": [] as Array[Dictionary], "photo": role == EndSet.PHOTO_ROLE,
+		"bundle": null, "extras": [] as Array[Dictionary], "photo": EndSet.is_photo(role),
 		"from": _end_shot_start(shot, slot), "slot": slot}
 	_end_cast.append(cast)
 	if role == &"money_angel":
@@ -416,7 +421,10 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	if skeleton == null:
 		return
 	if shot == 1:
-		_end_attach_glasses(cast)
+		# PT18-4: the winners' dad (slot 0) in his bling: big shades, chains, watch.
+		_end_attach_glasses(cast, slot == 0)
+		if slot == 0:
+			_end_attach_bling(cast)
 	var palm: Callable = func(side: String) -> Vector3:
 		# The middle of a palm (between the wrist and the knuckles), world.
 		var wrist: int = skeleton.find_bone("hand_" + side)
@@ -495,7 +503,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 				coin.visible = false
 				(cast["extras"] as Array[Dictionary]).append({"node": coin, "bone": -1, "coin_from": from,
 					"coin_at": drop, "ground": stand.origin.y})
-		&"fan_dance", &"photo":
+		&"fan_dance", &"photo_fan", &"photo_present":
 			# A fan of notes in the right hand, its face to the front.
 			var at: Vector3 = palm.call("r")
 			if at != Vector3.INF:
@@ -543,12 +551,44 @@ func _end_sit_measure(holder: Node3D, player: AnimationPlayer, skeleton: Skeleto
 ## Sunglasses on a cast figure's face: the front of the face at eye level is
 ## found in the body's rest mesh (the nearest-the-front vertex in a band at eye
 ## height near the midline), and the glasses ride the head bone from there.
-func _end_attach_glasses(cast: Dictionary) -> void:
+func _end_attach_glasses(cast: Dictionary, big: bool = false) -> void:
 	var meshes: Array[Node] = (cast["art"] as Node3D).find_children("*", "MeshInstance3D", true, false)
 	if meshes.is_empty() or (meshes[0] as MeshInstance3D).mesh == null:
 		return
 	var tall: float = (meshes[0] as MeshInstance3D).mesh.get_aabb().size.y
-	_end_attach_front(cast, &"Head", END_EYE_SHARE, EndSet.sunglasses(tall * END_HEAD_SHARE))
+	_end_attach_front(cast, &"Head", END_EYE_SHARE, EndSet.sunglasses(tall * END_HEAD_SHARE, big))
+
+## PT18-4 (REVIEW): the winners' dad's gold chains on the front of his chest
+## (their ends at the base of his neck, riding the upper spine) and his gold
+## watch round his left wrist (riding the forearm), as he stands at its start.
+func _end_attach_bling(cast: Dictionary) -> void:
+	var skeleton: Skeleton3D = cast["skeleton"]
+	var height: float = cast["height"]
+	var s: float = height / GameMain.ACTOR_HEIGHT
+	var neck: int = skeleton.find_bone("neck_01")
+	var chest: int = skeleton.find_bone("spine_03")
+	var meshes: Array[Node] = (cast["art"] as Node3D).find_children("*", "MeshInstance3D", true, false)
+	if neck >= 0 and chest >= 0 and not meshes.is_empty() and (meshes[0] as MeshInstance3D).mesh != null:
+		var tall: float = (meshes[0] as MeshInstance3D).mesh.get_aabb().size.y
+		var unit: float = maxf(skeleton.global_transform.basis.get_scale().x, 0.0001)
+		var drop: float = (EndSet.BLING_CHAINS[0].y + EndSet.BLING_CHAINS[0].z) * s / unit
+		var share: float = (skeleton.get_bone_global_rest(neck).origin.y - drop
+			- skeleton.get_bone_global_rest(chest).origin.y) / maxf(tall, 0.001)
+		_end_attach_front(cast, &"spine_03", share, EndSet.gold_chains(height), END_CHAIN_OUT, true)
+	var lower: int = skeleton.find_bone("lowerarm_l")
+	var wrist: int = skeleton.find_bone("hand_l")
+	if lower < 0 or wrist < 0:
+		return
+	var elbow_at: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(lower).origin
+	var wrist_at: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(wrist).origin
+	var along: Vector3 = (wrist_at - elbow_at).normalized()
+	var face: Vector3 = Vector3.UP - along * along.dot(Vector3.UP)
+	if face.length() < 0.1:
+		face = (cast["holder"] as Node3D).global_transform.basis.z
+	face = (face - along * along.dot(face)).normalized()
+	var band: Basis = Basis(along.cross(face), along, face)
+	_end_attach_at(cast, EndSet.gold_watch(EndSet.BLING_WRIST * s), &"lowerarm_l",
+		Transform3D(band, wrist_at - along * END_WATCH_BACK * s))
 
 ## `prop` (facing +Z) on the front of a cast figure's body at the height of bone
 ## `bone_name` + `up_share` of its rest height, `out` cm in front of the skin,
@@ -626,6 +666,10 @@ func _animate_end_cast() -> void:
 	var photo: bool = EndSequence.shot_name(EndSequence.shot_at(t, _end_plan), _end_plan) == &"PHOTO" or on_page
 	if _photo_wall != null:
 		_photo_wall.visible = photo
+	# PT18-4: the cash pyramid stands with the row (gone behind the page, as they are).
+	for made: EndSet in _end_sets:
+		if made.photo_pyramid_node != null:
+			made.photo_pyramid_node.visible = photo and not on_page
 	for cast: Dictionary in _end_cast:
 		if int(cast["shot"]) == 1:
 			_end_show(cast, bool(cast["photo"]) == photo and not on_page)

@@ -139,6 +139,26 @@
     "loop": true,
     "stride_speed": 0.0
   },
+  "photo_cross": {
+    "length": 2.5,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "photo_fan": {
+    "length": 2.5,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "photo_hips": {
+    "length": 2.5,
+    "loop": true,
+    "stride_speed": 0.0
+  },
+  "photo_present": {
+    "length": 2.5,
+    "loop": true,
+    "stride_speed": 0.0
+  },
   "piggy": {
     "length": 1.2,
     "loop": true,
@@ -146,11 +166,6 @@
   },
   "pitch": {
     "length": 2.933,
-    "loop": true,
-    "stride_speed": 0.0
-  },
-  "show_fan": {
-    "length": 2.5,
     "loop": true,
     "stride_speed": 0.0
   },

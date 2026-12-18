@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1128 # +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1132 # +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the blower rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -909,7 +909,7 @@ func _test_stride_rule() -> void:
 	for scale: float in [145.0 / 180.0, 1.0]:
 		var rate: float = FigureAnimator.rate_for(stride.call(&"jog"), 440.0, scale)
 		_count(rate > 0.6 and rate < 1.4, "stride rule: the match jog at scale %.2f plays x%.2f" % [scale, rate])
-	var every_role: Array[StringName] = [EndSet.PHOTO_ROLE]
+	var every_role: Array[StringName] = EndSet.PHOTO_ROLES.duplicate()
 	every_role.append_array(EndSet.SQUALOR_ROLES)
 	every_role.append_array(EndSet.LUXURY_ROLES)
 	for role: StringName in every_role:

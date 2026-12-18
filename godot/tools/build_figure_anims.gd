@@ -151,9 +151,15 @@ const CLIPS: Array[Dictionary] = [
 	# The winners' daughter in the gold tub: seated (EndSet tips her back), both
 	# hands behind her head, elbows out.
 	{"name": "lounge", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "arms": "lounge"},
-	# The family photo: standing, a fan of notes held up in the right hand in front
-	# of the chest (the left arm keeps the idle's).
-	{"name": "show_fan", "src": "Idle_Loop", "loop": true, "arms": "show_fan"},
+	# PT18-4 (REVIEW): the family photo, one swagger pose per member
+	# (EndSet.PHOTO_ROLES): the dad's hands on his hips (his chains and watch on
+	# show), the mom's fan of notes held high (left hand on her hip), the
+	# daughter's arms crossed, the son's fan at his chest and his left hand out,
+	# palm up, presenting the cash pyramid beside him.
+	{"name": "photo_hips", "src": "Idle_Loop", "loop": true, "arms": "photo_hips"},
+	{"name": "photo_fan", "src": "Idle_Loop", "loop": true, "arms": "photo_fan"},
+	{"name": "photo_cross", "src": "Idle_Loop", "loop": true, "arms": "photo_cross"},
+	{"name": "photo_present", "src": "Idle_Loop", "loop": true, "arms": "photo_present"},
 	# Winners' son skimming bundles across the pool: a sidearm throw every 1.2 s
 	# (EndSet.SKIM_EVERY; the bundle leaves the hand at EndSet.SKIM_RELEASE).
 	{"name": "skim", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 1.2, "lean": "skim",
@@ -684,13 +690,42 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 			_solve_arm(bones, side, hand, sides[side] - up * 0.6, piggy, (fwd + up * 0.35).normalized(),
 				sides[side], -sides[side])
 		poses["piggy_down" if low else "piggy_up"] = piggy
-	# SHOW_FAN (partial, the right arm): the hand in front of the right side of
-	# the chest at shoulder height, fingers up, the fan facing forward.
+	# PT18-4, the photo's swagger poses (full: both arms). The right hand holding
+	# the fan in front of the right side of the chest at shoulder height, fingers
+	# up, the fan facing forward (PT17-5's show_fan); a hand on its hip, fingers
+	# forward and down, the palm on the waist, the elbow out.
+	_bend_into(bones, stand, 0.0)
 	var shoulder_fan: Vector3 = _at(bones, "upperarm_r")
-	var show: Dictionary = {"partial": true}
-	_solve_arm(bones, "r", shoulder_fan + fwd * 0.3 - up * 0.08 - sides["r"] * 0.02, sides["r"] - up, show,
+	var hips: Vector3 = _at(bones, "pelvis")
+	var on_hip: Callable = func(side: String, into: Dictionary) -> void:
+		_solve_arm(bones, side, hips + up * 0.09 + sides[side] * 0.19 - fwd * 0.02, sides[side] - fwd * 0.35 - up * 0.2,
+			into, (fwd * 0.5 - up * 0.85).normalized(), sides[side], -sides[side])
+	var photo_hips: Dictionary = {}
+	on_hip.call("l", photo_hips)
+	on_hip.call("r", photo_hips)
+	poses["photo_hips"] = photo_hips
+	# The fan held high: the right hand over the head and out a little.
+	var photo_fan: Dictionary = {}
+	on_hip.call("l", photo_fan)
+	_solve_arm(bones, "r", shoulder_fan + (up * 0.9 + sides["r"] * 0.3 + fwd * 0.12) * reach, sides["r"] - fwd * 0.2,
+		photo_fan, (up + fwd * 0.1).normalized(), sides["r"], -fwd)
+	poses["photo_fan"] = photo_fan
+	# Arms crossed: each hand on the other arm's upper arm in front of the chest,
+	# the right forearm over the left.
+	var across: Vector3 = (_at(bones, "upperarm_l") + _at(bones, "upperarm_r")) * 0.5 - up * 0.17
+	var photo_cross: Dictionary = {}
+	_solve_arm(bones, "l", across + fwd * 0.16 + sides["r"] * 0.11, sides["l"] - up * 0.7 + fwd * 0.2, photo_cross,
+		(sides["r"] + up * 0.15).normalized())
+	_solve_arm(bones, "r", across + fwd * 0.21 + sides["l"] * 0.11 + up * 0.04, sides["r"] - up * 0.7 + fwd * 0.2,
+		photo_cross, (sides["l"] + up * 0.15).normalized())
+	poses["photo_cross"] = photo_cross
+	# The fan at the chest and the left hand out to his left, palm up.
+	var photo_present: Dictionary = {}
+	_solve_arm(bones, "r", shoulder_fan + fwd * 0.3 - up * 0.08 - sides["r"] * 0.02, sides["r"] - up, photo_present,
 		(up + fwd * 0.15).normalized(), sides["r"], -fwd)
-	poses["show_fan"] = show
+	_solve_arm(bones, "l", _at(bones, "upperarm_l") + (sides["l"] * 0.72 - up * 0.42 + fwd * 0.4) * reach,
+		sides["l"] - up * 0.8, photo_present, _carry_hand_aim(fwd, sides["l"]), sides["l"])
+	poses["photo_present"] = photo_present
 	# LOUNGE (seated): both hands behind the head, elbows out to the sides.
 	_bend_into(bones, sit, 0.0, true)
 	var nape: Vector3 = _at(bones, "Head")

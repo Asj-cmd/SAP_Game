@@ -49,15 +49,26 @@ enum Kind { SQUALOR, LUXURY }
 ## the daughter lounges in the gold tub full of cash, hands behind her head (W-B);
 ## the son makes it rain, flicking single notes up off a bundle in his hand
 ## (W-B; PT18-4, replacing PT17-5's gadget that sent bundles over the fence).
-## Then every winner stands in a row for the family photo (PHOTO_ROLE). Where
+## Then every winner stands in a row for the family photo (PHOTO_ROLES). Where
 ## they are is `pose_at` (a pure function of the scene's time), what they play `clip_at`.
 const SQUALOR_ROLES: Array[StringName] = [&"noodle_sob", &"yard_sale", &"piggy_shake", &"toast_noodle"]
 const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"fan_dance", &"tub_lounge", &"make_rain"]
 ## The family photo: every winner in a row in front of their house, facing the
-## camera, a fan of notes held up (PHOTO_SPOTS by slot).
-const PHOTO_ROLE: StringName = &"photo"
+## camera (PHOTO_SPOTS by slot). PT18-4 (REVIEW): each in its own swagger pose,
+## its role (and clip) by slot: the dad's hands on his hips, the mom's fan held
+## high, the daughter's arms crossed, the son presenting the cash pyramid
+## (PHOTO_PYRAMID) beside him, his fan at his chest. PHOTO_FANS hold a fan.
+const PHOTO_ROLES: Array[StringName] = [&"photo_hips", &"photo_fan", &"photo_cross", &"photo_present"]
+const PHOTO_FANS: Array[StringName] = [&"photo_fan", &"photo_present"]
 const PHOTO_SPOTS: Array[Vector2] = [Vector2(0, -300), Vector2(95, -300), Vector2(-90, -300), Vector2(185, -300)]
 const PHOTO_FACE: Vector2 = Vector2(0, 1)
+## PT18-4: the photo's cash pyramid, only in the photo: PHOTO_PYRAMID_LAYERS rows
+## of bundles (4-3-2-1, each row PHOTO_PYRAMID_DEEP bundles deep), its base's
+## middle at PHOTO_PYRAMID_AT (set x, z), right of the son and in front of the
+## dad's bed pile; turned so the bundles' "100" reads upright from the camera.
+const PHOTO_PYRAMID_AT: Vector2 = Vector2(306.0, -262.0)
+const PHOTO_PYRAMID_LAYERS: int = 4
+const PHOTO_PYRAMID_DEEP: int = 2
 ## The drawn heights the pure paths and bundle plans assume per slot (STYLE.md
 ## §2.2: dad, mom, elder child, younger child).
 const SLOT_HEIGHTS: Array[float] = [180.0, 176.0, 160.0, 145.0]
@@ -118,12 +129,22 @@ const RAIN_NOTE_LIFT: float = 0.4
 ## The gold tub (Kenney bathtub, its long side along x) and the daughter in it:
 ## her hips TUB_HIP_BACK in from its +x end, her body tipped back TUB_RECLINE
 ## degrees about the hips, the bundles' bottoms TUB_FILL under the rim (their
-## tops just over it).
+## tops just over it). PT18-4: sitting up more (38 -> 24 degrees) over a lower
+## fill (12 -> 16 under), so her head, shoulders and arms clear the rim in W-B.
 const TUB_AT: Vector2 = Vector2(760, 230)
 const TUB_SCALE: float = 1.35
 const TUB_HIP_BACK: float = 42.0
-const TUB_RECLINE: float = 38.0
-const TUB_FILL: float = 12.0
+const TUB_RECLINE: float = 24.0
+const TUB_FILL: float = 16.0
+## PT18-4 (REVIEW): the winners' dad's bling (`gold_chains`, `gold_watch`, the big
+## `sunglasses`), on him in W-A and the photo. BLING_CHAINS per chain (cm at 180
+## tall): half width, depth of the U, its lowest point over the long one's;
+## BLING_CHEST_BACK how far the ends bend back with the chest; BLING_LENS how much
+## bigger his lenses are; BLING_WRIST the watch band's radius.
+const BLING_CHAINS: Array[Vector3] = [Vector3(9.0, 17.0, 0.0), Vector3(7.0, 11.0, 6.0)]
+const BLING_CHEST_BACK: float = 5.0
+const BLING_LENS: float = 1.3
+const BLING_WRIST: float = 3.3
 ## The fan of notes (the winners' mom, every winner in the photo): NOTE_FAN
 ## notes each NOTE_SIZE (cm), spread NOTE_SPREAD degrees, pinned at the bottom.
 const NOTE_FAN: int = 5
@@ -401,6 +422,8 @@ var kind: Kind = Kind.SQUALOR
 var spots: Array[Dictionary] = []
 ## PT17-5 (LUXURY): per slot, where it stands for the family photo (same form).
 var photo_spots: Array[Dictionary] = []
+## PT18-4 (LUXURY): the photo's cash pyramid, hidden until the photo.
+var photo_pyramid_node: MultiMeshInstance3D = null
 
 var _materials: Dictionary[StringName, Material] = {}
 var _tools: Dictionary[StringName, SurfaceTool] = {}
@@ -444,7 +467,7 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 			"face": face, "role": roles[i]})
 		if set_kind == Kind.LUXURY:
 			var photo: Transform3D = made.transform * photo_pose(i)
-			made.photo_spots.append({"at": photo.origin, "face": photo.basis.z, "role": PHOTO_ROLE})
+			made.photo_spots.append({"at": photo.origin, "face": photo.basis.z, "role": PHOTO_ROLES[clampi(i, 0, PHOTO_ROLES.size() - 1)]})
 	if set_kind == Kind.SQUALOR:
 		made._squalor()
 	else:
@@ -492,8 +515,8 @@ static func clip_for(role: StringName) -> StringName:
 			return &"lounge"
 		&"make_rain":
 			return &"make_rain"
-		PHOTO_ROLE:
-			return &"show_fan"
+		&"photo_hips", &"photo_fan", &"photo_cross", &"photo_present":
+			return role
 	return &"idle"
 
 ## True for a role that sits on a seat fitted to the body's `sit` clip (the
@@ -504,7 +527,25 @@ static func sits(role: StringName) -> bool:
 ## True for a role whose figure the sequence places every frame (`pose_at`); a
 ## sitting or lounging role stays where `dress_role` put it.
 static func moves(role: StringName) -> bool:
-	return not sits(role) and role != &"tub_lounge" and role != PHOTO_ROLE
+	return not sits(role) and role != &"tub_lounge" and not is_photo(role)
+
+## PT18-4: true for a role that stands in the family photo (PHOTO_ROLES).
+static func is_photo(role: StringName) -> bool:
+	return PHOTO_ROLES.has(role)
+
+## PT18-4: the photo's cash pyramid (set frame), each bundle's bottom middle:
+## rows of PHOTO_PYRAMID_LAYERS, PHOTO_PYRAMID_LAYERS - 1, ... 1 bundles side by
+## side along x, every row PHOTO_PYRAMID_DEEP deep, PILE_GAP / LAYER_GAP apart.
+static func photo_pyramid(bundle: Vector3 = BUNDLE_SIZE) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for layer: int in PHOTO_PYRAMID_LAYERS:
+		var count: int = PHOTO_PYRAMID_LAYERS - layer
+		for i: int in count:
+			for j: int in PHOTO_PYRAMID_DEEP:
+				out.append(Vector3(PHOTO_PYRAMID_AT.x + (i - (count - 1) * 0.5) * (bundle.x + PILE_GAP),
+					layer * (bundle.y + LAYER_GAP),
+					PHOTO_PYRAMID_AT.y + (j - (PHOTO_PYRAMID_DEEP - 1) * 0.5) * (bundle.z + PILE_GAP)))
+	return out
 
 ## What a role's figure plays `t` seconds into its scene: {clip, at (seconds
 ## into the clip, not wrapped)}. Nobody walks or runs in the PT17-5 ending (a
@@ -950,16 +991,70 @@ static func keep_clear_points() -> Array[Vector2]:
 ## Sunglasses for a head (PT6-11, every winner): two dark lenses, a bridge and
 ## two arms, sized from `head` (the head's width). Origin between the lenses,
 ## lenses facing +Z, arms back along -Z.
-static func sunglasses(head: float) -> Node3D:
+## PT18-4 (REVIEW): `big` is the winners' dad's pair: lenses BLING_LENS times
+## as large and taller, with a gold bar along their tops.
+static func sunglasses(head: float, big: bool = false) -> Node3D:
 	var made: EndSet = EndSet.new()
 	made.name = "Sunglasses"
-	var lens: Vector3 = Vector3(head * 0.36, head * 0.2, head * 0.05)
+	var grow: float = BLING_LENS if big else 1.0
+	var lens: Vector3 = Vector3(head * 0.36 * grow, head * 0.2 * grow * (1.15 if big else 1.0), head * 0.05)
+	var apart: float = head * 0.22 * grow
 	for side: float in [-1.0, 1.0]:
-		made._box(&"shades", lens, Transform3D(Basis(), Vector3(side * head * 0.22, 0.0, 0.0)))
+		made._box(&"shades", lens, Transform3D(Basis(), Vector3(side * apart, 0.0, 0.0)))
 		made._box(&"shades", Vector3(head * 0.035, head * 0.05, head * 0.62),
-			Transform3D(Basis(), Vector3(side * head * 0.42, head * 0.04, -head * 0.3)))
+			Transform3D(Basis(), Vector3(side * maxf(head * 0.42, apart + lens.x * 0.5), head * 0.04, -head * 0.3)))
 	made._box(&"shades", Vector3(head * 0.12, head * 0.04, head * 0.04),
 		Transform3D(Basis(), Vector3(0.0, head * 0.05, 0.0)))
+	if big:
+		made._box(&"gold", Vector3(apart * 2.0 + lens.x, head * 0.035, head * 0.06),
+			Transform3D(Basis(), Vector3(0.0, lens.y * 0.5, head * 0.01)))
+	made._finish()
+	return made
+
+## PT18-4 (REVIEW): the winners' dad's two gold chains, for a figure `height`
+## tall: each a U of small gold links from the base of his neck down over his
+## chest and up again, the long one with a round gold medallion. The origin is
+## the front of his chest at the long chain's lowest point, facing +Z; the
+## chains' ends are BLING_CHAINS' depth up and bend back with the chest.
+static func gold_chains(height: float) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "GoldChains"
+	var s: float = height / 180.0
+	for row: Vector3 in BLING_CHAINS:
+		var wide: float = row.x * s
+		var deep: float = row.y * s
+		var lift: float = row.z * s
+		var points: Array[Vector3] = []
+		var steps: int = 26
+		for i: int in steps + 1:
+			var a: float = lerpf(-PI * 0.5, PI * 0.5, float(i) / steps)
+			points.append(Vector3(wide * sin(a), lift + deep * (1.0 - cos(a)), -BLING_CHEST_BACK * s * sin(a) * sin(a)))
+		for i: int in steps:
+			var from: Vector3 = points[i]
+			var to: Vector3 = points[i + 1]
+			var link: Basis = Basis.looking_at(to - from, Vector3.BACK)
+			made._box(&"gold", Vector3(0.9, 0.9, from.distance_to(to) * 1.05) * maxf(s, 0.8),
+				Transform3D(link, (from + to) * 0.5))
+	# The medallion on the long chain's lowest link.
+	made._cylinder(&"gold", 2.4 * s, 2.4 * s, 0.6, Transform3D(Basis(Vector3.RIGHT, PI * 0.5),
+		Vector3(0.0, -2.2 * s, 0.4)))
+	made._finish()
+	return made
+
+## PT18-4 (REVIEW): the winners' dad's gold watch, a band round his wrist:
+## `radius` round (cm), its axis along +Y (the forearm), a square gold face on
+## the band's +Z side.
+static func gold_watch(radius: float) -> Node3D:
+	var made: EndSet = EndSet.new()
+	made.name = "GoldWatch"
+	var links: int = 12
+	for i: int in links:
+		var a: float = TAU * i / links
+		var turn: Basis = Basis(Vector3.UP, a)
+		made._box(&"gold", Vector3(radius * TAU / links * 1.08, 1.8, 0.7),
+			Transform3D(turn, turn * Vector3(0.0, 0.0, radius)))
+	made._box(&"gold", Vector3(3.0, 3.0, 1.0), Transform3D(Basis(), Vector3(0.0, 0.0, radius + 0.6)))
+	made._box(&"dark", Vector3(2.2, 2.2, 0.2), Transform3D(Basis(), Vector3(0.0, 0.0, radius + 1.15)))
 	made._finish()
 	return made
 
@@ -1351,6 +1446,23 @@ func _luxury() -> void:
 		# The parked ones are far below: never cull the lot by its huge AABB.
 		_flyers.custom_aabb = AABB(Vector3(-1500.0, -100.0, -1500.0), Vector3(3000.0, 1600.0, 3000.0))
 		add_child(_flyers)
+	# PT18-4: the photo's cash pyramid (`photo_pyramid`), hidden until the photo
+	# (EndFlow shows it with the row).
+	var stacked: Array[Vector3] = photo_pyramid(_bundle_size)
+	var pyramid: MultiMesh = MultiMesh.new()
+	pyramid.transform_format = MultiMesh.TRANSFORM_3D
+	pyramid.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+	pyramid.instance_count = stacked.size()
+	for i: int in stacked.size():
+		pyramid.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI), stacked[i])
+			* Transform3D(Basis(), Vector3(0.0, -_bundle_aabb_bottom(), 0.0)))
+	photo_pyramid_node = MultiMeshInstance3D.new()
+	photo_pyramid_node.name = "PhotoPyramid"
+	photo_pyramid_node.multimesh = pyramid
+	if _bundle_material != null:
+		photo_pyramid_node.material_override = _bundle_material
+	photo_pyramid_node.visible = false
+	add_child(photo_pyramid_node)
 	advance(0.0)
 
 ## Every prop of this set's table (`props`), merged into its meshes.
