@@ -36,8 +36,9 @@ extends RefCounted
 ##                       room (0 = it never stashed one it was seen picking up)
 ##
 ## Per raid (PT10-8, `raids()`): when a look first sees ROUND_END, the raid's
-## number, its winner ("" drawn), the winner's lead and every family's banked
-## bundles.
+## number, its winner ("" drawn), the winner's lead, every family's banked
+## bundles and (PT19-8) how many ticks it was played: the ticks between looks whose
+## earlier look saw PLAYING (a guest that joined mid-raid counts from its first look).
 ##
 ## Reset when a feud starts: the first observation, a world whose tick went back,
 ## or leaving WAITING or MATCH_END (a rematch). Kept through MATCH_END.
@@ -96,6 +97,8 @@ var _rests_for: Dictionary[int, StringName] = {}
 var _round_of_last: int = 0
 ## One per raid ended, in order: {raid, winner, margin}.
 var _raids: Array[Dictionary] = []
+## PT19-8: ticks played in the raid under way.
+var _raid_ticks: int = 0
 ## PT15-4: bundle id -> the tick it was last picked up; actor id -> its quickest stash.
 var _picked_at: Dictionary[int, int] = {}
 var _getaway: Dictionary[int, int] = {}
@@ -114,6 +117,7 @@ func take_captures() -> Array[Dictionary]:
 func reset() -> void:
 	_captures.clear()
 	_raids.clear()
+	_raid_ticks = 0
 	_picked_at.clear()
 	_getaway.clear()
 	_counts.clear()
@@ -141,7 +145,8 @@ func stats_of(entity_id: int) -> Dictionary:
 
 ## The raids ended so far, in order: {raid: int, winner: StringName ("" drawn),
 ## margin: int (the winner's banked bundles minus the best other family's),
-## banked: {team id: int} (each family's banked bundles at the raid's end)}.
+## banked: {team id: int} (each family's banked bundles at the raid's end),
+## ticks: int (PT19-8: how long it was played)}.
 func raids() -> Array[Dictionary]:
 	return _raids.duplicate(true)
 
@@ -234,9 +239,13 @@ func observe(world: SimWorld) -> void:
 			_add(captor, &"busts")
 		_captures.append({&"victim": victim_id, &"captor": captor, &"tick": world.tick,
 			&"at": _position.get(victim_id, world.get_entity(victim_id).position)})
+	# PT19-8: the raid's length, every tick since a look that saw it played.
+	if _last_phase == SimWorld.MatchPhase.PLAYING:
+		_raid_ticks += ticks
 	# A raid ended.
 	if phase == SimWorld.MatchPhase.ROUND_END and _last_phase != SimWorld.MatchPhase.ROUND_END:
-		_raids.append(_raid_result(world))
+		_raids.append(_raid_result(world, _raid_ticks))
+		_raid_ticks = 0
 	# Stashed: another family's bundle comes to rest in one of the holder's cash rooms.
 	for bundle_id: int in world.sorted_entity_ids():
 		var bundle: SimEntity = world.get_entity(bundle_id)
@@ -325,9 +334,9 @@ func _captor_of(world: SimWorld, victim_id: int, ticks: int) -> int:
 	return best
 
 ## The raid that just ended: its number, winner, the winner's lead in banked
-## bundles over the best other family (0 for a draw) and (PT11-6) every family's
-## banked count at the raid's end.
-static func _raid_result(world: SimWorld) -> Dictionary:
+## bundles over the best other family (0 for a draw), (PT11-6) every family's
+## banked count at the raid's end and (PT19-8) the `ticks` it was played.
+static func _raid_result(world: SimWorld, ticks: int = 0) -> Dictionary:
 	var winner: StringName = world.round_winner
 	var margin: int = 0
 	var banked: Dictionary = {}
@@ -339,7 +348,8 @@ static func _raid_result(world: SimWorld) -> Dictionary:
 			if team_id != winner:
 				other_best = maxi(other_best, world.score_for(team_id))
 		margin = maxi(0, world.score_for(winner) - other_best)
-	return {&"raid": world.round_number, &"winner": winner, &"margin": margin, &"banked": banked}
+	return {&"raid": world.round_number, &"winner": winner, &"margin": margin, &"banked": banked,
+		&"ticks": ticks}
 
 func _remember(world: SimWorld) -> void:
 	for actor_id: int in world.actor_ids():

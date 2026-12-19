@@ -253,10 +253,11 @@ func _pose_screen(screen: String) -> void:
 				var a: StringName = main.level.teams[0].id
 				var b: StringName = main.level.teams[1].id if main.level.teams.size() > 1 else a
 				main._results.capture_raids = [
-					{&"raid": 1, &"winner": a, &"margin": 2, &"banked": {a: 5, b: 3}},
-					{&"raid": 2, &"winner": &"", &"margin": 0, &"banked": {a: 4, b: 4}},
-					{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}},
-					{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}},
+					# PT19-8: each with its playing time (a draw runs the full 3:00).
+					{&"raid": 1, &"winner": a, &"margin": 2, &"banked": {a: 5, b: 3}, &"ticks": 152 * SimWorld.TICKS_PER_SECOND},
+					{&"raid": 2, &"winner": &"", &"margin": 0, &"banked": {a: 4, b: 4}, &"ticks": 180 * SimWorld.TICKS_PER_SECOND},
+					{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}, &"ticks": 171 * SimWorld.TICKS_PER_SECOND},
+					{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}, &"ticks": 98 * SimWorld.TICKS_PER_SECOND},
 				]
 				# PT15-4: sample counts per seat (both families' in seat order) so the
 				# table, the MVP and the record line are full.

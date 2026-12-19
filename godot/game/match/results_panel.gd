@@ -416,9 +416,35 @@ static func record_text(record: Dictionary, who: String) -> String:
 			return Words.fill(&"record_jail", "Longest in jail · %s · %s",
 				[who, clock_text(int(float(record[&"value"])))])
 		RECORD_DROPPED:
-			return Words.fill(&"record_dropped", "Dropped when busted · %s · %d bundles",
-				[who, int(float(record[&"value"]))])
+			var dropped: int = int(float(record[&"value"]))
+			if dropped == 1:
+				return Words.fill(&"record_dropped_one", "Butterfingers · %s · dropped 1 bundle when busted", [who])
+			return Words.fill(&"record_dropped", "Butterfingers · %s · dropped %d bundles when busted",
+				[who, dropped])
 	return ""
+
+## PT19-8, REVIEW: the receipt's second award, Butterfingers: the player who
+## dropped the most bundles when busted (dropped_busted, at least 1; ties: first in
+## seat order), as a RECORD_DROPPED record {kind, player, value}; {} when nobody
+## dropped one. (pick_record's other lines are no longer printed.)
+static func butterfingers(players: Array, stats: Dictionary) -> Dictionary:
+	var most: int = 0
+	var by: int = SimEntity.NO_ENTITY
+	for player: int in players:
+		var lost: int = MatchTally._value(stats, player, &"dropped_busted")
+		if lost > most:
+			most = lost
+			by = player
+	if by == SimEntity.NO_ENTITY:
+		return {}
+	return {&"kind": RECORD_DROPPED, &"player": by, &"value": float(most)}
+
+## A raid's score, each family's banked bundles in column order: "7–1".
+static func score_text(scores: Array) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for n: Variant in scores:
+		parts.append(str(int(n)))
+	return "–".join(parts)
 
 ## Seconds as "m:ss" (0:00 for 0 or less).
 static func clock_text(seconds: int) -> String:
@@ -447,16 +473,20 @@ static func table_values(order: Array[StringName], members: Dictionary, stats: D
 	return out
 
 ## The bill's rows (PT15-4), a pure function so the test needs no UI, in order:
-##   the shop row (label CASH GRAB, note `meta`: the date line and number); a rule;
+##   the shop row (label CASH GRAB, note `meta`: the date line and number; PT19-8
+##   `feud`: "Feud time m:ss", the raids' `ticks` added up, "" when none); a rule;
 ##   one RAID row per entry of `raid_list` (label "Raid <its position> · <winner's
-##   name>" or "· Draw", values each family's banked bundles in `order`; none when no
-##   raid ended, and then no rule after them either); a rule; the HEAD row (`teams`
-##   = `order`); the TABLE rows (TABLE_ITEMS, values per family, `table_values`); a
-##   rule; TOTAL BUNDLES (values: MatchTally.total_banked per family, the sum of its
-##   RAID values); the stamp ("WINNER · <FAMILY>" naming `winner`, "DRAWN" for "");
+##   name>" or "· Draw", then " · <score>" (`score_text`, `order`) and " · m:ss"
+##   when it has `ticks`; no values, `scores` each family's banked bundles in
+##   `order`; none when no raid ended, and then no rule after them either); a rule;
+##   the HEAD row (`teams` = `order`); the TABLE rows (TABLE_ITEMS, values per
+##   family, `table_values`); Total bundles (values: MatchTally.total_banked per
+##   family, the sum of its RAID scores; no rule over it since PT19-8); the stamp
+##   ("WINNER · <FAMILY>" naming `winner`, "DRAWN" for "");
 ##   the MVP line (MatchTally.pick_mvp by `weights` over every player in seat order:
 ##   "MVP · <name>", note <why>, team its family; nobody scored: "MVP · nobody scored");
-##   the record line (`pick_record` with `tie_draw`; left out when none); the
+##   the Butterfingers line (PT19-8, `butterfingers`; left out when none; `tie_draw`
+##   is no longer used); the
 ##   sign-off (`signoff`, left out if ""). `names` maps an entity id to its line
 ##   ("Mom - Ana"; missing "Member n"). Each row is {kind, label, values: Array[int],
 ##   note, team, clock: bool (values are seconds, printed m:ss), teams}.
@@ -465,7 +495,16 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 		tie_draw: int = 0, weights: Dictionary[StringName, int] = {}) -> Array[Dictionary]:
 	var scoring: Dictionary[StringName, int] = weights if not weights.is_empty() else MatchTally.mvp_weights()
 	var rows: Array[Dictionary] = []
-	rows.append(_row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), [], meta))
+	var shop: Dictionary = _row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), [], meta)
+	# PT19-8: the whole feud's playing time under the date line (none before a raid ended).
+	var feud_ticks: int = 0
+	for entry: Dictionary in raid_list:
+		feud_ticks += maxi(int(entry.get(&"ticks", 0)), 0)
+	shop[&"feud"] = ""
+	if feud_ticks > 0:
+		shop[&"feud"] = Words.fill(&"bill_feud_time", "Feud time %s",
+			[clock_text(feud_ticks / SimWorld.TICKS_PER_SECOND)])
+	rows.append(shop)
 	rows.append(_row(ROW_RULE, "", [], ""))
 	for i: int in raid_list.size():
 		var entry: Dictionary = raid_list[i]
@@ -474,7 +513,14 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 		var scores: Array[int] = []
 		for team: StringName in order:
 			scores.append(int((entry.get(&"banked", {}) as Dictionary).get(team, 0)))
-		rows.append(_row(ROW_RAID, Words.fill(&"bill_raid", "Raid %d · %s", [i + 1, who]), scores, "", won))
+		# PT19-8: "Raid 1 · Donga Family · 7–1 · 3:12", the score in column order and
+		# the raid's length in the label; no value columns.
+		var label: String = Words.fill(&"bill_raid", "Raid %d · %s", [i + 1, who]) + " · " + score_text(scores)
+		if int(entry.get(&"ticks", 0)) > 0:
+			label += " · " + clock_text(int(entry[&"ticks"]) / SimWorld.TICKS_PER_SECOND)
+		var raid_row: Dictionary = _row(ROW_RAID, label, [], "", won)
+		raid_row[&"scores"] = scores
+		rows.append(raid_row)
 	if not raid_list.is_empty():
 		rows.append(_row(ROW_RULE, "", [], ""))
 	var head: Dictionary = _row(ROW_HEAD, "", [], "")
@@ -488,11 +534,11 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 		var row: Dictionary = _row(ROW_TABLE, Words.say(item[1], item[2]), values, "")
 		row[&"clock"] = bool(item[3])
 		rows.append(row)
-	rows.append(_row(ROW_RULE, "", [], ""))
+	# PT19-8: Total bundles is the table's last row (no rule over it).
 	var totals: Array[int] = []
 	for team: StringName in order:
 		totals.append(MatchTally.total_banked(raid_list, team))
-	rows.append(_row(ROW_TOTAL, Words.say(&"bill_total_bundles", "TOTAL BUNDLES"), totals, ""))
+	rows.append(_row(ROW_TOTAL, Words.say(&"bill_total_bundles", "Total bundles"), totals, ""))
 	var last: String = Words.say(&"bill_drawn", "DRAWN") if winner == &"" \
 		else Words.fill(&"stamp_winner", "WINNER · %s", [FamilyNames.name_of(winner).to_upper()])
 	rows.append(_row(ROW_STAMP, last, [], "", winner))
@@ -513,7 +559,8 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 			mvp_note(stats.get(mvp, {}), scoring), team_of[mvp]))
 	else:
 		rows.append(_row(ROW_MVP, Words.say(&"bill_mvp_none", "MVP · nobody scored"), [], ""))
-	var record: Dictionary = pick_record(players, stats, tie_draw)
+	# PT19-8: the one other award line, Butterfingers (left out when nobody dropped).
+	var record: Dictionary = butterfingers(players, stats)
 	if not record.is_empty():
 		rows.append(_row(ROW_RECORD, record_text(record, name_of.call(int(record[&"player"]))), [], "",
 			team_of[int(record[&"player"])]))
@@ -870,6 +917,10 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		var meta: Label = _text(str(row[&"note"]), ROW_SIZE - 1, false, INK_SOFT)
 		meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_blocks.add_child(meta)
+		if str(row.get(&"feud", "")) != "":
+			var feud: Label = _text(str(row[&"feud"]), ROW_SIZE - 1, false, INK_SOFT)
+			feud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_blocks.add_child(feud)
 	elif kind == ROW_RAID:
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 0)
@@ -881,18 +932,13 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 				continue
 			var tint: Color = _ink(colours.get(team, INK)) if k == 1 else INK
 			var piece: Label = _text(parts[k], _item_size, false, tint)
-			if k == 1 or (parts[1] == "" and k == 0):
-				piece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				piece.clip_text = true
-				piece.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			if k == 1:
 				piece.add_theme_font_override("font", UiTheme.body_bold())
 			line.add_child(piece)
-		var score: Label = _text(value_text(row, 1.0), _item_size, false, INK)
-		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		score.custom_minimum_size = Vector2(90.0, 0.0)
-		line.add_child(score)
-		values.append(score)
+		# PT19-8: the score and time are in the label now; the line reads left to right.
+		var slack: Control = Control.new()
+		slack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(slack)
 		_blocks.add_child(line)
 		node = line
 	elif kind == ROW_HEAD:
