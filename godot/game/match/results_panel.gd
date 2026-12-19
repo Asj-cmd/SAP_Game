@@ -904,8 +904,8 @@ func _add_row(row: Dictionary, colours: Dictionary[StringName, Color]) -> void:
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(spacer)
 		for team: StringName in row[&"teams"]:
-			# PA-1: a small chip in the family colour before the name (the second
-			# family's hatched), so the head never relies on hue alone.
+			# PA-1: a small chip in the family colour before the name (PT19-7: with
+			# its family's pattern when the Colour-blind patterns are on).
 			var head: HBoxContainer = HBoxContainer.new()
 			head.add_theme_constant_override("separation", 6)
 			head.alignment = BoxContainer.ALIGNMENT_END

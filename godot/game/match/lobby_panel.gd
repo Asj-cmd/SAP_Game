@@ -265,7 +265,7 @@ func _family_column(team_id: StringName) -> VBoxContainer:
 	box.cleared.connect(func(team: StringName) -> void: name_cleared.emit(team))
 	family.add_child(box)
 	_name_boxes[team_id] = box
-	# PA-1: the stripe follows the palette live, hatched for the second family.
+	# PA-1: the stripe follows the palette live (PT19-7: patterned when the Colour-blind patterns are on).
 	family.add_child(UiTheme.Swatch.make(team_id, Vector2(0.0, STRIPE_HEIGHT)))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

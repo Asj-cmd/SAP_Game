@@ -127,6 +127,12 @@ func _init() -> void:
 	palette_box.item_selected.connect(func(i: int) -> void:
 		PlayerSettings.current().set_colour_palette(PlayerSettings.PALETTE_NAMES[i]))
 	_row(left, "Colours", palette_box)
+	# PT19-7: stripes on one family's 2D marks and dots on the other's (cash bar,
+	# receipt, lobby, map); off by default, both plain. This machine only.
+	var patterns_check: CheckBox = CheckBox.new()
+	patterns_check.button_pressed = settings.colour_patterns
+	patterns_check.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_colour_patterns(on))
+	_row(left, Words.say(&"settings_colour_patterns", "Colour-blind patterns"), patterns_check)
 	var palette_note: Label = Label.new()
 	palette_note.text = "Blue and orange. Screens change now, outfits and houses next match."
 	palette_note.theme_type_variation = UiTheme.NOTE

@@ -789,6 +789,48 @@ func _test_palette() -> void:
 	_check("standard back: roof", theme.family_roof_colours[&"team_b"], standard_roof)
 	_check("standard back: colours", theme.family_colours == standard, true)
 
+	# PT19-7: the Colour-blind patterns switch. Each case: saved file text (null =
+	# no file), what loads.
+	var pattern_files: Array[Array] = [
+		["no file", null, false],
+		["on saved", "[video]\ncolour_patterns=true\n", true],
+		["off saved", "[video]\ncolour_patterns=false\n", false],
+		["palette only", "[video]\ncolours=\"safe\"\n", false],
+	]
+	for case: Array in pattern_files:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("patterns, %s" % case[0], settings.colour_patterns, case[2])
+	_remove()
+	var on_one: PlayerSettings = PlayerSettings.new()
+	on_one.colour_patterns = true
+	on_one.save_to(TEST_PATH)
+	var on_read: PlayerSettings = PlayerSettings.new()
+	on_read.load_from(TEST_PATH)
+	_check("patterns round trip", on_read.colour_patterns, true)
+	_remove()
+	# Each case: switch on, team, its pattern. Off: no family is patterned (the
+	# two bar ends alike); on: one stripes, the other dots.
+	var patterns: Array[Array] = [
+		[false, &"team_a", &""], [false, &"team_b", &""],
+		[true, &"team_a", ArtTheme.PATTERN_STRIPES], [true, &"team_b", ArtTheme.PATTERN_DOTS],
+		[true, &"", &""],
+	]
+	for case: Array in patterns:
+		_check("pattern %s, %s" % [case[0], case[1]], ArtTheme.team_pattern(case[1], case[0]), case[2])
+	var was_on: bool = ArtTheme.patterns_on
+	var revision: int = ArtTheme.palette_revision
+	ArtTheme.use_patterns(not was_on)
+	_check("patterns switch redraws the marks", ArtTheme.palette_revision - revision, 1)
+	ArtTheme.use_patterns(not was_on)
+	_check("patterns same again: no redraw", ArtTheme.palette_revision - revision, 1)
+	ArtTheme.use_patterns(was_on)
+
 static func _near(a: Color, b: Color) -> bool:
 	return absf(a.r - b.r) < 0.004 and absf(a.g - b.g) < 0.004 and absf(a.b - b.b) < 0.004
 

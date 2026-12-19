@@ -116,6 +116,12 @@ var bot_difficulty: int = MatchLevel.DEFAULT_BOT_DIFFICULTY
 ## doors, roofs) from the next match. `--colour-palette=` wins (capture runs).
 const PALETTE_NAMES: Array[String] = ["standard", "safe"]
 var colour_palette: String = "standard"
+## Settings "Colour-blind patterns" (PT19-7): off, both families' 2D marks (cash
+## bar, receipt chips, lobby stripe, name box, map footprints) are plain colour;
+## on, team_a's carry stripes and team_b's dots (ArtTheme.team_pattern). Each
+## player's own view, never sent. Saved as `[video] colour_patterns`; it
+## switches at once. `--colour-patterns=on|off` wins (capture runs).
+var colour_patterns: bool = false
 
 ## Graphics presets (P7-2). `shadow_size` -1 = the theme's own size, 0 = sun shadow
 ## off; `scale` is the 3D render scale; `msaa` the seat viewports' 3D multisample
@@ -337,6 +343,11 @@ func set_colour_palette(name: String) -> void:
 	apply_palette()
 	save()
 
+func set_colour_patterns(on: bool) -> void:
+	colour_patterns = on
+	apply_palette()
+	save()
+
 ## Pushes the chosen palette to the art theme (`--colour-palette=` wins; an
 ## unattended run, like the team tell's, ignores the saved choice).
 func apply_palette() -> void:
@@ -345,6 +356,12 @@ func apply_palette() -> void:
 		if arg.begins_with("--colour-palette="):
 			chosen = palette_named(arg.trim_prefix("--colour-palette="))
 	ArtTheme.current().use_palette(chosen == "safe")
+	# PT19-7: the patterns likewise (an unattended run: off unless the flag says).
+	var patterns: bool = false if TeamTell._transient() else colour_patterns
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--colour-patterns="):
+			patterns = arg.trim_prefix("--colour-patterns=") == "on"
+	ArtTheme.use_patterns(patterns)
 
 ## The saved name read back as a rule; an unknown or missing name is Sneak.
 static func crouch_rule_named(text: String) -> GameModeDef.CrouchRule:
@@ -576,6 +593,7 @@ func load_from(path: String) -> bool:
 	bot_difficulty = bot_difficulty_named(str(file.get_value("match", "bot_difficulty",
 		MatchLevel.BOT_DIFFICULTIES[bot_difficulty])))
 	colour_palette = palette_named(str(file.get_value("video", "colours", colour_palette)))
+	colour_patterns = bool(file.get_value("video", "colour_patterns", colour_patterns))
 	var q: String = str(file.get_value("video", "quality", quality))
 	quality = q if QUALITY.has(q) else "high"
 	lighting = lighting_named(str(file.get_value("video", "lighting", lighting)))
@@ -630,6 +648,7 @@ func save_to(path: String) -> void:
 	file.set_value("match", "crouch_rule", CROUCH_RULE_NAMES[crouch_rule])
 	file.set_value("match", "bot_difficulty", MatchLevel.BOT_DIFFICULTIES[bot_difficulty])
 	file.set_value("video", "colours", colour_palette)
+	file.set_value("video", "colour_patterns", colour_patterns)
 	file.set_value("video", "quality", quality)
 	file.set_value("video", "lighting", lighting)
 	file.set_value("video", "fullscreen", fullscreen)

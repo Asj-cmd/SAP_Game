@@ -85,9 +85,10 @@ const JAILED: StringName = &"jailed"
 
 var _left_colour: Color = Color.TRANSPARENT
 var _right_colour: Color = Color.TRANSPARENT
-## PA-1: which end of the bar carries the hatch (ArtTheme.HATCHED_TEAM's).
-var _left_hatched: bool = false
-var _right_hatched: bool = false
+## PT19-7: each end's pattern (ArtTheme.team_pattern: none unless the
+## Colour-blind patterns are on, then stripes / dots), so both ends share a style.
+var _left_pattern: StringName = &""
+var _right_pattern: StringName = &""
 var _split: float = 0.5
 var _target: float = 0.5
 var _left_name: Label = null
@@ -248,8 +249,8 @@ func refresh(world: SimWorld, level: MatchLevel, mine: SimEntity, input: LocalPl
 	_target = layout[&"split"]
 	_left_colour = layout[&"left"]
 	_right_colour = layout[&"right"]
-	_left_hatched = first.id == ArtTheme.HATCHED_TEAM
-	_right_hatched = second.id == ArtTheme.HATCHED_TEAM
+	_left_pattern = ArtTheme.team_pattern(first.id)
+	_right_pattern = ArtTheme.team_pattern(second.id)
 	_wins = Vector2i(world.round_wins_for(first.id), world.round_wins_for(second.id))
 	_to_win = world.mode.rounds_to_win
 
@@ -444,12 +445,10 @@ func _draw() -> void:
 	draw_rect(Rect2(_bar_rect.position, Vector2(left_w, BAR_HEIGHT)), first_colour)
 	draw_rect(Rect2(_bar_rect.position + Vector2(left_w, 0.0),
 		Vector2(_bar_rect.size.x - left_w, BAR_HEIGHT)), second_colour)
-	# PA-1: the second family's share hatched, so the bar never relies on hue.
-	if _left_hatched:
-		UiTheme.draw_hatch(self, Rect2(_bar_rect.position, Vector2(left_w, BAR_HEIGHT)))
-	if _right_hatched:
-		UiTheme.draw_hatch(self, Rect2(_bar_rect.position + Vector2(left_w, 0.0),
-			Vector2(_bar_rect.size.x - left_w, BAR_HEIGHT)))
+	# PT19-7: each share its family's pattern (none by default: both ends alike).
+	UiTheme.draw_pattern(self, Rect2(_bar_rect.position, Vector2(left_w, BAR_HEIGHT)), _left_pattern)
+	UiTheme.draw_pattern(self, Rect2(_bar_rect.position + Vector2(left_w, 0.0),
+		Vector2(_bar_rect.size.x - left_w, BAR_HEIGHT)), _right_pattern)
 	# A lighter top half on each colour: a painted board catching the light, flat.
 	draw_rect(Rect2(_bar_rect.position, Vector2(_bar_rect.size.x, BAR_HEIGHT * 0.35)), Color(1, 1, 1, 0.12))
 	# The rope's knot: where the two colours meet.

@@ -488,12 +488,29 @@ const SAFE_PALETTES: Dictionary[StringName, Dictionary] = {
 const SAFE_ROOF_COLOURS: Dictionary[StringName, Color] = {
 	&"team_a": Color(0.42, 0.58, 0.8), &"team_b": Color(0.95, 0.72, 0.3),
 }
-## PA-1: the family whose 2D marks carry a diagonal hatch (cash bar, map
-## footprint, lobby stripe, name box swatch, receipt chip), in both palettes, so
-## the two never rely on hue alone.
-const HATCHED_TEAM: StringName = &"team_b"
+## PT19-7 (replaces PA-1's rule that team_b's 2D marks were always hatched, so
+## the two ends of the cash bar looked different): the pattern a family's 2D
+## marks carry (cash bar, map footprint, lobby stripe, name box swatch, receipt
+## chip). With the Settings "Colour-blind patterns" switch off (the default)
+## none, both plain colour; on, team_a stripes and team_b dots, so the two never
+## rely on hue alone. Per machine (PlayerSettings.apply_palette), never sent.
+const PATTERN_STRIPES: StringName = &"stripes"
+const PATTERN_DOTS: StringName = &"dots"
+static var patterns_on: bool = false
 
-## Bumped on every palette switch, so 2D marks that draw once can redraw.
+static func team_pattern(team: StringName, on: bool = patterns_on) -> StringName:
+	if not on:
+		return &""
+	return PATTERN_STRIPES if team == &"team_a" else PATTERN_DOTS if team == &"team_b" else &""
+
+## Switches the patterns on or off (redrawing the 2D marks, as a palette switch does).
+static func use_patterns(on: bool) -> void:
+	if on == patterns_on:
+		return
+	patterns_on = on
+	palette_revision += 1
+
+## Bumped on every palette (or pattern) switch, so 2D marks that draw once can redraw.
 static var palette_revision: int = 0
 ## Whether the colour-blind safe set is the one in `family_colours` now.
 var safe_palette: bool = false

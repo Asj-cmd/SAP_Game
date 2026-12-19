@@ -662,9 +662,41 @@ static func hatch_lines(rect: Rect2, spacing: float) -> Array[PackedVector2Array
 		k += spacing
 	return lines
 
-## PA-1: a block in a family's colour from the current palette (hatched for
-## ArtTheme.HATCHED_TEAM), redrawn when the palette switches: the lobby stripe,
-## the name box swatch, the receipt's family chip.
+## PT19-7: the second pattern tell, a grid of dots over `rect`, at fixed screen
+## positions (multiples of `spacing`, offset half a step on alternate rows) like
+## the hatch, in the same ink. A dot is a small square, so it stays crisp.
+static func draw_dots(canvas: CanvasItem, rect: Rect2, ink: Color = HATCH_INK,
+		spacing: float = HATCH_SPACING, radius: float = HATCH_WIDTH) -> void:
+	for at: Vector2 in dot_points(rect, spacing, radius):
+		canvas.draw_rect(Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), ink)
+
+## The dots' middles inside `rect` (each dot wholly inside it).
+static func dot_points(rect: Rect2, spacing: float, radius: float) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	if rect.size.x <= radius * 2.0 or rect.size.y <= radius * 2.0 or spacing <= 0.0:
+		return points
+	var row: int = int(ceilf((rect.position.y + radius) / spacing))
+	while row * spacing <= rect.end.y - radius:
+		var shift: float = spacing * 0.5 if row % 2 != 0 else 0.0
+		var x: float = ceilf((rect.position.x + radius - shift) / spacing) * spacing + shift
+		while x <= rect.end.x - radius:
+			points.append(Vector2(x, row * spacing))
+			x += spacing
+		row += 1
+	return points
+
+## PT19-7: a family's pattern (ArtTheme.team_pattern: "" none, stripes = the
+## hatch, dots) over `rect`; `spacing` as the hatch's.
+static func draw_pattern(canvas: CanvasItem, rect: Rect2, pattern: StringName, ink: Color = HATCH_INK,
+		spacing: float = HATCH_SPACING, width: float = HATCH_WIDTH) -> void:
+	if pattern == ArtTheme.PATTERN_STRIPES:
+		draw_hatch(canvas, rect, ink, spacing, width)
+	elif pattern == ArtTheme.PATTERN_DOTS:
+		draw_dots(canvas, rect, ink, spacing, width)
+
+## PA-1: a block in a family's colour from the current palette (PT19-7: with its
+## pattern when the Colour-blind patterns are on), redrawn when the palette or the
+## patterns switch: the lobby stripe, the name box swatch, the receipt's family chip.
 class Swatch extends Control:
 	var team: StringName = &""
 	var _drawn_revision: int = -1
@@ -684,5 +716,4 @@ class Swatch extends Control:
 		_drawn_revision = ArtTheme.palette_revision
 		var rect: Rect2 = Rect2(Vector2.ZERO, size)
 		draw_rect(rect, ArtTheme.current().family_colours.get(team, UiTheme.GREY))
-		if team == ArtTheme.HATCHED_TEAM:
-			UiTheme.draw_hatch(self, rect, UiTheme.HATCH_INK, 6.0)
+		UiTheme.draw_pattern(self, rect, ArtTheme.team_pattern(team), UiTheme.HATCH_INK, 6.0)

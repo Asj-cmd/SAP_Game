@@ -25,7 +25,7 @@ static func make(team: StringName) -> FamilyNameBox:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	# PA-1: follows the palette live, hatched for the second family.
+	# PA-1: follows the palette live (PT19-7: patterned when the Colour-blind patterns are on).
 	add_child(UiTheme.Swatch.make(team_id, Vector2(14.0, 0.0)))
 	_field = LineEdit.new()
 	_field.max_length = FamilyNames.MAX_TYPED
