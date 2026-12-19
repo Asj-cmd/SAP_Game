@@ -19,7 +19,7 @@ const SOLID_MIN: float = 5.0
 const STEP: float = 0.1
 ## Spacing of the body points tested (cm along each triangle edge).
 const POINT_STEP: float = 5.0
-## Set pieces a body or a prop is meant to be in or on: the tub's cash and the
+## Set pieces a body or a prop is meant to be in or on: the cash throne and the
 ## bundle piles (seats), the lawn.
 const SEAT_KEYS: Array[String] = ["lawn", "ground", "pavement"]
 
@@ -63,7 +63,7 @@ func sample(flow: EndFlow, t: float) -> void:
 	var pieces: Dictionary = _set_pieces(flow._end_sets[on_screen]) if on_screen < flow._end_sets.size() else {}
 	for i: int in shown.size():
 		var who: String = _who(shown[i])
-		# Body into body (bodies sit, lie and lean on the set's seats, tub and
+		# Body into body (bodies sit, lie and lean on the set's seats, throne and
 		# pile by design, so body into set pieces is not checked).
 		for k: int in range(i + 1, shown.size()):
 			var hit: Array = ClipGeometry.solids_hit(bodies[i], bodies[k], BODY_TOL)

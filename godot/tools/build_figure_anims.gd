@@ -137,6 +137,9 @@ const CLIPS: Array[Dictionary] = [
 	# standing, a bundle on his left palm in front of his chest, his right hand
 	# peeling a note off it and flicking it up and out, twice a 0.6 s loop (the
 	# notes leave at EndSet.RAIN_FIRST + k * RAIN_EVERY: 0.12, 0.42, ...).
+	# PT19-6: the flick goes OUT to his right at chest height (the wrist snapping
+	# the fingers out), not up past his shoulder: the notes flutter down to a
+	# pile at his feet.
 	{"name": "make_rain", "src": "Idle_Loop", "loop": true, "still_body": true, "to": 0.6,
 		"arms": [[0.0, "rain_hold"], [0.12, "rain_flick"], [0.3, "rain_hold"], [0.42, "rain_flick"], [0.6, "rain_hold"]]},
 	# PT17-5, the ending's new gags (EndSet.clip_for). The winners' mom: the
@@ -152,8 +155,16 @@ const CLIPS: Array[Dictionary] = [
 		"arms": [[0.0, "piggy_up"], [0.15, "piggy_down"], [0.3, "piggy_up"], [0.45, "piggy_down"],
 			[0.6, "piggy_up"], [0.75, "piggy_down"], [0.9, "piggy_up"], [1.05, "piggy_down"], [1.2, "piggy_up"]]},
 	# The winners' daughter in the gold tub: seated (EndSet tips her back), both
-	# hands behind her head, elbows out.
+	# hands behind her head, elbows out. (Unused since PT19-6; kept for the set.)
 	{"name": "lounge", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "arms": "lounge"},
+	# PT19-6: the winners' daughter on her cash throne: the sitting body held
+	# still, her right leg crossed over her left knee, her left hand on her lap,
+	# her right hand fanning her face with a fan of notes (the mom's rhythm).
+	{"name": "sit_cross", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "still_body": true,
+		"to": 1.667, "legs": "cross_legs",
+		"arms": [[0.0, "throne_fan_a"], [0.208, "throne_fan_b"], [0.417, "throne_fan_a"], [0.625, "throne_fan_b"],
+			[0.833, "throne_fan_a"], [1.042, "throne_fan_b"], [1.25, "throne_fan_a"], [1.458, "throne_fan_b"],
+			[1.667, "throne_fan_a"]]},
 	# PT18-4 (REVIEW): the family photo, one swagger pose per member
 	# (EndSet.PHOTO_ROLES): the dad's hands on his hips (his chains and watch on
 	# show), the mom's fan of notes held high (left hand on her hip), the
@@ -277,6 +288,12 @@ const ANGEL_UP: float = 150.0
 ## share does not put all four hands at the same lying depth.
 const ANGEL_HAND_DEPTH: Dictionary[String, float] = {"down_l": 0.46, "down_r": 0.38,
 	"mid_l": 0.287, "mid_r": 0.2, "up_l": 0.114, "up_r": 0.024}
+## PT19-6 (sit_cross): the right knee's joint this far from the left one's
+## (metres: toward her left, up, forward), the right shin along this (left, up,
+## forward), and the left hand's wrist this far over the crossed knee's joint.
+const CROSS_KNEE: Vector3 = Vector3(0.0, 0.13, 0.04)
+const CROSS_SHIN: Vector3 = Vector3(0.12, -0.85, 0.38)
+const CROSS_HAND_OVER: float = 0.1
 const ANGEL_LEGS_IN: float = 4.0
 const ANGEL_LEGS_OUT: float = 16.0
 ## PT17-7 round 2: 15 (was 10): a level side frame showed his calves a few cm
@@ -874,10 +891,12 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	for flick: bool in [false, true]:
 		var rain: Dictionary = {}
 		_solve_arm(bones, "l", rain_stack, sides["l"] - up * 0.8, rain, _carry_hand_aim(fwd, sides["l"]), sides["l"])
-		var hand: Vector3 = rain_r + (sides["r"] * 0.45 + up * 0.6 + fwd * 0.35) * rain_reach if flick \
+		# PT19-6: the flick ends out to his right at chest height, the fingers
+		# snapped out and a little up (was up past his shoulder).
+		var hand: Vector3 = rain_r + (sides["r"] * 0.62 - up * 0.14 + fwd * 0.5) * rain_reach if flick \
 			else rain_stack + sides["r"] * 0.09 + up * 0.07
 		_solve_arm(bones, "r", hand, sides["r"] - up * 0.7, rain,
-			(up + fwd * 0.5 + sides["r"] * 0.3).normalized() if flick else (fwd - sides["r"] * 0.5).normalized())
+			(sides["r"] * 0.75 + fwd * 0.55 + up * 0.25).normalized() if flick else (fwd - sides["r"] * 0.5).normalized())
 		poses["rain_flick" if flick else "rain_hold"] = rain
 
 	# PT17-5. FAN_A / FAN_B (partial, the right arm): the hand beside the right
@@ -953,6 +972,31 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 		_solve_arm(bones, side, nape + up * 0.07 - fwd * 0.07 + sides[side] * 0.05,
 			sides[side] + up * 0.35 + fwd * 0.15, lounge, (-sides[side] + up * 0.3).normalized())
 	poses["lounge"] = lounge
+	# PT19-6, the winners' daughter on her cash throne (`sit_cross`, seated).
+	# CROSS_LEGS: the left leg as the sit has it; the right knee laid over the
+	# left one (CROSS_KNEE over and ahead of it), its shin hanging down in front
+	# of the left shin (CROSS_SHIN), the foot as at rest on it.
+	_bend_into(bones, sit, 0.0, true)
+	var cross: Dictionary = {}
+	for bone: String in ["thigh_l", "calf_l", "foot_l", "ball_l"]:
+		cross[bone] = bones.get_bone_pose_rotation(bones.find_bone(bone))
+	var knee_l: Vector3 = _at(bones, "calf_l")
+	var knee_r: Vector3 = _bent_leg(bones, "r", knee_l + up * CROSS_KNEE.y + fwd * CROSS_KNEE.z + sides["l"] * CROSS_KNEE.x,
+		up * CROSS_SHIN.y + fwd * CROSS_SHIN.z + sides["l"] * CROSS_SHIN.x, cross)
+	poses["cross_legs"] = cross
+	# THRONE_FAN_A / _B: the right hand fanning beside her right cheek, as the
+	# mom's fan_a / fan_b but on the seated body; the left hand resting palm
+	# down on the crossed (right) knee, fingers forward.
+	var seat_face: Vector3 = _at(bones, "Head")
+	var lap: Vector3 = knee_r + up * CROSS_HAND_OVER
+	for out_flap: bool in [false, true]:
+		var fan: Dictionary = {}
+		_solve_arm(bones, "l", lap, sides["l"] * 0.8 - up * 0.3 - fwd * 0.3, fan, (fwd - sides["l"] * 0.1).normalized(),
+			sides["l"], -up)
+		var aim: Vector3 = (up + fwd * 0.25 + sides["r"] * (0.55 if out_flap else -0.35)).normalized()
+		_solve_arm(bones, "r", seat_face + sides["r"] * 0.15 + fwd * 0.17 - up * 0.03, sides["r"] - up * 0.6, fan,
+			aim, sides["r"], -fwd)
+		poses["throne_fan_b" if out_flap else "throne_fan_a"] = fan
 
 	# The winners' son (bent by LEANS "skim"): a sidearm skim, the right hand
 	# from the hip, drawn back and out, then flung forward low; the left arm
@@ -1040,6 +1084,31 @@ func _straight_leg(bones: Skeleton3D, side: String, way: Vector3, table: Diction
 	table["calf_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
 	for bone: String in ["foot_" + side, "ball_" + side]:
 		table[bone] = bones.get_bone_rest(bones.find_bone(bone)).basis.get_rotation_quaternion()
+
+## PT19-6: one leg bent at the knee on the skeleton's current pose: the thigh
+## turned so the knee lies toward `knee_at` (its length kept), the shin along
+## `shin` from there; local rotations of thigh and calf into `table`, the foot
+## and ball at their rest turn on the shin. Returns where the knee ends.
+func _bent_leg(bones: Skeleton3D, side: String, knee_at: Vector3, shin: Vector3, table: Dictionary) -> Vector3:
+	var thigh: int = bones.find_bone("thigh_" + side)
+	var calf: int = bones.find_bone("calf_" + side)
+	var foot: int = bones.find_bone("foot_" + side)
+	var hip: Vector3 = bones.get_bone_global_pose(thigh).origin
+	var knee: Vector3 = bones.get_bone_global_pose(calf).origin
+	var dir: Vector3 = (knee_at - hip).normalized()
+	var upper_global: Basis = Basis(Quaternion((knee - hip).normalized(), dir)) * bones.get_bone_global_pose(thigh).basis
+	var lower_global: Basis = upper_global * bones.get_bone_rest(calf).basis
+	var along: Vector3 = (lower_global * bones.get_bone_rest(foot).origin).normalized()
+	lower_global = Basis(Quaternion(along, shin.normalized())) * lower_global
+	var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(thigh)).basis
+	table["thigh_" + side] = (parent.inverse() * upper_global).get_rotation_quaternion()
+	table["calf_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
+	for bone: String in ["foot_" + side, "ball_" + side]:
+		table[bone] = bones.get_bone_rest(bones.find_bone(bone)).basis.get_rotation_quaternion()
+	var placed: Vector3 = hip + dir * hip.distance_to(knee)
+	print("  cross %s: knee %s, ankle %s" % [side, placed, placed + shin.normalized() * knee.distance_to(
+		bones.get_bone_global_pose(foot).origin)])
+	return placed
 
 ## `turn` (a body bone's local rotation) bent forward by its share of `lean`
 ## (a LEANS entry) at `share` (0..1) through the clip.

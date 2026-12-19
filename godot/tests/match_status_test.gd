@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1174 # -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1190 # +16 PT19-6 (the throne seat rows replace the tub prop rows, the seeded rain and the throne mesh row); -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -1867,11 +1867,12 @@ func _test_end_set_clearance() -> void:
 		_count(push >= 10.0 and push <= 80.0, "camera shot %s pushes in %.0f" % [row["name"], push])
 
 ## PT13-5 / PT17-5: the one prop a role's body is meant to be on or in: the
-## winners' dad on his bed pile, the winners' daughter in the gold tub.
+## winners' dad on his bed pile. (PT19-6: the daughter's cash throne replaced the
+## gold tub; it is her role's seat, `role_footprints`, not a set prop.)
 func _end_uses(kind: EndSet.Kind, slot: int, thing: String) -> bool:
 	if kind != EndSet.Kind.LUXURY:
 		return false
-	return (slot == 2 and thing == "tub") or (slot == 0 and thing == "bed")
+	return slot == 0 and thing == "bed"
 
 ## PT13-5: the moving bodies never clip. Every role's path (`EndSet.pose_at`)
 ## sampled at 30 points over its scene, at 180 and 145 cm, at 2v2 / 3v3 / 4v4:
@@ -1927,27 +1928,41 @@ func _test_end_paths() -> void:
 		_count(EndSet.roles_for(row[0]) == row[1], "roles for %d: %s" % [row[0], EndSet.roles_for(row[0])])
 	_test_end_bodies()
 	# PT18-4: what flies, per family size: only the single notes the winners'
-	# son flicks up (slot 3, 4v4), every one thrown in the scene, landing on
-	# open lawn (not in the pool, on a prop or by a family spot) and staying
-	# there, flat on the lawn once it has landed.
+	# son flicks off his bundle (slot 3, 4v4), every one thrown in the scene and
+	# staying where it lands, flat, once it has landed. PT19-6: they land in a
+	# pile round his feet (RAIN_FEET_CLEAR to 60 cm from them), on the lawn (not
+	# in the pool, not on a prop, pile or seat), each lying on the lawn or on
+	# the notes under it, never more than one step over the highest it overlaps.
 	var expect: Dictionary = {2: [], 3: [], 4: ["rain"]}
 	var keep: Array[Dictionary] = EndSet.footprints(EndSet.Kind.LUXURY)
+	keep.append_array(EndSet.role_footprints(EndSet.Kind.LUXURY, EndSet.SLOT_HEIGHTS[2]))
+	var son: Transform3D = EndSet.pose_at(&"make_rain", 0.0, EndSet.role_height(3))
+	var feet: Vector2 = Vector2(son.origin.x, son.origin.z)
 	for slots: int in [2, 3, 4]:
 		var seen: Dictionary = {}
 		var bad: String = ""
-		for plan: Dictionary in EndSet.flyers(EndSet.Kind.LUXURY, slots):
+		for plan: Dictionary in EndSet.flyers(EndSet.Kind.LUXURY, slots, 1234567):
 			seen[plan["who"]] = true
 			var legs: Array = plan["legs"]
 			var start: float = float((legs[0] as Array)[0])
 			var end: Vector3 = (legs[legs.size() - 1] as Array)[3]
-			var where: int = EndSet.landing(Vector2(end.x, end.z), keep)
+			var flat_end: Vector2 = Vector2(end.x, end.z)
 			if (start < 0.0 or start > EndSet.WIN_SCENE) and bad == "":
 				bad = "%s's thrown at %.2f s" % [plan["who"], start]
-			if where != 1 and bad == "":
-				bad = "%s's lands off open lawn (%d) at %s" % [plan["who"], where, end]
+			var from_feet: float = flat_end.distance_to(feet)
+			if (from_feet < EndSet.RAIN_FEET_CLEAR - 0.01 or from_feet > 60.0) and bad == "":
+				bad = "%s's lands %.0f cm from his feet at %s" % [plan["who"], from_feet, end]
+			for box: Dictionary in keep:
+				if EndSet.outside_by(box, flat_end) < EndSet.NOTE_SIZE.x * 0.5 and bad == "":
+					bad = "%s's lands on %s at %s" % [plan["who"], box["name"], end]
+			if EndSet.landing(flat_end, []) == 2 and bad == "":
+				bad = "%s's lands in the pool at %s" % [plan["who"], end]
+			var level: float = (end.y - EndSet.RAIN_NOTE_LIFT) / EndSet.RAIN_NOTE_STEP
+			if (level < -0.001 or absf(level - roundf(level)) > 0.001) and bad == "":
+				bad = "%s's lies %.2f over the lawn (not a whole step)" % [plan["who"], end.y]
 			if (bool(plan["sink"]) or bool(plan.get("gone", false))) and bad == "":
 				bad = "%s's sinks %s / is gone %s" % [plan["who"], plan["sink"], plan.get("gone", false)]
-			var landed: Dictionary = EndSet.flyer_at(plan, start + EndSet.RAIN_RISE_TIME + EndSet.RAIN_FALL_TIME + 0.5)
+			var landed: Dictionary = EndSet.flyer_at(plan, start + EndSet.RAIN_POP_TIME + float(plan["fall"]) + 0.5)
 			var lying: Transform3D = landed.get("at", Transform3D())
 			if (not landed["shown"] or absf(lying.origin.y - end.y) > 0.01 or lying.basis.y.dot(Vector3.UP) < 0.999) \
 					and bad == "":
@@ -1959,6 +1974,21 @@ func _test_end_paths() -> void:
 		_count(who == want and bad == "", "luxury flyers at %dv%d: thrown by %s (expected %s) %s" % [
 			slots, slots, who, want, bad])
 	_count(EndSet.flyers(EndSet.Kind.SQUALOR, 4).is_empty(), "squalor: bundles fly")
+	# PT19-6: the rain comes from the match seed (the same seed, the same rain on
+	# every machine; another seed, another rain) and the notes pile up (some lie
+	# on others).
+	var ends: Callable = func(seed_value: int) -> Array:
+		var out: Array = []
+		for plan: Dictionary in EndSet.flyers(EndSet.Kind.LUXURY, 4, seed_value):
+			out.append([((plan["legs"] as Array)[0] as Array)[3], plan["fall"], plan["spin"]])
+		return out
+	var once: Array = ends.call(1234567)
+	var stacked: int = 0
+	for row: Array in once:
+		stacked += 1 if float((row[0] as Vector3).y) > EndSet.RAIN_NOTE_LIFT + 0.01 else 0
+	_count(once.size() > 20 and once == ends.call(1234567) and once != ends.call(7654321) and stacked >= 5,
+		"luxury rain: %d notes, same seed same rain %s, other seed differs %s, %d lying on others" % [once.size(),
+		once == ends.call(1234567), once != ends.call(7654321), stacked])
 
 ## PT14-3: the drawn bodies (`EndSet.role_body`), not only the feet. The
 ## winners' dad (PT15-16 REDO: no run or dive): face up on the bed pile, his
@@ -2045,8 +2075,8 @@ func _test_end_bodies() -> void:
 					lying = "at %.2f s his %s box meets %s at %s" % [t, body["name"], thing["name"], thing["centre"]]
 	_count(lying == "", "luxury: lying on the pile %s" % lying)
 	# PT17-5: the fanning mom and the son making it rain (PT18-4) 5 cm clear of
-	# every prop, pile, the pool and the dad at every sample (the daughter is in
-	# the tub: `_test_end_paths`).
+	# every prop, pile, the pool and the dad at every sample (the daughter sits
+	# on her throne: `_test_end_paths`).
 	var worst: String = ""
 	for n: int in 61:
 		var t: float = scene * n / 60.0
@@ -2075,6 +2105,21 @@ func _test_end_bodies() -> void:
 	_count(fan_view != null and fan_view.material_override == ArtTheme.current().cash,
 		"held note fan: its material is the shared cash material")
 	fan.free()
+	# PT19-6: the daughter's throne is the gameplay bundle itself (the mesh the
+	# set is given, in its own materials: no other cash look), stacked
+	# `throne_bundles` high, with nothing else gold or tub-like in the set.
+	var cash_mesh: BoxMesh = BoxMesh.new()
+	cash_mesh.size = EndSet.BUNDLE_SIZE
+	var lux: EndSet = EndSet.build(EndSet.Kind.LUXURY, Vector3.ZERO, Vector3.BACK, cash_mesh, null)
+	var stand: Transform3D = Transform3D(Basis(), Vector3(EndSet.LUXURY_SPOTS[2].x, 0.0, EndSet.LUXURY_SPOTS[2].y))
+	lux.dress_role(&"throne", stand, 160.0)
+	var throne: MultiMeshInstance3D = lux.get_node_or_null(^"Throne") as MultiMeshInstance3D
+	var want_count: int = EndSet.throne_bundles(EndSet.seat_for({}, 160.0)).size()
+	_count(throne != null and throne.multimesh.mesh == cash_mesh and throne.material_override == null
+		and throne.multimesh.instance_count == want_count and lux.get_node_or_null(^"TubCash") == null,
+		"throne: the gameplay bundle mesh x %d (expected %d), no tub" % [
+		throne.multimesh.instance_count if throne != null else -1, want_count])
+	lux.free()
 
 ## Whether two footprints with heights (`EndSet.footprints` form) meet: their
 ## heights overlap and they overlap on the ground.
