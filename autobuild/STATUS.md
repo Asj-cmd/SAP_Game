@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 14 ended (exit 0, new commits)
 - Task: PT19-7
 - Model: opus
 - Session: 14
-- Usage: weekly 53%
-- Last commit: PT19-7 (part): Colour-blind patterns setting (stripes/dots), both bar ends alike by default - untested
-- Updated: 2026-12-19T19:23:00.846Z (Sat, Dec 19, 2:23 PM, New York)
+- Usage: 5-hour 31%, weekly 56%
+- Last commit: PT19-8: receipt clean-up - raid score and time per line, feud time, Total bundles in the table, MVP and Butterfingers only; verify healthy
+- Updated: 2026-12-19T20:03:00.444Z (Sat, Dec 19, 3:03 PM, New York)
