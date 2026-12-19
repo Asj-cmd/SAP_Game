@@ -21,12 +21,19 @@ const FRONT_MODEL: String = "res://art/props/sketchfab/doors_front_double.glb"
 ## Triangle caps (ModelLod): 44 interior leaves are in view from inside a house.
 const LEAF_TRIS: int = 260
 const FRONT_TRIS: int = 1100
-## The front model's frame jambs (|x| past this in the model) are dropped: the
-## shell's casing frames the opening. PT19-4 REDO: the leaves end at |x| 79.5
-## and the jambs start at 92; at 92.5 the jambs' inner faces stayed in each
-## half, its box ran to 94 and the fitted leaf fell 15 % short of the casing (a
-## strip of daylight at both jambs). Any triangle with a corner past 86 goes.
-const FRONT_JAMB_X: float = 86.0
+## The front model's frame (jambs, and the head's ends) is dropped: the shell's
+## casing frames the opening. PT19-4 REDO, measured: each leaf's slab (z 0..3.9)
+## runs to |x| 92.98, the jambs' inner faces stand at 92.87, the jambs run to
+## 98.5 and the head (y 213..219) to 94..98. PT19-3 dropped only triangles WHOLLY
+## past 92.5, so the head's ends stayed, each half's box ran to 98.5 and the
+## fitted leaf fell 7 % short of the casing (daylight at both jambs); a cut at
+## 86 (the cut-off session) took each leaf's outer stile and top rail with it (a
+## band over the leaves). Now any triangle with a corner past FRONT_JAMB_X goes,
+## and so does the jambs' inner face (wholly past FRONT_JAMB_FACE, and deeper
+## than the slab, FRONT_SLAB_Z).
+const FRONT_JAMB_X: float = 93.2
+const FRONT_JAMB_FACE: float = 92.8
+const FRONT_SLAB_Z: Vector2 = Vector2(-0.5, 4.5)
 ## A front-model triangle reaching past this either side of the middle belongs
 ## to neither leaf (the frame's head and sill).
 const FRONT_MIDDLE: float = 3.0
@@ -207,7 +214,11 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	if front and right:
 		model = Basis(Vector3.UP, PI) * model
 		hinge_x = bounds.end.x
-	var hinge_point: Vector3 = Vector3(hinge_x, bounds.position.y, bounds.get_center().z)
+	# PT19-4: a front half's depth is taken about the whole model's middle (z 0,
+	# where its frame was centred), not the half's: without the jambs a half is
+	# only the slab in front of it (z 0..7.3), and centred on that the leaf sat
+	# 3.65 cm deeper in the opening and the head's soffit showed over it as a band.
+	var hinge_point: Vector3 = Vector3(hinge_x, bounds.position.y, 0.0 if front else bounds.get_center().z)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = mesh
 	view.transform = Transform3D(model, -(model * hinge_point))
@@ -314,6 +325,9 @@ static func _halves(mesh: Mesh) -> Array[Mesh]:
 				var b: Vector3 = verts[indices[t + 1]]
 				var c: Vector3 = verts[indices[t + 2]]
 				if absf(a.x) >= FRONT_JAMB_X or absf(b.x) >= FRONT_JAMB_X or absf(c.x) >= FRONT_JAMB_X:
+					continue
+				if minf(absf(a.x), minf(absf(b.x), absf(c.x))) >= FRONT_JAMB_FACE \
+						and (minf(a.z, minf(b.z, c.z)) < FRONT_SLAB_Z.x or maxf(a.z, maxf(b.z, c.z)) > FRONT_SLAB_Z.y):
 					continue
 				# Round 1: the frame's head and sill run across both leaves; in one
 				# half they doubled its box and drew that leaf at half its width.
