@@ -13,11 +13,11 @@ extends Node3D
 ## and mailbox (ExteriorBuilder) stand among them; the layout leaves their spots
 ## clear.
 ## LUXURY, on the winners' back lawn: a pool, two armchairs (a winner sits in
-## one, cash on the other), a gold bathtub, two potted plants, two piles of cash
-## bundles and a rain of bundles that lands on the lawn, never in the pool, and
-## stays there.
+## one, cash on the other), a throne of stacked cash bundles (PT19-6, replacing
+## the gold bathtub), two potted plants, two piles of cash bundles and the notes
+## the son flicks off his bundle, piling up round his feet.
 ##
-## PT12-2: fewer, better props. Every piece of furniture, the boxes, the tub, the
+## PT12-2: fewer, better props. Every piece of furniture, the boxes, the
 ## plants and the bin are Kenney Furniture Kit pieces (CC0, `res://art/props/kenney/`),
 ## placed from the tables SQUALOR_PROPS / LUXURY_PROPS (`props`, which the
 ## clipping test reads too), merged into this set's meshes in the colours below
@@ -46,13 +46,14 @@ enum Kind { SQUALOR, LUXURY }
 ## upside down until one coin falls out (L-B); the son toasts one noodle over the
 ## bin fire (L-B). Winners: the dad on his back on the cash pile doing the money
 ## angel (W-A); the mom fans herself with a fan of notes, a small smug dance (W-A);
-## the daughter lounges in the gold tub full of cash, hands behind her head (W-B);
-## the son makes it rain, flicking single notes up off a bundle in his hand
-## (W-B; PT18-4, replacing PT17-5's gadget that sent bundles over the fence).
+## the daughter sits on a throne of stacked cash bundles, legs crossed, shades
+## on, fanning herself with a fan of notes (W-B; PT19-6, replacing the gold tub);
+## the son makes it rain, flicking single notes off the fat bundle in his other
+## hand, which flutter down and pile up round his feet (W-B; PT18-4, PT19-6).
 ## Then every winner stands in a row for the family photo (PHOTO_ROLES). Where
 ## they are is `pose_at` (a pure function of the scene's time), what they play `clip_at`.
 const SQUALOR_ROLES: Array[StringName] = [&"noodle_sob", &"yard_sale", &"piggy_shake", &"toast_noodle"]
-const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"fan_dance", &"tub_lounge", &"make_rain"]
+const LUXURY_ROLES: Array[StringName] = [&"money_angel", &"fan_dance", &"throne", &"make_rain"]
 ## The family photo: every winner in a row in front of their house, facing the
 ## camera (PHOTO_SPOTS by slot). PT18-4 (REVIEW): each in its own swagger pose,
 ## its role (and clip) by slot: the dad's hands on his hips, the mom's fan held
@@ -101,46 +102,59 @@ const SOLD_BOARD: Vector2 = Vector2(170.0, 92.0)
 const SOLD_BOARD_BOTTOM: float = 185.0
 ## LUXURY (PT17-5): the dad's old lane (his bed pile, LUXURY_PILES[0], is where
 ## he lies: `angel_lying`), the mom beside his head fanning herself, the
-## daughter in the gold tub (TUB_AT) facing back toward W-B's camera (her feet
-## toward -x), the son on the lawn by the fence side (+x). PT18-4: he faces
-## W-B's camera (was the fence), flicking notes toward it.
+## daughter on her cash throne (where the gold tub stood; PT19-6: turned to face
+## W-B's camera, it was -x), the son on the lawn by the fence side (+x). PT18-4:
+## he faces W-B's camera (was the fence), flicking notes toward it.
 const LUXURY_SPOTS: Array[Vector2] = [Vector2(835, -350), Vector2(330, -330), Vector2(760, 230), Vector2(860, 40)]
-const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0.35, 1), Vector2(-1, 0), Vector2(-1, 0.2)]
+const LUXURY_FACES: Array[Vector2] = [Vector2(-1, 0), Vector2(0.35, 1), Vector2(-0.92, -0.4), Vector2(-1, 0.2)]
 ## PT17-5: the boundary fence in the LUXURY frame (measured: the set's +x is the
 ## way to the fence for both families, the houses are point-symmetric): its line
 ## (x) and how high a bundle must be to clear it.
 const FENCE_X: float = 1690.0
 const FENCE_CLEAR: float = 170.0
-## PT18-4 (REVIEW): the winners' son makes it rain. A single note leaves his
-## right hand (RAIN_HAND: shares of his height, right / up / forward, where the
-## `make_rain` clip's flick puts it) every RAIN_EVERY from RAIN_FIRST (the
-## clip's flicks), rises RAIN_RISE in RAIN_RISE_TIME, drifts RAIN_RANGES ahead
-## (cycled) and RAIN_SIDES across, flutters down in RAIN_FALL_TIME (spinning,
-## swaying RAIN_SWAY, rocking), then lies flat on the lawn for the rest of the
-## scene. A pure function of the scene's time (`flyer_at`).
+## PT18-4 / PT19-6 (REVIEW): the winners' son makes it rain. Every RAIN_EVERY
+## from RAIN_FIRST (the `make_rain` clip's flicks) his right hand picks a note off
+## the top of the bundle in his left (RAIN_GRAB seconds before: the note rides
+## his fingers from the bundle, `grab`) and flicks it out to his right; it pops
+## up RAIN_POP in RAIN_POP_TIME, then flutters down for its own fall time
+## (RAIN_FALL_MIN..MAX), spinning, swaying and rocking, and lands flat round his
+## feet: inside RAIN_PILE_RADIUS of a point RAIN_PILE_SIDE to his right and
+## RAIN_PILE_AHEAD in front, never nearer his middle than RAIN_FEET_CLEAR. Each
+## note's randomness is a hash of the match seed and its number (`note_rand`),
+## so every machine and a replay draw the same rain. A note that lands on others
+## lies RAIN_NOTE_STEP over the highest one it overlaps (RAIN_NOTE_OVERLAP), so
+## the pile grows. A pure function of the scene's time (`flyer_at`).
+## RAIN_HAND (shares of his height, right / up / forward) is where the flick
+## leaves when the skeleton was not measured (EndFlow measures it: `set_rain_hands`).
 const RAIN_EVERY: float = 0.3
 const RAIN_FIRST: float = 0.12
-const RAIN_HAND: Vector3 = Vector3(0.26, 1.02, 0.12)
-const RAIN_RISE: float = 45.0
-const RAIN_RISE_TIME: float = 0.3
-const RAIN_RANGES: Array[float] = [110.0, 150.0, 90.0, 170.0, 130.0]
-## PT18-5 (PT18-4 REDO): every note drifts out to his right, away from his body
-## (two of them went across him and one fell through his right shin).
-const RAIN_SIDES: Array[float] = [35.0, 20.0, 55.0, 15.0, 50.0, 30.0, 25.0]
-const RAIN_FALL_TIME: float = 1.7
-const RAIN_SWAY: float = 14.0
+const RAIN_GRAB: float = 0.12
+const RAIN_HAND: Vector3 = Vector3(0.3, 0.72, 0.28)
+const RAIN_GRAB_HAND: Vector3 = Vector3(-0.02, 0.68, 0.3)
+const RAIN_POP: float = 8.0
+const RAIN_POP_TIME: float = 0.15
+const RAIN_FALL_MIN: float = 1.3
+const RAIN_FALL_MAX: float = 2.0
+const RAIN_PILE_SIDE: float = 30.0
+const RAIN_PILE_AHEAD: float = 22.0
+const RAIN_PILE_RADIUS: float = 24.0
+const RAIN_FEET_CLEAR: float = 26.0
+const RAIN_NOTE_OVERLAP: float = 13.0
+const RAIN_NOTE_STEP: float = 0.3
 ## A thrown note: NOTE_SIZE, this thin, lying flat a hair over the lawn.
 const RAIN_NOTE_LIFT: float = 0.4
-## The gold tub (Kenney bathtub, its long side along x) and the daughter in it:
-## her hips TUB_HIP_BACK in from its +x end, her body tipped back TUB_RECLINE
-## degrees about the hips, the bundles' bottoms TUB_FILL under the rim (their
-## tops just over it). PT18-4: sitting up more (38 -> 24 degrees) over a lower
-## fill (12 -> 16 under), so her head, shoulders and arms clear the rim in W-B.
-const TUB_AT: Vector2 = Vector2(760, 230)
-const TUB_SCALE: float = 1.35
-const TUB_HIP_BACK: float = 42.0
-const TUB_RECLINE: float = 24.0
-const TUB_FILL: float = 16.0
+## PT19-6 (REVIEW): the winners' daughter's throne of stacked cash bundles (the
+## gameplay bundle, `throne_bundles`), where the gold tub stood, fitted to her
+## sitting body like the losers' box: the seat block THRONE_SEAT_ACROSS bundles
+## side by side (long side front to back), its front edge THRONE_SEAT_FRONT
+## behind her knees, its top her seat height (a thinner top layer makes up the
+## rest); a back of THRONE_BACK_LAYERS layers of THRONE_SEAT_ACROSS bundles
+## behind it with a stepped crest (two, then one); an arm of bundles either
+## side, THRONE_ARM_OVER over the seat.
+const THRONE_SEAT_ACROSS: int = 3
+const THRONE_SEAT_FRONT: float = 5.0
+const THRONE_BACK_LAYERS: int = 5
+const THRONE_ARM_OVER: float = 18.0
 ## PT18-4 (REVIEW): the winners' dad's bling (`gold_chains`, `gold_watch`, the big
 ## `sunglasses`), on him in W-A and the photo. BLING_CHAINS per chain (cm at 180
 ## tall): half width, depth of the U, its lowest point over the long one's;
@@ -287,8 +301,6 @@ const SHABBY_ARMCHAIR: Dictionary[String, StringName] = {"fabric": &"armchair", 
 const SHABBY_SOFA: Dictionary[String, StringName] = {"fabric": &"sofa", "wood": &"wood"}
 const SHABBY_BEAR: Dictionary[String, StringName] = {"fabric": &"bear", "screen": &"dark"}
 const SHABBY_BIN: Dictionary[String, StringName] = {"steel": &"bin", "painted": &"ash"}
-## PT17-5: the gold tub (enamel and metal all gold).
-const GOLD_TUB: Dictionary[String, StringName] = {"enamel": &"gold", "steel": &"gold"}
 
 ## PT12-2: the props of each set, in the set's frame. Each row: the Kenney
 ## `file`; `at` (x, z) its base centre, `y` how high its base is, `turn`
@@ -321,8 +333,8 @@ const LUXURY_PROPS: Array[Dictionary] = [
 	{"name": "plant_l", "file": "potted_plant", "at": Vector2(-250, -170), "scale": 1.3},
 	# PT17-7: moved out of the photo's frame (it stood under the page's stamp).
 	{"name": "plant_r", "file": "potted_plant", "at": Vector2(-400, -300), "scale": 1.3},
-	# PT17-5: the gold tub the winners' daughter lounges in (TUB_AT).
-	{"name": "tub", "file": "bathtub", "at": TUB_AT, "scale": TUB_SCALE, "colours": GOLD_TUB},
+	# PT19-6: the gold tub is gone; the daughter's cash throne is her role's prop
+	# (`role_prop`, `throne_bundles`).
 ]
 ## The cash piles on the winners' lawn (x, z, turn degrees, bottom layer count,
 ## layers) and the one on the spare armchair's seat. PT12-2: two piles (the third
@@ -369,9 +381,6 @@ const OPEN_BOX_SPREAD: float = 37.2 / 21.3
 const CHAIR_SEAT_SHARE: float = 0.5
 const CHAIR_BACK_SHARE: float = 0.3
 const CHAIR_CUSHION_SHARE: float = 0.8
-## The bathtub (bathtub.glb): rim and inside floor as shares of its height.
-const TUB_RIM_SHARE: float = 35.0 / 42.0
-const TUB_FLOOR_SHARE: float = 9.0 / 42.0
 ## A sitting body (the `sit` clip): the buttocks this share of the drawn height
 ## below and behind the hip joints; the seat's front edge at the knees. Used with
 ## the figure's measured hips/knees (`dress_role`'s `sit`), or with the defaults
@@ -420,7 +429,7 @@ const WIN_SCENE: float = EndSequence.PAGE_AT - EndSequence.WIN_AT
 ## pool and its coping, every prop, pile and family spot. PT17-5: the cash rain
 ## itself is gone (not in the storyboard; it fell through W-A's lens).
 const RAIN_CLEAR: float = 45.0
-## The roles' seats and tub kept clear of the rain are sized for this tall a body
+## The roles' seats (the box, the throne) kept clear are sized for this tall a body
 ## (the tallest: they are biggest for it).
 const RAIN_ROLE_HEIGHT: float = 180.0
 ## The pool, in the LUXURY frame: its middle, the water's size, the coping's
@@ -461,17 +470,22 @@ var _sign_text: String = "SOLD"
 var _slots: int = 4
 var _flyer_plan: Array[Dictionary] = []
 var _flyers: MultiMeshInstance3D = null
+## PT19-6: the match seed the son's notes are drawn from (`note_rand`).
+var _seed: int = 0
 
 ## A set of `kind` for a family whose row middle (feet) is `centre` and whose
 ## camera side is `out` (see the frame above). `bundle_mesh` / `bundle_material`
 ## draw the cash (may be null: then a plain green box). `font` and `sign_text`
 ## dress the losers' sign. `slots` is the family's size (PT13-5: the son's
-## board, skims and so on only when slot 3 is there).
+## board, skims and so on only when slot 3 is there). `seed_value` is the
+## match's seed (PT19-6: the son's notes).
 static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Mesh,
-		bundle_material: Material, font: Font = null, sign_text: String = "SOLD", slots: int = 4) -> EndSet:
+		bundle_material: Material, font: Font = null, sign_text: String = "SOLD", slots: int = 4,
+		seed_value: int = 0) -> EndSet:
 	var made: EndSet = EndSet.new()
 	made.kind = set_kind
 	made._slots = slots
+	made._seed = seed_value
 	made.name = "EndSet%s" % ("Squalor" if set_kind == Kind.SQUALOR else "Luxury")
 	var z: Vector3 = Vector3(out.x, 0.0, out.z).normalized()
 	var x: Vector3 = Vector3.UP.cross(z)
@@ -535,8 +549,8 @@ static func clip_for(role: StringName) -> StringName:
 			return &"angel"
 		&"fan_dance":
 			return &"fan_dance"
-		&"tub_lounge":
-			return &"lounge"
+		&"throne":
+			return &"sit_cross"
 		&"make_rain":
 			return &"make_rain"
 		&"photo_hips", &"photo_fan", &"photo_cross", &"photo_present":
@@ -544,14 +558,15 @@ static func clip_for(role: StringName) -> StringName:
 	return &"idle"
 
 ## True for a role that sits on a seat fitted to the body's `sit` clip (the
-## losers' dad on his box); its own clip is a sitting one.
+## losers' dad on his box, PT19-6 the winners' daughter on her cash throne); its
+## own clip is a sitting one.
 static func sits(role: StringName) -> bool:
-	return role == &"noodle_sob"
+	return role == &"noodle_sob" or role == &"throne"
 
 ## True for a role whose figure the sequence places every frame (`pose_at`); a
-## sitting or lounging role stays where `dress_role` put it.
+## sitting role stays where `dress_role` put it.
 static func moves(role: StringName) -> bool:
-	return not sits(role) and role != &"tub_lounge" and not is_photo(role)
+	return not sits(role) and not is_photo(role)
 
 ## PT18-4: true for a role that stands in the family photo (PHOTO_ROLES).
 static func is_photo(role: StringName) -> bool:
@@ -692,16 +707,14 @@ static func fire_point() -> Vector3:
 	return Vector3(168.0, 88.0, 40.0)
 
 ## Builds what a member's role needs around it and returns where its figure
-## goes (world): a closed cardboard box to sit on (the losers' sitting roles,
-## `sits`), raised onto it. `stand`
+## goes (world): a closed cardboard box to sit on (the losers' dad) or PT19-6 a
+## throne of cash bundles (the winners' daughter), fitted to the body and raised
+## onto it (`sits`). `stand`
 ## is where it would stand, `height` its drawn height, `sit` (sitting roles) the
 ## figure measured in its `sit` clip, in `stand`'s space: {hip, knee (the joints'
 ## middles), lift (how far the clip sinks its feet below the standing pose)};
 ## empty: the SIT_DEFAULT_* shares. Any other role: `stand` unchanged.
 func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictionary = {}) -> Transform3D:
-	if role == &"tub_lounge":
-		# PT17-5: tipped back in the tub (`tub_pose`), the cash over her lap.
-		return transform * tub_pose(height, sit)
 	var local: Transform3D = transform.affine_inverse() * stand
 	var placed: Transform3D = stand
 	var prop: Dictionary = role_prop(role, height, sit)
@@ -709,48 +722,76 @@ func dress_role(role: StringName, stand: Transform3D, height: float, sit: Dictio
 		return placed
 	var at: Transform3D = Transform3D(local.basis, local.origin + local.basis.z * float(prop["ahead"]))
 	var size: Vector3 = prop["size"]
-	if sits(role):
+	if role == &"throne":
+		_throne(Transform3D(local.basis.orthonormalized(), local.origin), seat_for(sit, height))
+	elif sits(role):
 		_box_prop(at, size, 0.0)
 	placed = Transform3D(stand.basis, stand.origin + Vector3.UP * float(prop["lift"]))
 	_finish()
 	return placed
 
-## PT17-5: the gold tub's size (cm), from the Kenney piece at TUB_SCALE.
-static func tub_size() -> Vector3:
-	var natural: Vector3 = kenney_size("bathtub")
-	return natural * TUB_SCALE if natural.y > 0.0 else Vector3(161.0, 57.0, 76.0)
-
-## PT17-5: where the winners' daughter's figure goes in the tub (set frame),
-## measured in her `sit` clip (`sit` as in `dress_role`; empty: the defaults):
-## facing -x (her feet toward W-B's camera), tipped back TUB_RECLINE degrees
-## about her hips, her hips TUB_HIP_BACK in from the tub's +x end, her
-## buttocks on the tub's inside floor.
-static func tub_pose(height: float, sit: Dictionary = {}) -> Transform3D:
-	var hip: Vector3 = sit.get("hip", SIT_DEFAULT_HIP * height)
-	var size: Vector3 = tub_size()
-	var facing: Basis = Basis(Vector3.UP, _heading(LUXURY_FACES[2]))
-	var lean: Basis = facing * Basis(Vector3.RIGHT, -deg_to_rad(TUB_RECLINE))
-	var floor_y: float = size.y * TUB_FLOOR_SHARE
-	var target: Vector3 = Vector3(TUB_AT.x + size.x * 0.5 - TUB_HIP_BACK, floor_y + height * SIT_BUTT_SHARE + 2.0, TUB_AT.y)
-	return Transform3D(lean, target - lean * hip)
-
-## PT17-5: the bundles filling the tub over her lap (set frame, each bundle's
-## bottom middle): two rows across, from the tub's -x end to her waist, lying
-## TUB_FILL under the rim, each tipped a little (fixed, not random).
-static func tub_fill(bundle: Vector3 = BUNDLE_SIZE) -> Array[Transform3D]:
-	var size: Vector3 = tub_size()
-	var rim: float = size.y * TUB_RIM_SHARE
+## PT19-6: the bundles of the cash throne for a body whose seat (`seat_for`, in
+## its standing spot's space: x the seat's top, z its front edge) is `seat`, in
+## that space (+z its facing, +x its left): each bundle's bottom middle and turn,
+## with a y scale on a top layer thinner than a whole bundle (`bundle` is one
+## bundle's size, its long side along x). The seat block, the back with its
+## stepped crest, and an arm either side (THRONE_*); PILE_GAP / LAYER_GAP apart.
+static func throne_bundles(seat: Vector3, bundle: Vector3 = BUNDLE_SIZE) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	var reach: float = size.x - TUB_HIP_BACK - 22.0
-	var count: int = maxi(int(floor(reach / (bundle.x * 0.8))), 1)
-	for i: int in count:
-		for j: int in 2:
-			var x: float = TUB_AT.x - size.x * 0.5 + 14.0 + (i + 0.5) * (reach - 14.0) / count
-			var z: float = TUB_AT.y + (j - 0.5) * bundle.z * 1.05
-			var tip: Basis = Basis(Vector3.UP, deg_to_rad(12.0 * sin(i * 2.1 + j))) \
-				* Basis(Vector3.RIGHT, deg_to_rad(9.0 * sin(i * 1.3 + j * 2.0)))
-			out.append(Transform3D(tip, Vector3(x, rim - TUB_FILL + 3.0 * (i % 2), z)))
+	var along: Basis = Basis(Vector3.UP, PI * 0.5)
+	var front: float = seat.z - THRONE_SEAT_FRONT
+	var middle_z: float = front - bundle.x * 0.5
+	var pitch: float = bundle.z + PILE_GAP
+	var seat_half: float = (pitch * THRONE_SEAT_ACROSS - PILE_GAP) * 0.5
+	# The seat block: turned bundles (long side front to back), side by side.
+	for i: int in THRONE_SEAT_ACROSS:
+		var x: float = (i - (THRONE_SEAT_ACROSS - 1) * 0.5) * pitch
+		for layer: Vector2 in stack_layers(seat.x, bundle.y):
+			out.append(Transform3D(along.scaled_local(Vector3(1.0, layer.y, 1.0)), Vector3(x, layer.x, middle_z)))
+	# The arms: one turned bundle wide either side, THRONE_ARM_OVER over the seat.
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * (seat_half + PILE_GAP + bundle.z * 0.5)
+		for layer: Vector2 in stack_layers(seat.x + THRONE_ARM_OVER, bundle.y):
+			out.append(Transform3D(along.scaled_local(Vector3(1.0, layer.y, 1.0)), Vector3(x, layer.x, middle_z)))
+	# The back: THRONE_SEAT_ACROSS bundles side by side (long side across), behind
+	# the seat and the arms, THRONE_BACK_LAYERS high, then two and one on top.
+	var back_z: float = front - bundle.x - PILE_GAP - bundle.z * 0.5
+	var step: float = bundle.y + LAYER_GAP
+	var rows: Array[int] = []
+	for layer: int in THRONE_BACK_LAYERS:
+		rows.append(THRONE_SEAT_ACROSS)
+	rows.append_array([2, 1])
+	# Turned half round, so the bundles' print reads upright from the front.
+	var facing: Basis = Basis(Vector3.UP, PI)
+	for layer: int in rows.size():
+		for i: int in rows[layer]:
+			var x: float = (i - (rows[layer] - 1) * 0.5) * (bundle.x + PILE_GAP)
+			out.append(Transform3D(facing, Vector3(x, layer * step, back_z)))
 	return out
+
+## PT19-6: a column of bundle layers `thick` thick whose top is at `top`: per
+## layer (bottom, y scale), whole layers LAYER_GAP apart, the last one thinned
+## to end at `top` (never thinner than 3 cm: a whole layer fewer instead).
+static func stack_layers(top: float, thick: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var pitch: float = thick + LAYER_GAP
+	var whole: int = maxi(int(floor((top - 3.0 + LAYER_GAP) / pitch)), 0)
+	for k: int in whole:
+		out.append(Vector2(k * pitch, 1.0))
+	var bottom: float = whole * pitch
+	if top - bottom > 0.5:
+		out.append(Vector2(bottom, (top - bottom) / thick))
+	return out
+
+## PT19-6: the throne's footprint in the standing spot's space: [back z, front
+## z, half width, height] for `seat` (`throne_bundles`).
+static func throne_extent(seat: Vector3, bundle: Vector3 = BUNDLE_SIZE) -> Array[float]:
+	var front: float = seat.z - THRONE_SEAT_FRONT
+	var back: float = front - bundle.x - PILE_GAP - bundle.z
+	var half: float = ((bundle.z + PILE_GAP) * THRONE_SEAT_ACROSS - PILE_GAP) * 0.5 + PILE_GAP + bundle.z
+	half = maxf(half, ((bundle.x + PILE_GAP) * THRONE_SEAT_ACROSS - PILE_GAP) * 0.5)
+	var tall: float = (THRONE_BACK_LAYERS + 2) * (bundle.y + LAYER_GAP) - LAYER_GAP
+	return [back, front, half, tall]
 
 ## PT12-2: the prop a role's figure uses (sits on, stands in), in its standing
 ## spot's space: {file, ahead (its base centre this far along the body's facing),
@@ -762,6 +803,10 @@ static func role_prop(role: StringName, height: float, sit: Dictionary = {}) -> 
 		return {}
 	var seat: Vector3 = seat_for(sit, height)
 	var lift: float = float(sit.get("lift", height * SIT_DEFAULT_LIFT))
+	if role == &"throne":
+		var extent: Array[float] = throne_extent(seat)
+		return {"file": "throne", "ahead": (extent[0] + extent[1]) * 0.5,
+			"size": Vector3(extent[2] * 2.0, extent[3], extent[1] - extent[0]), "lift": lift}
 	var depth: float = seat.z - seat.y
 	return {"file": "cardboard_box", "ahead": seat.y + depth * 0.5,
 		"size": Vector3(SEAT_BOX_WIDTH, seat.x, depth), "lift": lift}
@@ -895,69 +940,127 @@ func advance(scene: float) -> void:
 			_flyers.multimesh.set_instance_transform(i, at)
 
 ## PT17-5 / PT18-4: everything that flies in a set's scene: the single notes
-## the winners' son flicks up (LUXURY, only when slot 3 plays, `roles_for`),
-## each {legs: [[t0, t1, from, to, 0]] (scene seconds; set-frame points where
-## the note's middle is), flutter (true), side (the sway's direction), sink
-## (false), gone (false: it lies on the lawn), skim (false), axis / turn (its
-## rock axis, its turn lying flat), who ("rain")}.
-static func flyers(set_kind: Kind, slots: int = 4) -> Array[Dictionary]:
+## the winners' son flicks off his bundle (LUXURY, only when slot 3 plays,
+## `roles_for`), each {legs: [[t0, t1, from, to, 0]] (scene seconds; set-frame
+## points where the note's middle is: it leaves his flicking hand at t0 and lies
+## flat at `to` from t1), grab (where it was picked off the bundle, RAIN_GRAB
+## before t0), flutter (true), fall (its fall time), side (the sway's
+## direction), sway / sway_hz, spin (radians a second about UP), sink (false),
+## gone (false: it lies on the lawn), skim (false), axis / turn (its rock axis,
+## its turn lying flat), who ("rain")}.
+## PT19-6: its randomness from `seed` (the match's) and its number
+## (`note_rand`); `hand` / `grab` are the flick's and the pick's points (set
+## frame) when EndFlow measured them on the son's skeleton, else RAIN_HAND /
+## RAIN_GRAB_HAND. Notes landing on earlier ones lie on top of them (the pile).
+static func flyers(set_kind: Kind, slots: int = 4, seed_value: int = 0, hand: Vector3 = Vector3.INF,
+		grab: Vector3 = Vector3.INF) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if set_kind != Kind.LUXURY or not roles_for(slots).has(3):
 		return out
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 1305
 	var height: float = role_height(3)
 	var pose: Transform3D = pose_at(&"make_rain", 0.0, height)
 	var ahead: Vector3 = Vector3(pose.basis.z.x, 0.0, pose.basis.z.z).normalized()
-	var across: Vector3 = ahead.cross(Vector3.UP)
-	var hand: Vector3 = rain_hand(pose, height)
+	# His right (a figure's right is -X of its basis; it faces +Z).
+	var right: Vector3 = ahead.cross(Vector3.UP)
+	var from: Vector3 = hand if hand != Vector3.INF else rain_hand(pose, height)
+	var pick: Vector3 = grab if grab != Vector3.INF else rain_hand(pose, height, RAIN_GRAB_HAND)
+	var feet: Vector3 = Vector3(pose.origin.x, 0.0, pose.origin.z)
+	var centre: Vector3 = feet + right * RAIN_PILE_SIDE + ahead * RAIN_PILE_AHEAD
 	var k: int = 0
 	while RAIN_FIRST + k * RAIN_EVERY <= WIN_SCENE - 0.3:
+		var r: Callable = func(salt: int) -> float:
+			return note_rand(seed_value, k, salt)
 		var t0: float = RAIN_FIRST + k * RAIN_EVERY
-		var to: Vector3 = hand + ahead * RAIN_RANGES[k % RAIN_RANGES.size()] \
-			+ across * RAIN_SIDES[k % RAIN_SIDES.size()]
+		var fall: float = lerpf(RAIN_FALL_MIN, RAIN_FALL_MAX, r.call(0))
+		var angle: float = TAU * r.call(1)
+		var to: Vector3 = centre + (right * cos(angle) + ahead * sin(angle)) * RAIN_PILE_RADIUS * sqrt(r.call(2))
+		var off: Vector3 = to - feet
+		if off.length() < RAIN_FEET_CLEAR:
+			to = feet + (off.normalized() if off.length() > 0.01 else right) * RAIN_FEET_CLEAR
 		to.y = RAIN_NOTE_LIFT
-		var plan: Dictionary = _flyer("rain", [[t0, t0 + RAIN_RISE_TIME + RAIN_FALL_TIME, hand, to, 0.0]], false,
-			false, rng)
-		plan["flutter"] = true
-		plan["side"] = across * (1.0 if k % 2 == 0 else -1.0)
-		out.append(plan)
+		var axis: Vector3 = Vector3(r.call(3) - 0.5, r.call(4) - 0.5, r.call(5) - 0.5)
+		var spin: float = lerpf(2.5, 6.0, r.call(6)) * (1.0 if r.call(7) < 0.5 else -1.0)
+		out.append({"who": "rain", "legs": [[t0, t0 + RAIN_POP_TIME + fall, from, to, 0.0]], "grab": pick,
+			"sink": false, "skim": false, "gone": false, "flutter": true, "fall": fall,
+			"axis": axis.normalized() if axis.length() > 0.05 else Vector3.RIGHT, "turn": TAU * r.call(8),
+			"side": right.rotated(Vector3.UP, lerpf(-0.8, 0.8, r.call(9))), "sway": lerpf(5.0, 12.0, r.call(10)),
+			"sway_hz": lerpf(1.0, 1.7, r.call(11)), "spin": spin})
 		k += 1
+	# The pile: in the order they land, each note lies RAIN_NOTE_STEP over the
+	# highest earlier one it overlaps.
+	var order: Array[int] = []
+	for i: int in out.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var ta: float = float((out[a]["legs"] as Array)[0][1])
+		var tb: float = float((out[b]["legs"] as Array)[0][1])
+		return ta < tb or (ta == tb and a < b))
+	var levels: Dictionary[int, int] = {}
+	for i: int in order:
+		var leg: Array = (out[i]["legs"] as Array)[0]
+		var at: Vector3 = leg[3]
+		var level: int = 0
+		for j: int in levels:
+			var other: Vector3 = ((out[j]["legs"] as Array)[0] as Array)[3]
+			if Vector2(at.x, at.z).distance_to(Vector2(other.x, other.z)) < RAIN_NOTE_OVERLAP:
+				level = maxi(level, levels[j] + 1)
+		levels[i] = level
+		leg[3] = Vector3(at.x, RAIN_NOTE_LIFT + RAIN_NOTE_STEP * level, at.z)
 	return out
 
-## PT18-4: where a thrown note leaves the son's right hand (set frame), for him
-## posed at `pose`, `height` tall (RAIN_HAND; right is -X of a figure's basis,
-## it faces +Z).
-static func rain_hand(pose: Transform3D, height: float) -> Vector3:
-	return pose.origin - pose.basis.x * RAIN_HAND.x * height + Vector3.UP * RAIN_HAND.y * height \
-		+ pose.basis.z * RAIN_HAND.z * height
+## PT19-6: a number in [0, 1) from the match seed, a note's number and a salt
+## (which of its random choices), the same on every machine (an integer hash,
+## never `randf`).
+static func note_rand(seed_value: int, index: int, salt: int) -> float:
+	var x: int = (seed_value ^ ((index + 1) * 0x9E3779B) ^ ((salt + 1) * 0x7FEB352D)) & 0xFFFFFFFF
+	for i: int in 2:
+		x = (((x >> 16) ^ x) * 0x45D9F3B) & 0xFFFFFFFF
+	x = ((x >> 16) ^ x) & 0xFFFFFFFF
+	return float(x) / 4294967296.0
 
-## PT18-4: a fluttering note `s` seconds after it left `from` for `to`: up
-## RAIN_RISE (easing out) while it drifts, then down at a steady rate,
-## swaying along `side`, spinning and rocking about `axis`; flat on landing.
+## PT18-4: where a thrown note leaves the son's right hand (set frame), for him
+## posed at `pose`, `height` tall (`shares`, RAIN_HAND by default: right / up /
+## forward; right is -X of a figure's basis, it faces +Z).
+static func rain_hand(pose: Transform3D, height: float, shares: Vector3 = RAIN_HAND) -> Vector3:
+	return pose.origin - pose.basis.x * shares.x * height + Vector3.UP * shares.y * height \
+		+ pose.basis.z * shares.z * height
+
+## PT19-6: the notes' flick and pick points measured on the son's skeleton (set
+## frame), so each note leaves his real fingers: the plan is drawn again.
+func set_rain_hands(hand: Vector3, grab: Vector3) -> void:
+	if _flyers == null:
+		return
+	_flyer_plan = flyers(kind, _slots, _seed, hand, grab)
+
+## PT18-4 / PT19-6: a fluttering note `s` seconds after it left `from` for `to`:
+## a small pop up RAIN_POP while it drifts out, then down at a steady rate over
+## its own fall time, swaying along `side`, spinning about UP and rocking about
+## `axis`, all dying away as it settles; flat on landing and after.
 static func _flutter(plan: Dictionary, from: Vector3, to: Vector3, s: float) -> Transform3D:
-	var total: float = RAIN_RISE_TIME + RAIN_FALL_TIME
+	var fall: float = float(plan.get("fall", RAIN_FALL_MAX))
+	var total: float = RAIN_POP_TIME + fall
 	var u: float = clampf(s / total, 0.0, 1.0)
 	var drift: Vector3 = from.lerp(to, 1.0 - (1.0 - u) * (1.0 - u))
-	var peak: float = from.y + RAIN_RISE
 	var y: float
-	if s < RAIN_RISE_TIME:
-		var r: float = s / RAIN_RISE_TIME
-		y = from.y + RAIN_RISE * (1.0 - (1.0 - r) * (1.0 - r))
+	if s < RAIN_POP_TIME:
+		var r: float = s / RAIN_POP_TIME
+		y = from.y + RAIN_POP * (1.0 - (1.0 - r) * (1.0 - r))
 	else:
-		y = lerpf(peak, to.y, clampf((s - RAIN_RISE_TIME) / RAIN_FALL_TIME, 0.0, 1.0))
-	var falling: float = clampf((s - RAIN_RISE_TIME) / RAIN_FALL_TIME, 0.0, 1.0)
-	# The sway and the rock die away as it settles.
-	var settle: float = 1.0 - smoothstep(0.85, 1.0, falling)
-	var sway: Vector3 = (plan["side"] as Vector3) * RAIN_SWAY * sin(s * TAU * 1.4) * settle
-	var spin: Basis = Basis(Vector3.UP, float(plan["turn"]) + s * 4.0 * settle)
-	var rock: Basis = Basis(plan["axis"], 0.9 * sin(s * TAU * 1.4 + 0.6) * settle)
+		y = lerpf(from.y + RAIN_POP, to.y, clampf((s - RAIN_POP_TIME) / fall, 0.0, 1.0))
+	# The sway, spin and rock die away over the last 15 % of the flight; the
+	# spin's angle is the rate's integral, so it stops without a jump.
+	var calm: float = total * 0.85
+	var settle: float = 1.0 - smoothstep(calm, total, s)
+	var turned: float = minf(s, calm)
+	if s > calm:
+		var x: float = minf(s, total) - calm
+		turned += x - x * x / (2.0 * (total - calm))
+	var sway: Vector3 = (plan["side"] as Vector3) * float(plan.get("sway", 10.0)) \
+		* sin(s * TAU * float(plan.get("sway_hz", 1.4))) * settle
+	var spin: Basis = Basis(Vector3.UP, float(plan["turn"]) + turned * float(plan.get("spin", 4.0)))
+	var rock: Basis = Basis(plan["axis"], 0.9 * sin(s * TAU * float(plan.get("sway_hz", 1.4))) * settle)
 	return Transform3D(rock * spin, Vector3(drift.x, y, drift.z) + sway)
 
-static func _flyer(who: String, legs: Array, sink: bool, skim: bool, rng: RandomNumberGenerator) -> Dictionary:
-	var axis: Vector3 = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-	return {"who": who, "legs": legs, "sink": sink, "skim": skim, "gone": false,
-		"axis": axis.normalized() if axis.length() > 0.01 else Vector3.RIGHT, "turn": rng.randf() * TAU}
 
 ## Where flyer `plan` is `t` into the scene: {shown, at (Transform3D: the
 ## bundle's bottom middle, set frame)}. Not shown before it is thrown, nor once
@@ -966,6 +1069,12 @@ static func flyer_at(plan: Dictionary, t: float) -> Dictionary:
 	var legs: Array = plan["legs"]
 	var first: Array = legs[0]
 	var start: float = float(first[0])
+	if t < start and plan.has("grab") and t >= start - RAIN_GRAB:
+		# PT19-6: picked off the bundle's top, riding his fingers out to the flick
+		# (eased as the clip eases between its poses).
+		var w: float = clampf((t - (start - RAIN_GRAB)) / RAIN_GRAB, 0.0, 1.0)
+		return {"shown": true, "at": Transform3D(Basis(Vector3.UP, float(plan["turn"])),
+			(plan["grab"] as Vector3).lerp(first[2], w * w * (3.0 - 2.0 * w)))}
 	if t < start:
 		return {"shown": false}
 	if plan.get("flutter", false):
@@ -1503,25 +1612,11 @@ func _luxury() -> void:
 	_place_props()
 	for pile: Dictionary in piles(kind):
 		_pile(pile["at"], int(pile["base"]), int(pile["layers"]), int(pile["wide"]))
-	# PT17-5: the tub full of cash over the daughter's lap (`tub_fill`).
-	var fill: Array[Transform3D] = tub_fill(_bundle_size)
-	var tub_cash: MultiMesh = MultiMesh.new()
-	tub_cash.transform_format = MultiMesh.TRANSFORM_3D
-	tub_cash.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
-	tub_cash.instance_count = fill.size()
-	for i: int in fill.size():
-		tub_cash.set_instance_transform(i, fill[i] * Transform3D(Basis(), Vector3(0.0, -_bundle_aabb_bottom(), 0.0)))
-	var in_tub: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	in_tub.name = "TubCash"
-	in_tub.multimesh = tub_cash
-	if _bundle_material != null:
-		in_tub.material_override = _bundle_material
-	add_child(in_tub)
 	# PT17-5: no cash rain (the storyboard has none; it fell through W-A's lens).
 	# PT13-5 / PT18-4: the notes the winners' son throws (`flyers`), one
 	# multimesh of note cards in the shared cash material; each is parked out of
-	# sight until it is thrown.
-	_flyer_plan = flyers(kind, _slots)
+	# sight until it is thrown. PT19-6: drawn from the match seed.
+	_flyer_plan = flyers(kind, _slots, _seed)
 	if not _flyer_plan.is_empty():
 		_flyers = MultiMeshInstance3D.new()
 		_flyers.name = "Flyers"
@@ -1582,7 +1677,7 @@ static func role_footprints(set_kind: Kind, height: float) -> Array[Dictionary]:
 
 ## True when a rain bundle dropped at `at` (LUXURY frame, x/z) lands on open
 ## lawn: RAIN_CLEAR outside every footprint in `keep_clear` (`footprints`: the
-## pool and its coping, the props, the piles, the roles' seats and tub) and
+## pool and its coping, the props, the piles, the roles' seats) and
 ## RAIN_CLEAR + FIGURE_RADIUS from every family place (`keep_clear_points`).
 static func rain_lands_clear(at: Vector2, keep_clear: Array[Dictionary]) -> bool:
 	for box: Dictionary in keep_clear:
@@ -1766,18 +1861,24 @@ static func drink() -> Node3D:
 	made._finish()
 	return made
 
-## The gold bathtub, its centre at `at`, long way along Z, rim at `rim`.
-func _tub(at: Transform3D, rim: float) -> void:
-	var body: Transform3D = at * Transform3D(Basis().scaled(Vector3(1.0, 1.0, 1.9)), Vector3(0.0, rim * 0.5 + 8.0, 0.0))
-	_cylinder_scaled(&"gold", 42.0, 36.0, rim - 16.0, body)
-	_cylinder_scaled(&"gold", 45.0, 45.0, 6.0, at * Transform3D(Basis().scaled(Vector3(1.0, 1.0, 1.85)), Vector3(0.0, rim - 2.0, 0.0)))
-	_cylinder_scaled(&"foam", 40.0, 40.0, 3.0, at * Transform3D(Basis().scaled(Vector3(1.0, 1.0, 1.85)), Vector3(0.0, rim - 1.0, 0.0)))
-	# Bubbles on the foam, and four gold feet.
-	for b: Vector3 in [Vector3(-20, 0, 40), Vector3(18, 0, 52), Vector3(-8, 0, -50), Vector3(24, 0, -30), Vector3(-26, 0, -10)]:
-		_sphere(&"foam", 10.0, at * Transform3D(Basis(), b + Vector3(0.0, rim + 2.0, 0.0)))
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			_sphere(&"gold", 8.0, at * Transform3D(Basis(), Vector3(sx * 30.0, 6.0, sz * 60.0)))
+## PT19-6: the daughter's cash throne (`throne_bundles`) for a seat `seat`, her
+## standing spot at `stand` (set frame): one multimesh of the gameplay bundle in
+## its own dressed cash materials, as the piles are (not hidden for the photo).
+func _throne(stand: Transform3D, seat: Vector3) -> void:
+	var placed: Array[Transform3D] = throne_bundles(seat, _bundle_size)
+	var many: MultiMesh = MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _bundle_mesh if _bundle_mesh != null else _plain_bundle()
+	many.instance_count = placed.size()
+	var lift: Vector3 = Vector3(0.0, -_bundle_aabb_bottom(), 0.0)
+	for i: int in placed.size():
+		many.set_instance_transform(i, stand * placed[i] * Transform3D(Basis(), lift))
+	var drawn: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	drawn.name = "Throne"
+	drawn.multimesh = many
+	if _bundle_material != null:
+		drawn.material_override = _bundle_material
+	add_child(drawn)
 
 ## A pile of bundles (`pile_bundles`): `base` x `base` on the bottom layer,
 ## `layers` high, each layer one smaller, its base centre at `at`.
@@ -1862,7 +1963,7 @@ func _tube(key: StringName, r_from: float, r_to: float, from: Vector3, to: Vecto
 	var turn: Basis = Basis(Quaternion(Vector3.UP, along.normalized()))
 	_cylinder(key, r_to, r_from, along.length(), Transform3D(turn, (from + to) * 0.5))
 
-## A cylinder squashed by a scale in `at` (the tub's oval): the scale goes into
+## A cylinder squashed by a scale in `at` (an oval): the scale goes into
 ## the mesh's radius per axis instead, so the normals stay unit length.
 func _cylinder_scaled(key: StringName, top: float, bottom: float, height: float, at: Transform3D) -> void:
 	var stretch: Vector3 = at.basis.get_scale()

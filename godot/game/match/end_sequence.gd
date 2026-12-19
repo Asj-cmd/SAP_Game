@@ -7,7 +7,7 @@ extends Node
 ##   0-3 s    L-A  the losers' dad sobbing into his hands; the mom's yard sale
 ##   3-6 s    L-B  the son toasting a noodle; the daughter shaking the piggy bank
 ##   6-9 s    W-A  the winners' dad's money angel; the mom fanning, dancing
-##   9-12 s   W-B  the daughter in the gold tub; the son making it rain (single notes)
+##   9-12 s   W-B  the daughter on her cash throne; the son making it rain (single notes)
 ##   12-13 s  PHOTO the winners in a row, fans up; flash and shutter at 12.5 s
 ##   13-16 s  the front page
 ## A smaller family drops a member with its gag, and a shot nobody is left in
@@ -80,7 +80,8 @@ const BUILT_IN: Dictionary = {
 ##   L-A  the losers' dad sobbing on his box; the mom's yard sale beside him
 ##   L-B  the son toasting a noodle over the bin; the daughter shaking the piggy bank
 ##   W-A  the winners' dad's money angel on the pile; the mom fanning, dancing
-##   W-B  the daughter in the gold tub; the son flicking single notes up (PT18-4)
+##   W-B  the daughter cross-legged on a throne of cash bundles, fanning herself
+##        (PT19-6); the son flicking notes off his bundle into a pile at his feet
 ##   PHOTO the winners lined up in front of their house, fans of notes up; the
 ##        flash and shutter at PHOTO_FLASH, that frame becomes the front page's photo
 const SHOTS: Array[Dictionary] = [
@@ -95,7 +96,7 @@ const SHOTS: Array[Dictionary] = [
 		"focus": {0: Vector3(505.0, 60.0, -350.0), 1: Vector3(330.0, 115.0, -330.0)}},
 	{"name": &"W-B", "set": 1, "slots": [2, 3], "length": 3.0,
 		"eye": Vector3(470.0, 195.0, 110.0), "eye_to": Vector3(495.0, 188.0, 112.0), "look": Vector3(830.0, 62.0, 140.0),
-		"focus": {2: Vector3(790.0, 70.0, 230.0), 3: Vector3(860.0, 110.0, 40.0)}},
+		"focus": {2: Vector3(785.0, 85.0, 240.0), 3: Vector3(860.0, 90.0, 40.0)}},
 	{"name": &"PHOTO", "set": 1, "slots": [0, 1, 2, 3], "length": 1.0,
 		"eye": Vector3(140.0, 118.0, 285.0), "eye_to": Vector3(140.0, 115.0, 260.0), "look": Vector3(140.0, 85.0, -300.0),
 		"fov": PHOTO_FOV,

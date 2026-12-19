@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-19, PT19-6 part, usage wrap-up):** end_set/end_flow/end_sequence edited (tub removed, `throne` role + `throne_bundles`, seeded note rain with grab/pile, `set_rain_hands`), NOT parse-checked or run; still to do: `sit_cross` clip + new rain_hold/rain_flick and throne fan/leg poses in build_figure_anims.gd (rebuild anims), match_status_test rows (uses removed RAIN_RISE_TIME / RAIN_FALL_TIME / tub: will not parse until updated), end_clip_probe comments, storyboard, DECISIONS, frames, verify.
+
 ## 2026-12-19 — PT19-5 Losers' scene (done, sessions 1-2)
 - **Session 1** (cut off, commit 0722534): the coin clink (`make_jingles.gd page clink` -> `art/audio/sfx/coin_clink.ogg`, event `coin_clink`), the ending audit's hands-to-face check (`EndClipProbe.face_distance`, FACE_GAP 1 cm), `end_pose_probe --face-gap`. The old sob's right hand was 10.7 cm inside the drawn head.
 - **Why the last session's sob crossed the arms:** `build_figure_anims.gd` solves IK on a Skeleton3D outside the tree, and its cached global poses do not follow a pose set after a read: after the clavicle roll the cached shoulders had not moved, and the cached Head was 14 cm behind the real one (that is also why PT18-3's hand went into the face). New `_chain` composes a bone's pose from the local poses; the sob alone is solved on it (`fresh`), so no other clip changes (compared clip by clip with the last library: all others within 0.006 rad, float noise).

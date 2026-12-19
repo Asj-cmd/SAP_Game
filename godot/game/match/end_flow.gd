@@ -101,6 +101,9 @@ const END_HELD_TILT_DEG: float = 50.0
 ## ...and set this much (cm) lower than the tip alone asks (the audit had it
 ## 3.1 cm off his palm, 0.1 over its floating limit).
 const END_HELD_TILT_DROP: float = 0.6
+## PT19-6: a flicked note is held this share of the hand's length (wrist to the
+## middle knuckle) past the knuckle, between the fingertips.
+const END_NOTE_TIP: float = 0.6
 
 ## `--end-after=S` (PT13-1, debug): S seconds into play the end sequence starts as
 ## if this seat's family had won the feud (as the "end" capture does), and the
@@ -229,8 +232,9 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 		var team: TeamDef = families[shot]
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
 		var frame: Dictionary = _end_frame(team, kind)
+		# PT19-6: the son's notes are drawn from the match seed (the same on a guest).
 		var made: EndSet = EndSet.build(kind, frame["centre"], frame["out"], bundle, null,
-			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"), mini(size, 4))
+			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"), mini(size, 4), _receipt_seed())
 		main.add_child(made)
 		_end_sets.append(made)
 		if kind == EndSet.Kind.LUXURY:
@@ -425,12 +429,11 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	if role == &"money_angel":
 		# He ends lying on the pile: a shadow on the lawn would float off him.
 		main._shadow_extras.erase(holder)
-	# The role's prop around it (seat box, armchair, tub), fitted to where this
-	# body's hips and knees are when it sits; no contact shadow once it is raised.
+	# The role's prop around it (seat box, PT19-6 the cash throne), fitted to where
+	# this body's hips and knees are when it sits; no contact shadow once it is raised.
 	# PT11-4: a sitting role is measured in the `sit` clip, then plays its own.
 	var sit: Dictionary = {}
-	if (EndSet.sits(role) or role == &"tub_lounge") and player != null and skeleton != null \
-			and player.has_animation(&"sit"):
+	if EndSet.sits(role) and player != null and skeleton != null and player.has_animation(&"sit"):
 		sit = _end_sit_measure(holder, player, skeleton)
 		player.play(clip if player.has_animation(clip) else &"sit")
 		player.seek(0.0, true)
@@ -534,8 +537,9 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 						"clinked": false})
 				if player != null:
 					player.seek(0.0, true)
-		&"fan_dance", &"photo_fan", &"photo_present":
-			# A fan of notes in the right hand, its face to the front.
+		&"fan_dance", &"photo_fan", &"photo_present", &"throne":
+			# A fan of notes in the right hand, its face to the front (PT19-6: the
+			# daughter on her throne fans herself with it too).
 			var at: Vector3 = palm.call("r")
 			if at != Vector3.INF:
 				_end_attach_at(cast, EndSet.note_fan(ArtTheme.current().cash), &"hand_r",
@@ -558,6 +562,24 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 				_end_attach_at(cast, held, &"hand_l", Transform3D(Basis(Vector3.UP, heading + PI)
 					* Basis(Vector3.RIGHT, -tilt), at + Vector3.UP * (END_PALM_HALF * height / GameMain.ACTOR_HEIGHT
 					+ END_HELD_CLEAR + depth * sin(tilt) - END_HELD_TILT_DROP)))
+			# PT19-6: each note is picked off the bundle where his right fingers are
+			# in the clip's hold pose and leaves them where the flick ends (the
+			# clip at RAIN_FIRST), measured on this body (set frame).
+			var fingers: Callable = func() -> Vector3:
+				var wrist: int = skeleton.find_bone("hand_r")
+				var knuckle: int = skeleton.find_bone("middle_01_r")
+				if wrist < 0 or knuckle < 0:
+					return Vector3.INF
+				var w: Vector3 = skeleton.get_bone_global_pose(wrist).origin
+				var k: Vector3 = skeleton.get_bone_global_pose(knuckle).origin
+				return made.global_transform.affine_inverse() * (skeleton.global_transform * (k + (k - w) * END_NOTE_TIP))
+			if player != null:
+				var grab: Vector3 = fingers.call()
+				player.seek(EndSet.RAIN_FIRST, true)
+				var flick: Vector3 = fingers.call()
+				player.seek(0.0, true)
+				if grab != Vector3.INF and flick != Vector3.INF:
+					made.set_rain_hands(flick, grab)
 		&"toast_noodle":
 			# The stick from the right hand to just over the bin's flames
 			# (PT15-16 REDO: its noodle curl hangs above them, not in them).
