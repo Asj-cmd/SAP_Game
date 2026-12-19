@@ -127,18 +127,19 @@ func _init() -> void:
 	palette_box.item_selected.connect(func(i: int) -> void:
 		PlayerSettings.current().set_colour_palette(PlayerSettings.PALETTE_NAMES[i]))
 	_row(left, "Colours", palette_box)
-	# PT19-7: stripes on one family's 2D marks and dots on the other's (cash bar,
-	# receipt, lobby, map); off by default, both plain. This machine only.
-	var patterns_check: CheckBox = CheckBox.new()
-	patterns_check.button_pressed = settings.colour_patterns
-	patterns_check.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_colour_patterns(on))
-	_row(left, Words.say(&"settings_colour_patterns", "Colour-blind patterns"), patterns_check)
 	var palette_note: Label = Label.new()
 	palette_note.text = "Blue and orange. Screens change now, outfits and houses next match."
 	palette_note.theme_type_variation = UiTheme.NOTE
 	palette_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	palette_note.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
 	left.add_child(palette_note)
+	# PT19-7: stripes on one family's 2D marks and dots on the other's (cash bar,
+	# receipt, lobby, map); off by default, both plain. This machine only. Under
+	# the palette's note, which belongs to the palette choice.
+	var patterns_check: CheckBox = CheckBox.new()
+	patterns_check.button_pressed = settings.colour_patterns
+	patterns_check.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_colour_patterns(on))
+	_row(left, Words.say(&"settings_colour_patterns", "Colour-blind patterns"), patterns_check)
 
 	# PT4-7: the D3 team tell (an experiment; TeamTell, P2-4), moved here from the
 	# main menu. Any combination; saved on this machine, and F5-F8 flip the same
@@ -168,13 +169,9 @@ func _init() -> void:
 		tell_grid.add_child(box)
 		_tell_boxes[option] = box
 
-	# PA-2: the error log (Godot's own file log), for a player to send when
-	# something goes wrong. Left column: it has more room than the keys side.
-	left.add_child(_log_row())
-
 	right.add_child(_heading("Keys"))
 	var keys_label: Label = Label.new()
-	keys_label.text = Words.say(&"key_note", "Click one, then press a key or click a mouse button; Esc cancels.")
+	keys_label.text = Words.say(&"key_note", "Click, then press a key or mouse button. Esc cancels.")
 	keys_label.theme_type_variation = UiTheme.NOTE
 	keys_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys_label.custom_minimum_size = Vector2(COLUMN_WIDTH, 0.0)
@@ -224,6 +221,10 @@ func _init() -> void:
 	hints_box.button_pressed = settings.hints
 	hints_box.toggled.connect(func(on: bool) -> void: PlayerSettings.current().set_hints(on))
 	_row(right, "Hints", hints_box)
+	# PA-2: the error log (Godot's own file log), for a player to send when
+	# something goes wrong. Under Help since PT19-7 (the left column gained the
+	# Colour-blind patterns row and pushed Back off at 900 px).
+	right.add_child(_log_row())
 
 	# PT6-5: what crouching does, for solo and hosted games (a guest plays the
 	# host's). Applies from the next match.

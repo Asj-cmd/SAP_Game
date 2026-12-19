@@ -716,4 +716,9 @@ class Swatch extends Control:
 		_drawn_revision = ArtTheme.palette_revision
 		var rect: Rect2 = Rect2(Vector2.ZERO, size)
 		draw_rect(rect, ArtTheme.current().family_colours.get(team, UiTheme.GREY))
-		UiTheme.draw_pattern(self, rect, ArtTheme.team_pattern(team), UiTheme.HATCH_INK, 6.0)
+		# Finer dots than the bar's: a 12 px chip holds five, not two.
+		var pattern: StringName = ArtTheme.team_pattern(team)
+		if pattern == ArtTheme.PATTERN_DOTS:
+			UiTheme.draw_dots(self, rect, UiTheme.HATCH_INK, 4.0, 1.0)
+		else:
+			UiTheme.draw_pattern(self, rect, pattern, UiTheme.HATCH_INK, 6.0)

@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 442 # +8 PT15-14 lighting; +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 454 # +12 PT19-7 colour-blind patterns; +8 PT15-14 lighting; +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0

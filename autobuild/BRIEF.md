@@ -7,41 +7,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 Two REDO items, carried into PT19-7 (PT19-6 is ticked). Briefed PT19-7, PT19-8, PT19-9.
 Earlier planner notes are in git history. -->
 
-## PT19-7 — HUD bar symmetry
-
-REDO (from PT19-6):
-REDO: the son's flick does not read as flicking notes OFF the bundle. In `rain_close_green.png` and `rain_close_late_green.png` his flicking (right) hand hangs at his hip, a hand's width from the bundle, and the notes appear in the air at hip height beside him; in `winners_wb_green.png` both hands are under the bundle and the notes start well off to the side of his body. Fix in `build_figure_anims.gd` `make_rain` (solve on `_chain` / fresh, as PT19-5/6 learned) and `end_set.gd` `flyers`: each flick starts with the right fingertips ON the bundle's top face, pulls one note off, and swings out to his right at chest height; the note is spawned at the fingertips at the moment of release (read the measured fingers from `set_rain_hands`), not at a fixed offset. Notes must fall clear of his legs (one lies across his left shoe in `rain_close_green.png`).
-REDO: the daughter's resting (left) hand sits at her waist/hip in `throne_close_green.png`, not on the crossed knee as PT19-6 claimed; put the palm on top of the crossed knee. Her top shoe sticks out sideways at an odd ankle twist: point it forward-down, in line with the shin.
-Do these two first, re-run the ending clip audit (4v4 and 2v2 must stay 0 findings), and reshoot only `winners_wb_green`, `rain_close_green`, `rain_close_late_green`, `throne_close_green` into `autobuild/slice/pt19/PT19-6/` (overwrite), describing them in this task's PROGRESS entry. Then do PT19-7 below.
-
-**Approach**
-1. Read the PA-1 hatch path: `ArtTheme.HATCHED_TEAM` (`art_theme.gd` ~494), the bar (`match_hud.gd` 88, 251-252, 447-451), `UiTheme.draw_hatch` (`ui_theme.gd` ~642) and its `Swatch` use (~666-688, used by the receipt's family chips in `results_panel.gd` ~913 and the lobby stripe), `team_tell_overlay.gd` ~335.
-2. Replace the "team_b is hatched" rule with one function, e.g. `ArtTheme.team_pattern(team) -> StringName` returning `&""` when the setting is off, else `&"stripes"` for team_a and `&"dots"` for team_b.
-3. Add `UiTheme.draw_dots(canvas, rect, ink, spacing, radius)` beside `draw_hatch`, plus one `UiTheme.draw_pattern(canvas, rect, pattern, ...)` that dispatches; every former `HATCHED_TEAM` call site calls `draw_pattern(team_pattern(team))`.
-4. Setting: add `colour_patterns: bool = false` to `player_settings.gd` next to `colour_palette` (same "video" section of the settings file, key `colour_patterns`), a `--colour-patterns=on|off` flag that wins like `--colour-palette=`, and a checkbox "Colour-blind patterns" in `settings_panel.gd` directly under the colour palette choice. Changing it redraws the bar, chips and lobby stripe at once (the palette switch already triggers a redraw in `ui_theme.gd` ~666; hook the same signal).
-5. Remove `HATCHED_TEAM` once nothing uses it.
-6. Extend `tests/player_settings_test.gd` (existing): default off, save/load round-trip, and `team_pattern` gives "" / stripes / dots. One table-driven case list, no new test file.
-7. Log the DECISIONS row; shoot the pictures; full verify once; commit.
-
-**Already decided**
-- Default OFF: both bars plain, identical style (no hatch on either). ON: team_a stripes, team_b dots. Patterns are the existing hatch ink colour at the existing alpha, so the bar's look only gains a texture.
-- It is a separate checkbox sitting next to the existing "Colours: standard / safe" palette choice, not merged into it (the palette changes world colours; patterns change UI only; each is one clear switch). Per-machine setting, not sent to the guest.
-- The team-tell overlay's hatched footprint (`team_tell_overlay.gd` ~335) follows the same rule (off = none, on = the team's pattern).
-- DECISIONS.md: one row "PT19-7 · the user replaced PA-1's always-hatch-team_b rule with an off-by-default Colour-blind patterns setting (stripes team_a, dots team_b) · REVIEW · undo: default the setting on".
-
-**Files likely touched**
-`godot/game/art/art_theme.gd`, `godot/game/match/match_hud.gd`, `godot/game/match/ui_theme.gd`, `godot/game/match/team_tell_overlay.gd`, `godot/game/match/results_panel.gd` (only if the chip needs a call change), `godot/game/match/lobby_panel.gd` (if it draws the stripe itself), `godot/game/match/player_settings.gd`, `godot/game/match/settings_panel.gd`, `godot/content/words.cfg` (the checkbox label), `godot/tests/player_settings_test.gd`, `DECISIONS.md`; for the REDO `godot/tools/build_figure_anims.gd`, `godot/game/match/end_set.gd` (+ rebuilt anim library).
-
-**Done means**
-- `player_settings_test` passes with its new cases; verify's pinned counts ratcheted for the added checks.
-- `grep HATCHED_TEAM godot/` finds nothing.
-- Full `node autobuild/verify.mjs` once at the end, green (bot match and symmetry unchanged: no sim change).
-- **Pictures (one capture set, at the end):** `--capture-screen=hud` with `--colour-patterns=off` and `=on`, and `--capture-screen=results` with `=on`, at 1600x900, plus `--capture-screen=settings` showing the checkbox. Must show: OFF, both bar ends the same solid style; ON, one end stripes and the other dots, both legible; the receipt chips patterned the same way; the checkbox labelled "Colour-blind patterns" under the colour choice. At most two redo rounds. Final pictures in `autobuild/slice/pt19/PT19-7/`, each described in PROGRESS.md.
-
-**Do NOT**
-- Change team colours, the palette, or any world material. No sim or net change. No new test file. No bot or balance work.
-- Leave one team patterned with the setting off (that is the asymmetry the user is removing).
-
 ## PT19-8 — Receipt clean-up
 
 **Approach**

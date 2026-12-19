@@ -1497,7 +1497,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     the winners properly. Update `autobuild/ENDING_STORYBOARD.md`; PT18-4's test that held cash uses the
     shared material covers the throne and the fan too.
 
-- [ ] **PT19-7 HUD bar symmetry.** The red team bar is dashed and the green one isn't. Make both bars the
+- [x] **PT19-7 HUD bar symmetry.** The red team bar is dashed and the green one isn't. Make both bars the
   same style. Add a setting, "Colour-blind patterns" (off by default). When it's on, BOTH bars get a
   pattern, a different one each: stripes for one, dots for the other. Apply the same rule to the team
   squares on the receipt and anywhere else that uses that hatch.
