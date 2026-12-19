@@ -389,6 +389,8 @@ const MIRROR_DEPTH: float = 10.0
 const MIRROR_OVER_TOP: float = 10.0
 const FLOOR_LAMP: float = 43.0
 const PEN_HEIGHT: float = 220.0
+## PT19-4: drawn space between two units of a run (a pair of wardrobes).
+const UNIT_GAP: float = 3.0
 
 func _furnish() -> void:
 	var g: float = GROUND
@@ -424,17 +426,20 @@ func _furnish() -> void:
 	_decor(&"doormat", Vector3(NEAR_MID, g, HIGH - 50.0), FACE_S)
 	# PT18-2: 18 -> 16.7 off the wall: at 18 a body beside it brushed the pegs
 	# by 3.1 cm, at 16 its back was 1.5 cm into the wall.
-	_decor(&"coat_rack", Vector3(MID_LOW - 16.7, g + 150.0, 1860.0), FACE_W)
+	_decor(&"coat_rack", Vector3(MID_LOW - 16.7, g + 150.0, 1860.0), FACE_W, true)
 	# PT19-2: the sideboard's plant is gone (the monstera that replaces it is 876
 	# triangles at its coarsest; the render gate).
 
 	# Jail (SW): a laundry. Washer and dryer on the west wall, open shelving in
 	# the corner, and the pen round the holding spot with its gate toward the
 	# front-hall door.
-	# PT18-8: four slim front-loaders and two steel shelf units, in the same
-	# boxes the old washer / dryer and open shelf had.
-	_run([&"washer", &"dryer", &"washer", &"dryer"] as Array[StringName],
-		Rect2(LOW, 60.0, 110.0, 240.0), g, TOP, FACE_E)
+	# PT18-8: two steel shelf units in the old open shelf's box.
+	# PT19-4 (REVIEW): one washer and the dryer side by side (it was four slim
+	# front-loaders) under a worktop with an end panel, in the same blocker box.
+	# Each machine keeps its own width-to-height (stretched to half the run they
+	# were twice as wide as tall); the washer is nearer the doors, the bay at the
+	# corner end is open under the worktop.
+	_laundry(Rect2(LOW, 60.0, 110.0, 240.0), g)
 	_run([&"shelf_open", &"shelf_open"] as Array[StringName],
 		Rect2(790.0, LOW, MID_LOW - 790.0, 70.0), g, TALL, FACE_N)
 	_pen(Rect2(400.0, 400.0, 260.0, 260.0), g, FACE_E)
@@ -445,11 +450,13 @@ func _furnish() -> void:
 	# Master Bedroom (NE, cash). Bed on the north wall, wardrobes on the east,
 	# a chest of drawers on the landing-B wall, the safe in the corner.
 	_piece(&"bed_double", Rect2(1440.0, HIGH - 300.0, 240.0, 300.0), u, TOP, FACE_S)
+	# PT19-4: a UNIT_GAP between the two wardrobes and between the two cabinets
+	# (butted, one read as overlapping the other).
 	_run([&"wardrobe", &"wardrobe"] as Array[StringName],
-		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W)
+		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W, UNIT_GAP)
 	# PT18-8: the chest is two drawer cabinets in the old box.
 	_run([&"dresser", &"dresser"] as Array[StringName],
-		Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
+		Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E, UNIT_GAP)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
 	# PT19-2 (REVIEW): a nightstand either side of the bed, flush on the north
 	# wall, 1 cm off the bed's box, a table lamp on each (the chest's lamp moved
@@ -510,7 +517,10 @@ func _dress_rooms() -> void:
 	# PT18-2: the shelf was over the washers, whose tops a body stands on (26 cm
 	# into it); it swapped places with the striped picture.
 	_hang(&"shelf/laundry", FACE_E, Vector2(LOW, 760.0), g + 200.0, 220.0, 40.0, 28.0)
-	_lay(&"basket", Vector3(85.0, g + TOP, 240.0), Vector2(50.0, 40.0), 30.0, FACE_E)
+	# PT19-4 (REVIEW): the imported laundry basket (it was a code-built box) on
+	# the worktop over the dryer's middle.
+	_decor(&"laundry_basket", Vector3(LOW + 55.0, g + TOP, 300.0 - 1.0 - LAUNDRY_WIDTHS[&"washer"]
+		- LAUNDRY_GAP - LAUNDRY_WIDTHS[&"dryer"] * 0.5), FACE_E)
 	_lay(&"boxes", Vector3(910.0, g + TALL, 65.0), Vector2(120.0, 60.0), 60.0, FACE_N)
 	_lay(&"rug/4", Vector3(185.0, g, 180.0), Vector2(70.0, 150.0), 2.0, FACE_E)
 	_hang(&"art/4", FACE_E, Vector2(LOW, 180.0), g + 150.0, 90.0, 110.0, 4.0)
@@ -609,7 +619,8 @@ func _dress_rooms() -> void:
 	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), u + 200.0, 140.0, 80.0, 4.0)
 	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
 	_decor(&"plant_small_2", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
-	_lay(&"books", Vector3(1100.0, u + TOP, 1240.0), Vector2(22.0, 30.0), 10.0, FACE_E)
+	# PT19-4: on the first cabinet (at 1240 they lay across the gap between them).
+	_lay(&"books", Vector3(1100.0, u + TOP, 1190.0), Vector2(22.0, 30.0), 10.0, FACE_E)
 	# PT19-2 (REVIEW): a wall mirror over the chest's middle (no bathroom).
 	_hang(&"wall_mirror", FACE_E, Vector2(MID_HIGH, 1230.0), u + TOP + MIRROR_OVER_TOP,
 		MIRROR.x, MIRROR.y, MIRROR_DEPTH)
@@ -647,7 +658,7 @@ func _hang(model: StringName, face: float, on: Vector2, bottom: float, width: fl
 		FACE_S: box = AABB(Vector3(on.x - width * 0.5, bottom, on.y - depth), Vector3(width, height, depth))
 		FACE_E: box = AABB(Vector3(on.x, bottom, on.y - width * 0.5), Vector3(depth, height, width))
 		_: box = AABB(Vector3(on.x - depth, bottom, on.y - width * 0.5), Vector3(depth, height, width))
-	_props.append({"model": model, "box": box, "face": face, "fit": true, "family": family})
+	_props.append({"model": model, "box": box, "face": face, "fit": true, "family": family, "wall": true})
 
 ## Dressing standing on a floor or a furniture top at `at` (its bottom centre),
 ## `size` x by z in house space, `height` tall. Blocks nothing.
@@ -667,27 +678,59 @@ func _piece(model: StringName, rect: Rect2, base: float, height: float, face: fl
 ## A run of units side by side: ONE collision box for the whole run (fewer
 ## blockers, no seams to catch on) and one fitted model per equal share of it,
 ## along the run's long side, in order from low x / low z.
+## `gap` (PT19-4): drawn space between neighbouring units, taken half from each
+## (the box stays whole): two cabinets butted edge to edge read as one piece
+## overlapping the other.
 func _run(models: Array[StringName], rect: Rect2, base: float, height: float,
-		face: float) -> void:
+		face: float, gap: float = 0.0) -> void:
 	var box: AABB = AABB(Vector3(rect.position.x, base, rect.position.y),
 		Vector3(rect.size.x, height, rect.size.y))
 	_furniture.append(box)
 	var along_x: bool = rect.size.x >= rect.size.y
+	var axis: int = 0 if along_x else 2
 	var share: float = (rect.size.x if along_x else rect.size.y) / float(models.size())
 	for i: int in models.size():
 		var part: AABB = box
-		if along_x:
-			part.position.x += share * float(i)
-			part.size.x = share
-		else:
-			part.position.z += share * float(i)
-			part.size.z = share
+		part.position[axis] += share * float(i)
+		part.size[axis] = share
+		if i > 0:
+			part.position[axis] += gap * 0.5
+			part.size[axis] -= gap * 0.5
+		if i < models.size() - 1:
+			part.size[axis] -= gap * 0.5
 		_props.append({"model": models[i], "box": part, "face": face, "fit": true})
+
+## PT19-4: the laundry run (on a west wall, fronts east): ONE blocker box over
+## `rect` to TOP; the worktop (dressing, WORKTOP thick, its end panel at the
+## low-z end) fills its top, and under it from the high-z end the washer and
+## the dryer, each fitted to its own box at its model's width for the height
+## (LAUNDRY_WIDTHS), LAUNDRY_GAP apart.
+const WORKTOP: float = 3.0
+const LAUNDRY_GAP: float = 3.0
+## Under the worktop (1 cm clear of it): the washer's model is 58.8 wide and
+## the dryer's 66 for 85 tall, so at 116 tall about 80 and 90.
+const LAUNDRY_UNDER: float = TOP - WORKTOP - 1.0
+const LAUNDRY_WIDTHS: Dictionary[StringName, float] = {&"washer": 80.0, &"dryer": 90.0}
+
+func _laundry(rect: Rect2, base: float) -> void:
+	_furniture.append(AABB(Vector3(rect.position.x, base, rect.position.y), Vector3(rect.size.x, TOP, rect.size.y)))
+	var z: float = rect.end.y - 1.0
+	for model: StringName in [&"washer", &"dryer"]:
+		var wide: float = LAUNDRY_WIDTHS[model]
+		z -= wide
+		_props.append({"model": model, "face": FACE_E, "fit": true,
+			"box": AABB(Vector3(rect.position.x, base, z), Vector3(rect.size.x, LAUNDRY_UNDER, wide))})
+		z -= LAUNDRY_GAP
+	# The whole box: FurnitureDresser._worktop draws the top WORKTOP of it and
+	# the end panel (its model +x end, which faces east is world low z).
+	_lay(&"worktop", Vector3(rect.get_center().x, base, rect.get_center().y),
+		Vector2(rect.size.x, rect.size.y), TOP, FACE_E)
 
 ## Dressing that blocks nothing: a rug, a mat, a lamp on a counter, coats on a
 ## wall. Kept at its own size, standing on `at`.
-func _decor(model: StringName, at: Vector3, face: float) -> void:
-	_props.append({"model": model, "box": AABB(at, Vector3.ZERO), "face": face, "fit": false})
+## `wall` (PT19-4): it hangs on a wall (the coat rack) rather than standing.
+func _decor(model: StringName, at: Vector3, face: float, wall: bool = false) -> void:
+	_props.append({"model": model, "box": AABB(at, Vector3.ZERO), "face": face, "fit": false, "wall": wall})
 
 ## The jail pen: bars on four sides, PropPlacement.PEN_BAR thick, PEN_HEIGHT
 ## tall (it stops you), with a PEN_GATE-wide gap in the middle of the side
@@ -1007,6 +1050,8 @@ func _stamp(turned: bool, team: StringName, side: String) -> void:
 		marker.set_meta(&"box", placed)
 		marker.set_meta(&"yaw_deg", fmod(float(prop["face"]) + (180.0 if turned else 0.0), 360.0))
 		marker.set_meta(&"fit", prop["fit"])
+		if prop.get("wall", false):
+			marker.set_meta(&"wall", true)
 		# A yard prop's drawing depends on whose yard it is (P3-8); so does a
 		# cash room's family dressing (PT6-13).
 		if prop.get("yard", false) or prop.get("family", false):

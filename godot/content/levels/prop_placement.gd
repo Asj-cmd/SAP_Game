@@ -25,3 +25,7 @@ const PEN_GATE: float = 120.0
 ## A yard prop (P3-8): whose yard it stands in. `model` is then a SLOT, and the
 ## theme's `yard_models` says what that family has there. Empty for furniture.
 @export var family: StringName = &""
+## PT19-4: hung on a wall (pictures, clocks, shelves, mirrors, curtains, the
+## coat rack): rests on nothing, so the clip audit's resting-contact check
+## leaves it out.
+@export var wall: bool = false

@@ -22,8 +22,11 @@ const FRONT_MODEL: String = "res://art/props/sketchfab/doors_front_double.glb"
 const LEAF_TRIS: int = 260
 const FRONT_TRIS: int = 1100
 ## The front model's frame jambs (|x| past this in the model) are dropped: the
-## shell's casing frames the opening.
-const FRONT_JAMB_X: float = 92.5
+## shell's casing frames the opening. PT19-4 REDO: the leaves end at |x| 79.5
+## and the jambs start at 92; at 92.5 the jambs' inner faces stayed in each
+## half, its box ran to 94 and the fitted leaf fell 15 % short of the casing (a
+## strip of daylight at both jambs). Any triangle with a corner past 86 goes.
+const FRONT_JAMB_X: float = 86.0
 ## A front-model triangle reaching past this either side of the middle belongs
 ## to neither leaf (the frame's head and sill).
 const FRONT_MIDDLE: float = 3.0
@@ -310,7 +313,7 @@ static func _halves(mesh: Mesh) -> Array[Mesh]:
 				var a: Vector3 = verts[indices[t]]
 				var b: Vector3 = verts[indices[t + 1]]
 				var c: Vector3 = verts[indices[t + 2]]
-				if absf(a.x) >= FRONT_JAMB_X and absf(b.x) >= FRONT_JAMB_X and absf(c.x) >= FRONT_JAMB_X:
+				if absf(a.x) >= FRONT_JAMB_X or absf(b.x) >= FRONT_JAMB_X or absf(c.x) >= FRONT_JAMB_X:
 					continue
 				# Round 1: the frame's head and sill run across both leaves; in one
 				# half they doubled its box and drew that leaf at half its width.

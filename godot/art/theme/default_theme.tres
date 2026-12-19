@@ -728,6 +728,7 @@ furniture_models = Dictionary[StringName, String]({
 &"shelf_open": "res://art/props/polyhaven/steel_frame_shelves_01.glb",
 &"washer": "res://art/props/sketchfab/washer.glb",
 &"dryer": "res://art/props/sketchfab/dryer.glb",
+&"laundry_basket": "res://art/props/sketchfab/laundry_basket.glb",
 &"bed_double": "res://art/props/sketchfab/bed_lifted.glb",
 &"wardrobe": "res://art/props/sketchfab/wardrobe.glb",
 &"desk": "res://art/props/polyhaven/metal_office_desk.glb",

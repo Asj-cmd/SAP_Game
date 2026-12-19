@@ -19,9 +19,10 @@ const PROP_TOL: float = 1.0
 const BODY_TOL: float = 2.0
 const CELL: float = 2.0
 const SECTIONS: Array[String] = ["props", "doors", "bundles", "bodies", "lineup", "ending"]
-## Wall-hung dressing: never stands on anything.
-const HUNG: Array[String] = ["art", "clock", "curtains", "portrait", "certificate", "shelf", "coat_rack",
-	"wall_mirror"]
+## Wall-hung dressing never stands on anything: PT19-4, the placement's `wall`
+## flag (build_house.gd's `_hang` and the coat rack), not a list of names.
+static func _hung(piece: Dictionary) -> bool:
+	return (piece["p"] as PropPlacement).wall
 ## Flat on the floor, their edges reach under it on purpose (PT10-6).
 const FLAT: Array[String] = ["rug", "doormat"]
 ## The play clips a body uses in a match (the end-sequence and lineup clips are
@@ -256,7 +257,7 @@ func _prop_blockers(pieces: Array[Dictionary]) -> void:
 	for piece: Dictionary in pieces:
 		var placement: PropPlacement = piece["p"]
 		if not placement.fit or FurnitureDresser.is_dressing(placement.model) or placement.box.size.x <= 0.0 \
-				or HUNG.has(piece["kind"]):
+				or _hung(piece):
 			continue
 		checked += 1
 		var found: bool = false
@@ -345,7 +346,7 @@ func _prop_pairs(pieces: Array[Dictionary]) -> void:
 func _prop_floating(pieces: Array[Dictionary]) -> void:
 	var checked: int = 0
 	for piece: Dictionary in pieces:
-		if HUNG.has(piece["kind"]) or FLAT.has(piece["kind"]):
+		if _hung(piece) or FLAT.has(piece["kind"]):
 			continue
 		checked += 1
 		var box: AABB = piece["box"]
@@ -364,7 +365,7 @@ func _prop_floating(pieces: Array[Dictionary]) -> void:
 			# a shrub in its pot.
 			for other: Dictionary in pieces:
 				var under: AABB = other["box"]
-				if is_same(other, piece) or HUNG.has(other["kind"]) or p.x < under.position.x or p.x > under.end.x \
+				if is_same(other, piece) or _hung(other) or p.x < under.position.x or p.x > under.end.x \
 						or p.z < under.position.z or p.z > under.end.z or under.position.y > p.y + PROP_TOL:
 					continue
 				top = maxf(top, minf(under.end.y, p.y))
@@ -410,7 +411,7 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 			and placement.box.size.x > 0.0
 		if FLAT.has(piece["kind"]) or placement.model == &"jail_pen":
 			continue
-		var is_loose: bool = (not placement.fit and not HUNG.has(piece["kind"])) or LOOSE.has(piece["kind"])
+		var is_loose: bool = (not placement.fit and not _hung(piece)) or LOOSE.has(piece["kind"])
 		var outside: PackedVector3Array = PackedVector3Array()
 		for p: Vector3 in _samples(piece["tris"], 4.0):
 			if blocking and placement.box.grow(PROP_TOL).has_point(p):
