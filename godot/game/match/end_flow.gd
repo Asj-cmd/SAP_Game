@@ -67,10 +67,12 @@ const END_TAG_WIDTH: float = 36.0
 ## this far (cm) in front of the neck's skin.
 const END_TAG_KNOT_SHARE: float = 0.012
 const END_TAG_OUT: float = 0.6
-## PT18-3: half a palm's thickness (cm, for a 180 cm body): the noodle cup's base
-## sits this far over the dad's left palm's middle; the piggy bank's flanks this
-## far in from the daughter's palms' middles.
+## PT18-3: half a palm's thickness (cm, for a 180 cm body): the piggy bank's
+## flanks this far in from the daughter's palms' middles.
 const END_PALM_HALF: float = 1.7
+## PT19-5: the dad's noodle cup stands on the lawn this far (cm) out from his
+## box's side.
+const END_CUP_BESIDE: float = 12.0
 ## PT18-3: the tears leave this far (cm, for a 180 cm body) under the middle of
 ## the dad's right palm (over his eyes) and END_TEAR_AHEAD in front of it.
 const END_TEAR_UNDER: float = 5.0
@@ -450,12 +452,17 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 	var to_world: Transform3D = made.global_transform
 	match role:
 		&"noodle_sob":
-			# PT18-3: the noodle cup stands on his left palm in his lap (the
-			# clip holds that hand palm up there), riding the hand.
-			var cup_at: Vector3 = palm.call("l")
-			if cup_at != Vector3.INF:
-				_end_attach_at(cast, EndSet.noodle_cup(), &"hand_l", Transform3D(stand.basis.orthonormalized(),
-					cup_at + Vector3.UP * END_PALM_HALF * height / GameMain.ACTOR_HEIGHT))
+			# PT19-5: both his hands are at his face now, so the noodle cup stands
+			# on the lawn beside his box, at his left (it rode his left palm in
+			# his lap before).
+			var box: Dictionary = EndSet.role_prop(role, height, sit)
+			if not box.is_empty():
+				var facing: Basis = stand.basis.orthonormalized()
+				var cup: Node3D = EndSet.noodle_cup()
+				main.add_child(cup)
+				cup.global_transform = Transform3D(facing, stand.origin + facing.z * float(box["ahead"])
+					+ facing.x * ((box["size"] as Vector3).x * 0.5 + END_CUP_BESIDE))
+				(cast["extras"] as Array[Dictionary]).append({"node": cup, "bone": -1, "fixed": true})
 			# PT18-3: the mom's sign "DAD - OFFERS" hung on a string round his
 			# neck, the knot at the front of his neck, the card hanging plumb
 			# below his collarbones (it rode his belly and went through his thighs).
@@ -477,7 +484,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 						"tear_index": i, "across": facing.x})
 		&"piggy_shake":
 			# The piggy bank between her palms, upside down, its snout to her
-			# side; the one coin leaves its slot COIN_AT into her shot.
+			# side; the coins leave its slot from COIN_AT into her shot.
 			var left: Vector3 = palm.call("l")
 			var right: Vector3 = palm.call("r")
 			if left != Vector3.INF and right != Vector3.INF:
@@ -496,27 +503,32 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 				var middle: Vector3 = (left + right) * 0.5
 				var grip: float = left.distance_to(right) * 0.5 - END_PALM_HALF * height / GameMain.ACTOR_HEIGHT
 				var length: float = EndSet.piggy_fit_length(grip)
+				# PT19-5: its middle (half its height over its feet) between the palms.
 				_end_attach_at(cast, EndSet.piggy_bank(length), &"hand_r", Transform3D(held,
-					middle + Vector3.UP * length * 0.48))
+					middle + Vector3.UP * EndSet.piggy_slot(length).y * 0.5))
 				var pig: Dictionary = (cast["extras"] as Array[Dictionary]).back()
-				# Where the slot is as the coin leaves it: the clip at that moment.
-				var drop: float = float(cast["from"]) + EndSet.COIN_AT
-				if player != null:
-					player.seek(fmod(drop, maxf(player.current_animation_length, 0.001)), true)
-				var from: Vector3 = (skeleton.global_transform * skeleton.get_bone_global_pose(int(pig["bone"]))
-					* (pig["rel"] as Transform3D)) * EndSet.piggy_slot(length)
+				# PT17-7: the coins fall COIN_FRONT in front of her, not through her.
+				# PT19-5: COIN_COUNT of them, COIN_EVERY apart, each from where the
+				# slot is as it leaves (the clip at that moment), drifting toward
+				# the camera (the set's +Z).
+				var facing: Basis = (cast["set"] as EndSet).global_transform.basis.orthonormalized()
+				for i: int in EndSet.COIN_COUNT:
+					var drop: float = float(cast["from"]) + EndSet.COIN_AT + i * EndSet.COIN_EVERY
+					if player != null:
+						player.seek(fmod(drop, maxf(player.current_animation_length, 0.001)), true)
+					var from: Vector3 = (skeleton.global_transform * skeleton.get_bone_global_pose(int(pig["bone"]))
+						* (pig["rel"] as Transform3D)) * EndSet.piggy_slot(length) + facing.z * COIN_FRONT
+					var coin: Node3D = EndSet.coin()
+					main.add_child(coin)
+					coin.visible = false
+					(cast["extras"] as Array[Dictionary]).append({"node": coin, "bone": -1, "coin_from": from,
+						"coin_at": drop, "coin_index": i, "ground": stand.origin.y,
+						"across": Vector3(facing.x.x, 0.0, facing.x.z).normalized(),
+						"toward": Vector3(facing.z.x, 0.0, facing.z.z).normalized(),
+						"lands": EndSet.coin_bounces(from.y - stand.origin.y - EndSet.COIN_THICK * 0.5)[0],
+						"clinked": false})
 				if player != null:
 					player.seek(0.0, true)
-				# PT17-7: the coin faces the camera (the set's +Z) and falls COIN_FRONT
-				# in front of her, not through her head and body.
-				var facing: Basis = (cast["set"] as EndSet).global_transform.basis.orthonormalized()
-				from += facing.z * COIN_FRONT
-				var coin: Node3D = EndSet.coin()
-				main.add_child(coin)
-				coin.global_basis = facing
-				coin.visible = false
-				(cast["extras"] as Array[Dictionary]).append({"node": coin, "bone": -1, "coin_from": from,
-					"coin_at": drop, "ground": stand.origin.y})
 		&"fan_dance", &"photo_fan", &"photo_present":
 			# A fan of notes in the right hand, its face to the front.
 			var at: Vector3 = palm.call("r")
@@ -727,7 +739,15 @@ func _animate_end_cast() -> void:
 				# Inside the pig until it drops out of the slot, then falling.
 				var since: float = local - float(extra["coin_at"])
 				node.visible = since >= 0.0
-				node.global_position = EndSet.coin_at(extra["coin_from"], maxf(since, 0.0), float(extra["ground"]))
+				node.global_transform = EndSet.coin_pose(extra["coin_from"], since, float(extra["ground"]),
+					int(extra["coin_index"]), extra["across"], extra["toward"])
+				# PT19-5: a clink as it first lands (once; again if the scene replays).
+				var landed: bool = since >= float(extra["lands"])
+				if landed and not bool(extra["clinked"]) and since < float(extra["lands"]) + 0.3:
+					main.audio.play_flat(&"coin_clink")
+				extra["clinked"] = landed
+				continue
+			if extra.has("fixed"):
 				continue
 			if extra.has("tear_from"):
 				var drop: Dictionary = EndSet.tear_at(extra["tear_from"], local, int(extra["tear_index"]), extra["across"])

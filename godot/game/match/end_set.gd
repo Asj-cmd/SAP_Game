@@ -157,14 +157,25 @@ const BLING_LINK: float = 1.5
 const NOTE_FAN: int = 5
 const NOTE_SIZE: Vector2 = Vector2(15.6, 7.0)
 const NOTE_SPREAD: float = 70.0
-## The losers' daughter's piggy bank (body length cm) and the one coin: it
-## leaves the slot COIN_AT seconds into her shot (L-B) and falls to the
-## pavement, COIN_RADIUS wide.
+## The losers' daughter's piggy bank (body length cm; PT19-5 the Sketchfab model
+## PIGGY_MODEL) and its coins: PT19-5 COIN_COUNT gold coins (COIN_MODEL, COIN_SIZE
+## across, COIN_THICK thick, shiny metal COIN_METAL / COIN_ROUGH) leave the slot
+## COIN_EVERY apart from COIN_AT seconds into her shot (L-B), each spinning as it
+## falls, bouncing twice off the pavement (COIN_BOUNCE of its speed kept each
+## time) and coming to rest flat (`coin_pose`). It was one flat yellow disc.
+const PIGGY_MODEL: String = "sketchfab/piggy_bank"
 const PIGGY_LENGTH: float = 26.0
 const PIGGY_SMALLEST: float = 18.0
-const COIN_AT: float = 1.35
-const COIN_RADIUS: float = 3.6
+const COIN_MODEL: String = "sketchfab/coin_gold"
+const COIN_COUNT: int = 5
+const COIN_AT: float = 0.75
+const COIN_EVERY: float = 0.35
+const COIN_SIZE: float = 6.0
+const COIN_THICK: float = 0.6
+const COIN_METAL: float = 0.9
+const COIN_ROUGH: float = 0.3
 const COIN_GRAVITY: float = 981.0
+const COIN_BOUNCE: float = 0.35
 ## The yard sale's price tags (text, where on the set: a point in front of the
 ## piece it hangs on, set frame) and the sign leaning on the table. Words come
 ## from words.cfg (`Words`), these are the fallbacks.
@@ -260,10 +271,8 @@ const COLOURS: Dictionary[StringName, Array] = {
 	&"pink": [Color(0.93, 0.6, 0.66), 0.45, 0.0],
 	&"pink_dark": [Color(0.78, 0.42, 0.5), 0.6, 0.0],
 	&"card": [Color(0.97, 0.95, 0.86), 0.9, 0.0],
-	# PT17-7: the coin, less metal than the tub's gold (metal with nothing to
-	# reflect drew it as a dark dot), and its bright rim.
+	# PT17-7: the coin (PT19-5: only if its model is missing).
 	&"coin": [Color(1.0, 0.78, 0.28), 0.35, 0.15],
-	&"coin_rim": [Color(1.0, 0.95, 0.72), 0.3, 0.0],
 	# PT18-3: the dad's tears (`_material` adds a faint glow of the same colour,
 	# so a drop in his shadow stays pale blue).
 	&"tear": [Color(0.66, 0.86, 1.0), 0.08, 0.0],
@@ -1159,56 +1168,116 @@ static func tear_at(from: Vector3, t: float, index: int, across: Vector3 = Vecto
 	return {"shown": true, "at": from + across * side + Vector3.DOWN * 0.5 * TEAR_GRAVITY * since * since}
 
 ## PT17-5: a piggy bank `length` cm long, standing on its feet (origin under its
-## belly), snout toward +Z, the coin slot on its back (`piggy_slot`).
+## belly), snout toward +Z, the coin slot on its back (`piggy_slot`). PT19-5: the
+## Sketchfab model (PIGGY_MODEL, its own pink and black eyes), scaled whole to
+## `length`; the model has no slot, so a dark slit is added on its back.
 static func piggy_bank(length: float = PIGGY_LENGTH) -> Node3D:
 	var made: EndSet = EndSet.new()
 	made.name = "PiggyBank"
-	var r: float = length * 0.36
-	var belly: float = length * 0.12 + r
-	made._sphere_scaled(&"pink", r, Transform3D(Basis().scaled(Vector3(0.9, 0.85, length * 0.5 / r)), Vector3(0.0, belly, 0.0)))
-	made._cylinder(&"pink", r * 0.42, r * 0.46, length * 0.14,
-		Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, belly - r * 0.08, length * 0.5)))
-	for side: float in [-1.0, 1.0]:
-		made._sphere(&"dark", r * 0.08, Transform3D(Basis(), Vector3(side * r * 0.14, belly - r * 0.08, length * 0.57)))
-		made._box(&"pink_dark", Vector3(r * 0.36, r * 0.42, r * 0.12),
-			Transform3D(Basis(Vector3.BACK, side * 0.35), Vector3(side * r * 0.45, belly + r * 0.82, length * 0.3)))
-		for ahead: float in [-1.0, 1.0]:
-			made._cylinder(&"pink", r * 0.2, r * 0.22, length * 0.16,
-				Transform3D(Basis(), Vector3(side * r * 0.5, length * 0.08, ahead * length * 0.25)))
-	made._box(&"dark", Vector3(r * 0.12, 0.6, r * 0.7), Transform3D(Basis(), Vector3(0.0, belly + r * 0.85, 0.0)))
+	var natural: Vector3 = kenney_size(PIGGY_MODEL)
+	if natural.z > 0.0:
+		var size: Vector3 = natural * (length / natural.z)
+		made._kenney(PIGGY_MODEL, size, Transform3D.IDENTITY)
+		made._box(&"dark", Vector3(size.x * 0.09, 0.6, size.z * 0.24),
+			Transform3D(Basis(), piggy_slot(length) + Vector3.DOWN * 0.2))
 	made._finish()
 	return made
 
 ## PT18-3: the piggy bank's length for palms `grip` cm either side of its
-## middle (held by its flanks, upside down): its body, the ellipsoid
-## `piggy_bank` draws, is 0.9 r = 0.324 length wide either side, so the flanks
-## meet the palms; never longer than PIGGY_LENGTH nor shorter than PIGGY_SMALLEST.
+## middle (held by its flanks, upside down), so its flanks meet the palms
+## (PT19-5: the model is natural.x / 2 / natural.z = 0.37 of its length wide
+## either side); never longer than PIGGY_LENGTH nor shorter than PIGGY_SMALLEST.
 static func piggy_fit_length(grip: float) -> float:
-	return clampf(grip / (0.36 * 0.9), PIGGY_SMALLEST, PIGGY_LENGTH)
+	var natural: Vector3 = kenney_size(PIGGY_MODEL)
+	var share: float = natural.x * 0.5 / natural.z if natural.z > 0.0 else 0.37
+	return clampf(grip / share, PIGGY_SMALLEST, PIGGY_LENGTH)
 
-## The piggy bank's coin slot (its own space, `piggy_bank`).
+## The piggy bank's coin slot (its own space, `piggy_bank`): PT19-5 the top of
+## its back (the model's highest vertex, scaled to `length`).
 static func piggy_slot(length: float = PIGGY_LENGTH) -> Vector3:
-	var r: float = length * 0.36
-	return Vector3(0.0, length * 0.12 + r * 1.86, 0.0)
+	if _piggy_top == Vector3.INF:
+		_piggy_top = Vector3.ZERO
+		var mesh: Mesh = _kenney_mesh(PIGGY_MODEL)
+		if mesh != null:
+			for surface: int in mesh.get_surface_count():
+				for p: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+					if p.y > _piggy_top.y:
+						_piggy_top = Vector3(0.0, p.y, p.z)
+	var natural: Vector3 = kenney_size(PIGGY_MODEL)
+	return _piggy_top * (length / natural.z) if natural.z > 0.0 else Vector3(0.0, length * 0.8, 0.0)
 
-## PT17-5: the one coin (COIN_RADIUS), its middle at the origin. PT17-7: stood
-## on its edge with its face to +Z (the camera, once turned with the set) and a
-## bright rim, so it reads in a still.
+static var _piggy_top: Vector3 = Vector3.INF
+
+## PT19-5: one gold coin (COIN_MODEL, its own texture made shiny metal: COIN_METAL,
+## COIN_ROUGH), COIN_SIZE across and COIN_THICK thick, lying flat (faces up and
+## down), its middle at the origin. It was a flat yellow disc on its edge.
 static func coin() -> Node3D:
 	var made: EndSet = EndSet.new()
 	made.name = "Coin"
-	var upright: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
-	made._cylinder(&"coin", COIN_RADIUS, COIN_RADIUS, 0.9, upright)
-	made._cylinder(&"coin_rim", COIN_RADIUS + 0.6, COIN_RADIUS + 0.6, 0.6, upright)
+	var size: Vector3 = Vector3(COIN_SIZE, COIN_THICK, COIN_SIZE)
+	if made._kenney(COIN_MODEL, size, Transform3D(Basis(), Vector3.DOWN * COIN_THICK * 0.5)):
+		for key: StringName in made._materials.keys():
+			var own: StandardMaterial3D = made._materials[key] as StandardMaterial3D
+			if String(key).begins_with("tex_") and own != null:
+				var shiny: StandardMaterial3D = own.duplicate() as StandardMaterial3D
+				shiny.metallic = COIN_METAL
+				shiny.roughness = COIN_ROUGH
+				made._materials[key] = shiny
+	else:
+		made._cylinder(&"coin", COIN_SIZE * 0.5, COIN_SIZE * 0.5, COIN_THICK, Transform3D.IDENTITY)
 	made._finish()
 	return made
 
-## Where the coin is `since` seconds after it leaves the slot at `from` (set or
-## world frame, y up), falling onto `ground`: straight down under gravity, then
-## standing there on its edge (PT17-7).
-static func coin_at(from: Vector3, since: float, ground: float) -> Vector3:
-	var y: float = from.y - 0.5 * COIN_GRAVITY * since * since
-	return Vector3(from.x, maxf(y, ground + COIN_RADIUS + 0.6), from.z)
+## PT19-5: how each coin drifts as it falls (cm: x along `across`, y along
+## `toward`, the camera's side), its tumble (half turns) and its yaw (degrees).
+const COIN_DRIFT: Array[Vector2] = [Vector2(-9.0, 8.0), Vector2(11.0, 5.0), Vector2(-3.0, 13.0),
+	Vector2(7.0, 11.0), Vector2(-13.0, 4.0)]
+const COIN_TUMBLE: Array[int] = [5, 6, 4, 7, 5]
+const COIN_YAW: Array[float] = [10.0, 75.0, 140.0, 205.0, 300.0]
+
+## PT19-5: when a coin dropped from `drop` cm over its rest height (its middle
+## lying flat on the ground) touches down: [first landing, second, at rest],
+## seconds after it leaves the slot. Each bounce keeps COIN_BOUNCE of its speed.
+static func coin_bounces(drop: float) -> PackedFloat32Array:
+	var first: float = sqrt(2.0 * maxf(drop, 0.0) / COIN_GRAVITY)
+	var speed: float = COIN_GRAVITY * first * COIN_BOUNCE
+	var second: float = first + 2.0 * speed / COIN_GRAVITY
+	var rest: float = second + 2.0 * speed * COIN_BOUNCE / COIN_GRAVITY
+	return PackedFloat32Array([first, second, rest])
+
+## PT19-5: coin `index` `since` seconds after it leaves the slot at `from`
+## (world, y up), over the ground at height `ground`: its transform. It falls
+## under COIN_GRAVITY, drifting a little across (`across`) and toward the camera
+## (`toward`, both world, level), tumbling end over end and turning; it bounces
+## twice (`coin_bounces`), its tilted edge never below the ground, and lies flat
+## and still from the last landing on (the tumble is whole half turns, eased to
+## a stop). A pure function of the scene's time, so a replay matches.
+static func coin_pose(from: Vector3, since: float, ground: float, index: int, across: Vector3,
+		toward: Vector3) -> Transform3D:
+	var rest_y: float = ground + COIN_THICK * 0.5
+	var times: PackedFloat32Array = coin_bounces(from.y - rest_y)
+	var u: float = clampf(since, 0.0, times[2])
+	var y: float = from.y - 0.5 * COIN_GRAVITY * u * u
+	if u >= times[0]:
+		var speed: float = COIN_GRAVITY * times[0] * COIN_BOUNCE
+		var start: float = times[0]
+		if u >= times[1]:
+			speed *= COIN_BOUNCE
+			start = times[1]
+		var tau: float = u - start
+		y = rest_y + speed * tau - 0.5 * COIN_GRAVITY * tau * tau
+	var k: int = index % COIN_DRIFT.size()
+	var share: float = u / maxf(times[2], 0.001)
+	var eased: float = 1.0 - (1.0 - share) * (1.0 - share)
+	var drift: Vector2 = COIN_DRIFT[k] * eased
+	var yaw: float = deg_to_rad(COIN_YAW[k]) + 3.0 * u
+	var flip_axis: Vector3 = across.rotated(Vector3.UP, yaw * 0.5).normalized()
+	var turn: Basis = Basis(flip_axis, PI * COIN_TUMBLE[k] * eased) * Basis(Vector3.UP, yaw)
+	# The tilted disc's lowest point stays on the ground.
+	var level: float = absf((turn * Vector3.UP).normalized().y)
+	var low: float = COIN_SIZE * 0.5 * sqrt(maxf(1.0 - level * level, 0.0)) + COIN_THICK * 0.5 * level
+	y = maxf(y, ground + low)
+	return Transform3D(turn, Vector3(from.x, y, from.z) + across * drift.x + toward * drift.y)
 
 ## PT17-5: a fan of NOTE_FAN banknotes pinned at the bottom (the origin, where a
 ## hand holds it), spread NOTE_SPREAD degrees in the XY plane, faces toward +Z;

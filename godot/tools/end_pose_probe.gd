@@ -203,6 +203,32 @@ func _face_gap(art: Node3D, to_holder: Transform3D, spec: String) -> void:
 				best = d
 				at = p
 		mid /= maxf(points.size(), 1)
+		# PT19-5: the hand's middle and nearest point in the head's own upright
+		# frame (x out to the body's left, y up the face, z out of the face; cm
+		# from the Head joint), as build_figure_anims' SOB_FACE is set.
+		var skel: Skeleton3D = art.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var hb: int = skel.find_bone("Head")
+		var head_at: Transform3D = to_holder * skel.global_transform * skel.get_bone_global_pose(hb)
+		var rest_at: Basis = (to_holder * skel.global_transform * skel.get_bone_global_rest(hb)).basis
+		var frame: Basis = head_at.basis.orthonormalized() * rest_at.orthonormalized().inverse()
+		if side == "hand_l" and OS.get_cmdline_user_args().has("--face-profile"):
+			# The face's front in that frame: per 2 cm up, the frontmost z within
+			# 4 cm of x = -1.5 and of x = +-6.
+			for lane: float in [-7.5, -1.5, 4.5]:
+				var prof: Dictionary = {}
+				for p: Vector3 in head:
+					var q: Vector3 = frame.inverse() * (p - head_at.origin)
+					if absf(q.x - lane) < 2.0:
+						var yk: int = int(floor(q.y / 2.0)) * 2
+						prof[yk] = maxf(float(prof.get(yk, -INF)), q.z)
+				var ys: Array = prof.keys()
+				ys.sort()
+				var line: String = ""
+				for yk: int in ys:
+					line += " %d:%.0f" % [yk, float(prof[yk])]
+				print("   face x %.1f:%s" % [lane, line])
+		print("   %-22s %s in head frame: middle %s, nearest %s" % [spec, side,
+			(frame.inverse() * (mid - head_at.origin)).snappedf(0.1), (frame.inverse() * (at - head_at.origin)).snappedf(0.1)])
 		print("   %-22s %s gap %.1f cm at %s, hand middle %s, head box %s..%s" % [spec, side, best,
 			at.snappedf(0.1), mid.snappedf(0.1), box.position.snappedf(0.1), box.end.snappedf(0.1)])
 

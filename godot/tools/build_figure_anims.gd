@@ -103,8 +103,8 @@ const CLIPS: Array[Dictionary] = [
 	# clips as authored wherever one fits (jog, crouch, swim, chat); arms that
 	# hold something are IK poses solved in _end_poses, held, or keyed between
 	# held poses (smoothstep), never a sine.
-	# Losers' dad on his box (PT18-3): head bowed, his right hand pressed over his
-	# eyes, his noodle cup on his left palm in his lap; a sob is two quick heaves
+	# Losers' dad on his box (PT18-3; PT19-5: both hands held just in front of his
+	# face, his noodle cup on the lawn beside him); a sob is two quick heaves
 	# of the shoulders and a pause, twice a loop (it was a steady jerk every
 	# 0.2 s with both hands on his face: it read as washing his face). 3.0 s a loop.
 	{"name": "noodle_sob", "src": "Sitting_Idle_Loop", "loop": true, "rest_fill": true, "lean": "sob",
@@ -259,15 +259,16 @@ const LEANS: Dictionary[String, Array] = {
 ## PT15-16 REDO: the money angel's arms, degrees out from hanging at the sides
 ## (down / up), and how far behind the pelvis joint each hand goes (a share of
 ## the arm's reach), so the lying arm rests on the pile, not over or in it.
-## PT19-5: the sobbing dad (see _end_poses). Shoulders rolled forward this much;
-## measured on the drawn dad in `noodle_sob` with no roll (end_pose_probe
-## --face-gap, holder space, cm): his shoulder joints and arm reach, and where
-## each wrist goes so the palms stand SOB_FACE_GAP-ish in front of his face
-## (its front is at z ~17.6 from y 114 to 130, midline x 0.9).
-const SOB_PROTRACT: float = 28.0
-const SOB_REACH: float = 58.5
-const SOB_SHOULDER: Dictionary[String, Vector3] = {"l": Vector3(21.9, 98.2, -32.4), "r": Vector3(-21.6, 97.5, -29.7)}
-const SOB_WRIST: Dictionary[String, Vector3] = {"l": Vector3(6.4, 108.0, 23.5), "r": Vector3(-4.6, 108.0, 23.5)}
+## PT19-5: the sobbing dad (see _end_poses). Shoulders rolled forward this much,
+## and each wrist's place in the HEAD's own frame (skeleton units, from the Head
+## joint: forward out of the face, up the face, out to the hand's side), so the
+## palms stand 3-5 cm in front of the face, fingers up, side by side. Measured
+## on the drawn dad (end_pose_probe --face-gap --face-profile, head frame, cm;
+## the drawn dad is ~1.15x this skeleton): his face's front is at 20-24 from 2
+## to 22 up, midline x -1.5; each hand's middle sits a few cm outward of its
+## wrist, so the sides differ.
+const SOB_PROTRACT: float = 20.0
+const SOB_FACE: Dictionary[String, Vector3] = {"l": Vector3(0.271, 0.025, 0.02), "r": Vector3(0.285, 0.025, 0.0)}
 const ANGEL_DOWN: float = 18.0
 const ANGEL_MID: float = 90.0
 const ANGEL_UP: float = 150.0
@@ -766,32 +767,36 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	# it, fingers up), never in it: he sobs into his hands. The figure's head is
 	# big for its arms (its face ~46 cm in front of the shoulders, the arm 58 cm),
 	# so the torso is nearly upright with the head bowed (LEANS "sob") and both
-	# shoulders rolled forward SOB_PROTRACT degrees. The wrists are placed where
-	# the DRAWN dad needs them (SOB_WRIST, measured in his holder space with
-	# tools/end_pose_probe.gd --face-gap against his drawn shoulders
-	# SOB_SHOULDER), carried into this skeleton as offsets from its own
-	# shoulders (this rig's posed Head is not the drawn one: PT18-3 redo).
+	# shoulders rolled forward SOB_PROTRACT degrees. The wrists are set in the
+	# posed head's own frame (SOB_FACE). Solved on the bones' poses composed
+	# afresh (`fresh`): this skeleton's cached global poses are stale once a pose
+	# is set (its cached Head was 14 cm behind the real one, which is why PT18-3's
+	# hand went into the face).
 	_bend_into(bones, sit, 0.0, true, LEANS["sob"])
-	var reach_tool: float = _at(bones, "upperarm_r").distance_to(_at(bones, "lowerarm_r")) \
-		+ _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
-	var shoulder_at: Dictionary[String, Vector3] = {"l": _at(bones, "upperarm_l"), "r": _at(bones, "upperarm_r")}
-	var right: Vector3 = sides["r"]
+	var head_rest: Basis = bones.get_bone_global_rest(bones.find_bone("Head")).basis.orthonormalized()
+	var head_now: Transform3D = _chain(bones, "Head")
+	var turn: Basis = head_now.basis.orthonormalized() * head_rest.inverse()
+	var face_fwd: Vector3 = (turn * fwd).normalized()
+	var face_up: Vector3 = (turn * up).normalized()
+	var wrists: Dictionary[String, Vector3] = {}
+	for side: String in ["l", "r"]:
+		var at: Vector3 = SOB_FACE[side]
+		wrists[side] = head_now.origin + face_fwd * at.x + face_up * at.y + (turn * sides[side]).normalized() * at.z
 	for shrug: float in [0.0, 11.0]:
 		_bend_into(bones, sit, 0.0, true, LEANS["sob"])
-		_raise_clavicles(bones, sides, SOB_PROTRACT, fwd)
+		_raise_clavicles(bones, sides, SOB_PROTRACT, fwd, true)
 		if shrug > 0.0:
-			_raise_clavicles(bones, sides, shrug)
+			_raise_clavicles(bones, sides, shrug, Vector3.UP, true)
 		var sob: Dictionary = {}
 		for side: String in ["l", "r"]:
-			# Drawn holder space: +z forward, +y up, the right hand at -x.
-			var d: Vector3 = SOB_WRIST[side] - SOB_SHOULDER[side]
-			var wrist: Vector3 = shoulder_at[side] + (right * -d.x + up * d.y + fwd * d.z) * reach_tool / SOB_REACH
-			print("  sob parent of upperarm %s, clavicle pose %s" % [bones.get_bone_name(bones.get_bone_parent(bones.find_bone("upperarm_" + side))),
-				bones.get_bone_pose_rotation(bones.find_bone("clavicle_" + side))])
-			print("  sob %s: shoulder %s (now %s), wrist %s, %.3f of reach %.3f, right %s fwd %s" % [side, shoulder_at[side],
-				_at(bones, "upperarm_" + side), wrist, _at(bones, "upperarm_" + side).distance_to(wrist) / reach_tool,
-				reach_tool, right, fwd])
-			_solve_arm(bones, side, wrist, sides[side] * 0.8 - up * 0.6, sob, up, sides[side], -fwd)
+			var s: Vector3 = _chain(bones, "upperarm_" + side).origin
+			var reach: float = s.distance_to(_chain(bones, "lowerarm_" + side).origin) \
+				+ _chain(bones, "lowerarm_" + side).origin.distance_to(_chain(bones, "hand_" + side).origin)
+			print("  sob %s (shrug %.0f): wrist %.2f of reach, face fwd %s up %s" % [side, shrug,
+				s.distance_to(wrists[side]) / reach, face_fwd, face_up])
+			# Elbows down and out; fingers up the face, the palm toward it.
+			_solve_arm(bones, side, wrists[side], sides[side] * 0.8 - up * 0.6 + fwd * 0.2, sob, face_up,
+				sides[side], -face_fwd, true)
 		poses["sob_up" if shrug > 0.0 else "sob"] = sob
 
 	# PT15-16 REDO, the winners' dad's money angel (the body is laid on its back
@@ -987,11 +992,11 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 ## PT13-5: both clavicles turned so the shoulders rise by `degrees` (a sob's
 ## jerk), in the skeleton's current pose.
 func _raise_clavicles(bones: Skeleton3D, sides: Dictionary[String, Vector3], degrees: float,
-		toward: Vector3 = Vector3.UP) -> void:
+		toward: Vector3 = Vector3.UP, fresh: bool = false) -> void:
 	for side: String in ["l", "r"]:
 		var clav: int = bones.find_bone("clavicle_" + side)
-		var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(clav)).basis.orthonormalized()
-		var now: Basis = bones.get_bone_global_pose(clav).basis.orthonormalized()
+		var parent: Basis = _global(bones, bones.get_bone_parent(clav), fresh).basis.orthonormalized()
+		var now: Basis = _global(bones, clav, fresh).basis.orthonormalized()
 		# (PT19-5: `toward` forward rolls the shoulders forward instead.)
 		var axis: Vector3 = sides[side].cross(toward).normalized()
 		var raised: Basis = Basis(axis, deg_to_rad(degrees)) * now
@@ -1086,15 +1091,15 @@ func _bend_into(bones: Skeleton3D, clip: Animation, t: float, rest_fill: bool = 
 ## the wrist stays put), the rest at the hand round its aim.
 func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3, table: Dictionary,
 		hand_aim: Vector3 = Vector3.ZERO, palm_outward: Vector3 = Vector3.ZERO,
-		palm_want: Vector3 = Vector3.UP) -> void:
+		palm_want: Vector3 = Vector3.UP, fresh: bool = false) -> void:
 	var clav: int = bones.find_bone("clavicle_" + side)
 	var upper: int = bones.find_bone("upperarm_" + side)
 	var lower: int = bones.find_bone("lowerarm_" + side)
 	var hand: int = bones.find_bone("hand_" + side)
-	var shoulder: Transform3D = bones.get_bone_global_pose(upper)
+	var shoulder: Transform3D = _global(bones, upper, fresh)
 	var s: Vector3 = shoulder.origin
-	var e: Vector3 = bones.get_bone_global_pose(lower).origin
-	var w: Vector3 = bones.get_bone_global_pose(hand).origin
+	var e: Vector3 = _global(bones, lower, fresh).origin
+	var w: Vector3 = _global(bones, hand, fresh).origin
 	var l1: float = s.distance_to(e)
 	var l2: float = e.distance_to(w)
 	var reach: Vector3 = target - s
@@ -1105,7 +1110,7 @@ func _solve_arm(bones: Skeleton3D, side: String, target: Vector3, pole: Vector3,
 	var elbow: Vector3 = s + l1 * (u * cos(a) + v * sin(a))
 	var wrist: Vector3 = s + u * d
 	var upper_global: Basis = Basis(Quaternion((e - s).normalized(), (elbow - s).normalized())) * shoulder.basis
-	var clav_global: Basis = bones.get_bone_global_pose(clav).basis
+	var clav_global: Basis = _global(bones, clav, fresh).basis
 	var lower_rest: Transform3D = bones.get_bone_rest(lower)
 	var lower_global: Basis = upper_global * lower_rest.basis
 	var along: Vector3 = (lower_global * bones.get_bone_rest(hand).origin).normalized()
@@ -1205,6 +1210,22 @@ func _track(clip: Animation, bone: String, kind: Animation.TrackType) -> int:
 ## Where a bone is in the skeleton's current pose (the rest pose unless _bend_into).
 func _at(bones: Skeleton3D, bone: String) -> Vector3:
 	return bones.get_bone_global_pose(bones.find_bone(bone)).origin
+
+## PT19-5: a bone's global pose composed from the local poses, parent by
+## parent (the Skeleton3D's own cache is not refreshed for a skeleton outside the
+## tree once a pose is set after a read).
+func _chain(bones: Skeleton3D, bone: String) -> Transform3D:
+	var at: Transform3D = Transform3D.IDENTITY
+	var index: int = bones.find_bone(bone)
+	while index >= 0:
+		at = bones.get_bone_pose(index) * at
+		index = bones.get_bone_parent(index)
+	return at
+
+## A bone's global pose: composed afresh (`fresh`, PT19-5) or the skeleton's cache
+## (what every pose before PT19-5 was solved on; kept so they do not change).
+func _global(bones: Skeleton3D, index: int, fresh: bool) -> Transform3D:
+	return _chain(bones, bones.get_bone_name(index)) if fresh else bones.get_bone_global_pose(index)
 
 ## Hip to ankle, rest pose.
 func _leg(bones: Skeleton3D) -> float:
