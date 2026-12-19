@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 6 ended (exit 0, new commits)
 - Task: PT19-3
 - Model: opus
 - Session: 6
-- Usage: weekly 28%
-- Last commit: PT19-3 (part): doorways baked into LevelDef, 125 cm clear zones checked in the build, test and clip audit
-- Updated: 2026-12-18T23:23:00.722Z (Fri, Dec 18, 6:23 PM, New York)
+- Usage: 5-hour 46%, weekly 32%
+- Last commit: PT19-3: door_swinger.gd.uid
+- Updated: 2026-12-19T00:10:52.210Z (Fri, Dec 18, 7:10 PM, New York)
