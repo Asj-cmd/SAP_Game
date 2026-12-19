@@ -1125,7 +1125,7 @@ func _test_results_print() -> void:
 			ResultsPanel.ROW_MVP:
 				return "M:%s" % (str(row[&"label"]) + (" · " + str(row[&"note"]) if str(row[&"note"]) != "" else ""))
 			ResultsPanel.ROW_RECORD:
-				return "C:%s" % row[&"label"]
+				return "C:%s" % (str(row[&"label"]) + (" · " + str(row[&"note"]) if str(row[&"note"]) != "" else ""))
 			ResultsPanel.ROW_SIGNOFF:
 				return "O:%s" % row[&"label"]
 		return "?%s" % row[&"kind"]

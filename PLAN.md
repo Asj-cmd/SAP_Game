@@ -1509,7 +1509,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     patterns" joins it or sits next to it; there must be one clear switch, saved in the settings file, with
     a test.
 
-- [ ] **PT19-8 Receipt clean-up.**
+- [x] **PT19-8 Receipt clean-up.**
   - Rename "Dropped when busted" to an obvious roast, e.g. "Butterfingers · Mom (bot) · dropped 4
     bundles when busted". The flavour line under it stays a joke.
   - Add how long each raid took on its line, e.g. "Raid 1 · Donga Family · 7-1 · 3:12", and the total

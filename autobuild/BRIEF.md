@@ -7,38 +7,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 Two REDO items, carried into PT19-7 (PT19-6 is ticked). Briefed PT19-7, PT19-8, PT19-9.
 Earlier planner notes are in git history. -->
 
-## PT19-8 — Receipt clean-up
-
-**Approach**
-1. Raid times first. The raid list is built in `game/match/match_tally.gd` (`_raid_result`, ~330; appended at ~239 when the phase enters ROUND_END). Record the tick at which each raid's PLAYING phase began (watch the phase change into PLAYING in the same `step` the ROUND_END check sits in) and add `&"ticks": world.tick - start_tick` to the raid dictionary. Ticks, never wall clock; the tally reads the confirmed world, so host and guest get the same number with no net change.
-2. `bill_rows` (`results_panel.gd` ~463): raid label becomes "Raid 1 · Donga Family · 7-1 · 3:12" (`bill_raid` words gain the score and m:ss). The score moves INTO the label for raid rows, so the raid lines no longer need the two value columns.
-3. Under the shop/date meta add one line "Feud time 9:41" (sum of raid ticks, m:ss) — words key `bill_feud_time`.
-4. Order: header+date (+feud time) · raid lines · ONE small two-column table: Busts, Rescues, Time in jail, Total bundles (TOTAL becomes the table's last row, no separate rule/TOTAL block) · the stamp · at most two award lines: MVP and Butterfingers.
-5. Awards: only the MVP line and the Butterfingers line. `record_dropped` becomes "Butterfingers · %s · dropped %d bundles when busted" (`content/words.cfg` 230); the flavour line under it stays a joke. `pick_record` keeps choosing but only the `dropped` kind is shown; if nobody dropped any, no second award line. Fastest getaway / Longest in jail are no longer printed (their words stay in the cfg).
-6. Fewer rules: one rule after the header block and one after the raid lines at most; no new boxes or lines; width (`CARD_WIDTH` 540) unchanged; keep the spacing generous (drop rows rather than squeeze).
-7. Update the bill_rows cases in `tests/match_status_test.gd` (~932, ~1133 build raid dicts; add `&"ticks"`) for the new row order, the raid label, the feud time, and the dropped label; update `capture_posing.gd` ~256 fake raids with ticks.
-8. Pictures; full verify once; commit.
-
-**Already decided**
-- Time format m:ss (the table's existing `clock` printing). A drawn raid reads "Raid 2 · Draw · 4-4 · 3:00".
-- Score in the raid line is "winner-loser" in the bill's column order (`order`), the same order as the table columns.
-- Names follow PT18-1's one naming rule (whatever `names` already passes in, e.g. "Mom (bot)").
-- No sim change: the start tick is kept in MatchTally (presentation tally), not SimWorld. If the tally turns out to miss the PLAYING edge on a guest that joins late, fall back to `mode.round_seconds` minus `phase_ticks_remaining` at ROUND_END and log that in DECISIONS (not REVIEW).
-- Log in DECISIONS (REVIEW): the receipt now shows only MVP and Butterfingers awards.
-
-**Files likely touched**
-`godot/game/match/results_panel.gd`, `godot/game/match/match_tally.gd`, `godot/content/words.cfg`, `godot/tests/match_status_test.gd`, `godot/game/debug/capture_posing.gd`, `DECISIONS.md`.
-
-**Done means**
-- match_status suite passes with the updated bill cases; pinned count ratcheted if it changed.
-- The receipt fits without scrolling or clipping at 1366x768 (check with `autobuild/layout_check.mjs` or the capture at that size).
-- Full `node autobuild/verify.mjs` once at the end, green; bot match identical (no sim change).
-- **Pictures (one capture set, at the end):** `--capture-screen=results` at 1366x768 and 1600x900 (4v4, a 3-raid feud with a draw if `capture_posing` gives one) and the same at 1600x900 after the stamp and awards have printed. Must show: header + date + feud time; raid lines each with family, score and m:ss; one 2-column table of four rows ending in Total bundles; the stamp; MVP and Butterfingers lines only; nothing cut off at 1366x768; visibly less crowded than `autobuild/slice/pt19/` earlier receipts. At most two redo rounds. Final pictures in `autobuild/slice/pt19/PT19-8/`, each described in PROGRESS.md.
-
-**Do NOT**
-- Add boxes, borders, icons or extra rules; widen the card; change the print timeline (STEP_* timings) beyond what the fewer rows need.
-- Touch `sim/` or the snapshot codec. No new test file. No changes to the newspaper or the ending scene.
-
 ## PT19-9 — Sound dies after switching windows
 
 **Approach**

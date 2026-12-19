@@ -145,7 +145,7 @@ static var _lines_loaded: bool = false
 ## so a capture over a mid-match world still shows raid lines and TOTALs...
 var capture_raids: Array[Dictionary] = []
 ## ...and (PT15-4) sample counts per seat, in seat order (repeated if short), used
-## when every seat's counts are 0.
+## in place of the tally's whenever set (PT19-8).
 var capture_stats: Array[Dictionary] = []
 
 var _root: Control = null
@@ -416,12 +416,16 @@ static func record_text(record: Dictionary, who: String) -> String:
 			return Words.fill(&"record_jail", "Longest in jail · %s · %s",
 				[who, clock_text(int(float(record[&"value"])))])
 		RECORD_DROPPED:
-			var dropped: int = int(float(record[&"value"]))
-			if dropped == 1:
-				return Words.fill(&"record_dropped_one", "Butterfingers · %s · dropped 1 bundle when busted", [who])
-			return Words.fill(&"record_dropped", "Butterfingers · %s · dropped %d bundles when busted",
-				[who, dropped])
+			return " · ".join(dropped_lines(record, who))
 	return ""
+
+## PT19-8: the Butterfingers award as [name line, why line]: "Butterfingers · Mom",
+## "dropped 3 bundles when busted" (printed like the MVP: the why soft, under it).
+static func dropped_lines(record: Dictionary, who: String) -> PackedStringArray:
+	var dropped: int = int(float(record.get(&"value", 0.0)))
+	var why: String = Words.say(&"record_dropped_note_one", "dropped 1 bundle when busted") if dropped == 1 \
+		else Words.fill(&"record_dropped_note", "dropped %d bundles when busted", [dropped])
+	return PackedStringArray([Words.fill(&"record_dropped", "Butterfingers · %s", [who]), why])
 
 ## PT19-8, REVIEW: the receipt's second award, Butterfingers: the player who
 ## dropped the most bundles when busted (dropped_busted, at least 1; ties: first in
@@ -562,8 +566,8 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 	# PT19-8: the one other award line, Butterfingers (left out when nobody dropped).
 	var record: Dictionary = butterfingers(players, stats)
 	if not record.is_empty():
-		rows.append(_row(ROW_RECORD, record_text(record, name_of.call(int(record[&"player"]))), [], "",
-			team_of[int(record[&"player"])]))
+		var lines: PackedStringArray = dropped_lines(record, name_of.call(int(record[&"player"])))
+		rows.append(_row(ROW_RECORD, lines[0], [], lines[1], team_of[int(record[&"player"])]))
 	if signoff != "":
 		rows.append(_row(ROW_SIGNOFF, signoff, [], ""))
 	return rows
@@ -784,16 +788,15 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 	var counted: MatchTally = tally if tally != null else MatchTally.new()
 	var stats: Dictionary = {}
 	var members: Dictionary = {}
-	var any_count: bool = false
 	for entity_id: int in seats:
 		stats[entity_id] = counted.stats_of(entity_id)
-		for value: Variant in (stats[entity_id] as Dictionary).values():
-			any_count = any_count or int(value) != 0
 		var team_id: StringName = world.get_entity(entity_id).team
 		if not members.has(team_id):
 			members[team_id] = []
 		(members[team_id] as Array).append(entity_id)
-	if not any_count and not capture_stats.is_empty():
+	# PT19-8: a capture prints its sample counts whenever it has them (a mid-match
+	# world always has some metres walked, which hid the MVP and Butterfingers lines).
+	if not capture_stats.is_empty():
 		for i: int in seats.size():
 			stats[seats[i]] = capture_stats[i % capture_stats.size()].duplicate()
 	_again.visible = can_rematch
