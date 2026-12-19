@@ -6,44 +6,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 (front_doors_a, door_swing_a, door_swing_k_a, room_a_gf_fronthall, room_a_gf_jail, room_b_up_bedroom).
 One REDO, carried into PT19-4. Briefed PT19-4, PT19-5, PT19-6. Earlier planner notes are in git history. -->
 
-## PT19-4 — Nothing floats or overlaps
-
-REDO (from PT19-3):
-REDO: `front_doors_a.png` (from the front path): a bright white strip shows down BOTH outer jambs between each leaf and the green casing (about 10 px at 1600x900), and an orange interior object shows through the right-hand strip. The leaves are narrower than the opening. Widen each front leaf (or set its hinge point) so it meets the casing with no daylight. Check the interior ring doors' outer jambs for the same gap while you're in `door_swinger.gd`. Reshoot `front_doors_a/b.png` into `autobuild/slice/pt19/PT19-3/` (overwrite) as part of this task's capture run, and add one line to PT19-3's PROGRESS entry.
-
-**Approach**
-1. Do the REDO above first (`godot/game/art/door_swinger.gd`, presentation only).
-2. `godot/tools/clip_audit.gd` already has `_prop_floating` (PT19-2) with a `HUNG` list and `PROP_TOL` = 1 cm. Turn it into the "resting contact" check the task asks for. Every standing piece's lowest drawn points must touch a floor, a blocker top or another drawn piece's top within 1 cm. Wall-mounted pieces are exempt by a flag in the furniture table, not by guessing from the model name.
-3. Add a `wall` (wall-mounted) mark to the placements in `godot/tools/build_house.gd`: the `_hang` pieces (pictures, clocks, shelves, the mirrors), plus the hose reel if it is ever placed. Carry it on `PropPlacement` (or use the existing hung kind list if `_hang` already sets it). `_prop_floating` skips exactly those.
-4. Run `node autobuild/clip_audit.mjs --only=props` and fix every finding in both houses (the build is mirrored, so fix the table, not one house). The known ones:
-   - Laundry (build_house.gd about line 436): `_run([washer, dryer, washer, dryer], Rect2(LOW, 60, 110, 240))` becomes one `washer` and one `dryer` side by side in that same 240 cm box (the blocker box stays the same, so the sim and paths don't change). Basket: put the imported `laundry_basket` model on the dryer's top (replacing the code-built `_lay(&"basket"...)` at about line 513), or on the floor beside it.
-   - The bed (`bed_double`, about line 447) hovers on PT18-8's lifted platform. Give it a plinth/base drawn from the floor to the platform's underside in `godot/game/art/furniture_dresser.gd` (a dark wood box inset a few cm, inside the bed's box), so nothing shows air underneath.
-   - Bedroom: the two `wardrobe` units (about line 448) visibly overlap each other's sides (seen in PT19-3's `room_b_up_bedroom.png`). Fit each model to half of the run's 300 cm with a 2 to 4 cm gap between them, the same for the `dresser` pair.
-   - The 7 older leftovers PT19-2 listed (bed head, dining tables, portraits, yard table against standing bodies): fix or legitimately exempt each one.
-5. Re-run the props audit until it reports 0 findings. Then run the whole `node autobuild/clip_audit.mjs` (ending too) once and record its counts in PROGRESS.md.
-
-**Already decided**
-- The blocker boxes stay as they are. Only the drawn models move or are resized inside them. Two pieces in a run share one box (match_level_test, symmetry and bot match must stay unchanged).
-- Wall-mounted = a data flag on the placement. Log in DECISIONS.md (plain).
-- Laundry = one washer plus the new dryer, the washer nearer the room's door. The basket goes on the dryer top. Log as REVIEW.
-- The bed plinth is code-built in the furniture dresser, not a new model. Log as REVIEW.
-- Tolerance stays 1 cm (`PROP_TOL`).
-
-**Files likely touched**: `godot/tools/clip_audit.gd`, `godot/tools/build_house.gd`, `godot/game/art/furniture_dresser.gd`, `godot/game/art/door_swinger.gd` (REDO), `godot/sim/.../prop_placement.gd` only if the flag lives there (Grep `class_name PropPlacement`), a baked level `.tres` if build_house is re-baked, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**
-- `clip_audit.mjs --only=props` reports 0 findings, and the full audit's counts are in PROGRESS.md.
-- `match_level_test` is at its count or above (134 now), symmetry 190/190, and the bot match is identical to PT19-3 (3v3 team_b 49 / 433 s; 1v1 team_b 9 / 382 s), because no blocker moved.
-- The full `node autobuild/verify.mjs` is run ONCE at the end, just before committing, and comes back healthy.
-- **One capture set** at the end (1600x900, `--quality=high`, clean, same rig as PT19-3's `autobuild/logs/shoot_pt19_3.mjs`), each in A and B:
-  - `laundry_a/b.png`: exactly one washer and one dryer side by side on the west wall, the basket sitting on the dryer top (no gap), the pen clear.
-  - `bedroom_bed_a/b.png` (low side view of the bed): the plinth meets the carpet with no light under the platform; the nightstands still beside it.
-  - `bedroom_wardrobes_a/b.png`: the two wardrobes with a thin, even gap and no overlapping sides; the dresser pair the same.
-  - `front_doors_a/b.png` (the REDO): no daylight at the jambs.
-  - At most two redo rounds. Final pictures go in `autobuild/slice/pt19/PT19-4/` (the front doors in `PT19-3/`), each listed in PROGRESS.md with what it actually showed.
-
-**Do NOT**: move or resize any blocker box, zone or path (art never changes collision); retune bots or run sweeps; add new test files (the audit is a tool); exempt a floating piece just to reach 0 when it can be fixed; restyle rooms beyond the listed fixes.
-
 ## PT19-5 — Losers' scene
 
 **Approach**

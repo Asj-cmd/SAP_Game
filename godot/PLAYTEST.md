@@ -253,8 +253,10 @@ stands in the back hall.
   the trophy shelf and the certificate (code-built boxes); the ceiling lights
   (flat discs).
 - **Cash rooms:** the safes (code-built boxes with a painted dial and handle).
-- **Laundry (jail):** the pen's bars (code-built) and the basket on the dryer
-  (a code-built box; the imported Sketchfab laundry basket is not placed yet).
+- **Laundry (jail):** the pen's bars and the worktop over the washer and dryer
+  (code-built; PT19-4). The basket on it is the imported Sketchfab one.
+- **Bedroom / study:** the bed's plinth and the study TV's foot (code-built
+  charcoal boxes, PT19-4).
 - **Yards:** House A's shed and compost bin, House B's barbecue, outhouse and
   planter (Kenney).
 - **Street:** the two cars on the far kerb, a sedan and a van (Kenney; the

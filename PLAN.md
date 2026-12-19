@@ -1463,7 +1463,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     or the furniture next to it, and the chase camera must not snap on a door. Check the guest sees the same
     doors (they follow the drawn bodies, so no network traffic is needed).
 
-- [ ] **PT19-4 Nothing floats or overlaps.** Add a "resting contact" check to the clipping audit: every
+- [x] **PT19-4 Nothing floats or overlaps.** Add a "resting contact" check to the clipping audit: every
   prop's base must touch the floor or a supporting surface within 1 cm, except wall-mounted items. Fix
   everything it finds, including:
   - the laundry room has 4 washers: make it one washer plus the new dryer, side by side;
