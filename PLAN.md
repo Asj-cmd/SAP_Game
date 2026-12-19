@@ -1527,7 +1527,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     naming rule. Raid times: if the sim does not keep each raid's start and end tick yet, record them there
     (deterministic, ticks not wall clock). Check it fits at 1366x768.
 
-- [ ] **PT19-9 Sound dies after switching windows.** After alt-tabbing to another window and back, all music
+- [x] **PT19-9 Sound dies after switching windows.** *(Done 2026-12-19: not reproduced on the dev laptop; a defensive recovery on every focus-in (`GameAudio.focus_recovery`), and `--audio-focus-cycle` checks it: 31 of 31 heard on the exe. The user's own alt-tab is the real check (BLOCKED.md). See PROGRESS.md.)* After alt-tabbing to another window and back, all music
   and sound effects stop until restart. Find the cause (focus or pause handling, a paused music player, a
   muted bus, or the audio device changing) and fix it so audio always comes back on focus. Test: switch away
   and back 10 times, plus minimise and restore. Everything must play each time.

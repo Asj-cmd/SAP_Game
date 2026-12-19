@@ -5,8 +5,11 @@ extends Node
 ## Each cycle, ~1.5 s apart:
 ##   alttab    a real Alt+Tab away (Windows: WScript.Shell SendKeys from a PowerShell
 ##             child), 1.5 s on the other window, a real Alt+Tab back;
-##   minimise  DisplayServer minimise, 1.5 s (`--audio-focus-away=s`), restore and bring to the front;
-##   synthetic NOTIFICATION_APPLICATION_FOCUS_OUT / _IN sent through the tree.
+##   minimise  DisplayServer minimise, 1.5 s, restore and bring to the front;
+##   synthetic NOTIFICATION_APPLICATION_FOCUS_OUT / _IN sent through the tree;
+##   device    (only when named in `--audio-focus-modes=`) the output moved to the first
+##             named device and back to "Default".
+## `--audio-focus-away=s` sets the time away (1.5 s).
 ## After each switch the menu music should be playing and one UI click is played; the
 ## Music and SFX buses' peaks are read every frame for PEAK_SECONDS (> HEARD_DB =
 ## heard). One line per switch: focus, music player state, bus volumes and mutes,
@@ -17,8 +20,7 @@ extends Node
 ##   node autobuild/run_game.mjs --timeout=200 -- --audio-focus-cycle=10 [--audio-focus-modes=minimise]
 ##
 ## On a music screen (menu) the music must be heard too; under a match (`--solo`)
-## only the click counts. Presentation only; never in a
-## normal run. Ends with "AUDIO FOCUS: n of m heard" and quits 0 if all were heard.
+## only the click counts. Presentation only; never in a normal run. Ends with "AUDIO FOCUS: n of m heard" and quits 0 if all were heard.
 
 const HEARD_DB: float = -60.0
 const SETTLE_SECONDS: float = 1.0
@@ -81,6 +83,16 @@ func _switch(mode: String) -> void:
 			print("  away: mode %d" % DisplayServer.window_get_mode())
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			DisplayServer.window_move_to_foreground()
+		"device":
+			# Only with `--audio-focus-modes=...,device`: the output moved to the first
+			# named device and back to "Default", as a headset plugged in and out would.
+			var named: PackedStringArray = AudioServer.get_output_device_list()
+			named.erase("Default")
+			if not named.is_empty():
+				AudioServer.output_device = named[0]
+			await _wait(_away)
+			print("  away: device %s" % AudioServer.output_device)
+			AudioServer.output_device = "Default"
 		"synthetic":
 			get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 			await _wait(_away)

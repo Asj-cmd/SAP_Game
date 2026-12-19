@@ -2,6 +2,12 @@
 
 The loop adds entries here: what, why, what you must do, and what it did instead.
 
+## 2026-12-19 — Sound dying after Alt+Tab did not happen on this machine (PT19-9; not blocking)
+- **What:** on the dev laptop (Realtek speakers, Windows 10) sound kept playing after every real Alt+Tab, minimise/restore, fullscreen switch away and output-device switch, in the menu and in a match, before and after the fix (`--audio-focus-cycle`, PROGRESS.md). So the cause you hit is not known; the fix is defensive: every time the window comes back, the game re-applies the volume settings, unmutes, puts the output back on "Default" if your device vanished, and restarts the menu music if it stopped.
+- **Why it needs you:** only your setup shows the bug (likely your headset or output device, or another app taking the sound device while you were away).
+- **What you do:** play the new build and Alt+Tab away and back a few times (menu and match). If sound still dies, note: which output device (headphones? Bluetooth? USB?), how long you were away, what you switched to (a game, a browser, Discord...), and whether unplugging/replugging brings it back. Or run `CashGrab.exe -- --audio-focus-cycle=10` from a terminal and send a session its last lines.
+- **What the loop did instead:** shipped the recovery and the check tool; logged in DECISIONS.md.
+
 ## 2026-12-14 — No CC0 recording of a distant car pass (PT15-11; not blocking)
 - **What:** the match ambience's occasional passing car is generated (`godot/tools/make_ambience.gd car`), not a recording. OpenGameArt has no CC0 single car pass without a login (its CC0 "High traffic road sounds" is continuous traffic); Freesound needs a login. The birds and the dog are CC0 recordings.
 - **Why it needs you:** only if you want a real recording: a login-only site, or your ears to judge the generated one (sessions cannot hear).
