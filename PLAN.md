@@ -1446,7 +1446,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     hiding spots and paths as they are, as in PT18-8. Add the "Still low-poly" list to `godot/PLAYTEST.md`
     too.
 
-- [ ] **PT19-3 Doors and doorways.**
+- [x] **PT19-3 Doors and doorways.**
   (a) No furniture or decor may block any doorway or entry/exit. Keep a clear zone the full width of
     each doorway, 1.0 m deep on both sides. Enforce it in the placement code and add it to the clipping
     audit. Fix every room in both houses: at least one door in nearly every room is currently blocked, e.g.
