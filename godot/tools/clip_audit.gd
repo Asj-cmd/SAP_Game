@@ -221,12 +221,35 @@ func _check_props() -> void:
 		pieces.append({"p": placement, "tris": tris, "box": _box_of(tris), "name": name,
 			"kind": _kind(placement.model)})
 	print("props: %d pieces drawn" % pieces.size())
+	if OS.get_cmdline_user_args().has("--plant"):
+		_plant(pieces)
 	_prop_blockers(pieces)
 	_prop_walls(pieces)
 	_prop_pairs(pieces)
 	_prop_floating(pieces)
 	_prop_doorways(pieces)
 	_prop_body_space(pieces)
+
+## PT19-4 `--plant`: proves the resting-contact check sees. The first two
+## nightstands are replaced: one lifted 5 cm ("air"), one tipped 8 degrees about
+## its low-x bottom edge, so only that edge touches ("tips").
+func _plant(pieces: Array[Dictionary]) -> void:
+	var planted: int = 0
+	for piece: Dictionary in pieces:
+		if (piece["p"] as PropPlacement).model != &"nightstand":
+			continue
+		var box: AABB = piece["box"]
+		var moved: PackedVector3Array = PackedVector3Array()
+		var turn: Basis = Basis(Vector3.BACK, deg_to_rad(8.0))
+		for p: Vector3 in piece["tris"]:
+			moved.append(p + Vector3(0.0, 5.0, 0.0) if planted == 0 else box.position + turn * (p - box.position))
+		print("props: planted %s on %s" % ["air" if planted == 0 else "tips", piece["name"]])
+		piece["tris"] = moved
+		piece["box"] = _box_of(moved)
+		piece["name"] = "PLANT-air" if planted == 0 else "PLANT-tips"
+		planted += 1
+		if planted == 2:
+			return
 
 ## PT19-3: nothing drawn stands in a doorway's clear zone (LevelDef.doorway_zone:
 ## the opening's full width, DOORWAY_CLEAR each side of its wall, floor to head),
@@ -341,40 +364,88 @@ func _prop_pairs(pieces: Array[Dictionary]) -> void:
 				_find(a["name"], worst_at, a["kind"], "%s[%.0f..%.0f]" % [b["name"], span.x, span.y], worst)
 	print("props: %d overlapping pairs looked at" % pairs)
 
-## Nothing floats: the lowest points of a standing piece rest on a floor or a
-## top (a blocker's top, which a fitted piece's drawn top is) within PROP_TOL.
+## PT19-4, resting contact: nothing floats or tips. A standing piece's BASE is
+## its drawn points within PROP_TOL of its lowest; every base point must rest on
+## a floor or a top (a blocker's top, which a fitted piece's drawn top is, or
+## another drawn piece) within PROP_TOL ("air", the worst gap), and the base
+## points that rest must surround the middle of the piece's drawn surface
+## seen from above (`_centroid`; "tips", how far the middle is outside them), so a piece touching down at
+## one edge or one corner is a finding. Wall-hung pieces (the placement's
+## `wall` flag) and rugs and mats are left out.
 func _prop_floating(pieces: Array[Dictionary]) -> void:
 	var checked: int = 0
+	var base_points: int = 0
 	for piece: Dictionary in pieces:
 		if _hung(piece) or FLAT.has(piece["kind"]):
 			continue
 		checked += 1
 		var box: AABB = piece["box"]
-		var best: float = INF
-		var at: Vector3 = box.position
+		var worst: float = 0.0
+		var worst_at: Vector3 = box.position
+		var rest: Rect2 = Rect2()
+		var resting: int = 0
+		var seen: Dictionary = {}
 		for p: Vector3 in piece["tris"]:
-			if p.y > box.position.y + PROP_TOL:
+			if p.y > box.position.y + PROP_TOL or seen.has(p):
 				continue
-			var top: float = -INF
-			for blocker: AABB in _blockers:
-				if p.x < blocker.position.x or p.x > blocker.end.x or p.z < blocker.position.z \
-						or p.z > blocker.end.z or blocker.end.y > p.y + PROP_TOL:
-					continue
-				top = maxf(top, blocker.end.y)
-			# PT19-2: or on (or in) another drawn piece: a lamp on a nightstand,
-			# a shrub in its pot.
-			for other: Dictionary in pieces:
-				var under: AABB = other["box"]
-				if is_same(other, piece) or _hung(other) or p.x < under.position.x or p.x > under.end.x \
-						or p.z < under.position.z or p.z > under.end.z or under.position.y > p.y + PROP_TOL:
-					continue
-				top = maxf(top, minf(under.end.y, p.y))
-			if p.y - top < best:
-				best = p.y - top
-				at = p
-		if best > PROP_TOL:
-			_find(piece["name"], at, piece["kind"], "air", best)
-	print("props: %d standing pieces checked for support" % checked)
+			seen[p] = true
+			base_points += 1
+			var gap: float = p.y - _support_top(p, piece, pieces)
+			if gap > worst:
+				worst = gap
+				worst_at = p
+			if gap <= PROP_TOL:
+				var flat: Vector2 = Vector2(p.x, p.z)
+				rest = Rect2(flat, Vector2.ZERO) if resting == 0 else rest.expand(flat)
+				resting += 1
+		if worst > PROP_TOL:
+			_find(piece["name"], worst_at, piece["kind"], "air", worst)
+			continue
+		if ROOTED.has(piece["kind"]):
+			continue
+		var middle: Vector2 = _centroid(piece["tris"])
+		var off: float = Vector2(middle.x - clampf(middle.x, rest.position.x, rest.end.x),
+			middle.y - clampf(middle.y, rest.position.y, rest.end.y)).length()
+		if off > PROP_TOL:
+			_find(piece["name"], Vector3(middle.x, box.position.y, middle.y), piece["kind"], "tips[rests %s..%s]" % [
+				"%.0f,%.0f" % [rest.position.x, rest.position.y], "%.0f,%.0f" % [rest.end.x, rest.end.y]], off)
+	print("props: %d standing pieces checked for resting contact (%d base points)" % [checked, base_points])
+
+## Plants grow where they stand: a shrub's crown leans off its stem, which the
+## soil or its pot holds, so only "air" applies to them, not "tips".
+const ROOTED: Array[String] = ["shrub", "shrub_potted"]
+
+## The drawn surface's area-weighted middle, seen from above (for a shell of
+## even thickness, near the centre of mass; a box's middle is not: a TV's
+## panel overhangs its foot's box).
+static func _centroid(tris: PackedVector3Array) -> Vector2:
+	var sum: Vector3 = Vector3.ZERO
+	var area: float = 0.0
+	for t: int in range(0, tris.size(), 3):
+		var a: float = (tris[t + 1] - tris[t]).cross(tris[t + 2] - tris[t]).length() * 0.5
+		sum += (tris[t] + tris[t + 1] + tris[t + 2]) / 3.0 * a
+		area += a
+	if area <= 0.0:
+		return Vector2(tris[0].x, tris[0].z)
+	return Vector2(sum.x / area, sum.z / area)
+
+## The highest floor or top at or under `p` (within PROP_TOL over it): the
+## blockers, and (PT19-2) other drawn pieces, a lamp on a nightstand or a shrub
+## IN its pot (a point inside another piece's box rests at its own height).
+func _support_top(p: Vector3, piece: Dictionary, pieces: Array[Dictionary]) -> float:
+	var top: float = -INF
+	for blocker: AABB in _blockers:
+		if p.x < blocker.position.x or p.x > blocker.end.x or p.z < blocker.position.z \
+				or p.z > blocker.end.z or blocker.end.y > p.y + PROP_TOL:
+			continue
+		top = maxf(top, blocker.end.y)
+	for other: Dictionary in pieces:
+		var under: AABB = other["box"]
+		if is_same(other, piece) or _hung(other) or p.x < under.position.x or p.x > under.end.x \
+				or p.z < under.position.z or p.z > under.end.z or under.position.y > p.y + PROP_TOL:
+			continue
+		top = maxf(top, minf(under.end.y, p.y))
+	return top
 
 ## Drawn parts a body can walk into: things that block nothing hung at body
 ## height (wall shelves, coats, curtains, pictures) and the parts of a fitted
@@ -405,6 +476,7 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 		(buckets[key] as Array).append(n)
 	var tested: int = 0
 	var loose: int = 0
+	var on_top: int = 0
 	for piece: Dictionary in pieces:
 		var placement: PropPlacement = piece["p"]
 		var blocking: bool = placement.fit and not FurnitureDresser.is_dressing(placement.model) \
@@ -416,6 +488,10 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 		for p: Vector3 in _samples(piece["tris"], 4.0):
 			if blocking and placement.box.grow(PROP_TOL).has_point(p):
 				continue
+			# PT19-4: no body is ever inside a furniture blocker, so a drawn point
+			# in one (the laundry worktop over its machines) is in no body's way.
+			if _in_furniture(p):
+				continue
 			outside.append(p)
 		if outside.is_empty():
 			continue
@@ -424,6 +500,9 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 		var worst: float = 0.0
 		var worst_at: Vector3 = Vector3.ZERO
 		var worst_node: Vector3 = Vector3.ZERO
+		var own_top: float = 0.0
+		var own_top_at: Vector3 = Vector3.ZERO
+		var own_top_node: Vector3 = Vector3.ZERO
 		var centres: Array[Vector3] = []
 		for i: int in range(floori(box.position.x / bucket), floori(box.end.x / bucket) + 1):
 			for k: int in range(floori(box.position.z / bucket), floori(box.end.z / bucket) + 1):
@@ -475,10 +554,24 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 						var dir: Vector3 = local / flat if flat > 0.001 else Vector3.BACK
 						# Sunk into a top it stands on counts only as deep as it is over the feet.
 						var d: float = minf(ContactShadows.reach_toward(shape[band], dir) - flat, p.y - feet)
+						# PT19-4 (REVIEW): a body standing ON a fitted piece's own top
+						# walks over what that piece carries above it (a bed's pillows
+						# and headboard, a table's cloth and bowl, a garden set's chair
+						# backs), as it walks through loose decor (PT18-2): info.
+						if blocking and _stands_on(centre, feet, placement.box, radius):
+							if d > own_top:
+								own_top = d
+								own_top_at = p
+								own_top_node = centre
+							continue
 						if d > worst:
 							worst = d
 							worst_at = p
 							worst_node = centre
+		if own_top > BODY_TOL:
+			on_top += 1
+			print("CLIP_INFO on-its-own-top %s %s by a body standing on it at %s (%.1f cm)" % [piece["name"],
+				_xyz(own_top_at), _xyz(own_top_node), own_top])
 		# A body against a prop: the skinned body's tolerance (DECISIONS PT18-2).
 		if worst <= BODY_TOL:
 			continue
@@ -488,8 +581,22 @@ func _prop_body_space(pieces: Array[Dictionary]) -> void:
 				_xyz(worst_node), worst])
 		else:
 			_find(piece["name"], worst_at, piece["kind"], "body-standing-at%s" % _xyz(worst_node), worst)
-	print("props: %d pieces with parts in body space checked (%d loose decor a body walks through, by design)" % [
-		tested, loose])
+	print(("props: %d pieces with parts in body space checked (%d loose decor a body walks through, by design;"
+		+ " %d with what they carry over a body standing on them)") % [tested, loose, on_top])
+
+## A furniture blocker holds `p` (within PROP_TOL, as a fitted piece's own box).
+func _in_furniture(p: Vector3) -> bool:
+	for box: AABB in _level.level.furniture:
+		if box.grow(PROP_TOL).has_point(p):
+			return true
+	return false
+
+## A body centred at `centre` with its feet at `feet` stands on `box`'s top: its
+## feet at the top (within PROP_TOL) and its centre over the box.
+static func _stands_on(centre: Vector3, feet: float, box: AABB, radius: float) -> bool:
+	return absf(feet - box.end.y) <= PROP_TOL and centre.x >= box.position.x - radius \
+		and centre.x <= box.end.x + radius and centre.z >= box.position.z - radius \
+		and centre.z <= box.end.z + radius
 
 const _BODY_SPACE_CLIPS: Array[String] = ["idle", "walk", "jog"]
 var _clip_band_cache: Dictionary = {}

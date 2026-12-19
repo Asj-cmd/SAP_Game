@@ -519,7 +519,7 @@ func _dress_rooms() -> void:
 	_hang(&"shelf/laundry", FACE_E, Vector2(LOW, 760.0), g + 200.0, 220.0, 40.0, 28.0)
 	# PT19-4 (REVIEW): the imported laundry basket (it was a code-built box) on
 	# the worktop over the dryer's middle.
-	_decor(&"laundry_basket", Vector3(LOW + 55.0, g + TOP, 300.0 - 1.0 - LAUNDRY_WIDTHS[&"washer"]
+	_decor(&"laundry_basket", Vector3(LOW + 55.0, g + TOP, 300.0 - LAUNDRY_END - LAUNDRY_WIDTHS[&"washer"]
 		- LAUNDRY_GAP - LAUNDRY_WIDTHS[&"dryer"] * 0.5), FACE_E)
 	_lay(&"boxes", Vector3(910.0, g + TALL, 65.0), Vector2(120.0, 60.0), 60.0, FACE_N)
 	_lay(&"rug/4", Vector3(185.0, g, 180.0), Vector2(70.0, 150.0), 2.0, FACE_E)
@@ -641,8 +641,13 @@ func _dress_rooms() -> void:
 ## own style (FurnitureDresser.house_of).
 func _vault(what: StringName, over: Vector2, face: float, rug_at: Vector3, rug_size: Vector2,
 		floor_y: float) -> void:
+	# PT19-4: a body standing ON the safe, drawn off the wall by the wall nudge,
+	# still reached 3.6 to 6.6 cm into the 6 cm deep frame (it reaches the wall's
+	# face, so a frame's depth is how far it goes in). The frame is 2 cm deep now
+	# (a canvas-print depth), its bottom 145 -> 170 and 140 -> 130 tall (top 300
+	# of the 320 room), out of the shins' band.
 	if what == &"portrait":
-		_hang(what, face, over, floor_y + 145.0, 112.0, 140.0, 6.0, true)
+		_hang(what, face, over, floor_y + 170.0, 112.0, 130.0, 2.0, true)
 	else:
 		_hang(what, face, over, floor_y + 165.0, 124.0, 94.0, 3.0, true)
 	_lay(&"rug/family", rug_at, rug_size, 2.0, face, true)
@@ -701,12 +706,14 @@ func _run(models: Array[StringName], rect: Rect2, base: float, height: float,
 		_props.append({"model": models[i], "box": part, "face": face, "fit": true})
 
 ## PT19-4: the laundry run (on a west wall, fronts east): ONE blocker box over
-## `rect` to TOP; the worktop (dressing, WORKTOP thick, its end panel at the
-## low-z end) fills its top, and under it from the high-z end the washer and
+## `rect` to TOP; the worktop (dressing, WORKTOP thick, on an end panel at
+## each end) fills its top, and under it from the high-z end the washer and
 ## the dryer, each fitted to its own box at its model's width for the height
 ## (LAUNDRY_WIDTHS), LAUNDRY_GAP apart.
 const WORKTOP: float = 3.0
 const LAUNDRY_GAP: float = 3.0
+## The washer stands this far in from the high-z end: the end panel and 1 cm.
+const LAUNDRY_END: float = FurnitureDresser.WORKTOP_PANEL + 1.0
 ## Under the worktop (1 cm clear of it): the washer's model is 58.8 wide and
 ## the dryer's 66 for 85 tall, so at 116 tall about 80 and 90.
 const LAUNDRY_UNDER: float = TOP - WORKTOP - 1.0
@@ -714,7 +721,7 @@ const LAUNDRY_WIDTHS: Dictionary[StringName, float] = {&"washer": 80.0, &"dryer"
 
 func _laundry(rect: Rect2, base: float) -> void:
 	_furniture.append(AABB(Vector3(rect.position.x, base, rect.position.y), Vector3(rect.size.x, TOP, rect.size.y)))
-	var z: float = rect.end.y - 1.0
+	var z: float = rect.end.y - LAUNDRY_END
 	for model: StringName in [&"washer", &"dryer"]:
 		var wide: float = LAUNDRY_WIDTHS[model]
 		z -= wide
@@ -722,7 +729,7 @@ func _laundry(rect: Rect2, base: float) -> void:
 			"box": AABB(Vector3(rect.position.x, base, z), Vector3(rect.size.x, LAUNDRY_UNDER, wide))})
 		z -= LAUNDRY_GAP
 	# The whole box: FurnitureDresser._worktop draws the top WORKTOP of it and
-	# the end panel (its model +x end, which faces east is world low z).
+	# its two end panels.
 	_lay(&"worktop", Vector3(rect.get_center().x, base, rect.get_center().y),
 		Vector2(rect.size.x, rect.size.y), TOP, FACE_E)
 

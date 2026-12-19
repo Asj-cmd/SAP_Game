@@ -45,6 +45,8 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 			continue
 		if placement.model == &"bed_double" and placement.fit:
 			dressing.append(bed_plinth(placement))
+		if placement.model == &"screen" and not placement.fit:
+			dressing.append(tv_foot(placement))
 		if placement.family != &"":
 			piece = _yard(theme.yard_kind(placement.family, placement.model), placement, theme)
 		else:
@@ -103,6 +105,21 @@ static func bed_plinth(bed: PropPlacement) -> PropPlacement:
 	plinth.yaw_deg = bed.yaw_deg
 	return plinth
 
+## PT19-4: the study TV's foot (`_tv_foot`), a dressing piece centred on the
+## TV's base. The TV model is a bare panel: only a 1 cm lip at its front touched
+## the top, its middle 1.2 cm behind it (it would topple; the clip audit's
+## resting-contact check).
+const TV_FOOT: Vector3 = Vector3(40.0, 22.0, 16.0)
+static func tv_foot(tv: PropPlacement) -> PropPlacement:
+	var foot: PropPlacement = PropPlacement.new()
+	foot.model = &"tv_foot"
+	foot.yaw_deg = tv.yaw_deg
+	foot.fit = false
+	var quarter: bool = absf(sin(deg_to_rad(tv.yaw_deg))) > 0.5
+	var size: Vector3 = Vector3(TV_FOOT.z if quarter else TV_FOOT.x, TV_FOOT.y, TV_FOOT.x if quarter else TV_FOOT.z)
+	foot.box = AABB(tv.box.position - Vector3(size.x * 0.5, 0.0, size.z * 0.5), size)
+	return foot
+
 static func is_small_decor(placement: PropPlacement) -> bool:
 	return not placement.fit and placement.family == &"" and SMALL_DECOR.has(placement.model)
 
@@ -124,7 +141,7 @@ const MERGED_ANYWAY: Array[StringName] = [&"shrub", &"shrub_potted", &"planter_p
 const DECOR_TRIS: Dictionary[StringName, int] = {&"shrub": 150, &"shrub_potted": 150,
 	&"planter_pot": 80, &"plant_small": 500, &"plant_small_2": 500, &"potted_plant": 1000,
 	&"table_lamp": 350, &"microwave": 500, &"toaster": 500, &"nightstand": 400,
-	&"wall_mirror": 250, &"floor_lamp": 400, &"laundry_basket": 600}
+	&"wall_mirror": 250, &"floor_lamp": 400}
 
 static func _keeps_own_lods(placement: PropPlacement, theme: ArtTheme) -> bool:
 	if MERGED_ANYWAY.has(placement.model):
@@ -168,7 +185,7 @@ static func _no_shadow(node: Node) -> void:
 # "<kind>/<variant>"; a placement with a `family` takes that family's palette.
 
 const DRESSING_KINDS: Array[String] = ["art", "clock", "curtains", "portrait", "certificate",
-	"shelf", "rug", "boxes", "basket", "shoes", "fruit", "books", "worktop", "plinth"]
+	"shelf", "rug", "boxes", "basket", "shoes", "fruit", "books", "worktop", "plinth", "tv_foot"]
 
 ## PT17-3: every picture on the walls is one region of ONE texture, the paint
 ## material's (`ArtTheme.dressing_paint`), drawn by tools/make_portraits.gd; a
@@ -277,6 +294,7 @@ static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme
 		"basket": _basket(into, w, h, d)
 		"worktop": _worktop(into, w, h, d)
 		"plinth": _plinth(into, w, d)
+		"tv_foot": _tv_foot(into, w, h, d)
 		"shoes": _shoes(into, w, d)
 		"fruit": _fruit(into, w, h)
 		"books": _book_stack(into, w, h, d)
@@ -540,14 +558,15 @@ static func _boxes(into: DressingMesh, w: float, h: float, d: float) -> void:
 		into.box(false, at + Vector3(0.0, size.y + 0.3, 0.0), Vector3(size.x * 0.16, 0.6, size.z + 0.4), &"cream")
 
 ## PT19-4: a laundry worktop filling the run's box (`h` its whole height): a
-## slab WORKTOP_THICK thick at the top and a side panel from the floor to it at
-## the model's +x end (the machines stand under it).
+## slab WORKTOP_THICK thick at the top on a side panel from the floor at each
+## end (the machines stand under it, between them).
 const WORKTOP_THICK: float = 3.0
 const WORKTOP_PANEL: float = 2.5
 static func _worktop(into: DressingMesh, w: float, h: float, d: float) -> void:
 	into.box(false, Vector3(0.0, h - WORKTOP_THICK * 0.5, 0.0), Vector3(w, WORKTOP_THICK, d), &"shelf")
-	into.box(false, Vector3(w * 0.5 - WORKTOP_PANEL * 0.5, (h - WORKTOP_THICK) * 0.5, 0.0),
-		Vector3(WORKTOP_PANEL, h - WORKTOP_THICK, d), &"shelf")
+	for side: float in [-1.0, 1.0]:
+		into.box(false, Vector3(side * (w * 0.5 - WORKTOP_PANEL * 0.5), (h - WORKTOP_THICK) * 0.5, 0.0),
+			Vector3(WORKTOP_PANEL, h - WORKTOP_THICK, d), &"shelf")
 
 ## PT19-4 (REVIEW): the platform bed's base. Its model (bed_lifted) floats on
 ## a hidden middle with its underside BED_UNDERSIDE over the floor; this dark
@@ -561,6 +580,15 @@ const BED_PLINTH_HEAD: float = 36.0
 static func _plinth(into: DressingMesh, w: float, d: float) -> void:
 	into.box(false, Vector3(0.0, BED_UNDERSIDE * 0.5, (BED_PLINTH_HEAD - BED_PLINTH_FOOT) * 0.5),
 		Vector3(w - BED_PLINTH_SIDE * 2.0, BED_UNDERSIDE, d - BED_PLINTH_HEAD - BED_PLINTH_FOOT), &"charcoal")
+
+## PT19-4: a TV's foot (`w` x `d` plate, `h` the neck's height): a dark plate
+## 1 cm thick from the panel's front lip (TV_LIP in front of its middle) back,
+## and a neck up the panel's back (TV_BACK behind its middle).
+const TV_LIP: float = 1.5
+const TV_BACK: float = 3.2
+static func _tv_foot(into: DressingMesh, w: float, h: float, d: float) -> void:
+	into.box(false, Vector3(0.0, 0.5, TV_LIP - d * 0.5), Vector3(w, 1.0, d), &"charcoal")
+	into.box(false, Vector3(0.0, h * 0.5, -TV_BACK - 1.25), Vector3(w * 0.25, h, 2.5), &"charcoal")
 
 ## A laundry basket heaped with clothes.
 static func _basket(into: DressingMesh, w: float, h: float, d: float) -> void:
