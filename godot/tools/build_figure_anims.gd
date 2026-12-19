@@ -1001,7 +1001,6 @@ func _raise_clavicles(bones: Skeleton3D, sides: Dictionary[String, Vector3], deg
 		var axis: Vector3 = sides[side].cross(toward).normalized()
 		var raised: Basis = Basis(axis, deg_to_rad(degrees)) * now
 		bones.set_bone_pose_rotation(clav, (parent.inverse() * raised).get_rotation_quaternion())
-		bones.force_update_bone_child_transform(clav)
 	bones.force_update_all_bone_transforms()
 
 ## PT11-4: the bend axis per leaning bone, from the rest skeleton.

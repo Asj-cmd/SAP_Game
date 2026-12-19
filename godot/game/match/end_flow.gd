@@ -64,12 +64,17 @@ const END_HEAD_SHARE: float = 0.085
 ## PT17-5: the dad's price tag's width (cm; EndSet.price_tag).
 const END_TAG_WIDTH: float = 36.0
 ## PT18-3: the sign's knot this share of the rest height over the neck bone, and
-## this far (cm) in front of the neck's skin.
+## this far (cm) in front of the neck's skin. PT19-5: 10 (was 0.6): with both
+## hands at his face his left forearm went 2.8 cm into the card (at 6 his right
+## one, 2.6); it hangs over his forearms now.
 const END_TAG_KNOT_SHARE: float = 0.012
-const END_TAG_OUT: float = 0.6
+const END_TAG_OUT: float = 10.0
 ## PT18-3: half a palm's thickness (cm, for a 180 cm body): the piggy bank's
 ## flanks this far in from the daughter's palms' middles.
 const END_PALM_HALF: float = 1.7
+## PT19-5: the new piggy model is this much (cm) wider at her palms than its
+## width says (her right hand went 2.5 cm into it): fitted this much narrower.
+const END_PIGGY_CLEAR: float = 2.8
 ## PT19-5: the dad's noodle cup stands on the lawn this far (cm) out from his
 ## box's side.
 const END_CUP_BESIDE: float = 12.0
@@ -501,7 +506,7 @@ func _cast_end_figure(team: StringName, slot: int, spot: Dictionary, made: EndSe
 					snout = -snout
 				var held: Basis = Basis(across, down, snout)
 				var middle: Vector3 = (left + right) * 0.5
-				var grip: float = left.distance_to(right) * 0.5 - END_PALM_HALF * height / GameMain.ACTOR_HEIGHT
+				var grip: float = left.distance_to(right) * 0.5 - (END_PALM_HALF + END_PIGGY_CLEAR) * height / GameMain.ACTOR_HEIGHT
 				var length: float = EndSet.piggy_fit_length(grip)
 				# PT19-5: its middle (half its height over its feet) between the palms.
 				_end_attach_at(cast, EndSet.piggy_bank(length), &"hand_r", Transform3D(held,
