@@ -7,6 +7,7 @@ extends SceneTree
 ## for `autobuild/encode_ogg.mjs`.
 ##   node autobuild/run_tool.mjs make_jingles -- lose|win <out.f32> <loud_rms_db> [variant]
 ##   node autobuild/run_tool.mjs make_jingles -- page <out.f32> <peak_db> [variant]
+##     (PT19-5: variant "clink", peak -3, is `art/audio/sfx/coin_clink.ogg`)
 ##   node autobuild/run_tool.mjs make_jingles -- gfunk <out.f32> <loud_rms_db> a
 ##   node autobuild/run_tool.mjs make_jingles -- gfunk <out.f32> <loud_rms_db> b|c <loop.f32> <downbeat s> <bpm> <speed>
 ## PT17-4: "gfunk" is the winners' swagger stinger: (a) all synthesised (a slow swung beat,
@@ -431,6 +432,16 @@ static func _ping(out: PackedFloat32Array, at: float, hz: float, level: float, d
 		var t: float = float(i) / RATE
 		out[start + i] += level * exp(-t / decay) * (sin(TAU * hz * t) + 0.5 * sin(TAU * hz * 1.37 * t))
 
+## PT19-5: a struck metal ring: each partial [Hz, level, decay s] a decaying sine.
+static func _ring(out: PackedFloat32Array, at: float, partials: Array) -> void:
+	var start: int = int(at * RATE)
+	for p: Array in partials:
+		var hz: float = float(p[0])
+		var decay: float = float(p[2])
+		for i: int in mini(int(decay * 7.0 * RATE), out.size() - start):
+			var t: float = float(i) / RATE
+			out[start + i] += float(p[1]) * smoothstep(0.0, 0.0008, t) * exp(-t / decay) * sin(TAU * hz * t)
+
 ## The press: a low thump falling `hz_from` -> `hz_to`, a short slap of mid noise and,
 ## if `rustle`, paper settling afterwards.
 static func _thunk(low: PackedFloat32Array, mid: PackedFloat32Array, high: PackedFloat32Array,
@@ -495,6 +506,13 @@ func _page(variant: String) -> Array[PackedFloat32Array]:
 			_thunk(low, mid, high, rng, 0.0, 1.0, 170.0, 75.0, 0.055, false)
 			_click(click, rng, 0.0, 0.35, 0.003)
 			_ping(ping, 0.004, 620.0, 0.05, 0.012)
+		"clink": # PT19-5: a gold coin landing on the pavement: a tick of contact, then a
+			# bright inharmonic ring (a thin metal disc's partials near 3.1, 4.6 and 5.9 kHz)
+			# dying over about 150 ms, and a quieter second tap as it bounces
+			_click(click, rng, 0.0, 0.5, 0.0015)
+			_ring(ping, 0.0005, [[3120.0, 1.0, 0.05], [4630.0, 0.7, 0.035], [5910.0, 0.45, 0.025], [2210.0, 0.25, 0.03]])
+			_click(click, rng, 0.11, 0.18, 0.0012)
+			_ring(ping, 0.1105, [[3120.0, 0.3, 0.03], [4630.0, 0.22, 0.02], [5910.0, 0.15, 0.015]])
 		"shutter": # PT17-5: the family photo: the shipped page's shutter alone, no press
 			_click(click, rng, 0.0, 0.75, 0.004)
 			_click(click, rng, 0.042, 1.0, 0.006)

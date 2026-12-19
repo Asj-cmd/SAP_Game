@@ -244,7 +244,7 @@ const CLIPS: Array[Dictionary] = [
 ## for these bodies are solved on the body bent this way.
 const LEANS: Dictionary[String, Array] = {
 	# PT18-3: bowed lower (was 16 + 14), into his hand.
-	"sob": [20.0, 0.0, 1.0, 20.0],
+	"sob": [8.0, 0.0, 1.0, 34.0],
 	"toast": [6.0, 0.0, 1.0, 12.0],
 	# PT18-3: the losers' daughter looks down at the piggy bank she holds out.
 	"piggy": [4.0, 0.0, 1.0, 14.0],
@@ -259,6 +259,15 @@ const LEANS: Dictionary[String, Array] = {
 ## PT15-16 REDO: the money angel's arms, degrees out from hanging at the sides
 ## (down / up), and how far behind the pelvis joint each hand goes (a share of
 ## the arm's reach), so the lying arm rests on the pile, not over or in it.
+## PT19-5: the sobbing dad (see _end_poses). Shoulders rolled forward this much;
+## measured on the drawn dad in `noodle_sob` with no roll (end_pose_probe
+## --face-gap, holder space, cm): his shoulder joints and arm reach, and where
+## each wrist goes so the palms stand SOB_FACE_GAP-ish in front of his face
+## (its front is at z ~17.6 from y 114 to 130, midline x 0.9).
+const SOB_PROTRACT: float = 28.0
+const SOB_REACH: float = 58.5
+const SOB_SHOULDER: Dictionary[String, Vector3] = {"l": Vector3(21.9, 98.2, -32.4), "r": Vector3(-21.6, 97.5, -29.7)}
+const SOB_WRIST: Dictionary[String, Vector3] = {"l": Vector3(6.4, 108.0, 23.5), "r": Vector3(-4.6, 108.0, 23.5)}
 const ANGEL_DOWN: float = 18.0
 const ANGEL_MID: float = 90.0
 const ANGEL_UP: float = 150.0
@@ -753,32 +762,36 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	# holding the noodle cup on its palm over the lap. SOB_UP: the same with both
 	# shoulders jerked up (the hands kept where they were). SLURP: the cup at the
 	# mouth in both hands; SLURP_TIP: tipped a little higher.
+	# PT19-5: BOTH hands held just in front of his face (SOB_FACE_GAP, palms to
+	# it, fingers up), never in it: he sobs into his hands. The figure's head is
+	# big for its arms (its face ~46 cm in front of the shoulders, the arm 58 cm),
+	# so the torso is nearly upright with the head bowed (LEANS "sob") and both
+	# shoulders rolled forward SOB_PROTRACT degrees. The wrists are placed where
+	# the DRAWN dad needs them (SOB_WRIST, measured in his holder space with
+	# tools/end_pose_probe.gd --face-gap against his drawn shoulders
+	# SOB_SHOULDER), carried into this skeleton as offsets from its own
+	# shoulders (this rig's posed Head is not the drawn one: PT18-3 redo).
 	_bend_into(bones, sit, 0.0, true, LEANS["sob"])
-	var bend: float = deg_to_rad(float(LEANS["sob"][0]) + float(LEANS["sob"][3]))
-	var face_up: Vector3 = up.rotated(_bend_axis, bend)
-	var face_fwd: Vector3 = fwd.rotated(_bend_axis, bend)
-	var head: Vector3 = _at(bones, "Head")
-	var seat_pelvis: Vector3 = _at(bones, "pelvis")
+	var reach_tool: float = _at(bones, "upperarm_r").distance_to(_at(bones, "lowerarm_r")) \
+		+ _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
+	var shoulder_at: Dictionary[String, Vector3] = {"l": _at(bones, "upperarm_l"), "r": _at(bones, "upperarm_r")}
+	var right: Vector3 = sides["r"]
 	for shrug: float in [0.0, 11.0]:
 		_bend_into(bones, sit, 0.0, true, LEANS["sob"])
+		_raise_clavicles(bones, sides, SOB_PROTRACT, fwd)
 		if shrug > 0.0:
 			_raise_clavicles(bones, sides, shrug)
 		var sob: Dictionary = {}
-		# PT18-3: the right wrist at his right cheekbone, the palm over his eyes,
-		# fingers up and across to the left temple, the elbow forward and down
-		# (clear of the sign hanging from his neck).
-		# PT18-3 redo: set in plain up / forward from the head bone, as the frames
-		# measured it (this rig's Head bone is not turned by the lean here, so the
-		# bent face_up / face_fwd put the hand under his nose like a wipe). The
-		# fingers up and across, only a little forward, so the palm lies on the
-		# eyes and glasses.
-		var cheek: Vector3 = head + up * 0.105 + fwd * 0.135 + sides["r"] * 0.06
-		_solve_arm(bones, "r", cheek, face_fwd * 0.7 - up * 0.7 + sides["r"] * 0.3, sob,
-			(up * 0.35 + fwd * 0.1 - sides["r"] * 0.93).normalized(), sides["r"], -face_fwd)
-		# The left palm up in his lap over his left thigh, fingers forward: the
-		# noodle cup stands on it (EndFlow), below the sign's bottom edge.
-		var lap: Vector3 = seat_pelvis + up * 0.11 + fwd * 0.28 + sides["l"] * 0.07
-		_solve_arm(bones, "l", lap, sides["l"] - up * 0.6, sob, _carry_hand_aim(fwd, sides["l"]), sides["l"])
+		for side: String in ["l", "r"]:
+			# Drawn holder space: +z forward, +y up, the right hand at -x.
+			var d: Vector3 = SOB_WRIST[side] - SOB_SHOULDER[side]
+			var wrist: Vector3 = shoulder_at[side] + (right * -d.x + up * d.y + fwd * d.z) * reach_tool / SOB_REACH
+			print("  sob parent of upperarm %s, clavicle pose %s" % [bones.get_bone_name(bones.get_bone_parent(bones.find_bone("upperarm_" + side))),
+				bones.get_bone_pose_rotation(bones.find_bone("clavicle_" + side))])
+			print("  sob %s: shoulder %s (now %s), wrist %s, %.3f of reach %.3f, right %s fwd %s" % [side, shoulder_at[side],
+				_at(bones, "upperarm_" + side), wrist, _at(bones, "upperarm_" + side).distance_to(wrist) / reach_tool,
+				reach_tool, right, fwd])
+			_solve_arm(bones, side, wrist, sides[side] * 0.8 - up * 0.6, sob, up, sides[side], -fwd)
 		poses["sob_up" if shrug > 0.0 else "sob"] = sob
 
 	# PT15-16 REDO, the winners' dad's money angel (the body is laid on its back
@@ -973,14 +986,17 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 
 ## PT13-5: both clavicles turned so the shoulders rise by `degrees` (a sob's
 ## jerk), in the skeleton's current pose.
-func _raise_clavicles(bones: Skeleton3D, sides: Dictionary[String, Vector3], degrees: float) -> void:
+func _raise_clavicles(bones: Skeleton3D, sides: Dictionary[String, Vector3], degrees: float,
+		toward: Vector3 = Vector3.UP) -> void:
 	for side: String in ["l", "r"]:
 		var clav: int = bones.find_bone("clavicle_" + side)
 		var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(clav)).basis.orthonormalized()
 		var now: Basis = bones.get_bone_global_pose(clav).basis.orthonormalized()
-		var axis: Vector3 = sides[side].cross(Vector3.UP).normalized()
+		# (PT19-5: `toward` forward rolls the shoulders forward instead.)
+		var axis: Vector3 = sides[side].cross(toward).normalized()
 		var raised: Basis = Basis(axis, deg_to_rad(degrees)) * now
 		bones.set_bone_pose_rotation(clav, (parent.inverse() * raised).get_rotation_quaternion())
+		bones.force_update_bone_child_transform(clav)
 	bones.force_update_all_bone_transforms()
 
 ## PT11-4: the bend axis per leaning bone, from the rest skeleton.

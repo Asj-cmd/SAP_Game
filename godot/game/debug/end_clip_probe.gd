@@ -23,7 +23,14 @@ const POINT_STEP: float = 5.0
 ## bundle piles (seats), the lawn.
 const SEAT_KEYS: Array[String] = ["lawn", "ground", "pavement"]
 
+## PT19-5: the sobbing dad's hand points stay at least this far (cm) outside his
+## head's drawn shell; hands farther than FACE_NEAR from the head are not measured.
+const FACE_GAP: float = 1.0
+const FACE_NEAR: float = 8.0
+
 var _next: float = 0.0
+## PT19-5: "who hand" -> [smallest gap to the head seen (cm), when].
+var _face_gap: Dictionary = {}
 var _samples: int = 0
 var _found: Dictionary = {}
 var _set_cache: Dictionary = {}
@@ -61,6 +68,10 @@ func sample(flow: EndFlow, t: float) -> void:
 		for k: int in range(i + 1, shown.size()):
 			var hit: Array = ClipGeometry.solids_hit(bodies[i], bodies[k], BODY_TOL)
 			_note("%s body %s" % [name, who], "%s hit %s %s" % [hit[2], _who(shown[k]), hit[3]], hit, t)
+		# PT19-5: the sobbing dad's hands stay in front of his face, never in it:
+		# every hand point at least FACE_GAP outside his head's drawn shell.
+		if shown[i]["role"] == &"noodle_sob":
+			_check_face_gap(name, who, bodies[i], t)
 		# What it holds.
 		var skeleton: Skeleton3D = shown[i]["skeleton"]
 		for extra: Dictionary in shown[i]["extras"]:
@@ -95,6 +106,114 @@ func sample(flow: EndFlow, t: float) -> void:
 			if away > HELD_GAP:
 				_note(where, "floating off the body", [away - HELD_GAP, ClipGeometry.box_of(corners).get_center(),
 					"", ""], t)
+
+## PT19-5: each hand's nearest approach to the head (signed: a point inside the
+## shell counts below zero). Under FACE_GAP is a finding; the smallest seen is
+## printed as CLIP_INFO at the end.
+func _check_face_gap(shot: String, who: String, body: Dictionary, t: float) -> void:
+	if not body.has("head"):
+		return
+	var head: PackedVector3Array = body["head"]["tris"]
+	var reach: AABB = (body["head"]["box"] as AABB).grow(FACE_NEAR)
+	var outward: float = outward_of(head)
+	for side: String in ["hand_l", "hand_r"]:
+		if not body.has(side):
+			continue
+		var best: float = INF
+		var at: Vector3 = Vector3.ZERO
+		for p: Vector3 in ClipGeometry.samples(body[side]["tris"], 1.0):
+			if not reach.has_point(p):
+				continue
+			var d: float = face_distance(p, head, FACE_NEAR, outward)
+			if d < best:
+				best = d
+				at = p
+		if best == INF:
+			continue
+		var key: String = "%s %s" % [who, side]
+		if not _face_gap.has(key) or float(_face_gap[key][0]) > best:
+			_face_gap[key] = [best, t]
+		if best < FACE_GAP:
+			_note("%s body %s" % [shot, who], "%s within %.0f cm of the face" % [side, FACE_GAP],
+				[FACE_GAP - best, at, side, "head"], t)
+
+## The signed distance from `p` to the nearest of `tris` (corner triples):
+## negative behind that triangle's face, i.e. inside the shell; `limit` when
+## none is nearer. Of triangles equally near (an edge, a corner), the one facing
+## `p` most squarely decides the side. `outward` is outward_of(tris).
+static func face_distance(p: Vector3, tris: PackedVector3Array, limit: float, outward: float) -> float:
+	var best: float = limit
+	var square: float = -1.0
+	var side: float = 1.0
+	for k: int in range(0, tris.size() - 2, 3):
+		var a: Vector3 = tris[k]
+		var b: Vector3 = tris[k + 1]
+		var c: Vector3 = tris[k + 2]
+		var lo: Vector3 = a.min(b).min(c) - Vector3.ONE * best
+		var hi: Vector3 = a.max(b).max(c) + Vector3.ONE * best
+		if p.x < lo.x or p.y < lo.y or p.z < lo.z or p.x > hi.x or p.y > hi.y or p.z > hi.z:
+			continue
+		var n: Vector3 = (b - a).cross(c - a)
+		if n.length_squared() < 1e-12:
+			continue
+		n = n.normalized() * outward
+		var q: Vector3 = _closest_on_triangle(p, a, b, c)
+		var d: float = p.distance_to(q)
+		var facing: float = absf((p - q).normalized().dot(n)) if d > 1e-5 else 1.0
+		if d < best - 1e-3 or (d <= best + 1e-3 and facing > square):
+			best = minf(best, d)
+			square = facing
+			side = 1.0 if (p - q).dot(n) >= 0.0 else -1.0
+	return best * side
+
+## +1 or -1: the sign that turns `tris`' (b - a) x (c - a) outward, read off the
+## triangle nearest a point well above them.
+static func outward_of(tris: PackedVector3Array) -> float:
+	var box: AABB = ClipGeometry.box_of(tris)
+	var probe: Vector3 = box.get_center() + Vector3.UP * box.size.y
+	var best: float = INF
+	var sign_of: float = 1.0
+	for k: int in range(0, tris.size() - 2, 3):
+		var n: Vector3 = (tris[k + 1] - tris[k]).cross(tris[k + 2] - tris[k])
+		if n.length_squared() < 1e-12:
+			continue
+		var q: Vector3 = _closest_on_triangle(probe, tris[k], tris[k + 1], tris[k + 2])
+		var d: float = probe.distance_to(q)
+		if d < best:
+			best = d
+			sign_of = 1.0 if (probe - q).dot(n) >= 0.0 else -1.0
+	return sign_of
+
+## The point of triangle abc nearest `p` (Ericson, Real-Time Collision Detection 5.1.5).
+static func _closest_on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab: Vector3 = b - a
+	var ac: Vector3 = c - a
+	var ap: Vector3 = p - a
+	var d1: float = ab.dot(ap)
+	var d2: float = ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0:
+		return a
+	var bp: Vector3 = p - b
+	var d3: float = ab.dot(bp)
+	var d4: float = ac.dot(bp)
+	if d3 >= 0.0 and d4 <= d3:
+		return b
+	var vc: float = d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+		return a + ab * (d1 / (d1 - d3))
+	var cp: Vector3 = p - c
+	var d5: float = ab.dot(cp)
+	var d6: float = ac.dot(cp)
+	if d6 >= 0.0 and d5 <= d6:
+		return c
+	var vb: float = d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+		return a + ac * (d2 / (d2 - d6))
+	var va: float = d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
+	var denom: float = 1.0 / (va + vb + vc)
+	return a + ab * (vb * denom) + ac * (vc * denom)
 
 func _who(cast: Dictionary) -> String:
 	return "%s(slot%d)" % [cast["role"], int(cast.get("slot", -1))]
@@ -132,6 +251,10 @@ func _set_pieces(made: EndSet) -> Dictionary:
 	return out
 
 func _finish(flow: EndFlow) -> void:
+	var gaps: Array = _face_gap.keys()
+	gaps.sort()
+	for key: String in gaps:
+		print("CLIP_INFO ending face gap %s %.1f cm at %.1f s" % [key, float(_face_gap[key][0]), float(_face_gap[key][1])])
 	var keys: Array = _found.keys()
 	keys.sort()
 	for key: String in keys:

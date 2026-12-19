@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-19 PT19-5 (part, cut off by the usage wrap-up), unfinished:** done so far: the coin clink (`make_jingles` page "clink" -> `art/audio/sfx/coin_clink.ogg`, `GameAudio` event `coin_clink`, not yet played), the ending audit's hands-to-face check (`EndClipProbe` signed point-to-triangle `face_distance`, FACE_GAP 1 cm, CLIP_INFO gap lines), and `end_pose_probe --face-gap [--face-gap-debug]`. Measured: the old sob's right hand is 10.7 cm INSIDE the drawn head; the dad's face is ~46-58 cm in front of his shoulders against a 58.5 cm arm, so hands-in-front needs a near-upright torso, bowed head and shoulders rolled forward. `build_figure_anims.gd` has the new two-hand sob (LEANS sob [8,0,1,34], SOB_* constants, debug prints) but it is NOT right yet: in the build skeleton the clavicle roll does not move `upperarm` global poses (stale; the arms crossed in game), so `figure_anims.res` was restored to the old clip and must be rebuilt once the IK reads the rolled shoulders. Still to do: fix that, tune to a 3-5 cm gap, cup to the ground, Sketchfab piggy, 5 spinning/bouncing coins with clinks, storyboard, frames, verify.
+
 ## 2026-12-19 — PT19-4 Nothing floats or overlaps (done, sessions 1-2)
 - **Session 1** (cut off, commit 6446524): the `wall` flag on `PropPlacement` (build_house `_hang` and the coat rack, carried by the baker; the audit's `HUNG` name list gone), the laundry run, `UNIT_GAP`, the bed plinth, a first front-door cut. Not run.
 - **This session.** Parse-checked, re-baked twice (301 blockers, 18 zones, 15 doorways with 0 pieces in a clear zone: no blocker, zone or path moved).

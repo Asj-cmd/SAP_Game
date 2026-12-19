@@ -140,6 +140,72 @@ func _parts(art: Node3D, bones: Skeleton3D, to_holder: Transform3D, spec: String
 			print("   %-22s %-6s x %.1f..%.1f  y %.1f..%.1f  z %.1f..%.1f" % [spec, part, b.position.x, b.end.x,
 				b.position.y, b.end.y, b.position.z, b.end.z])
 
+## PT19-5 (`--face-gap`): each hand's nearest approach to the head's drawn
+## shell, as the ending's clip audit measures it (EndClipProbe), and where the
+## hand's middle and the head's front are (holder space).
+func _face_gap(art: Node3D, to_holder: Transform3D, spec: String) -> void:
+	var body: Dictionary = ClipGeometry.solids(ClipGeometry.skinned_parts(art, to_holder), 5.0)
+	if not body.has("head"):
+		print("   %-22s no head part" % spec)
+		return
+	var head: PackedVector3Array = body["head"]["tris"]
+	var box: AABB = body["head"]["box"]
+	if OS.get_cmdline_user_args().has("--face-gap-debug"):
+		var far: Vector3 = Vector3.ZERO
+		for p: Vector3 in head:
+			if p.z < far.z:
+				far = p
+		print("   head tris %d, farthest back corner %s" % [head.size() / 3, far])
+		var bins: Dictionary = {}
+		for p: Vector3 in head:
+			var key: String = "z%d y%d" % [int(floor(p.z / 10.0)) * 10, int(floor(p.y / 10.0)) * 10]
+			bins[key] = int(bins.get(key, 0)) + 1
+		print("   head corners by 10 cm cell: %s" % bins)
+		# The face's profile down the midline: per 2 cm of height, the frontmost z.
+		var mid_x: float = 0.0
+		var count: int = 0
+		for p: Vector3 in head:
+			if p.y > box.end.y - 4.0:
+				mid_x += p.x
+				count += 1
+		mid_x /= maxf(count, 1)
+		var front: Dictionary = {}
+		for p: Vector3 in head:
+			if absf(p.x - mid_x) < 2.5:
+				var yk: int = int(floor(p.y / 2.0)) * 2
+				front[yk] = maxf(float(front.get(yk, -INF)), p.z)
+		var ys: Array = front.keys()
+		ys.sort()
+		var line: String = ""
+		for yk: int in ys:
+			line += " y%d:z%.1f" % [yk, float(front[yk])]
+		print("   head midline x %.1f, front profile%s" % [mid_x, line])
+		var bones: Skeleton3D = art.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		for name: String in ["upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "Head"]:
+			print("   joint %s %s" % [name, (to_holder * bones.global_transform
+				* bones.get_bone_global_pose(bones.find_bone(name)).origin).snappedf(0.1)])
+		for k: int in range(0, head.size(), 3):
+			var tri_box: AABB = AABB(head[k], Vector3.ZERO).expand(head[k + 1]).expand(head[k + 2])
+			if tri_box.get_longest_axis_size() > 15.0:
+				print("   long head tri %s" % tri_box)
+	for side: String in ["hand_l", "hand_r"]:
+		if not body.has(side):
+			continue
+		var best: float = INF
+		var at: Vector3 = Vector3.ZERO
+		var mid: Vector3 = Vector3.ZERO
+		var points: PackedVector3Array = ClipGeometry.samples(body[side]["tris"], 1.0)
+		var outward: float = EndClipProbe.outward_of(head)
+		for p: Vector3 in points:
+			mid += p
+			var d: float = EndClipProbe.face_distance(p, head, 30.0, outward)
+			if d < best:
+				best = d
+				at = p
+		mid /= maxf(points.size(), 1)
+		print("   %-22s %s gap %.1f cm at %s, hand middle %s, head box %s..%s" % [spec, side, best,
+			at.snappedf(0.1), mid.snappedf(0.1), box.position.snappedf(0.1), box.end.snappedf(0.1)])
+
 func _report(row: Dictionary) -> void:
 	var art: Node3D = row["art"]
 	var holder: Node3D = row["holder"]
@@ -176,6 +242,8 @@ func _report(row: Dictionary) -> void:
 				if p.y < lowest.y:
 					lowest = p
 	_parts(art, bones, to_holder, row["spec"])
+	if OS.get_cmdline_user_args().has("--face-gap"):
+		_face_gap(art, to_holder, row["spec"])
 	var joint: Callable = func(name: String) -> Vector3:
 		return to_holder * bones.global_transform * bones.get_bone_global_pose(bones.find_bone(name)).origin
 	var h: float = row["height"]

@@ -104,6 +104,10 @@ const EVENTS: Dictionary = {
 	# PT17-5 (REVIEW): the family photo's flash: the front page's shutter alone (two
 	# clicks and a spring tick, 0.3 s, `tools/make_jingles.gd` page "shutter").
 	&"shutter": {"files": ["photo_shutter"], "db": 0.0, "path": "res://art/audio/music/photo_shutter.ogg", "class": &"fixed"},
+	# PT19-5 (REVIEW): a gold coin from the losers' piggy bank hitting the pavement, once
+	# per coin at its first landing (`EndFlow`): a tick and a bright metal ring with a
+	# small second tap (0.42 s, `tools/make_jingles.gd` page "clink", peak -3 dBFS).
+	&"coin_clink": {"files": ["coin_clink"], "db": -10.0, "class": &"fixed"},
 	&"jailed": {"files": ["jailed"], "db": -3.0, "path": JAILED_PATH, "class": &"key"},
 	# PT2-2: a carrier spotted by the family whose cash it holds. Placeholder: the
 	# sting, pitched up; PT2-4 may give it its own file.
