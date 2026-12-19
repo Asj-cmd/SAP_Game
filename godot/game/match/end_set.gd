@@ -135,10 +135,10 @@ const RAIN_POP: float = 8.0
 const RAIN_POP_TIME: float = 0.15
 const RAIN_FALL_MIN: float = 1.3
 const RAIN_FALL_MAX: float = 2.0
-const RAIN_PILE_SIDE: float = 30.0
-const RAIN_PILE_AHEAD: float = 22.0
+const RAIN_PILE_SIDE: float = 38.0
+const RAIN_PILE_AHEAD: float = 24.0
 const RAIN_PILE_RADIUS: float = 24.0
-const RAIN_FEET_CLEAR: float = 26.0
+const RAIN_FEET_CLEAR: float = 32.0
 const RAIN_NOTE_OVERLAP: float = 13.0
 const RAIN_NOTE_STEP: float = 0.3
 ## A thrown note: NOTE_SIZE, this thin, lying flat a hair over the lawn.

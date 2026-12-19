@@ -1930,7 +1930,7 @@ func _test_end_paths() -> void:
 	# PT18-4: what flies, per family size: only the single notes the winners'
 	# son flicks off his bundle (slot 3, 4v4), every one thrown in the scene and
 	# staying where it lands, flat, once it has landed. PT19-6: they land in a
-	# pile round his feet (RAIN_FEET_CLEAR to 60 cm from them), on the lawn (not
+	# pile round his feet (RAIN_FEET_CLEAR from them, within the pile's reach), on the lawn (not
 	# in the pool, not on a prop, pile or seat), each lying on the lawn or on
 	# the notes under it, never more than one step over the highest it overlaps.
 	var expect: Dictionary = {2: [], 3: [], 4: ["rain"]}
@@ -1938,6 +1938,7 @@ func _test_end_paths() -> void:
 	keep.append_array(EndSet.role_footprints(EndSet.Kind.LUXURY, EndSet.SLOT_HEIGHTS[2]))
 	var son: Transform3D = EndSet.pose_at(&"make_rain", 0.0, EndSet.role_height(3))
 	var feet: Vector2 = Vector2(son.origin.x, son.origin.z)
+	var reach: float = Vector2(EndSet.RAIN_PILE_SIDE, EndSet.RAIN_PILE_AHEAD).length() + EndSet.RAIN_PILE_RADIUS + 0.01
 	for slots: int in [2, 3, 4]:
 		var seen: Dictionary = {}
 		var bad: String = ""
@@ -1950,7 +1951,7 @@ func _test_end_paths() -> void:
 			if (start < 0.0 or start > EndSet.WIN_SCENE) and bad == "":
 				bad = "%s's thrown at %.2f s" % [plan["who"], start]
 			var from_feet: float = flat_end.distance_to(feet)
-			if (from_feet < EndSet.RAIN_FEET_CLEAR - 0.01 or from_feet > 60.0) and bad == "":
+			if (from_feet < EndSet.RAIN_FEET_CLEAR - 0.01 or from_feet > reach) and bad == "":
 				bad = "%s's lands %.0f cm from his feet at %s" % [plan["who"], from_feet, end]
 			for box: Dictionary in keep:
 				if EndSet.outside_by(box, flat_end) < EndSet.NOTE_SIZE.x * 0.5 and bad == "":

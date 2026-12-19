@@ -292,7 +292,9 @@ const ANGEL_HAND_DEPTH: Dictionary[String, float] = {"down_l": 0.46, "down_r": 0
 ## (metres: toward her left, up, forward), the right shin along this (left, up,
 ## forward), and the left hand's wrist this far over the crossed knee's joint.
 const CROSS_KNEE: Vector3 = Vector3(0.0, 0.13, 0.04)
-const CROSS_SHIN: Vector3 = Vector3(0.12, -0.85, 0.38)
+## (Round 1: at 0.12 left the top shin hid the bottom one from the front: it
+## read as one leg. Angled out to her left now, the two shins make a V.)
+const CROSS_SHIN: Vector3 = Vector3(0.38, -0.85, 0.3)
 const CROSS_HAND_OVER: float = 0.1
 const ANGEL_LEGS_IN: float = 4.0
 const ANGEL_LEGS_OUT: float = 16.0
@@ -993,8 +995,10 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 		var fan: Dictionary = {}
 		_solve_arm(bones, "l", lap, sides["l"] * 0.8 - up * 0.3 - fwd * 0.3, fan, (fwd - sides["l"] * 0.1).normalized(),
 			sides["l"], -up)
-		var aim: Vector3 = (up + fwd * 0.25 + sides["r"] * (0.55 if out_flap else -0.35)).normalized()
-		_solve_arm(bones, "r", seat_face + sides["r"] * 0.15 + fwd * 0.17 - up * 0.03, sides["r"] - up * 0.6, fan,
+		# (Further out and less tipped in than the mom's: her bigger head had the
+		# fan 2.5 cm into it in the ending audit.)
+		var aim: Vector3 = (up + fwd * 0.25 + sides["r"] * (0.55 if out_flap else -0.15)).normalized()
+		_solve_arm(bones, "r", seat_face + sides["r"] * 0.21 + fwd * 0.2 - up * 0.03, sides["r"] - up * 0.6, fan,
 			aim, sides["r"], -fwd)
 		poses["throne_fan_b" if out_flap else "throne_fan_a"] = fan
 
