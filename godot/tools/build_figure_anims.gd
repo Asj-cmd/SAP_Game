@@ -291,7 +291,7 @@ const ANGEL_HAND_DEPTH: Dictionary[String, float] = {"down_l": 0.46, "down_r": 0
 ## PT19-6 (sit_cross): the right knee's joint this far from the left one's
 ## (metres: toward her left, up, forward), the right shin along this (left, up,
 ## forward), and the left hand's wrist this far over the crossed knee's joint.
-const CROSS_KNEE: Vector3 = Vector3(0.0, 0.13, 0.04)
+const CROSS_KNEE: Vector3 = Vector3(0.0, 0.16, 0.04)
 ## (Round 1: at 0.12 left the top shin hid the bottom one from the front: it
 ## read as one leg. Angled out to her left now, the two shins make a V.)
 const CROSS_SHIN: Vector3 = Vector3(0.38, -0.85, 0.3)
@@ -982,24 +982,27 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	var cross: Dictionary = {}
 	for bone: String in ["thigh_l", "calf_l", "foot_l", "ball_l"]:
 		cross[bone] = bones.get_bone_pose_rotation(bones.find_bone(bone))
-	var knee_l: Vector3 = _at(bones, "calf_l")
+	# (All solved on poses composed afresh, `_chain`: the skeleton's cache still
+	# held the standing pose here, which first put the knee level with the hip
+	# and the thigh back into the throne.)
+	var knee_l: Vector3 = _chain(bones, "calf_l").origin
 	var knee_r: Vector3 = _bent_leg(bones, "r", knee_l + up * CROSS_KNEE.y + fwd * CROSS_KNEE.z + sides["l"] * CROSS_KNEE.x,
 		up * CROSS_SHIN.y + fwd * CROSS_SHIN.z + sides["l"] * CROSS_SHIN.x, cross)
 	poses["cross_legs"] = cross
 	# THRONE_FAN_A / _B: the right hand fanning beside her right cheek, as the
 	# mom's fan_a / fan_b but on the seated body; the left hand resting palm
 	# down on the crossed (right) knee, fingers forward.
-	var seat_face: Vector3 = _at(bones, "Head")
+	var seat_face: Vector3 = _chain(bones, "Head").origin
 	var lap: Vector3 = knee_r + up * CROSS_HAND_OVER
 	for out_flap: bool in [false, true]:
 		var fan: Dictionary = {}
 		_solve_arm(bones, "l", lap, sides["l"] * 0.8 - up * 0.3 - fwd * 0.3, fan, (fwd - sides["l"] * 0.1).normalized(),
-			sides["l"], -up)
+			sides["l"], -up, true)
 		# (Further out and less tipped in than the mom's: her bigger head had the
 		# fan 2.5 cm into it in the ending audit.)
 		var aim: Vector3 = (up + fwd * 0.25 + sides["r"] * (0.55 if out_flap else -0.15)).normalized()
 		_solve_arm(bones, "r", seat_face + sides["r"] * 0.21 + fwd * 0.2 - up * 0.03, sides["r"] - up * 0.6, fan,
-			aim, sides["r"], -fwd)
+			aim, sides["r"], -fwd, true)
 		poses["throne_fan_b" if out_flap else "throne_fan_a"] = fan
 
 	# The winners' son (bent by LEANS "skim"): a sidearm skim, the right hand
@@ -1097,21 +1100,22 @@ func _bent_leg(bones: Skeleton3D, side: String, knee_at: Vector3, shin: Vector3,
 	var thigh: int = bones.find_bone("thigh_" + side)
 	var calf: int = bones.find_bone("calf_" + side)
 	var foot: int = bones.find_bone("foot_" + side)
-	var hip: Vector3 = bones.get_bone_global_pose(thigh).origin
-	var knee: Vector3 = bones.get_bone_global_pose(calf).origin
+	var thigh_now: Transform3D = _chain(bones, "thigh_" + side)
+	var hip: Vector3 = thigh_now.origin
+	var knee: Vector3 = _chain(bones, "calf_" + side).origin
 	var dir: Vector3 = (knee_at - hip).normalized()
-	var upper_global: Basis = Basis(Quaternion((knee - hip).normalized(), dir)) * bones.get_bone_global_pose(thigh).basis
+	var upper_global: Basis = Basis(Quaternion((knee - hip).normalized(), dir)) * thigh_now.basis
 	var lower_global: Basis = upper_global * bones.get_bone_rest(calf).basis
 	var along: Vector3 = (lower_global * bones.get_bone_rest(foot).origin).normalized()
 	lower_global = Basis(Quaternion(along, shin.normalized())) * lower_global
-	var parent: Basis = bones.get_bone_global_pose(bones.get_bone_parent(thigh)).basis
+	var parent: Basis = _chain(bones, bones.get_bone_name(bones.get_bone_parent(thigh))).basis
 	table["thigh_" + side] = (parent.inverse() * upper_global).get_rotation_quaternion()
 	table["calf_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
 	for bone: String in ["foot_" + side, "ball_" + side]:
 		table[bone] = bones.get_bone_rest(bones.find_bone(bone)).basis.get_rotation_quaternion()
 	var placed: Vector3 = hip + dir * hip.distance_to(knee)
-	print("  cross %s: knee %s, ankle %s" % [side, placed, placed + shin.normalized() * knee.distance_to(
-		bones.get_bone_global_pose(foot).origin)])
+	print("  cross %s: hip %s, knee %s, ankle %s" % [side, hip, placed, placed + shin.normalized() * knee.distance_to(
+		_chain(bones, "foot_" + side).origin)])
 	return placed
 
 ## `turn` (a body bone's local rotation) bent forward by its share of `lean`

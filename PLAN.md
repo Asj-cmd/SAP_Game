@@ -1485,7 +1485,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     `GameAudio` (CC0 or made; logged). Pictures: one per losers' shot with each family losing, plus close-ups of the dad's hands at his face
   and of the coins falling.
 
-- [ ] **PT19-6 Winners' scene.**
+- [x] **PT19-6 Winners' scene.**
   - The son's "make it rain" looks fake. He holds a fat bundle in one hand and flicks bills off it
     with the other in a steady rhythm. Each bill spins, flutters and drifts down with a little randomness,
     and they pile up around his feet.
