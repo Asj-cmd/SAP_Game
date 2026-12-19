@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** running
+**State:** waiting for limit until Fri, Dec 18, 11:23 PM New York time
 
-- Doing: session 7 wrapping up: 5-hour usage reached 75% (stop at 75%)
+- Doing: paused at 76% of the 5-hour limit (5-hour usage reached 75% (stop at 75%)); restarts by itself after the reset
 - Task: PT19-4
 - Model: opus
 - Session: 7
-- Usage: 5-hour 75%, weekly 34%
-- Last commit: Brief: PT19-4, PT19-5, PT19-6
-- Updated: 2026-12-19T00:26:16.552Z (Fri, Dec 18, 7:26 PM, New York)
+- Usage: 5-hour 76%, weekly 34%
+- Last commit: PT19-4 (part): front-door jamb fix, wall flag, laundry worktop, unit gaps, bed plinth (not re-baked, not run)
+- Updated: 2026-12-19T00:26:46.975Z (Fri, Dec 18, 7:26 PM, New York)
