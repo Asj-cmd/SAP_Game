@@ -153,6 +153,8 @@ var _listen_right: Vector3 = Vector3.ZERO
 ## its panner.
 var _voice_bus: Array[int] = []
 var _voice_panner: Array[AudioEffectPanner] = []
+## PT19-9: how many times the window came back and `_recover_focus` ran (debug readout).
+var focus_recoveries: int = 0
 
 # Per-body footstep and landing state, and the match-level trackers.
 var _step_last: Dictionary[int, Vector3] = {}
@@ -205,6 +207,69 @@ func _on_node_added(node: Node) -> void:
 		button.focus_entered.connect(func() -> void:
 			if not button.disabled and not UiTheme.is_click_focus():
 				play_ui_hover())
+
+## PT19-9: the window coming back (Alt+Tab back, restore from minimised, a phone-style
+## resume) runs `_recover_focus`. The game never mutes or pauses sound when it loses
+## focus; this only puts back anything that went wrong while it was away.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED \
+			or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_recover_focus()
+
+## Reads the audio state, asks `focus_recovery` what to put right and does it. Cheap and
+## idempotent: runs on every focus-in, not only when something looks wrong.
+func _recover_focus() -> void:
+	if not is_inside_tree():
+		return
+	focus_recoveries += 1
+	var state: Dictionary = {
+		"music_wanted": music_wanted(_screen),
+		"has_music": _music != null and _music.stream != null,
+		"music_playing": _music != null and _music.playing,
+		"music_paused": _music != null and _music.stream_paused,
+		"device": AudioServer.output_device,
+		"devices": AudioServer.get_output_device_list(),
+	}
+	var actions: Dictionary = focus_recovery(state)
+	if bool(actions["apply_volumes"]):
+		PlayerSettings.current().apply_audio()
+		# Buses no slider drives (each voice's panner bus, the outdoor filter) are never
+		# muted on purpose.
+		for bus: int in AudioServer.bus_count:
+			if not PlayerSettings.AUDIO_BUSES.has(AudioServer.get_bus_name(bus)):
+				AudioServer.set_bus_mute(bus, false)
+	if String(actions["device"]) != "":
+		AudioServer.output_device = String(actions["device"])
+	if bool(actions["unpause_music"]):
+		_music.stream_paused = false
+	if bool(actions["restart_music"]):
+		_music.play(float(_music_state.get("position", 0.0)))
+
+## What to put right when the window comes back (PT19-9), as a pure rule. `state`:
+## music_wanted (the screen has music), has_music (a player with a stream), music_playing,
+## music_paused, device (`AudioServer.output_device`), devices (the output device list).
+## Returns:
+## - apply_volumes: always (the volume sliders and mutes pushed to the buses again);
+## - device: "Default" when the device in use (not already "Default") is empty or no
+##   longer in the list (the headset was unplugged while away), else "" (leave it);
+## - unpause_music: a music screen with the music paused;
+## - restart_music: a music screen with a stream that lost its playback.
+## Under a match nothing about the music changes (`music_step` keeps it paused there).
+static func focus_recovery(state: Dictionary) -> Dictionary:
+	var wanted: bool = bool(state.get("music_wanted", false)) and bool(state.get("has_music", false))
+	var paused: bool = bool(state.get("music_paused", false))
+	var playing: bool = bool(state.get("music_playing", false))
+	var device: String = String(state.get("device", ""))
+	var devices: PackedStringArray = PackedStringArray(state.get("devices", PackedStringArray()))
+	# "Default" is never re-set: it follows Windows' default device by itself, and an
+	# empty list (the dummy driver) lists nothing.
+	var reset: bool = device != "Default" and not devices.has(device)
+	return {
+		"apply_volumes": true,
+		"device": "Default" if reset else "",
+		"unpause_music": wanted and paused,
+		"restart_music": wanted and not playing and not paused,
+	}
 
 func _process(delta: float) -> void:
 	_collect_warm(false)

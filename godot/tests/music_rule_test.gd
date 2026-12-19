@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/music_rule_test.gd
 
-const EXPECTED_CHECKS: int = 97
+const EXPECTED_CHECKS: int = 109
 ## Frames of the simulated game loop (60 fps).
 const DT: float = 1.0 / 60.0
 
@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_loop_wraps()
 	_voice_picks()
 	_pans()
+	_focus_recoveries()
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
 		_failed += 1
@@ -289,6 +290,38 @@ func _pans() -> void:
 		if absf(got) > m + 0.0001 or (absf(side) > 0.01 and signf(got) != signf(side)):
 			bad.append("%d deg: %.3f" % [step * 5, got])
 	_check(bad.is_empty(), "pan: sweep: %s" % ", ".join(bad))
+
+## PT19-9: what the window coming back puts right. Volumes always; the device only
+## when it vanished; the music only on a music screen.
+func _focus_recoveries() -> void:
+	var listed: PackedStringArray = PackedStringArray(["Default", "Speakers (Realtek)", "Headset (USB)"])
+	var no_headset: PackedStringArray = PackedStringArray(["Default", "Speakers (Realtek)"])
+	# name, music_wanted, has_music, playing, paused, device, devices,
+	# expected device, unpause, restart
+	var rows: Array[Array] = [
+		["menu, all fine", true, true, true, false, "Default", listed, "", false, false],
+		["menu, music paused while away", true, true, true, true, "Default", listed, "", true, false],
+		["menu, music lost its playback", true, true, false, false, "Default", listed, "", false, true],
+		["match, music paused (meant to be)", false, true, false, true, "Default", listed, "", false, false],
+		["match, music stopped", false, true, false, false, "Default", listed, "", false, false],
+		["menu, no music file", true, false, false, false, "Default", listed, "", false, false],
+		["headset still there", true, true, true, false, "Headset (USB)", listed, "", false, false],
+		["headset unplugged while away", true, true, true, false, "Headset (USB)", no_headset, "Default", false, false],
+		["device name empty", false, true, false, true, "", listed, "Default", false, false],
+		["dummy driver, no devices listed", true, true, true, false, "Default", PackedStringArray(), "", false, false],
+		["empty state", false, false, false, false, "Default", PackedStringArray(), "", false, false],
+	]
+	for row: Array in rows:
+		var got: Dictionary = GameAudio.focus_recovery({"music_wanted": row[1], "has_music": row[2],
+			"music_playing": row[3], "music_paused": row[4], "device": row[5], "devices": row[6]})
+		var ok: bool = bool(got["apply_volumes"]) and String(got["device"]) == String(row[7]) \
+			and bool(got["unpause_music"]) == bool(row[8]) and bool(got["restart_music"]) == bool(row[9])
+		_check(ok, "focus: %s: got %s" % [row[0], got])
+	# Idempotent: applying the answer and asking again asks for nothing more but volumes.
+	var after: Dictionary = GameAudio.focus_recovery({"music_wanted": true, "has_music": true,
+		"music_playing": true, "music_paused": false, "device": "Default", "devices": no_headset})
+	_check(String(after["device"]) == "" and not bool(after["unpause_music"]) and not bool(after["restart_music"]),
+		"focus: second recovery after the first asks for more: %s" % after)
 
 ## Three wraps at MUSIC_LOOP_END: still playing at full volume, back near the start.
 func _loop_wraps() -> void:

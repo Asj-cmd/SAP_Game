@@ -313,6 +313,10 @@ func _ready() -> void:
 	var layout_report: GDScript = preload("res://game/debug/layout_report.gd")
 	if layout_report.requested(OS.get_cmdline_user_args()):
 		add_child(layout_report.new())
+	# PT19-9 (debug): switch the window away and back N times, checking sound each time.
+	var focus_cycle: GDScript = preload("res://game/debug/audio_focus_cycle.gd")
+	if focus_cycle.requested(OS.get_cmdline_user_args()):
+		add_child(focus_cycle.new())
 	# PT13-3 (debug): the bots drained on the main thread, as before, to compare.
 	MatchLink.threaded_bots = not OS.get_cmdline_user_args().has("--bots-on-main")
 	if menus._wants_menu():
