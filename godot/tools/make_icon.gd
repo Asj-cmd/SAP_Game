@@ -13,20 +13,154 @@ extends SceneTree
 ##   mid (48, 64): the band, no lines, a thicker outline;
 ##   small (16, 32): no band, no lines, letters as big as fit, thickest outline.
 ## Splash (REVIEW): the menu's own banknote logo and strap (MainMenu._build_title,
-## so it cannot drift from the menu), centred on flat LOGO_GREEN, 1920x1080.
+## so it cannot drift from the menu), centred, each with a soft drop shadow, on
+## PT19-10's engraved background (SPLASH_SHADER): LOGO_GREEN, a bill-like border
+## frame (two rules round a woven rope of sine strands, a medallion at each
+## corner), guilloche line rosettes left, right and faintly behind the logo, a
+## low-frequency paper grain and a soft vignette. All drawn here: no image, no
+## real currency. 2560x1440, so 1080p and 1440p windows only ever scale it down;
+## the engine shows it with boot_splash/stretch_mode Cover.
+##   An optional second argument `--views=<dir>` also writes the splash scaled to
+##   1366x768, 1920x1080 and 2560x1440 (bilinear, as the engine filters it).
 
 const SIZES: Array[int] = [16, 32, 48, 64, 128, 256, 1024]
-const SPLASH: Vector2i = Vector2i(1920, 1080)
-## The splash draws the logo at this scale (the menu's is 1).
-const SPLASH_SCALE: float = 1.5
+const SPLASH: Vector2i = Vector2i(2560, 1440)
+## The splash draws the logo at this scale (the menu's is 1): 2.0 on 2560 is the
+## same share of the screen as PT15-17's 1.5 on 1920.
+const SPLASH_SCALE: float = 2.0
+## The border frame's outer rule, in splash pixels from every edge: over 5 % of
+## the width, so a 16:10 window (Cover crops 5 % off each side) keeps it whole.
+const FRAME_INSET: float = 160.0
 ## Frames to wait before reading a viewport back.
 const SETTLE: int = 6
+## Splash view sizes written with `--views=`.
+const VIEW_SIZES: Array[Vector2i] = [Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+
+## The splash background, per pixel of the 2560x1440 image (`px`). Engraving
+## lines are a pale green a few percent lighter than the field; each line's
+## distance is measured across the curve (divided by its slope), so every line
+## has the same crisp width at any angle.
+const SPLASH_SHADER: String = """
+shader_type canvas_item;
+uniform vec2 res = vec2(2560.0, 1440.0);
+uniform vec3 green = vec3(0.16, 0.38, 0.25);
+uniform float inset = 160.0;
+uniform float step_size = 2.0;
+const float BAND = 64.0;
+const vec3 PALE = vec3(0.78, 0.90, 0.76);
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// 1 on a line `dist` pixels away, `w` its half width, a one-pixel soft edge.
+float stroke(float dist, float w) { return 1.0 - smoothstep(w - 0.6, w + 0.6, dist); }
+
+// A ring of `copies` strands r = R + A sin(lobes a + ph), their phases spread
+// over `spread` radians: a small spread leaves petals, a full turn weaves a rope.
+float ring(vec2 d, float R, float A, float lobes, float spread, int copies, float w) {
+	float r = length(d);
+	if (r > R + A + 3.0 || r < R - A - 3.0) { return 0.0; }
+	float a = atan(d.y, d.x);
+	float most = 0.0;
+	for (int k = 0; k < copies; k++) {
+		float ph = float(k) * spread / float(copies);
+		float c = R + A * sin(lobes * a + ph);
+		float slope = A * lobes * cos(lobes * a + ph);
+		float across = abs(r - c) / sqrt(1.0 + pow(slope / max(r, 1.0), 2.0));
+		most = max(most, stroke(across, w));
+	}
+	return most;
+}
+// A rosette of size S: an outer flower of 9 petals, a woven band round its
+// heart and a 6-petal star in the middle.
+float rosette(vec2 d, float S, float w) {
+	float ink = ring(d, 0.70 * S, 0.28 * S, 9.0, 3.1415927, 8, w);
+	ink = max(ink, ring(d, 0.36 * S, 0.06 * S, 18.0, 6.2831853, 6, w));
+	ink = max(ink, ring(d, 0.17 * S, 0.11 * S, 6.0, 3.1415927, 6, w));
+	return ink;
+}
+
+void fragment() {
+	vec2 px = UV * res;
+	vec3 col = green;
+	// Paper: low-frequency mottling and a soft grain (no per-pixel noise, which
+	// would cost the PNG its compression).
+	float grain = 0.65 * vnoise(px / 150.0) + 0.35 * vnoise(px / 55.0 + 17.0);
+	col *= 1.0 + (grain - 0.5) * 0.07;
+	float ink = 0.0;
+	float to_edge = min(min(px.x, res.x - px.x), min(px.y, res.y - px.y));
+	float t = to_edge - inset;
+	vec2 c_in = vec2(inset + BAND * 0.5);
+	// The four corner medallions sit over the rope's seams.
+	vec2 corner = vec2(px.x < res.x * 0.5 ? c_in.x : res.x - c_in.x, px.y < res.y * 0.5 ? c_in.y : res.y - c_in.y);
+	float to_corner = length(px - corner);
+	if (to_corner < BAND * 0.95) {
+		ink = 0.30 * stroke(abs(to_corner - BAND * 0.86), 1.1);
+		ink = max(ink, 0.22 * rosette(px - corner, BAND * 0.78, 0.8));
+	} else if (t > -3.0 && t < BAND + 14.0) {
+		// The frame: an outer rule, the rope, an inner rule and a hairline inside it.
+		ink = 0.30 * max(stroke(abs(t), 1.2), stroke(abs(t - BAND), 1.2));
+		ink = max(ink, 0.20 * stroke(abs(t - BAND - 10.0), 0.7));
+		if (t > 4.0 && t < BAND - 4.0) {
+			bool along_x = min(px.y, res.y - px.y) <= min(px.x, res.x - px.x);
+			float s = along_x ? px.x : px.y;
+			float most = 0.0;
+			for (int k = 0; k < 6; k++) {
+				float ph = float(k) * 6.2831853 / 6.0;
+				float amp = BAND * 0.5 - 7.0;
+				float f = 0.045;
+				float wave = BAND * 0.5 + amp * sin(s * f + ph);
+				float across = abs(t - wave) / sqrt(1.0 + pow(amp * f * cos(s * f + ph), 2.0));
+				most = max(most, stroke(across, 0.8));
+			}
+			ink = max(ink, 0.22 * most);
+		}
+	} else if (t >= BAND + 14.0) {
+		// Inside the frame: rosettes left and right, a wide faint one behind the logo.
+		ink = 0.20 * rosette(px - vec2(480.0, 720.0), 225.0, 0.9);
+		ink = max(ink, 0.20 * rosette(px - vec2(res.x - 480.0, 720.0), 225.0, 0.9));
+		ink = max(ink, 0.11 * rosette(px - vec2(res.x * 0.5, 705.0), 470.0, 1.1));
+	}
+	col = mix(col, PALE, ink);
+	// Vignette: darker toward the corners, a touch lighter in the middle.
+	vec2 q = (px / res - 0.5) * vec2(res.x / res.y, 1.0);
+	float v = length(q) / length(vec2(res.x / res.y, 1.0) * 0.5);
+	col *= (1.0 - 0.36 * smoothstep(0.3, 1.05, v)) * (1.0 + 0.05 * (1.0 - smoothstep(0.0, 0.55, v)));
+	// Every channel on a coarser step so the PNG stays under 1 MB; the grain
+	// breaks up the bands this would leave in the vignette.
+	col = floor(col * 255.0 / step_size + 0.5) * step_size / 255.0;
+	COLOR = vec4(col, 1.0);
+}
+"""
+
+## The logo's soft drop shadow: a blurred rounded box, per pixel.
+const SHADOW_SHADER: String = """
+shader_type canvas_item;
+uniform vec2 box = vec2(528.0, 200.0);
+uniform float margin = 40.0;
+uniform float radius = 14.0;
+void fragment() {
+	vec2 p = UV * (box + 2.0 * margin) - margin - box * 0.5;
+	vec2 q = abs(p) - box * 0.5 + radius;
+	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+	float a = 1.0 - smoothstep(-margin * 0.35, margin, d);
+	COLOR = vec4(0.02, 0.07, 0.04, a * a * 0.6);
+}
+"""
 
 var _out: String = "res://art/icon"
 var _frames: int = 0
 ## [size, design, viewport] per icon, and the splash viewport.
 var _jobs: Array[Array] = []
 var _splash: SubViewport = null
+## The logo sign in the splash, and where `--views=` writes the scaled splashes.
+var _sign: Control = null
+var _views_dir: String = ""
 ## Keeps the menu that owns the logo's draw callback alive.
 var _menu: MainMenu = null
 
@@ -38,6 +172,9 @@ func _initialize() -> void:
 		return
 	if args.size() > 0:
 		_out = args[0]
+	if args.size() > 1 and args[1].begins_with("--views="):
+		_views_dir = args[1].trim_prefix("--views=")
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_views_dir))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
 	for size: int in SIZES:
 		var design: String = "small" if size <= 32 else ("mid" if size <= 64 else "full")
@@ -51,6 +188,12 @@ func _process(_delta: float) -> bool:
 	if _frames < 0:
 		return true
 	_frames += 1
+	if _frames == 2:
+		# The plate (child 0 of the sign) and the strap (child 2), laid out by now.
+		var plate: Control = _sign.get_child(0) as Control
+		var strap: Control = _sign.get_child(2) as Control
+		_soft_shadow(strap, 16.0, 4.0, Vector2(5.0, 8.0))
+		_soft_shadow(plate, 34.0, 14.0, Vector2(9.0, 15.0))
 	if _frames == SETTLE:
 		for job: Array in _jobs:
 			var size: int = job[0]
@@ -63,8 +206,17 @@ func _process(_delta: float) -> bool:
 			print("saved ", name, " ", image.get_size(), " ", job[1])
 		var splash: Image = _splash.get_texture().get_image()
 		splash.convert(Image.FORMAT_RGB8)
-		splash.save_png(_out.path_join("splash.png"))
-		print("saved splash.png ", splash.get_size())
+		var splash_path: String = _out.path_join("splash.png")
+		splash.save_png(splash_path)
+		var bytes: int = FileAccess.get_file_as_bytes(splash_path).size()
+		print("saved splash.png ", splash.get_size(), " ", bytes, " bytes")
+		if _views_dir != "":
+			splash.save_png(_views_dir.path_join("splash_full.png"))
+			for at: Vector2i in VIEW_SIZES:
+				var shown: Image = splash.duplicate() as Image
+				shown.resize(at.x, at.y, Image.INTERPOLATE_BILINEAR)
+				shown.save_png(_views_dir.path_join("splash_%d.png" % at.x))
+				print("saved view splash_%d.png" % at.x)
 		return true
 	return _frames > 60
 
@@ -186,6 +338,15 @@ func _splash_viewport() -> SubViewport:
 	var back: ColorRect = ColorRect.new()
 	back.color = MainMenu.LOGO_GREEN
 	back.size = Vector2(SPLASH) / SPLASH_SCALE
+	var engraving: ShaderMaterial = ShaderMaterial.new()
+	var shader: Shader = Shader.new()
+	shader.code = SPLASH_SHADER
+	engraving.shader = shader
+	var g: Color = MainMenu.LOGO_GREEN
+	engraving.set_shader_parameter("res", Vector2(SPLASH))
+	engraving.set_shader_parameter("green", Vector3(g.r, g.g, g.b))
+	engraving.set_shader_parameter("inset", FRAME_INSET)
+	back.material = engraving
 	view.add_child(back)
 	_menu = MainMenu.new()
 	var sign: Control = _menu._build_title()
@@ -193,4 +354,25 @@ func _splash_viewport() -> SubViewport:
 	var half: Vector2 = Vector2(SPLASH) / SPLASH_SCALE * 0.5
 	sign.position = half - Vector2(MainMenu.LEFT_WIDTH, 330.0) * 0.5 + Vector2(0.0, -6.0)
 	view.add_child(sign)
+	_sign = sign
 	return view
+
+## A soft shadow under one part of the sign (the bill plate or the strap), drawn
+## behind the whole sign, turned and placed as the part is. Called once the
+## sign has been laid out, so the strap knows its size.
+func _soft_shadow(part: Control, margin: float, radius: float, offset: Vector2) -> void:
+	var shade: ColorRect = ColorRect.new()
+	var material: ShaderMaterial = ShaderMaterial.new()
+	var shader: Shader = Shader.new()
+	shader.code = SHADOW_SHADER
+	material.shader = shader
+	material.set_shader_parameter("box", part.size)
+	material.set_shader_parameter("margin", margin)
+	material.set_shader_parameter("radius", radius)
+	shade.material = material
+	shade.size = part.size + Vector2(margin, margin) * 2.0
+	shade.position = part.position - Vector2(margin, margin) + offset
+	shade.pivot_offset = part.pivot_offset + Vector2(margin, margin)
+	shade.rotation = part.rotation
+	_sign.add_child(shade)
+	_sign.move_child(shade, 0)
