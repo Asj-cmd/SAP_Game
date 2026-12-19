@@ -291,11 +291,33 @@ const ANGEL_HAND_DEPTH: Dictionary[String, float] = {"down_l": 0.46, "down_r": 0
 ## PT19-6 (sit_cross): the right knee's joint this far from the left one's
 ## (metres: toward her left, up, forward), the right shin along this (left, up,
 ## forward), and the left hand's wrist this far over the crossed knee's joint.
-const CROSS_KNEE: Vector3 = Vector3(0.0, 0.16, 0.04)
+const CROSS_KNEE: Vector3 = Vector3(0.0, 0.13, 0.1)
 ## (Round 1: at 0.12 left the top shin hid the bottom one from the front: it
 ## read as one leg. Angled out to her left now, the two shins make a V.)
 const CROSS_SHIN: Vector3 = Vector3(0.38, -0.85, 0.3)
-const CROSS_HAND_OVER: float = 0.1
+const CROSS_HAND_OVER: float = 0.12
+const CROSS_HAND_DROOP: float = 0.4
+## PT19-7 (PT19-6 REDO), the son's rain: the bundle EndFlow lays on his left
+## palm is tipped RAIN_TILT_DEG toward the front (EndFlow.END_HELD_TILT_DEG);
+## RAIN_TOP is where the right fingertips touch its top face, from the left
+## palm's middle (cm on the son: right, up, forward; the face's middle is about
+## (0, 24.5, 13) there), turned into rig units by his arm (RAIN_REACH_CM, his
+## shoulder to wrist). RAIN_HAND_LIFT: the hand's middle this far off the face.
+## RAIN_NOTE_TIP as EndFlow.END_NOTE_TIP (the fingertip past the knuckle, of the
+## wrist-to-knuckle length). RAIN_FLICK: the flick's wrist from the right
+## shoulder (shares of the arm's reach: right, up, forward), chest height.
+const RAIN_TILT_DEG: float = 50.0
+const RAIN_TOP: Vector3 = Vector3(6.0, 27.0, 16.0)
+const RAIN_REACH_CM: float = 43.0
+const RAIN_HAND_LIFT: float = 4.5
+const RAIN_NOTE_TIP: float = 0.6
+## The left palm (the bundle) this far under the shoulder, of the reach (was
+## 0.45: the bundle's top face was at his chin).
+const RAIN_STACK_DOWN: float = 0.58
+const RAIN_FLICK: Vector3 = Vector3(0.62, -0.08, 0.45)
+## The crossed foot pointed this much forward of its shin (PT19-6 REDO: at its
+## rest turn on the crossed shin it stuck out sideways).
+const CROSS_TOE_FWD: float = 0.6
 const ANGEL_LEGS_IN: float = 4.0
 const ANGEL_LEGS_OUT: float = 16.0
 ## PT17-7 round 2: 15 (was 10): a level side frame showed his calves a few cm
@@ -884,21 +906,47 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	# on the left palm (palm up, in front of the chest), the right fingertips on
 	# it; RAIN_FLICK: the right hand up and out past the shoulder, fingers up and
 	# forward (where EndSet.RAIN_HAND says the note leaves).
+	# PT19-7 (PT19-6 REDO): solved on poses composed afresh (`_chain`, `fresh`):
+	# on the stale cache the flick ended at his hip and the hold a hand's width
+	# off the bundle. RAIN_HOLD now lays the right hand across the bundle's top
+	# face from its right end (palm on the face, fingertips RAIN_TOP from the left
+	# palm: the face's middle, as EndFlow tips the bundle), so the flick peels a
+	# note off it; RAIN_FLICK swings the hand out to his right at chest height.
 	_bend_into(bones, stand, 0.0)
 	var pelvis: Vector3
-	var rain_l: Vector3 = _at(bones, "upperarm_l")
-	var rain_r: Vector3 = _at(bones, "upperarm_r")
-	var rain_reach: float = rain_r.distance_to(_at(bones, "lowerarm_r")) + _at(bones, "lowerarm_r").distance_to(_at(bones, "hand_r"))
-	var rain_stack: Vector3 = rain_l + (-sides["l"] * 0.3 - up * 0.45 + fwd * 0.65) * rain_reach
+	var rain_l: Vector3 = _chain(bones, "upperarm_l").origin
+	var rain_r: Vector3 = _chain(bones, "upperarm_r").origin
+	var rain_elbow: Vector3 = _chain(bones, "lowerarm_r").origin
+	var rain_wrist: Vector3 = _chain(bones, "hand_r").origin
+	var rain_reach: float = rain_r.distance_to(rain_elbow) + rain_elbow.distance_to(rain_wrist)
+	var rain_finger: float = rain_wrist.distance_to(_chain(bones, "middle_01_r").origin) * (1.0 + RAIN_NOTE_TIP)
+	var rain_stack: Vector3 = rain_l + (-sides["l"] * 0.3 - up * RAIN_STACK_DOWN + fwd * 0.62) * rain_reach
+	var rain_left: Dictionary = {}
+	_solve_arm(bones, "l", rain_stack, sides["l"] - up * 0.8, rain_left, _carry_hand_aim(fwd, sides["l"]), sides["l"],
+		Vector3.UP, true)
+	# Where that left palm is (the arm laid on the bones for the measure).
+	for bone: String in rain_left:
+		bones.set_bone_pose_rotation(bones.find_bone(bone), rain_left[bone])
+	var rain_palm: Vector3 = (_chain(bones, "hand_l").origin + _chain(bones, "middle_01_l").origin) * 0.5
+	var unit: float = rain_reach / RAIN_REACH_CM
+	var face_n: Vector3 = (up * cos(deg_to_rad(RAIN_TILT_DEG)) + fwd * sin(deg_to_rad(RAIN_TILT_DEG))).normalized()
+	var tip: Vector3 = rain_palm + (sides["r"] * RAIN_TOP.x + up * RAIN_TOP.y + fwd * RAIN_TOP.z) * unit
+	# The fingers lie in the face's plane: toward his left and down its slope.
+	var downslope: Vector3 = (fwd * cos(deg_to_rad(RAIN_TILT_DEG)) - up * sin(deg_to_rad(RAIN_TILT_DEG))).normalized()
+	var hold_aim: Vector3 = (sides["l"] * 0.85 + downslope * 0.5).normalized()
+	var hold_wrist: Vector3 = tip - hold_aim * rain_finger + face_n * RAIN_HAND_LIFT * unit
+	var flick_wrist: Vector3 = rain_r + (sides["r"] * RAIN_FLICK.x + up * RAIN_FLICK.y + fwd * RAIN_FLICK.z) * rain_reach
+	print("  rain: reach %.3f, palm %s, tip %s, hold wrist %s, flick wrist %s" % [rain_reach, rain_palm, tip,
+		hold_wrist, flick_wrist])
+	_bend_into(bones, stand, 0.0)
 	for flick: bool in [false, true]:
-		var rain: Dictionary = {}
-		_solve_arm(bones, "l", rain_stack, sides["l"] - up * 0.8, rain, _carry_hand_aim(fwd, sides["l"]), sides["l"])
-		# PT19-6: the flick ends out to his right at chest height, the fingers
-		# snapped out and a little up (was up past his shoulder).
-		var hand: Vector3 = rain_r + (sides["r"] * 0.62 - up * 0.14 + fwd * 0.5) * rain_reach if flick \
-			else rain_stack + sides["r"] * 0.09 + up * 0.07
-		_solve_arm(bones, "r", hand, sides["r"] - up * 0.7, rain,
-			(sides["r"] * 0.75 + fwd * 0.55 + up * 0.25).normalized() if flick else (fwd - sides["r"] * 0.5).normalized())
+		var rain: Dictionary = rain_left.duplicate()
+		if flick:
+			_solve_arm(bones, "r", flick_wrist, sides["r"] - up * 0.7, rain,
+				(sides["r"] * 0.75 + fwd * 0.55 + up * 0.25).normalized(), Vector3.ZERO, Vector3.UP, true)
+		else:
+			_solve_arm(bones, "r", hold_wrist, sides["r"] - up * 0.7 - fwd * 0.2, rain, hold_aim, sides["r"],
+				-face_n, true)
 		poses["rain_flick" if flick else "rain_hold"] = rain
 
 	# PT17-5. FAN_A / FAN_B (partial, the right arm): the hand beside the right
@@ -986,8 +1034,9 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	# held the standing pose here, which first put the knee level with the hip
 	# and the thigh back into the throne.)
 	var knee_l: Vector3 = _chain(bones, "calf_l").origin
+	var cross_shin: Vector3 = up * CROSS_SHIN.y + fwd * CROSS_SHIN.z + sides["l"] * CROSS_SHIN.x
 	var knee_r: Vector3 = _bent_leg(bones, "r", knee_l + up * CROSS_KNEE.y + fwd * CROSS_KNEE.z + sides["l"] * CROSS_KNEE.x,
-		up * CROSS_SHIN.y + fwd * CROSS_SHIN.z + sides["l"] * CROSS_SHIN.x, cross)
+		cross_shin, cross, (cross_shin.normalized() + fwd * CROSS_TOE_FWD).normalized())
 	poses["cross_legs"] = cross
 	# THRONE_FAN_A / _B: the right hand fanning beside her right cheek, as the
 	# mom's fan_a / fan_b but on the seated body; the left hand resting palm
@@ -996,8 +1045,10 @@ func _end_poses(bones: Skeleton3D, library: AnimationPlayer, poses: Dictionary[S
 	var lap: Vector3 = knee_r + up * CROSS_HAND_OVER
 	for out_flap: bool in [false, true]:
 		var fan: Dictionary = {}
-		_solve_arm(bones, "l", lap, sides["l"] * 0.8 - up * 0.3 - fwd * 0.3, fan, (fwd - sides["l"] * 0.1).normalized(),
-			sides["l"], -up, true)
+		# (PT19-7, PT19-6 REDO: the fingers tipped down over the kneecap, so the
+		# palm lies on the knee rather than hovering at her waist.)
+		_solve_arm(bones, "l", lap, sides["l"] * 0.8 - up * 0.3 - fwd * 0.3, fan,
+			(fwd - sides["l"] * 0.1 - up * CROSS_HAND_DROOP).normalized(), sides["l"], -up, true)
 		# (Further out and less tipped in than the mom's: her bigger head had the
 		# fan 2.5 cm into it in the ending audit.)
 		var aim: Vector3 = (up + fwd * 0.25 + sides["r"] * (0.55 if out_flap else -0.15)).normalized()
@@ -1096,7 +1147,10 @@ func _straight_leg(bones: Skeleton3D, side: String, way: Vector3, table: Diction
 ## turned so the knee lies toward `knee_at` (its length kept), the shin along
 ## `shin` from there; local rotations of thigh and calf into `table`, the foot
 ## and ball at their rest turn on the shin. Returns where the knee ends.
-func _bent_leg(bones: Skeleton3D, side: String, knee_at: Vector3, shin: Vector3, table: Dictionary) -> Vector3:
+## PT19-7: `toe` not zero turns the foot so its heel-to-ball line runs along it
+## (pointed), the ball at its rest turn on the foot.
+func _bent_leg(bones: Skeleton3D, side: String, knee_at: Vector3, shin: Vector3, table: Dictionary,
+		toe: Vector3 = Vector3.ZERO) -> Vector3:
 	var thigh: int = bones.find_bone("thigh_" + side)
 	var calf: int = bones.find_bone("calf_" + side)
 	var foot: int = bones.find_bone("foot_" + side)
@@ -1113,6 +1167,11 @@ func _bent_leg(bones: Skeleton3D, side: String, knee_at: Vector3, shin: Vector3,
 	table["calf_" + side] = (upper_global.inverse() * lower_global).get_rotation_quaternion()
 	for bone: String in ["foot_" + side, "ball_" + side]:
 		table[bone] = bones.get_bone_rest(bones.find_bone(bone)).basis.get_rotation_quaternion()
+	if toe != Vector3.ZERO:
+		var foot_global: Basis = lower_global * bones.get_bone_rest(foot).basis
+		var heel_ball: Vector3 = (foot_global * bones.get_bone_rest(bones.find_bone("ball_" + side)).origin).normalized()
+		foot_global = Basis(Quaternion(heel_ball, toe.normalized())) * foot_global
+		table["foot_" + side] = (lower_global.inverse() * foot_global).get_rotation_quaternion()
 	var placed: Vector3 = hip + dir * hip.distance_to(knee)
 	print("  cross %s: hip %s, knee %s, ankle %s" % [side, hip, placed, placed + shin.normalized() * knee.distance_to(
 		_chain(bones, "foot_" + side).origin)])

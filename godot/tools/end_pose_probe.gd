@@ -134,6 +134,14 @@ func _parts(art: Node3D, bones: Skeleton3D, to_holder: Transform3D, spec: String
 				low_part = entry[1]
 		print("   %-22s band |x|<=%.0f z %.0f..%.0f lowest %.1f (%s)" % [spec, band.x, band.y, band.z, low, low_part])
 	_band_points.clear()
+	# PT19-7 (`--joints=bone,bone`): those joints in holder space.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--joints="):
+			for bone: String in arg.substr(9).split(","):
+				var b: int = bones.find_bone(bone)
+				if b >= 0:
+					print("   %-22s joint %-12s %s" % [spec, bone, to_holder * bones.global_transform
+						* bones.get_bone_global_pose(b).origin])
 	for part: String in ["torso", "legs", "arm_l", "arm_r"]:
 		if boxes.has(part):
 			var b: AABB = boxes[part]

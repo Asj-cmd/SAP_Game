@@ -126,19 +126,24 @@ const FENCE_CLEAR: float = 170.0
 ## the pile grows. A pure function of the scene's time (`flyer_at`).
 ## RAIN_HAND (shares of his height, right / up / forward) is where the flick
 ## leaves when the skeleton was not measured (EndFlow measures it: `set_rain_hands`).
+## PT19-7 (PT19-6 REDO): the clip's hold now lays the right fingertips on the
+## bundle's top face and the flick ends out to his right at chest height (both
+## were solved on a stale skeleton before: the hand hung at his hip); the
+## fallbacks follow those fingertips, and the pile moved out (RAIN_PILE_SIDE 38
+## -> 48, RAIN_FEET_CLEAR 32 -> 42: a note lay across his right shoe).
 const RAIN_EVERY: float = 0.3
 const RAIN_FIRST: float = 0.12
 const RAIN_GRAB: float = 0.12
-const RAIN_HAND: Vector3 = Vector3(0.3, 0.72, 0.28)
-const RAIN_GRAB_HAND: Vector3 = Vector3(-0.02, 0.68, 0.3)
+const RAIN_HAND: Vector3 = Vector3(0.34, 0.7, 0.15)
+const RAIN_GRAB_HAND: Vector3 = Vector3(0.06, 0.72, 0.23)
 const RAIN_POP: float = 8.0
 const RAIN_POP_TIME: float = 0.15
 const RAIN_FALL_MIN: float = 1.3
 const RAIN_FALL_MAX: float = 2.0
-const RAIN_PILE_SIDE: float = 38.0
+const RAIN_PILE_SIDE: float = 48.0
 const RAIN_PILE_AHEAD: float = 24.0
 const RAIN_PILE_RADIUS: float = 24.0
-const RAIN_FEET_CLEAR: float = 32.0
+const RAIN_FEET_CLEAR: float = 42.0
 const RAIN_NOTE_OVERLAP: float = 13.0
 const RAIN_NOTE_STEP: float = 0.3
 ## A thrown note: NOTE_SIZE, this thin, lying flat a hair over the lawn.
