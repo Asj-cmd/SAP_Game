@@ -170,7 +170,7 @@ const COIN_MODEL: String = "sketchfab/coin_gold"
 const COIN_COUNT: int = 5
 const COIN_AT: float = 0.75
 const COIN_EVERY: float = 0.35
-const COIN_SIZE: float = 6.0
+const COIN_SIZE: float = 7.0
 const COIN_THICK: float = 0.6
 const COIN_METAL: float = 0.9
 const COIN_ROUGH: float = 0.3
@@ -1193,7 +1193,8 @@ static func piggy_fit_length(grip: float) -> float:
 	return clampf(grip / share, PIGGY_SMALLEST, PIGGY_LENGTH)
 
 ## The piggy bank's coin slot (its own space, `piggy_bank`): PT19-5 the top of
-## its back (the model's highest vertex, scaled to `length`).
+## its back (the model's highest vertex on the midline behind its ears, z -4..1
+## of 21.5: the highest of all is an ear tip, scaled to `length`).
 static func piggy_slot(length: float = PIGGY_LENGTH) -> Vector3:
 	if _piggy_top == Vector3.INF:
 		_piggy_top = Vector3.ZERO
@@ -1201,7 +1202,7 @@ static func piggy_slot(length: float = PIGGY_LENGTH) -> Vector3:
 		if mesh != null:
 			for surface: int in mesh.get_surface_count():
 				for p: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
-					if p.y > _piggy_top.y:
+					if absf(p.x) < 1.2 and p.z > -4.0 and p.z < 1.0 and p.y > _piggy_top.y:
 						_piggy_top = Vector3(0.0, p.y, p.z)
 	var natural: Vector3 = kenney_size(PIGGY_MODEL)
 	return _piggy_top * (length / natural.z) if natural.z > 0.0 else Vector3(0.0, length * 0.8, 0.0)
@@ -1230,8 +1231,8 @@ static func coin() -> Node3D:
 
 ## PT19-5: how each coin drifts as it falls (cm: x along `across`, y along
 ## `toward`, the camera's side), its tumble (half turns) and its yaw (degrees).
-const COIN_DRIFT: Array[Vector2] = [Vector2(-9.0, 8.0), Vector2(11.0, 5.0), Vector2(-3.0, 13.0),
-	Vector2(7.0, 11.0), Vector2(-13.0, 4.0)]
+const COIN_DRIFT: Array[Vector2] = [Vector2(-14.0, 10.0), Vector2(16.0, 6.0), Vector2(-4.0, 18.0),
+	Vector2(9.0, 15.0), Vector2(-20.0, 4.0)]
 const COIN_TUMBLE: Array[int] = [5, 6, 4, 7, 5]
 const COIN_YAW: Array[float] = [10.0, 75.0, 140.0, 205.0, 300.0]
 

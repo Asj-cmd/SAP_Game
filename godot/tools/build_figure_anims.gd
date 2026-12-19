@@ -268,7 +268,7 @@ const LEANS: Dictionary[String, Array] = {
 ## to 22 up, midline x -1.5; each hand's middle sits a few cm outward of its
 ## wrist, so the sides differ.
 const SOB_PROTRACT: float = 20.0
-const SOB_FACE: Dictionary[String, Vector3] = {"l": Vector3(0.271, 0.025, 0.02), "r": Vector3(0.285, 0.025, 0.0)}
+const SOB_FACE: Dictionary[String, Vector3] = {"l": Vector3(0.271, 0.115, 0.02), "r": Vector3(0.285, 0.115, 0.0)}
 const ANGEL_DOWN: float = 18.0
 const ANGEL_MID: float = 90.0
 const ANGEL_UP: float = 150.0

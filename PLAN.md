@@ -1474,7 +1474,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     the furniture table so the check knows them. The clip audit must pass with zero findings at the end, and
     its result goes in `PROGRESS.md`.
 
-- [ ] **PT19-5 Losers' scene.**
+- [x] **PT19-5 Losers' scene.**
   - Dad's fingers still go through his face while crying. Keep both hands just in front of the face
     with a visible gap; it should still read as sobbing into his hands.
   - Replace the yellow "egg yolk" coins with the new gold coin model: metallic shine, edge rim,
