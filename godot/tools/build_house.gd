@@ -494,6 +494,17 @@ const FLOOR_LAMP: float = 43.0
 const PEN_HEIGHT: float = 220.0
 ## PT19-4: drawn space between two units of a run (a pair of wardrobes).
 const UNIT_GAP: float = 3.0
+## PT21-2: model sizes (cm): a dining chair's footprint (x by z), how far the
+## chairs stand off the table's box, the hook rack's and the arm desk lamp's
+## depth, and the bedroom wardrobe at TALL (along the wall, deep): the model
+## (177.5 x 209 x 59) scaled to 230 tall, its blocker this size.
+const DINING_CHAIR: Vector2 = Vector2(43.2, 57.6)
+const CHAIR_CLEAR: float = 3.0
+const HOOK_RACK_DEPTH: float = 12.0
+const DESK_LAMP_DEPTH: float = 61.1
+const WARDROBE: Vector2 = Vector2(195.0, 70.0)
+## Where the sorrel stands in the clay pot (the pot at 1.6x is 35.5 tall).
+const CLAY_POT_RIM: float = 30.0
 
 func _furnish() -> void:
 	var g: float = GROUND
@@ -511,9 +522,14 @@ func _furnish() -> void:
 	_run([&"kitchen_drawers", &"kitchen_drawers"] as Array[StringName],
 		Rect2(1420.0, 1700.0, 280.0, 120.0), g, TOP, FACE_S)
 	_piece(&"dining_table", Rect2(1740.0, 1180.0, 200.0, 140.0), g, TOP, FACE_S)
+	# PT21-2 (REVIEW): four dining chairs round the table, two on each long side,
+	# CHAIR_CLEAR off its box. Decor: they block nothing.
+	for x: float in [1790.0, 1890.0]:
+		_decor(&"dining_chair", Vector3(x, g, 1180.0 - CHAIR_CLEAR - DINING_CHAIR.y * 0.5), FACE_N)
+		_decor(&"dining_chair", Vector3(x, g, 1320.0 + CHAIR_CLEAR + DINING_CHAIR.y * 0.5), FACE_S)
 	_decor(&"microwave", Vector3(1850.0, g + TOP, 2010.0), FACE_S)
 	_decor(&"toaster", Vector3(1260.0, g + TOP, 2010.0), FACE_S)
-	_decor(&"plant_small", Vector3(1640.0, g + TOP, 1760.0), FACE_S)
+	_decor(&"plant_pot", Vector3(1640.0, g + TOP, 1760.0), FACE_S)
 
 	# Front Hall (SE). A console beside the front door, a coat stand in the
 	# corner by the kitchen door, a mat and a runner.
@@ -524,12 +540,17 @@ func _furnish() -> void:
 
 	# Back Hall (NW). A sideboard by the back door, a bookcase on the jail wall,
 	# coats on the kitchen wall.
-	_piece(&"sideboard", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), g, TOP, FACE_S)
-	_piece(&"bookcase", Rect2(790.0, MID_HIGH, MID_LOW - 790.0, 70.0), g, TALL, FACE_N)
+	# PT21-2 (REVIEW): a snug: the reclaimed TV stand in the sideboard's box with
+	# the flat TV (from the study) on it, the cube display shelves in the tall box,
+	# the wooden hook rack for coats.
+	_piece(&"tv_stand", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), g, TOP, FACE_S)
+	_decor(&"screen", Vector3(880.0, g + TOP, HIGH - 35.0), FACE_S)
+	_piece(&"display_shelves", Rect2(790.0, MID_HIGH, MID_LOW - 790.0, 70.0), g, TALL, FACE_N)
 	_decor(&"doormat", Vector3(NEAR_MID, g, HIGH - 50.0), FACE_S)
-	# PT18-2: 18 -> 16.7 off the wall: at 18 a body beside it brushed the pegs
-	# by 3.1 cm, at 16 its back was 1.5 cm into the wall.
-	_decor(&"coat_rack", Vector3(MID_LOW - 16.7, g + 150.0, 1860.0), FACE_W, true)
+	# PT18-2: the old rack sat 16.7 off the wall (a body beside it brushed its
+	# pegs at 18). PT21-2: the hook rack is HOOK_RACK_DEPTH deep, its back 0.3 off
+	# the wall.
+	_decor(&"coat_rack", Vector3(MID_LOW - HOOK_RACK_DEPTH * 0.5 - 0.3, g + 160.0, 1860.0), FACE_W, true)
 	# PT19-2: the sideboard's plant is gone (the monstera that replaces it is 876
 	# triangles at its coarsest; the render gate).
 
@@ -544,12 +565,14 @@ func _furnish() -> void:
 	# were twice as wide as tall); the washer is nearer the doors, the bay at the
 	# corner end is open under the worktop.
 	_laundry(Rect2(LOW, 60.0, 110.0, 240.0), g)
-	_run([&"shelf_open", &"wardrobe"] as Array[StringName],
-		Rect2(790.0, LOW, MID_LOW - 790.0, 70.0), g, TALL, FACE_N)
+	# PT21-2: the steel shelving and the grey plastic storage cabinet.
+	_run([&"shelf_open", &"storage_cabinet"] as Array[StringName],
+		Rect2(790.0, LOW, MID_LOW - 790.0, 70.0), g, TALL, FACE_N, UNIT_GAP)
 	_pen(Rect2(400.0, 400.0, 260.0, 260.0), g, FACE_E)
 
 	# Landing A (SE, upstairs): a bookcase on the study wall, a runner.
-	_piece(&"bookcase", Rect2(MID_HIGH, LOW, 240.0, 70.0), u, TALL, FACE_N)
+	# PT21-2: the pack's low bookcase (its proportions suit the 240 box).
+	_piece(&"bookcase_low", Rect2(MID_HIGH, LOW, 240.0, 70.0), u, TALL, FACE_N)
 
 	# Master Bedroom (NE, cash). Bed on the north wall, wardrobes on the east,
 	# a chest of drawers on the landing-B wall, the safe in the corner.
@@ -557,12 +580,15 @@ func _furnish() -> void:
 	# PT19-4: a UNIT_GAP between the two wardrobes and between the two cabinets
 	# (butted, one read as overlapping the other).
 	# PT20-2 (REVIEW): a wardrobe and a tall display shelf, not two wardrobes.
-	_run([&"wardrobe", &"bookcase"] as Array[StringName],
-		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W, UNIT_GAP)
+	# PT21-2 (REVIEW): ONE walnut wardrobe centred on the wall (it was 1100-1400),
+	# its blocker shrunk to the model at TALL (WARDROBE, width along the wall).
+	_piece(&"wardrobe", Rect2(HIGH - WARDROBE.y, 1250.0 - WARDROBE.x * 0.5, WARDROBE.y, WARDROBE.x),
+		u, TALL, FACE_W)
 	# PT18-8: the chest is two drawer cabinets in the old box.
 	# PT20-2 (REVIEW): one long low chest over the same box (the sideboard: the
 	# drawer cabinet showed a dark wedge between its top and drawers).
-	_piece(&"sideboard", Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
+	# PT21-2: the walnut chest of drawers (Sifonyer).
+	_piece(&"chest_sifonyer", Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
 	# PT19-2 (REVIEW): a nightstand either side of the bed, flush on the north
 	# wall, 1 cm off the bed's box, a table lamp on each (the chest's lamp moved
@@ -579,17 +605,26 @@ func _furnish() -> void:
 	# PT20-2 (REVIEW): a low cabinet (west, the lamp on it; the drawer cabinet
 	# showed a dark wedge, the kitchen drawers read as a kitchen) and the desk
 	# (east, the screen and chair), and a bookcase beside open steel shelving.
-	_run([&"sideboard", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
-	_run([&"bookcase", &"shelf_open"] as Array[StringName],
-		Rect2(LOW, MID_LOW - 70.0, 320.0, 70.0), u, TALL, FACE_S)
+	# PT21-2 (REVIEW): back to two metal office desks as one long workstation (a
+	# deliberate pair): the computer and the office chair at the east one, the
+	# arm desk lamp and papers at the west one; a bookcase wall of the pack's two
+	# different bookcases.
+	_run([&"desk", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
+	_run([&"bookcase_tall", &"bookcase_low"] as Array[StringName],
+		Rect2(LOW, MID_LOW - 70.0, 320.0, 70.0), u, TALL, FACE_S, UNIT_GAP)
 	_piece(&"safe", Rect2(MID_LOW - 140.0, LOW, 140.0, 110.0), u, TOP, FACE_N)
-	_decor(&"screen", Vector3(645.0, u + TOP, LOW + 30.0), FACE_N)
+	_decor(&"computer", Vector3(645.0, u + TOP, LOW + 40.0), FACE_N)
 	_decor(&"office_chair", Vector3(645.0, u, LOW + 72.0), FACE_S)
-	_decor(&"table_lamp", Vector3(360.0, u + TOP, LOW + 50.0), FACE_N)
+	_decor(&"desk_lamp", Vector3(360.0, u + TOP, LOW + DESK_LAMP_DEPTH * 0.5 + 2.0), FACE_N)
+	_lay(&"papers", Vector3(470.0, u + TOP, LOW + 62.0), Vector2(48.0, 44.0), 1.0, FACE_N)
 
 	# Landing B (NW, upstairs): a sideboard on the north wall (PT19-2: its plant
 	# is gone, as in the back hall).
-	_piece(&"sideboard", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), u, TOP, FACE_S)
+	# PT21-2: the white Dakota chest, a table lamp and a plant on it (clear of
+	# the picture over its middle).
+	_piece(&"chest_dakota", Rect2(730.0, HIGH - 70.0, MID_LOW - 730.0, 70.0), u, TOP, FACE_S)
+	_decor(&"table_lamp", Vector3(780.0, u + TOP, HIGH - 35.0), FACE_S)
+	_decor(&"plant_pot", Vector3(975.0, u + TOP, HIGH - 35.0), FACE_S)
 
 	_dress_rooms()
 
@@ -679,7 +714,8 @@ func _dress_rooms() -> void:
 	# PT18-2: 230 -> 205 wide, its ends were 10 cm into the side walls; a
 	# valance over the opening (VALANCE_BOTTOM).
 	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + VALANCE_BOTTOM, 205.0, VALANCE, 14.0)
-	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 180.0, 110.0, 80.0, 4.0)
+	# PT21-2: over the TV's top (186), not behind it.
+	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 205.0, 110.0, 80.0, 4.0)
 	_lay(&"rug/0", Vector3(650.0, g, 1560.0), Vector2(300.0, 140.0), 2.0, FACE_E)
 	# PT19-2 (REVIEW): a floor lamp in the corner west of the sideboard, flush on
 	# the north wall, clear of the back door (410-650).
@@ -700,7 +736,9 @@ func _dress_rooms() -> void:
 	# wall, a floor plant in the corner between the two doorways.
 	_hang(&"art/5", FACE_S, Vector2(880.0, HIGH), u + 180.0, 110.0, 90.0, 4.0)
 	_hang(&"art/3", FACE_E, Vector2(LOW, 1200.0), u + 150.0, 80.0, 100.0, 4.0)
-	_decor(&"potted_plant", Vector3(985.0, u, 1105.0), FACE_W)
+	# PT21-2: the clay pot with the sorrel in it (the monstera is twice upstairs).
+	_decor(&"plant_clay_pot", Vector3(985.0, u, 1105.0), FACE_W)
+	_decor(&"sorrel", Vector3(985.0, u + CLAY_POT_RIM, 1105.0), FACE_W)
 	_lay(&"rug/5", Vector3(700.0, u, 1300.0), Vector2(300.0, 140.0), 2.0, FACE_N)
 	# PT6-14 REDO: a centre rug in the open floor, and a big picture on the
 	# west wall over the stairwell (the blank wall right of the french door).
@@ -730,7 +768,7 @@ func _dress_rooms() -> void:
 		Vector2(320.0, 220.0), u)
 	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), u + 200.0, 140.0, 80.0, 4.0)
 	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
-	_decor(&"plant_small_2", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
+	_decor(&"plant_pot", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
 	# PT19-4: on the first cabinet (at 1240 they lay across the gap between them).
 	_lay(&"books", Vector3(1100.0, u + TOP, 1190.0), Vector2(22.0, 30.0), 10.0, FACE_E)
 	# PT19-2 (REVIEW): a wall mirror over the chest's middle (no bathroom).

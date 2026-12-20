@@ -432,6 +432,16 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 5
 
+[sub_resource type="StandardMaterial3D" id="prop_kitchen_door"]
+resource_name = "kitchen_door"
+albedo_color = Color(0.86, 0.8, 0.68, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="prop_kitchen_plinth"]
+resource_name = "kitchen_plinth"
+albedo_color = Color(0.22, 0.2, 0.18, 1)
+roughness = 0.8
+
 [sub_resource type="StandardMaterial3D" id="dressing_cloth"]
 resource_name = "dressing_cloth"
 albedo_color = Color(1.95, 2.0, 2.09, 1)
@@ -672,6 +682,8 @@ by_source_name = Dictionary[String, StandardMaterial3D]({
 "steel": SubResource("prop_steel"),
 "painted": SubResource("prop_painted"),
 "worktop": SubResource("prop_worktop"),
+"kitchen_door": SubResource("prop_kitchen_door"),
+"kitchen_plinth": SubResource("prop_kitchen_plinth"),
 "enamel": SubResource("prop_enamel"),
 "rug": SubResource("prop_rug"),
 "rug_border": SubResource("prop_rug_border"),
@@ -718,25 +730,31 @@ family_roof_colours = Dictionary[StringName, Color]({
 glass = SubResource("glass")
 furniture_models = Dictionary[StringName, String]({
 &"fridge": "res://art/props/sketchfab/fridge.glb",
-&"kitchen_counter": "res://art/props/kenney/kitchen_counter.glb",
-&"kitchen_drawers": "res://art/props/kenney/kitchen_drawers.glb",
-&"kitchen_sink": "res://art/props/kenney/kitchen_sink.glb",
-&"kitchen_stove": "res://art/props/kenney/kitchen_stove.glb",
+&"kitchen_basin": "res://art/props/sketchfab/kitchen_basin.glb",
+&"kitchen_hob": "res://art/props/sketchfab/kitchen_hob.glb",
 &"dining_table": "res://art/props/polyhaven/dining_table.glb",
+&"dining_chair": "res://art/props/polyhaven/dining_chair_02.glb",
 &"microwave": "res://art/props/sketchfab/microwave_sf.glb",
 &"toaster": "res://art/props/sketchfab/toaster_sf.glb",
-&"plant_small": "res://art/props/sketchfab/monstera.glb",
 &"potted_plant": "res://art/props/sketchfab/monstera.glb",
-&"plant_small_2": "res://art/props/sketchfab/monstera.glb",
-&"console": "res://art/props/kenney/console.glb",
-&"coat_stand": "res://art/props/kenney/coat_stand.glb",
-&"coat_rack": "res://art/props/kenney/coat_rack.glb",
-&"doormat": "res://art/props/kenney/doormat.glb",
-&"rug": "res://art/props/kenney/rug.glb",
+&"plant_pot": "res://art/props/polyhaven/potted_plant_04.glb",
+&"sorrel": "res://art/props/polyhaven/shrub_sorrel_01.glb",
+&"plant_clay_pot": "res://art/props/polyhaven/planter_pot_clay.glb",
+&"console": "res://art/props/sketchfab/console_english.glb",
+&"coat_stand": "res://art/props/sketchfab/coat_stand_sf.glb",
+&"coat_rack": "res://art/props/sketchfab/hook_rack.glb",
+&"doormat": "res://art/props/sketchfab/welcome_mat.glb",
 &"table_lamp": "res://art/props/sketchfab/table_lamp_sf.glb",
-&"sideboard": "res://art/props/kenney/sideboard.glb",
-&"dresser": "res://art/props/polyhaven/drawer_cabinet.glb",
-&"bookcase": "res://art/props/polyhaven/display_shelves.glb",
+&"desk_lamp": "res://art/props/polyhaven/desk_lamp_arm_01.glb",
+&"tv_stand": "res://art/props/sketchfab/tv_stand_reclaimed.glb",
+&"chest_sifonyer": "res://art/props/sketchfab/chest_sifonyer.glb",
+&"chest_dakota": "res://art/props/sketchfab/chest_dakota.glb",
+&"storage_cabinet": "res://art/props/sketchfab/storage_cabinet.glb",
+&"bookcase_tall": "res://art/props/sketchfab/bookcase_tall_victorian.glb",
+&"bookcase_low": "res://art/props/sketchfab/bookcase_low_victorian.glb",
+&"computer": "res://art/props/sketchfab/desktop_computer.glb",
+&"safe_model": "res://art/props/sketchfab/antique_iron_safe.glb",
+&"display_shelves": "res://art/props/polyhaven/display_shelves.glb",
 &"shelf_open": "res://art/props/polyhaven/steel_frame_shelves_01.glb",
 &"washer": "res://art/props/sketchfab/washer.glb",
 &"dryer": "res://art/props/sketchfab/dryer.glb",
@@ -764,8 +782,9 @@ furniture_top_height = Dictionary[StringName, float]({
 &"patio_set": 74.0
 })
 furniture_decor_scale = Dictionary[StringName, float]({
-&"plant_small": 0.38,
-&"plant_small_2": 0.38,
+&"plant_pot": 1.5,
+&"sorrel": 1.6,
+&"plant_clay_pot": 1.6,
 &"shrub": 1.7,
 &"wall_lantern": 1.4
 })

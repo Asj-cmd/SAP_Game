@@ -36,6 +36,13 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 	var cells: Dictionary[Vector2i, Array] = {}
 	var order: Array[Vector2i] = []
 	var dressing: Array[PropPlacement] = []
+	# PT21-2: between the two houses (a safe's plaque takes its house's family).
+	var lo: float = INF
+	var hi: float = -INF
+	for placement: PropPlacement in props:
+		lo = minf(lo, placement.box.get_center().x)
+		hi = maxf(hi, placement.box.get_center().x)
+	var middle: float = (lo + hi) * 0.5
 	for placement: PropPlacement in props:
 		var piece: Node3D = null
 		if not small_props and is_small_decor(placement):
@@ -54,14 +61,17 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		else:
 			match placement.model:
 				&"safe":
-					piece = _safe(placement, theme)
+					piece = _safe(placement, theme, &"team_a" if house_of(placement, middle) == 0 else &"team_b")
 				&"jail_pen":
 					piece = _pen(placement, theme)
 				_:
-					piece = _model(placement, theme, ground_y)
+					if KITCHEN_UNITS.has(placement.model):
+						piece = _kitchen_unit(placement, theme)
+					else:
+						piece = _model(placement, theme, ground_y)
 		if piece == null:
 			continue
-		if not merge or _keeps_own_lods(placement, theme):
+		if not merge or _keeps_own_lods(placement, theme) or placement.model == &"safe":
 			if merge:
 				_no_shadow(piece)
 				_lod_bias(piece, lod_bias)
@@ -97,9 +107,10 @@ const PATIO: StringName = &"patio"
 ## chair. Doormats, the coat rack and the study's screen stay.
 ## PT19-2: plus the new decor: the mirrors, the floor lamp, the garden's shrubs
 ## and pots (the nightstands stay).
-const SMALL_DECOR: Array[StringName] = [&"plant_small", &"plant_small_2", &"potted_plant",
-	&"table_lamp", &"toaster", &"microwave", &"office_chair", &"wall_mirror", &"floor_lamp",
-	&"shrub", &"shrub_potted", &"planter_pot", &"laundry_basket"]
+## PT21-2: plus the new plants, the arm desk lamp and the dining chairs.
+const SMALL_DECOR: Array[StringName] = [&"plant_pot", &"sorrel", &"plant_clay_pot", &"potted_plant",
+	&"table_lamp", &"desk_lamp", &"toaster", &"microwave", &"office_chair", &"dining_chair",
+	&"wall_mirror", &"floor_lamp", &"shrub", &"shrub_potted", &"planter_pot", &"laundry_basket"]
 
 ## PT19-4: the base drawn under a fitted platform bed (`_plinth`), as a dressing
 ## piece in the bed's box, so it merges with the house's dressing.
@@ -144,7 +155,7 @@ const MERGED_ANYWAY: Array[StringName] = [&"shrub", &"shrub_potted", &"planter_p
 ## frustum culling has no walls, so every house's plants, lamps and mirrors were
 ## drawn from the street (the approach view 293k -> 406k triangles at full size).
 const DECOR_TRIS: Dictionary[StringName, int] = {&"shrub": 150, &"shrub_potted": 150,
-	&"planter_pot": 80, &"plant_small": 500, &"plant_small_2": 500, &"potted_plant": 1000,
+	&"planter_pot": 80, &"plant_pot": 1200, &"sorrel": 700, &"plant_clay_pot": 300, &"potted_plant": 1000,
 	&"table_lamp": 350, &"microwave": 500, &"toaster": 500, &"nightstand": 400,
 	&"wall_mirror": 250, &"floor_lamp": 400}
 
@@ -190,7 +201,7 @@ static func _no_shadow(node: Node) -> void:
 # "<kind>/<variant>"; a placement with a `family` takes that family's palette.
 
 const DRESSING_KINDS: Array[String] = ["art", "clock", "curtains", "portrait", "certificate",
-	"shelf", "rug", "boxes", "basket", "shoes", "fruit", "books", "worktop", "plinth", "tv_foot"]
+	"shelf", "rug", "boxes", "basket", "shoes", "fruit", "books", "worktop", "plinth", "tv_foot", "papers"]
 
 ## PT17-3: every picture on the walls is one region of ONE texture, the paint
 ## material's (`ArtTheme.dressing_paint`), drawn by tools/make_portraits.gd; a
@@ -303,6 +314,7 @@ static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme
 		"shoes": _shoes(into, w, d)
 		"fruit": _fruit(into, w, h)
 		"books": _book_stack(into, w, h, d)
+		"papers": _papers(into, w, d)
 
 ## A framed picture (PT17-3: a landscape from the atlas, no abstract art).
 ## House A: a classic moulded frame (gilt or dark wood) round a painting.
@@ -619,6 +631,20 @@ static func _fruit(into: DressingMesh, w: float, h: float) -> void:
 		var angle: float = TAU * float(i) / 4.0
 		into.prism(false, Vector3(cos(angle) * w * 0.2, 6.0 + h * 0.25, sin(angle) * w * 0.2), w * 0.14,
 			h * 0.5, 8, fruit[i], true)
+
+## PT21-2: a few loose sheets of paper on a desk, each a little turned, inside
+## `w` x `d`.
+static func _papers(into: DressingMesh, w: float, d: float) -> void:
+	var sheet: Vector3 = Vector3(21.0, 0.15, 29.7)
+	var spots: Array[Vector3] = [Vector3(-w * 0.18, 0.0, 0.0), Vector3(w * 0.2, 0.0, -d * 0.08),
+		Vector3(w * 0.02, 0.0, d * 0.06)]
+	var turns: Array[float] = [-0.18, 0.12, 0.42]
+	var shades: Array[StringName] = [&"white", &"cream", &"white"]
+	var base: Transform3D = into.at
+	for i: int in spots.size():
+		into.at = base * Transform3D(Basis(Vector3.UP, turns[i]), spots[i] + Vector3(0.0, 0.1 + float(i) * 0.2, 0.0))
+		into.box(false, Vector3(0.0, sheet.y * 0.5, 0.0), sheet, shades[i])
+	into.at = base
 
 ## A short stack of books lying flat.
 static func _book_stack(into: DressingMesh, w: float, h: float, d: float) -> void:
@@ -952,7 +978,238 @@ static func _stand_in(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 ## dial and a three-spoke wheel, two hinge barrels. Fills its box; one mesh,
 ## two surfaces (body, brass-ish trim).
 const SAFE_TRIM_OUT: float = 7.0 ## PT18-2: the trim's reach past the door
-static func _safe(placement: PropPlacement, theme: ArtTheme) -> Node3D:
+
+## PT21-2 (REVIEW): the safe is the antique iron safe (`safe_model` in the
+## theme) fitted to its box, with a small plaque in its family's colour (`team`:
+## whose house it stands in) on its door PLAQUE_UP of the way up: a brass-edged
+## plate and, engraved in the family's dark shade, the family's colour-blind
+## mark (PT19-7: stripes for team_a, dots for team_b), always shown so the two
+## plaques never rely on hue alone. The drawn block is the fallback.
+const PLAQUE: Vector2 = Vector2(24.0, 10.0)
+const PLAQUE_RIM: float = 1.2
+const PLAQUE_DEPTH: float = 0.8
+const PLAQUE_UP: float = 0.66
+static func _safe(placement: PropPlacement, theme: ArtTheme, team: StringName) -> Node3D:
+	var path: String = theme.furniture_models.get(&"safe_model", "")
+	var made: Node3D = _model(placement, theme, INF, path) if path != "" else null
+	if made == null or made.name.ends_with("_stand_in"):
+		return _drawn_safe(placement, theme)
+	var root: Node3D = Node3D.new()
+	root.name = "safe"
+	root.add_child(made)
+	var box: AABB = placement.box
+	var turn: Basis = Basis(Vector3.UP, deg_to_rad(placement.yaw_deg))
+	var forward: Vector3 = turn * Vector3.BACK
+	var side: Vector3 = turn * Vector3.RIGHT
+	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
+	var half_depth: float = (box.size.x if quarter else box.size.z) * 0.5
+	var centre: Vector3 = Vector3(box.get_center().x, box.position.y + box.size.y * PLAQUE_UP, box.get_center().z)
+	# The door's face under the plaque: the frontmost vertex in its outline.
+	var face: float = -INF
+	for point: Vector3 in _world_points(made, Transform3D.IDENTITY):
+		var p: Vector3 = point - centre
+		if absf(p.dot(side)) <= PLAQUE.x * 0.5 + PLAQUE_RIM and absf(p.y) <= PLAQUE.y * 0.5 + PLAQUE_RIM:
+			face = maxf(face, p.dot(forward))
+	if is_inf(face):
+		face = half_depth - PLAQUE_DEPTH
+	face = minf(face, half_depth - PLAQUE_DEPTH)
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var palette: Dictionary = theme.family_palettes.get(team, {})
+	var main: Color = palette.get(&"main", theme.family_colour(team))
+	var dark: Color = palette.get(&"dark", main.darkened(0.5))
+	var brass: Color = theme.safe_trim.albedo_color if theme.safe_trim != null else Color(0.6, 0.55, 0.42)
+	_coloured_box(tool, Vector3(0.0, 0.0, PLAQUE_DEPTH * 0.25),
+		Vector3(PLAQUE.x + PLAQUE_RIM * 2.0, PLAQUE.y + PLAQUE_RIM * 2.0, PLAQUE_DEPTH * 0.5), brass)
+	_coloured_box(tool, Vector3(0.0, 0.0, PLAQUE_DEPTH * 0.6), Vector3(PLAQUE.x, PLAQUE.y, PLAQUE_DEPTH * 0.3), main)
+	var mark: float = PLAQUE_DEPTH * 0.85
+	if team == &"team_a":
+		for i: int in 7:
+			var x: float = (float(i) - 3.0) * PLAQUE.x / 7.5
+			_coloured_box(tool, Vector3(x, 0.0, mark), Vector3(1.0, PLAQUE.y - 2.0, 0.3), dark,
+				Basis(Vector3.BACK, deg_to_rad(30.0)))
+	else:
+		for i: int in 8:
+			for j: int in 3:
+				_coloured_box(tool, Vector3((float(i) - 3.5) * 2.7, (float(j) - 1.0) * 2.7, mark),
+					Vector3(1.1, 1.1, 0.3), dark)
+	var plaque: MeshInstance3D = MeshInstance3D.new()
+	plaque.name = "plaque"
+	plaque.mesh = tool.commit()
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.roughness = 0.45
+	paint.metallic = 0.3
+	plaque.material_override = paint
+	plaque.transform = Transform3D(turn, centre + forward * face)
+	root.add_child(plaque)
+	return root
+
+## A box of one vertex colour into `tool` (front +z), turned by `turn` about its centre.
+static func _coloured_box(tool: SurfaceTool, centre: Vector3, size: Vector3, colour: Color,
+		turn: Basis = Basis.IDENTITY) -> void:
+	tool.set_color(colour)
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	var arrays: Array = box.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for index: int in indices:
+		tool.set_color(colour)
+		tool.set_normal(turn * normals[index])
+		tool.add_vertex(centre + turn * points[index])
+
+## Every vertex under `node`, in the space `to_parent` maps the node into.
+static func _world_points(node: Node, to_parent: Transform3D) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	var spatial: Node3D = node as Node3D
+	var here: Transform3D = to_parent * (spatial.transform if spatial != null else Transform3D.IDENTITY)
+	var view: MeshInstance3D = node as MeshInstance3D
+	if view != null and view.mesh != null:
+		for surface: int in view.mesh.get_surface_count():
+			var points: PackedVector3Array = view.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for point: Vector3 in points:
+				out.append(here * point)
+	for child: Node in node.get_children():
+		out.append_array(_world_points(child, here))
+	return out
+
+## PT21-2 (REVIEW): the kitchen's base units, drawn in the Sketchfab kitchen
+## set's look (its cupboards are ONE mesh for its whole L, so no unit can be cut
+## from it): a recessed plinth, a cream carcass with matt doors or drawer fronts
+## and steel bar handles, a stone worktop. The sink unit carries the set's own
+## basin sunk into the top (`kitchen_basin`), the stove the set's hob
+## (`kitchen_hob`) over an oven door. Each fills its box (front +z); the
+## handles reach its front face, nothing passes it.
+const KITCHEN_UNITS: Array[StringName] = [&"kitchen_counter", &"kitchen_drawers", &"kitchen_sink",
+	&"kitchen_stove"]
+const KITCHEN_TOP: float = 4.0
+const KITCHEN_KICK: float = 10.0
+const KITCHEN_KICK_IN: float = 6.0
+const KITCHEN_DOOR: float = 2.0
+const KITCHEN_HANDLE_OUT: float = 3.0
+const KITCHEN_SEAM: float = 0.6
+## The set's basin and hob at this scale (the house's worktops are 120, the
+## set's 92): the basin's bowl reaches KITCHEN_BOWL under its rim.
+const KITCHEN_PART_SCALE: float = 1.2
+const KITCHEN_BOWL: float = 14.6
+const KITCHEN_DOOR_COLOUR: Color = Color(0.86, 0.8, 0.68)
+const KITCHEN_PLINTH_COLOUR: Color = Color(0.22, 0.2, 0.18)
+static func _kitchen_unit(placement: PropPlacement, theme: ArtTheme) -> Node3D:
+	var size: Vector3 = placement.box.size
+	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
+	var w: float = size.z if quarter else size.x
+	var d: float = size.x if quarter else size.z
+	var h: float = size.y
+	var kind: StringName = placement.model
+	var door: SurfaceTool = SurfaceTool.new()
+	var top: SurfaceTool = SurfaceTool.new()
+	var steel: SurfaceTool = SurfaceTool.new()
+	var plinth: SurfaceTool = SurfaceTool.new()
+	var glass: SurfaceTool = SurfaceTool.new()
+	for tool: SurfaceTool in [door, top, steel, plinth, glass]:
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var front: float = d * 0.5
+	var body_front: float = front - KITCHEN_HANDLE_OUT - KITCHEN_DOOR
+	var back: float = -d * 0.5
+	_box_into(plinth, Vector3(0.0, KITCHEN_KICK * 0.5, (back + body_front - KITCHEN_KICK_IN) * 0.5),
+		Vector3(w, KITCHEN_KICK, body_front - KITCHEN_KICK_IN - back))
+	var body_top: float = h - KITCHEN_TOP
+	_box_into(door, Vector3(0.0, (KITCHEN_KICK + body_top) * 0.5, (back + body_front) * 0.5),
+		Vector3(w, body_top - KITCHEN_KICK, body_front - back))
+	# The worktop over the doors' faces, 1 short of the box's front.
+	var top_front: float = front - 1.0
+	var hole: Vector2 = Vector2.ZERO
+	var basin_z: float = 0.0
+	if kind == &"kitchen_sink":
+		hole = Vector2(89.0 - 12.0, 44.8 - 12.0) * KITCHEN_PART_SCALE
+		basin_z = back + 6.0 + 44.8 * KITCHEN_PART_SCALE * 0.5
+	if hole.x > 0.0:
+		var z0: float = basin_z - hole.y * 0.5
+		var z1: float = basin_z + hole.y * 0.5
+		var y: float = h - KITCHEN_TOP * 0.5
+		_box_into(top, Vector3(0.0, y, (back + z0) * 0.5), Vector3(w, KITCHEN_TOP, z0 - back))
+		_box_into(top, Vector3(0.0, y, (z1 + top_front) * 0.5), Vector3(w, KITCHEN_TOP, top_front - z1))
+		for s: float in [-1.0, 1.0]:
+			var x0: float = hole.x * 0.5
+			_box_into(top, Vector3(s * (x0 + w * 0.5) * 0.5, y, basin_z), Vector3(w * 0.5 - x0, KITCHEN_TOP, hole.y))
+	else:
+		_box_into(top, Vector3(0.0, h - KITCHEN_TOP * 0.5, (back + top_front) * 0.5),
+			Vector3(w, KITCHEN_TOP, top_front - back))
+	# The fronts: [x centre, y bottom, width, height, glass] in the face's frame.
+	var face_bottom: float = KITCHEN_KICK + KITCHEN_SEAM
+	var face_top: float = body_top - KITCHEN_SEAM
+	var tall: float = face_top - face_bottom
+	var fronts: Array[Array] = []
+	match kind:
+		&"kitchen_drawers":
+			var y: float = face_bottom
+			for share: float in [0.4, 0.33, 0.27]:
+				fronts.append([0.0, y, w, tall * share, false])
+				y += tall * share
+		&"kitchen_stove":
+			fronts.append([0.0, face_bottom, w, tall * 0.78, true])
+			fronts.append([0.0, face_bottom + tall * 0.78, w, tall * 0.22, false])
+		_:
+			var doors: int = 2 if w >= 80.0 else 1
+			for i: int in doors:
+				var dw: float = w / float(doors)
+				fronts.append([-w * 0.5 + dw * (float(i) + 0.5), face_bottom, dw, tall, false])
+	var door_z: float = body_front + KITCHEN_DOOR * 0.5
+	for f: Array in fronts:
+		var fx: float = f[0]
+		var fy: float = f[1]
+		var fw: float = float(f[2]) - KITCHEN_SEAM
+		var fh: float = float(f[3]) - KITCHEN_SEAM
+		_box_into(door, Vector3(fx, fy + fh * 0.5, door_z), Vector3(fw, fh, KITCHEN_DOOR))
+		if f[4]:
+			# The oven: a dark glass window in its door.
+			_box_into(glass, Vector3(fx, fy + fh * 0.45, door_z + KITCHEN_DOOR * 0.5 + 0.1),
+				Vector3(fw * 0.7, fh * 0.42, 0.2))
+		# A steel bar near the front's top, on two posts to the box's front.
+		var bar: float = minf(fw * 0.6, 46.0)
+		var bar_y: float = fy + fh - minf(7.0, fh * 0.25)
+		var post_depth: float = KITCHEN_HANDLE_OUT - 1.2
+		_box_into(steel, Vector3(fx, bar_y, front - 0.6), Vector3(bar, 1.2, 1.2))
+		for s: float in [-1.0, 1.0]:
+			_box_into(steel, Vector3(fx + s * (bar * 0.5 - 1.5), bar_y, body_front + KITCHEN_DOOR + post_depth * 0.5),
+				Vector3(1.0, 1.0, post_depth))
+	var mesh: ArrayMesh = null
+	var materials: Array[Material] = []
+	var door_paint: StandardMaterial3D = theme.by_source_name.get("kitchen_door", null)
+	if door_paint == null:
+		door_paint = ArtTheme._material(KITCHEN_DOOR_COLOUR, 0.75)
+	var kick_paint: StandardMaterial3D = theme.by_source_name.get("kitchen_plinth", null)
+	if kick_paint == null:
+		kick_paint = ArtTheme._material(KITCHEN_PLINTH_COLOUR, 0.8)
+	var parts: Array[Array] = [[door, door_paint], [top, theme.by_source_name.get("worktop", theme.prop)],
+		[steel, theme.by_source_name.get("steel", theme.prop)], [plinth, kick_paint]]
+	if kind == &"kitchen_stove":
+		parts.append([glass, theme.by_source_name.get("screen", theme.prop)])
+	for part: Array in parts:
+		var tool: SurfaceTool = part[0]
+		mesh = tool.commit(mesh) if mesh != null else tool.commit()
+		materials.append(part[1])
+	for i: int in materials.size():
+		mesh.surface_set_material(i, materials[i])
+	var view: Node3D = _placed(mesh, placement, String(kind))
+	var extra: StringName = &"kitchen_basin" if kind == &"kitchen_sink" else &"kitchen_hob" if kind == &"kitchen_stove" else &""
+	if extra != &"":
+		var made: Node3D = theme.prop_instance(theme.furniture_models.get(extra, ""))
+		if made != null:
+			var bounds: AABB = _bounds(made, Transform3D.IDENTITY)
+			var y: float = h - KITCHEN_BOWL * KITCHEN_PART_SCALE if extra == &"kitchen_basin" else h
+			var z: float = basin_z if extra == &"kitchen_basin" else back + 6.0 + bounds.size.z * KITCHEN_PART_SCALE * 0.5
+			var anchor: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+			var scale: Basis = Basis.from_scale(Vector3.ONE * KITCHEN_PART_SCALE)
+			made.transform = Transform3D(scale, Vector3(0.0, y, z) - scale * anchor)
+			made.name = String(extra)
+			view.add_child(made)
+	return view
+
+## The drawn safe (P3-3 to PT21-2), when the model is missing.
+static func _drawn_safe(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 	var size: Vector3 = placement.box.size
 	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
 	# Model space: front faces +z, width along x.
