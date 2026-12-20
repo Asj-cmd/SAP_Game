@@ -1607,6 +1607,181 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     `PROGRESS.md`. The audit must end with zero findings; anything it cannot fix goes to the user as a list
     in `PROGRESS.md`.
 
+## Playtest 20 (user, 2026-12-19): do these next, in this order
+
+Written from the user's nineteenth playtest. **Order: PT20-1 to PT20-6, in the order they are listed below**
+(the loop takes the first open line), **then, as the last step of PT20-6, rerun the full clipping audit and
+the FPS check (Low must not drop).** The task text is the user's; the "Plan notes" under a task were added
+at the plan update (2026-12-19, quick lookups, file:line as of then) and the planner's brief reads the code
+again. Planner and workers are Opus; no task is tagged with a worker model. **Never tick a task the user
+would still see broken.**
+**Pictures (the user, 2026-12-19):** all six PT20 tasks may capture them: one set at the end plus up to two
+redo rounds each (`PROMPT.md` says which views). Where a task compares the houses, take the same camera spot
+in both houses (mirrored), as in PT18-8. Save each task's final pictures in
+`autobuild/slice/pt20/<task id>/` (committed) and list every path in `PROGRESS.md`. Where a task needs
+tests, add the checks to the existing test files and raise their counts in `autobuild/test_baseline.json`.
+**Refresh the class list before each commit**, as in PT18 and PT19: run
+`"$GODOT_BIN" --headless --path godot --import`, so a new or renamed `class_name` is in
+`godot/.godot/global_script_class_cache.cfg` before the commit. Run the full `verify.mjs` once at the end of
+each task.
+
+**Assets:** CC0 first; CC-BY 4.0 with credit; log every file in `ASSETS.md` and `CREDITS.md` (and the
+in-game credits); nothing paid, nothing behind a login (if a source needs one, write exact steps in
+`BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT 730M, High and Low presets. Presentation
+never writes to the simulation and art never carries collision; the one change to collision here is PT20-4's
+patio furniture, as the user asked (level box blockers). The characters stay as they are.
+
+**The "trophy room" (lookup, 2026-12-19):** the user means the Study (SW, upstairs, the cash room with the
+trophy shelf). Its "double doors" are the study's escape window U4 (`build_house.gd` about line 878, a
+`window` doorway at z `NEAR_MID` on the west wall, a one-way drop). Like every exterior opening it is a
+full-height 240 x 240 gap that `shell_builder.gd` (about lines 19-24) draws as a pair of glazed french doors
+standing open flat against the INSIDE wall. The study floor is 360 above the lawn (`UPPER` = `GROUND` +
+`STOREY`) and the garden hedge is 380 tall (`exterior_builder.gd` `HEDGE_HEIGHT`, about line 70), so from
+the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-3/room_a_up_study.png`).
+
+- [ ] **PT20-1 Door swing areas.** In both houses, the trophy shelf next to the trophy room's double doors
+  overlaps a door when it opens. Move it to a clear wall. Extend the PT19-3 doorway rule to also cover (a)
+  the area each door sweeps through as it opens, and (b) the wall area the open door rests against, from
+  floor to door height. Nothing may sit or hang there: no shelves, frames, mirrors, lamps or plants. Add
+  both to the clipping audit and fix everything it finds.
+  Plan notes: the trophy shelf hangs on the study's west wall at z 805, 170 wide
+  (`_hang(&"shelf/trophies", ...)`, `build_house.gd` about line 608); the window's leaf rests flat on the
+  same wall beside the opening. The PT19-3 rule is `_doorways` / `_doorways_clear` (`build_house.gd` about
+  lines 213-233); the audit is `autobuild/clip_audit.mjs` with `godot/tools/clip_audit.gd`. Take the sweep
+  and rest areas from the doors as drawn: `game/art/door_swinger.gd` (two leaves per door opening, each half
+  the opening, hinged at the jambs; a door opens to EITHER side, away from the nearest body, so both sides
+  count) and the shell's open french doors at every exterior opening (`shell_builder.gd`; walk-through
+  windows have them too, although `door_swinger` skips windows). Door height is `HEAD` (240). Enforce it
+  where the furniture table, `_hang` and `_decor` place things, with a test in `tests/match_level_test.gd`.
+  The audit's new checks must end with zero findings; the result goes in `PROGRESS.md`. PT20-5 moves the
+  window leaves to the outside wall, so write the rule to follow wherever a leaf rests. Pictures: the study
+  in both houses from the same spot with the doors open, plus every other room where something moved.
+
+- [ ] **PT20-2 No copy-pasted furniture.** Several rooms show the same unit twice, side by side: the steel
+  shelf unit and the wardrobe in the bedrooms, and the cube shelves in the trophy room. Use one unit, or
+  pair it with a different piece that suits it (e.g. a wardrobe plus a dresser). Add an audit rule: the same
+  model may not appear twice within 1 m in one room, except deliberate sets (dining chairs, matching
+  nightstands either side of a bed, washer plus dryer). Fix everything it finds.
+  Plan notes: the pairs come from `_run([...])` with one model twice in `build_house.gd` `_furnish`
+  (about lines 395-490): `shelf_open` x2 (the steel shelf units, PT18-8; they are in the jail's laundry,
+  though the user saw them as a bedroom), `wardrobe` x2 and `dresser` x2 (master bedroom), `desk` x2 and
+  `bookcase` x2 (study; the "cube shelves" are probably the bookcase pair: check in the picture), and
+  `kitchen_drawers` x2 (the kitchen island). A fitted kitchen run (counters, sink, stove, drawers) counts as
+  a deliberate set: say so in a `DECISIONS.md` row marked REVIEW. Keep every blocker box as it is (collision
+  and routes unchanged); only the drawn pieces change. Check `_decor`, `_hang` and the gardens too. The
+  audit rule goes in the clip audit, with the allowed sets listed in one place. Pictures: every changed room
+  in both houses (PT18-8's camera spots).
+
+- [ ] **PT20-3 Receipt: the simple layout, styled like a real till receipt.** Undo the PT19-8 rearrangement
+  and use this layout (monospaced; labels on the left, numbers on the right, like a real receipt):
+  ```text
+                  CASH GRAB
+             NEIGHBOURHOOD BRANCH
+    19 DEC 2026  21:09          No. 186879
+    SERVED BY: AJ                  TILL 02
+    --------------------------------------
+    RAID 1   GREEN FAMILY     7-0     1:09
+    RAID 2   GREEN FAMILY     7-0     0:58
+    --------------------------------------
+    FEUD TIME                         2:08
+    ======================================
+                         ■ GREEN  ■ ORANGE
+    BUSTS MADE                20         5
+    RESCUES                    5        10
+    TIME IN JAIL            0:39      4:30
+    --------------------------------------
+    TOTAL BUNDLES             14         0
+    ======================================
+          [ WINNER · GREEN FAMILY ]
+    MVP ................. DAUGHTER (BOT)
+       14 busts · 2 rescues
+    BUTTERFINGERS .............. MOM (BOT)
+       dropped 2 bundles when busted
+    --------------------------------------
+      The Green Family will be expensing
+                  the ladder.
+      NO REFUNDS · NO RETURNS · NO MERCY
+            THANK YOU FOR FEUDING
+             ||| |||| || ||| ||||
+  ```
+  Rules:
+  - Black ink only, except the red WINNER stamp (tilted, over the gap after TOTAL) and the two small
+    team-colour squares.
+  - A free (OFL) monospaced font, and off-white thermal paper with faint grain. Keep the torn zigzag
+    top and bottom.
+  - SERVED BY shows the local player's name. A third raid adds one line.
+  - Long family names shorten with "…" so the columns never break.
+  - Same width as now; buttons unchanged.
+  Plan notes: the receipt is `game/match/results_panel.gd` (torn edges `_torn_edge` about line 260,
+  rules `_dashed` about line 278, `_barcode` about line 287, rows `_add_row` about line 911; the words are
+  in `content/words.cfg`). There is no monospaced font yet in `godot/art/ui/fonts/` (Anton, Bowlby One,
+  Inter, Lilita One, Titan One): add one OFL monospace from `google/fonts` (for example Courier Prime or IBM
+  Plex Mono) with its OFL.txt, logged in `ASSETS.md` and `CREDITS.md`, the .txt in `export_presets.cfg` as
+  before. Keep PT19-8's raid times (ticks, not wall clock), PT18-1's naming rule and PT19-7's "Colour-blind
+  patterns" on the two team squares. The date and time are the match's end on this machine; the receipt
+  number and the till come from the match, so both machines show the same, except SERVED BY, which is each
+  machine's own player. The joke line and the MVP and Butterfingers lines keep their sources. Check it fits
+  at 1366x768 with a long family name and three raids. Pictures: the receipt at 1366x768 and 1920x1080, and
+  once with a long family name, three raids and "Colour-blind patterns" on.
+
+- [ ] **PT20-4 Back patio.** The trophy room's double doors open straight onto the hedge. In both houses
+  (mirrored), add a small patio outside them:
+  - stone or deck floor about 3 m deep, a little wider than the doors, with one step down to the lawn;
+  - the Poly Haven outdoor table-and-chairs set, a potted plant, and a wall lantern beside the doors;
+  - move the hedge back so there's open lawn beyond. If the hedge is the map edge, move the edge back
+    by the patio's depth, or make the patio smaller to fit.
+  Keep the doorway clear (doorway rule) and give the furniture collision.
+  Plan notes: the trophy room is upstairs (see the note above the tasks), so a patio level with its
+  doors cannot be built. Build the patio on the lawn directly under the study's window (the one-way drop
+  lands on it; the "one step down" is the patio's own edge to the lawn), put the lantern on the wall beside
+  the window, and move the hedge back so the window looks out over the patio and open lawn. Do NOT build a
+  balcony: it would block the escape drop. Keep the drop's landing spot and the doorway zone clear of the
+  furniture, and check the drop still works (the routes gate, the bots' plans, `tests/match_level_test.gd`).
+  The furniture's collision is level box blockers (art never carries collision); the patio floor is art.
+  Mark it REVIEW in `PROGRESS.md` with the reason, so the user can choose another place. The hedge is in
+  `exterior_builder.gd` (`_garden_hedge` and `_hedge`, about lines 150 and 511-535; `HEDGE_IN`,
+  `HEDGE_DEPTH`); if it is the map edge, move the edge and its blockers with it, in both houses, and check
+  the sim's bounds with the tests. The outdoor table-and-chairs set: find its slug on polyhaven.com
+  (models), fetch it with `node autobuild/fetch_polyhaven.mjs <slug> --res=1k` and import it with
+  `autobuild/import_asset.mjs` into `res://art/props/polyhaven/`; the plant and the lantern also CC0, Poly
+  Haven first. Pictures: the patio from the lawn and from the study window, in both houses.
+
+- [ ] **PT20-5 Windows.** Some windows are plain holes in the brick. Give every window a frame and a sill.
+  If a window is used for climbing in or out, keep the opening fully clear and add an open casement swung
+  flat against the outside wall. If it isn't, add glass. Looks only: no change to collision or routes.
+  Plan notes: every opening in the blockout is a full-height 240 x 240 gap, and every exterior one is
+  drawn as open french doors against the inside wall (`shell_builder.gd` about lines 19-24), on purpose: "a
+  sill would show a climb the rules do not have". First find, from outside, which windows the user sees as
+  plain holes, and which openings are climbs (`LevelDef.doorway_kinds` `window`: G2 and G6 on the ground
+  floor, U4 upstairs; `build_house.gd` about lines 779-802 and 878). A sill must match the opening's real
+  bottom (`SILL_GROUND` and `SILL_UPPER`, `build_house.gd` about lines 64-65, where they apply) and never
+  show a climb the rules do not have. The climb windows' casements move to the outside wall (this also
+  clears the study wall for PT20-1). Glass only where a window is not a route; if every window is a route,
+  say so in `PROGRESS.md`. Collision, zones and routes unchanged (the `verify.mjs` routes gate). Pictures:
+  each kind of window from outside and from inside, in both houses.
+
+- [ ] **PT20-6 Street leftovers.**
+  - The old blocky white van and sedan sit next to the new car. Replace them with copies of the new
+    car in 3–4 colours (deep blue, dark green, silver, maroon).
+  - Give the car proper glossy, slightly metallic paint; it currently looks flat white.
+  - Replace the blocky green bin by the fence with the wheelie bin model, recoloured green.
+  - Update the "Still low-poly" list in PROGRESS.md.
+  Then, as the last step of Playtest 20: rerun the full clipping audit and the FPS check (Low must not
+  drop).
+  Plan notes: the far-kerb cars are `STREET_CARS` slots 0 and 1 (the Kenney sedan and van,
+  `exterior_builder.gd` about lines 553-600); the near car is `SILVER_CAR`, drawn whole as its own instance
+  (`_add_single`; 3,920 triangles, and every cut lost its tyres and glass), so each copy costs that much:
+  check `autobuild/render_budget.json` and thin the far copies with Godot's mesh LODs as the near one does.
+  The paint: `car_paint` surfaces get a gloss material (about lines 678-704 and 800-816); find why the
+  silver car reads flat white and give every copy a glossy, slightly metallic paint, one shared material per
+  colour. The "blocky green bin by the fence" is probably a garden's Kenney compost bin (on the "Still
+  low-poly" list); the wheelie bin is `BIN_MODEL` (`_wheelie_bin`, about line 895). The last step: the full
+  clipping audit (doorway zones, swing and rest areas, copies, resting contact, characters, bundles) and the
+  FPS check on High and Low (the busiest room and the street, `godot/tools/perf_probe.gd` against
+  `autobuild/render_budget.json`); Low must not fall below PT19-12's numbers in `PROGRESS.md`. Fix what it
+  finds, or list for the user in `PROGRESS.md` what cannot be fixed. Pictures: the street from PT19-2's
+  camera spot, plus close-ups of the car paint and the green bin.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
