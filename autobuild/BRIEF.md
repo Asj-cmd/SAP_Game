@@ -4,31 +4,11 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 
 <!-- Planner 2026-12-19: top PROGRESS entry is PT19-12 (not a PT20 picture task): no frames judged, no REDO.
 Briefed PT20-1, PT20-2, PT20-3. Earlier planner notes are in git history. PT20-3 done 2026-12-20: its
-section removed. -->
+section removed. PT20-4 done 2026-12-20: its section removed. -->
 
 <!-- Planner 2026-12-20: top PROGRESS entry PT20-3; judged receipt_1366.png and receipt_1366_long.png:
 layout line for line, columns straight, long names cut with "…", stamp clear of text, buttons on screen.
 No REDO. Briefed PT20-4, PT20-5, PT20-6 (short: written at the usage wrap-up). -->
-
-## PT20-4 — Back patio
-
-**Approach**
-1. Read PLAN's plan notes: the patio goes on the lawn under the study's window (U4), not at the trophy room's doors. No balcony.
-2. In `exterior_builder.gd` find where U4's drop lands and how far the hedge (`_garden_hedge`, `_hedge`, `HEDGE_IN`, `HEDGE_DEPTH`) is from that wall.
-3. Move the hedge back by the patio's depth (about 300) in both houses. If the hedge is the map edge, move the edge and its blockers too, and check the sim's bounds with the tests.
-4. Patio floor (art only): stone or deck, about 300 deep, a little wider than the window, its edge a small step to the lawn.
-5. Fetch a Poly Haven outdoor table-and-chairs set (`node autobuild/fetch_polyhaven.mjs <slug> --res=1k`, then `autobuild/import_asset.mjs` into `res://art/props/polyhaven/`), a potted plant (reuse Planter Pot Clay if it's already in), and a CC0 wall lantern on the wall beside the window.
-6. Add a landing clear zone (like a doorway's) under the window: enforce it where the patio is placed, in `build_house.gd`, and in `clip_audit.gd` (`props`). Table, chairs and plant stay out of it.
-7. Furniture collision = level box blockers only, mirrored for B (B = 7280-x, 3720-z).
-8. Check the drop still works: the routes gate, the bots' plans, `tests/match_level_test.gd` (run that one file).
-
-**Already decided:** placement under the study window (the user, 2026-12-19). Patio floor has no collision. Furniture blockers are simple boxes. Log in DECISIONS as REVIEW: the landing zone's size, the patio size, the new hedge line.
-
-**Files likely touched:** `godot/game/art/exterior_builder.gd`, `godot/tools/build_house.gd`, `godot/tools/clip_audit.gd`, `godot/content/levels/level_def.gd` (landing zone, blockers), `godot/tests/match_level_test.gd` (only if a pinned count changes), new files under `godot/art/props/polyhaven/`, `ASSETS.md`, `CREDITS.md`, `godot/content/credits.md`.
-
-**Done means:** build_house reports 0 in a clear zone, 0 in a rest strip, and 0 in the landing zone. Clip audit `--only=props` gives 0. Symmetry is 190/190 (or whatever the new pinned count is). The bot match is identical, or any change is explained by the new blockers only. Full `node autobuild/verify.mjs` once at the end. **Pictures (one set, at most two redo rounds):** the patio from the lawn, and from the study window looking out, in House A and House B from mirrored spots. Each must show the patio floor, the table with chairs, the plant, the lantern by the window, open lawn and then the hedge. The landing spot under the window must be clear. Save them in `autobuild/slice/pt20/PT20-4/`.
-
-**Do NOT:** build a balcony or anything upstairs; put collision on art; move routes or zones beyond the hedge/edge; balance the bots; copy another game's design.
 
 ## PT20-5 — Windows
 

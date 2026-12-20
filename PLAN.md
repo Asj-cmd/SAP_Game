@@ -1724,7 +1724,7 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   at 1366x768 with a long family name and three raids. Pictures: the receipt at 1366x768 and 1920x1080, and
   once with a long family name, three raids and "Colour-blind patterns" on.
 
-- [ ] **PT20-4 Back patio.** The trophy room's double doors open straight onto the hedge. In both houses
+- [x] **PT20-4 Back patio.** The trophy room's double doors open straight onto the hedge. In both houses
   (mirrored), add a small patio outside them:
   - stone or deck floor about 3 m deep, a little wider than the doors, with one step down to the lawn;
   - the Poly Haven outdoor table-and-chairs set, a potted plant, and a wall lantern beside the doors;
