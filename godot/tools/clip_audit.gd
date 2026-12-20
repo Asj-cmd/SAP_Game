@@ -41,6 +41,9 @@ var _theme: ArtTheme = null
 var _blockers: Array[AABB] = []
 var _walls: Array[AABB] = []
 var _ground: AABB = AABB()
+## PT20-4: the patios' boxes (flat `patio` props, drawn by ExteriorBuilder): a
+## floor pieces stand on.
+var _patios: Array[AABB] = []
 var _frame: int = 0
 var _section: String = ""
 
@@ -209,7 +212,10 @@ static func _xyz(p: Vector3) -> String:
 func _check_props() -> void:
 	var pieces: Array[Dictionary] = []
 	var ground_y: float = _ground.end.y
+	_patios.clear()
 	for placement: PropPlacement in _level.level.props:
+		if placement.model == FurnitureDresser.PATIO:
+			_patios.append(placement.box)
 		var built: Node3D = FurnitureDresser.build([placement] as Array[PropPlacement], _theme, false, ground_y)
 		var tris: PackedVector3Array = PackedVector3Array()
 		_tris(built, Transform3D.IDENTITY, tris)
@@ -530,6 +536,12 @@ func _support_top(p: Vector3, piece: Dictionary, pieces: Array[Dictionary]) -> f
 				or p.z > blocker.end.z or blocker.end.y > p.y + PROP_TOL:
 			continue
 		top = maxf(top, blocker.end.y)
+	# PT20-4: the patios' drawn slabs (ExteriorBuilder; no blocker, no piece).
+	for patio: AABB in _patios:
+		if p.x < patio.position.x or p.x > patio.end.x or p.z < patio.position.z \
+				or p.z > patio.end.z or patio.end.y > p.y + PROP_TOL:
+			continue
+		top = maxf(top, patio.end.y)
 	for other: Dictionary in pieces:
 		var under: AABB = other["box"]
 		if is_same(other, piece) or _hung(other) or p.x < under.position.x or p.x > under.end.x \

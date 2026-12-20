@@ -433,7 +433,9 @@ const PATIO_SET: Rect2 = Rect2(-270.0, 760.0, 100.0, 200.0)
 ## The lantern's bottom over the lawn, beside the window's landing zone.
 const LANTERN_UP: float = 190.0
 const LANTERN_Z: float = 300.0
-const LANTERN_OUT: float = 12.6 ## half the model's 25.2 depth: its back on the wall
+## Half the model's 25.2 depth at its theme scale (furniture_decor_scale 1.4):
+## its back on the wall.
+const LANTERN_OUT: float = 17.7
 
 func _patio() -> void:
 	var g: float = GROUND
@@ -447,9 +449,9 @@ func _patio() -> void:
 	_props.append({"model": &"patio_set", "face": FACE_N, "fit": true,
 		"box": AABB(Vector3(PATIO_SET.position.x, g + PATIO_RISE, PATIO_SET.position.y),
 			Vector3(PATIO_SET.size.x, TOP - PATIO_RISE, PATIO_SET.size.y))})
-	# A potted shrub by the wall at the south end, the same pot as the front door's.
-	_decor(&"planter_pot", Vector3(-45.0, g + PATIO_RISE, 215.0), FACE_W)
-	_decor(&"shrub_potted", Vector3(-45.0, g + PATIO_RISE + 18.0, 215.0), FACE_W)
+	# A potted plant by the wall at the south end (the house's monstera; the
+	# front door's little clay pot read as empty at this distance).
+	_decor(&"potted_plant", Vector3(-55.0, g + PATIO_RISE, 215.0), FACE_W)
 	# The lantern on the wall beside the window, over the patio.
 	_decor(&"wall_lantern", Vector3(-LANTERN_OUT, g + LANTERN_UP, LANTERN_Z), FACE_W, true)
 

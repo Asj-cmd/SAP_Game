@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ArtTheme" load_steps=37 format=3]
+[gd_resource type="Resource" script_class="ArtTheme" load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://game/art/art_theme.gd" id="1_theme"]
 [ext_resource type="Script" path="res://game/art/family_member.gd" id="2_member"]
@@ -85,6 +85,18 @@ albedo_color = Color(0.92, 1.0, 1.15, 1)
 albedo_texture = ExtResource("t_pavement")
 roughness = 0.9
 uv1_scale = Vector3(0.005556, 0.005556, 1)
+
+[sub_resource type="StandardMaterial3D" id="ext_patio"]
+resource_name = "ext_patio"
+albedo_color = Color(1.02, 0.86, 0.68, 1)
+albedo_texture = ExtResource("t_pavement")
+roughness = 0.9
+uv1_scale = Vector3(0.005556, 0.005556, 1)
+
+[sub_resource type="StandardMaterial3D" id="ext_patio_edge"]
+resource_name = "ext_patio_edge"
+albedo_color = Color(0.4, 0.37, 0.33, 1)
+roughness = 0.9
 
 [sub_resource type="StandardMaterial3D" id="ext_kerb"]
 resource_name = "ext_kerb"
@@ -754,7 +766,8 @@ furniture_top_height = Dictionary[StringName, float]({
 furniture_decor_scale = Dictionary[StringName, float]({
 &"plant_small": 0.38,
 &"plant_small_2": 0.38,
-&"shrub": 1.7
+&"shrub": 1.7,
+&"wall_lantern": 1.4
 })
 furniture_turn = Dictionary[StringName, float]({
 &"yard_table": 90.0,
@@ -776,6 +789,8 @@ exterior = true
 exterior_materials = Dictionary[StringName, StandardMaterial3D]({
 &"pavement": SubResource("ext_pavement"),
 &"kerb": SubResource("ext_kerb"),
+&"patio": SubResource("ext_patio"),
+&"patio_edge": SubResource("ext_patio_edge"),
 &"asphalt": SubResource("ext_asphalt"),
 &"road_line": SubResource("ext_road_line"),
 &"gravel": SubResource("ext_gravel"),

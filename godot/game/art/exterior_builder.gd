@@ -259,13 +259,14 @@ func _patios() -> void:
 		var o1: float = box.size.z
 		var b: float = PATIO_BORDER
 		# The border: the step's faces all round and a strip of top on each side.
-		_box(f, &"ground", &"kerb", 0.0, a1, 0.0, rise, 0.0, o1, F_SIDES)
-		_box(f, &"ground", &"kerb", 0.0, a1, 0.0, rise, 0.0, b, F_UP)
-		_box(f, &"ground", &"kerb", 0.0, a1, 0.0, rise, o1 - b, o1, F_UP)
-		_box(f, &"ground", &"kerb", 0.0, b, 0.0, rise, b, o1 - b, F_UP)
-		_box(f, &"ground", &"kerb", a1 - b, a1, 0.0, rise, b, o1 - b, F_UP)
-		# The slabs, a hair lower than the border so the two never fight.
-		_box(f, &"ground", &"pavement", b, a1 - b, 0.0, rise - 0.3, b, o1 - b, F_UP)
+		_box(f, &"ground", &"patio_edge", 0.0, a1, 0.0, rise, 0.0, o1, F_SIDES)
+		_box(f, &"ground", &"patio_edge", 0.0, a1, 0.0, rise, 0.0, b, F_UP)
+		_box(f, &"ground", &"patio_edge", 0.0, a1, 0.0, rise, o1 - b, o1, F_UP)
+		_box(f, &"ground", &"patio_edge", 0.0, b, 0.0, rise, b, o1 - b, F_UP)
+		_box(f, &"ground", &"patio_edge", a1 - b, a1, 0.0, rise, b, o1 - b, F_UP)
+		# The slabs (warm sandstone, theme `patio`), a hair lower than the border
+		# so the two never fight.
+		_box(f, &"ground", &"patio", b, a1 - b, 0.0, rise - 0.3, b, o1 - b, F_UP)
 
 ## The boundary fence between the two yards (P3-8): the territory line. Drawn
 ## from its own collision boxes (tall furniture boxes on the lot's x middle,
@@ -1333,6 +1334,7 @@ const FALLBACK: Dictionary[StringName, Color] = {
 	&"crown": Color(0.25, 0.4, 0.2), &"bark": Color(0.33, 0.27, 0.21),
 	&"render": Color(0.84, 0.81, 0.74), &"door": Color(0.2, 0.22, 0.25),
 	&"yard": Color(0.36, 0.5, 0.3),
+	&"patio": Color(0.72, 0.62, 0.5), &"patio_edge": Color(0.4, 0.37, 0.33),
 }
 
 func _material(group: StringName, key: StringName) -> Material:
