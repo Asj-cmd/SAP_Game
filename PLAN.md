@@ -1639,7 +1639,7 @@ standing open flat against the INSIDE wall. The study floor is 360 above the law
 `STOREY`) and the garden hedge is 380 tall (`exterior_builder.gd` `HEDGE_HEIGHT`, about line 70), so from
 the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-3/room_a_up_study.png`).
 
-- [ ] **PT20-1 Door swing areas.** In both houses, the trophy shelf next to the trophy room's double doors
+- [x] **PT20-1 Door swing areas.** In both houses, the trophy shelf next to the trophy room's double doors
   overlaps a door when it opens. Move it to a clear wall. Extend the PT19-3 doorway rule to also cover (a)
   the area each door sweeps through as it opens, and (b) the wall area the open door rests against, from
   floor to door height. Nothing may sit or hang there: no shelves, frames, mirrors, lamps or plants. Add
