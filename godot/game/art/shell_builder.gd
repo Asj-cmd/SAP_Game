@@ -17,11 +17,13 @@ extends RefCounted
 ##   outside, roof tile on top, fascia round the roof slab's edge.
 ## - Stair treads: oak tops, painted risers.
 ## - Openings, found as the air under a lintel: a painted casing round both
-##   faces, in the family colour on the outside of an exterior opening, and a
-##   pair of glazed doors standing open flat against the inside wall. Every
+##   faces, in the family colour on the outside of an exterior opening. Every
 ##   opening in the blockout is a full-height 240 x 240 gap, doors and windows
-##   alike (`build_house.gd` `_panels`), so every exterior one is drawn as open
-##   french doors; a sill would show a climb the rules do not have.
+##   alike (`build_house.gd` `_panels`), and every window is a climb or a drop,
+##   so a window (PT20-5) gets a cream sill AT the floor's level through its
+##   reveal with a nose outside (a raised sill would show a climb the rules do
+##   not have), no glass in the opening, and a pair of glazed casements standing
+##   open flat against the OUTSIDE wall. Doors swing (`door_swinger.gd`).
 ## - Skirting along the foot of every interior wall.
 ## - A hipped roof over each house, with an overhang and a soffit. The camera
 ##   never rises above the roof slab (its spring arm collides with the slab), so
@@ -56,6 +58,13 @@ const TINY: float = 0.5
 ## out to its zone edge reaches through an exterior doorway's sill, and at the
 ## same height the two fought there in a sawtooth (P3-2 frames ext_a_east).
 const GROUND_LIFT: float = 1.2
+## PT20-5 window sills: the top over the drawn floor (over the 0.6 floor
+## patches, under any step), the nose's reach past the outside face, its
+## depth, and how far it runs past each outside jamb.
+const SILL_LIP: float = 1.5
+const SILL_NOSE: float = 7.0
+const SILL_THICK: float = 8.0
+const SILL_EAR: float = 4.0
 ## Vertex orders for a quad / triangle whose corners turn counter-clockwise
 ## seen from the front (Godot draws clockwise fronts), and for one that already
 ## turns clockwise.
@@ -479,11 +488,49 @@ func _dress_opening(house: House, lintel: AABB, thin: int, along: int, floor_y: 
 			at[thin] = t0
 			size[thin] = depth
 			_box(house, key, AABB(at, size), false)
-		if exterior and indoor[s] and house != _lot:
-			if not _is_door(mid):
-				_leaves(house, paint, o0, o1, floor_y, head, thin, along, plane, sign)
-			if _shading != null:
-				_shade_opening(o0, o1, along, thin, plane, sign, floor_y, head, mid)
+		if not exterior or house == _lot:
+			continue
+		# PT20-5: a window (every one is a climb or a drop) gets its sill, and its
+		# casements stand open flat against the OUTSIDE wall, so the opening and
+		# the inside wall stay clear.
+		if not indoor[s] and not _is_door(mid):
+			var sill_top: float = _sill(house, lintel, o0, o1, floor_y, thin, along, plane, sign)
+			_leaves(house, paint, o0, o1, sill_top, head, thin, along, plane, sign)
+		if indoor[s] and _shading != null:
+			_shade_opening(o0, o1, along, thin, plane, sign, floor_y, head, mid)
+
+## PT20-5: a window's sill, in the trim's cream. Every window is a full-height
+## climb or drop (`build_house.gd` `_panels`), so its real bottom is the floor:
+## the sill lies through the reveal at the drawn floor's level (SILL_LIP over it,
+## enough to cover the floor finishes), never a step a body would have to climb,
+## and a nose stands out past the outside face and the casing. `plane` / `sign`
+## are the outside face. Returns the sill's top, where the casements stand.
+func _sill(house: House, lintel: AABB, o0: float, o1: float, floor_y: float, thin: int,
+		along: int, plane: float, sign: float) -> float:
+	var drawn: float = floor_y
+	if _skip >= 0 and absf(floor_y - _blockers[_skip].end.y) < TINY:
+		drawn += GROUND_LIFT
+	var top: float = drawn + SILL_LIP
+	# Through the reveal, wall face to wall face.
+	var at: Vector3 = Vector3.ZERO
+	var size: Vector3 = Vector3.ZERO
+	at[along] = o0
+	size[along] = o1 - o0
+	at.y = floor_y - 1.0
+	size.y = top - at.y
+	at[thin] = lintel.position[thin]
+	size[thin] = lintel.size[thin]
+	_box(house, &"trim", AABB(at, size), false)
+	# The nose, out past the casing, a little wider than the opening and its jambs.
+	var ear: float = _theme.casing_width + SILL_EAR
+	at[along] = o0 - ear
+	size[along] = o1 - o0 + ear * 2.0
+	at.y = top - SILL_THICK
+	size.y = SILL_THICK
+	at[thin] = plane if sign > 0.0 else plane - SILL_NOSE
+	size[thin] = SILL_NOSE
+	_box(house, &"trim", AABB(at, size), false)
+	return top
 
 ## PT15-14: the light through an exterior opening, onto the floor of the room on
 ## its `sign` side (RoomShading.window), kept inside that room's footprint.
@@ -501,8 +548,9 @@ func _shade_opening(o0: float, o1: float, along: int, thin: int, plane: float, s
 		room.bounds.size.x, room.bounds.size.z)
 	_shading.window(o0, o1, along, thin, plane, sign, drawn, head, footprint)
 
-## Two glazed door leaves standing open flat against the inside wall, one each
-## side of the opening, hinged at its edges. A leaf that would run into
+## Two glazed leaves standing open flat against the wall on the `sign` side of
+## `plane` (PT20-5: a window's outside face), one each side of the opening,
+## hinged at its edges, from `floor_y` (the sill's top) to the head. A leaf that would run into
 ## anything (a corner, a stair) is left out.
 func _leaves(house: House, paint: StringName, o0: float, o1: float, floor_y: float,
 		head: float, thin: int, along: int, plane: float, sign: float) -> void:
