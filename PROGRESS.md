@@ -39,7 +39,7 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
   - Tick budget: 1v1 0; 3v3 5 of 600 (p99 32.6 ms, at the limit, as in PT20-4); 4v4 12 (not gated).
   - Network all ok: net_smoke 1542 ticks agree, 1500 at 3 % loss.
   - Render: approach 452 / 296,160, railing 390 / 256,733, kitchen B 349 / 196,107, all under the gate.
-- **Left:** nothing for the task. Playtest 20 is done. REVIEW: the paints, the copy count, the bin (DECISIONS). The approach view has 4,000 triangles of headroom under its gate.
+- **Left:** nothing for the task. Playtest 20 is done, and **PLAN.md has no open task left**: the next session has nothing to take until the user or the planner adds tasks. REVIEW: the paints, the copy count, the bin (DECISIONS). The approach view has 4,000 triangles of headroom under its gate.
 
 ## 2026-12-20 — PT20-5 Windows (done)
 - **Which windows:** each house has three exterior window openings, and **every one is a route**: G6 (back hall, west) and G2 (front hall, east) are ground climbs, and U4 (the study, west) is the one-way drop. Every other exterior opening is a door with a swinging leaf. There are no blind windows. So **no glass went into any opening** (the user's rule for when every window is a route). The "plain holes" were these three from outside: a 240 x 240 gap with only a thin family-colour casing, and the glazed leaves on the INSIDE wall, out of sight.
