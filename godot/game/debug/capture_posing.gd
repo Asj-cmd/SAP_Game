@@ -252,13 +252,31 @@ func _pose_screen(screen: String) -> void:
 				# printing timeline that far in, otherwise the finished screen.
 				var a: StringName = main.level.teams[0].id
 				var b: StringName = main.level.teams[1].id if main.level.teams.size() > 1 else a
-				main._results.capture_raids = [
+				# PT20-3: `--capture-raids=N` (2 by default, as in the user's layout; 3 adds
+				# one lost raid; 4 the old set with a drawn raid replayed),
+				# `--capture-family-name=<typed>` names the first family (cut to the
+				# lobby's length, as typing it would be), `--capture-served-by=<name>`.
+				var tps: int = SimWorld.TICKS_PER_SECOND
+				var raid_sets: Dictionary = {
+					2: [{&"raid": 1, &"winner": a, &"margin": 7, &"banked": {a: 7, b: 0}, &"ticks": 69 * tps},
+						{&"raid": 2, &"winner": a, &"margin": 7, &"banked": {a: 7, b: 0}, &"ticks": 58 * tps}],
+					3: [{&"raid": 1, &"winner": a, &"margin": 2, &"banked": {a: 5, b: 3}, &"ticks": 152 * tps},
+						{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}, &"ticks": 171 * tps},
+						{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}, &"ticks": 98 * tps}],
 					# PT19-8: each with its playing time (a draw runs the full 3:00).
-					{&"raid": 1, &"winner": a, &"margin": 2, &"banked": {a: 5, b: 3}, &"ticks": 152 * SimWorld.TICKS_PER_SECOND},
-					{&"raid": 2, &"winner": &"", &"margin": 0, &"banked": {a: 4, b: 4}, &"ticks": 180 * SimWorld.TICKS_PER_SECOND},
-					{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}, &"ticks": 171 * SimWorld.TICKS_PER_SECOND},
-					{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}, &"ticks": 98 * SimWorld.TICKS_PER_SECOND},
-				]
+					4: [{&"raid": 1, &"winner": a, &"margin": 2, &"banked": {a: 5, b: 3}, &"ticks": 152 * tps},
+						{&"raid": 2, &"winner": &"", &"margin": 0, &"banked": {a: 4, b: 4}, &"ticks": 180 * tps},
+						{&"raid": 2, &"winner": b, &"margin": 1, &"banked": {a: 3, b: 4}, &"ticks": 171 * tps},
+						{&"raid": 3, &"winner": a, &"margin": 4, &"banked": {a: 6, b: 2}, &"ticks": 98 * tps}],
+				}
+				var raid_count: int = clampi(int(main._argument("--capture-raids=", "2")), 2, 4)
+				var picked: Array[Dictionary] = []
+				picked.assign(raid_sets[raid_count])
+				main._results.capture_raids = picked
+				var typed_family: String = main._argument("--capture-family-name=", "")
+				if typed_family != "":
+					FamilyNames.set_typed(a, typed_family)
+				main._results.capture_served_by = main._argument("--capture-served-by=", "")
 				# PT15-4: sample counts per seat (both families' in seat order) so the
 				# table, the MVP and the record line are full.
 				var sample := func(busts: int, caught: int, rescues: int, stashed: int, jail_s: int,

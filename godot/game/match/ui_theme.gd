@@ -51,6 +51,10 @@ const OPEN_RISE: float = 12.0
 ## fonts folder, unused; point this back at it to undo.
 const DISPLAY_FONT_PATH: String = "res://art/ui/fonts/LilitaOne-Regular.ttf"
 const BODY_FONT_PATH: String = "res://art/ui/fonts/Inter-Variable.ttf"
+## PT20-3 (REVIEW): Courier Prime, the results receipt's typewriter-like till print
+## only (not the menus or HUD).
+const MONO_FONT_PATH: String = "res://art/ui/fonts/CourierPrime-Regular.ttf"
+const MONO_BOLD_PATH: String = "res://art/ui/fonts/CourierPrime-Bold.ttf"
 const ICON_DIR: String = "res://art/ui/icons/"
 
 ## Type variations, set through `theme_type_variation`.
@@ -109,6 +113,20 @@ static func body_bold() -> Font:
 	if _body_bold == null:
 		_body_bold = _weighted(_load_font(BODY_FONT_PATH), 650)
 	return _body_bold
+
+static var _mono: Font = null
+static var _mono_bold: Font = null
+
+## The receipt's monospaced font (PT20-3).
+static func mono_font() -> Font:
+	if _mono == null:
+		_mono = _load_font(MONO_FONT_PATH)
+	return _mono
+
+static func mono_bold() -> Font:
+	if _mono_bold == null:
+		_mono_bold = _load_font(MONO_BOLD_PATH)
+	return _mono_bold
 
 ## A HUD icon from `art/ui/icons/`, or null when the file is missing (art stays optional).
 static func icon(name: String) -> Texture2D:
@@ -597,8 +615,10 @@ static func word_art(label: Label, tilt_deg: float = WORD_ART_TILT_DEG, outline_
 ## The rubber stamp (PT7-6): `label` in red-brown ink inside a STAMP_BORDER box,
 ## tilted STAMP_TILT_DEG, a little see-through, `width` wide. Returns a plain holder
 ## to add to a container in the label's place (a container would reset the tilt);
-## the holder asks for the stamp's height plus room for the tilt.
-static func stamp(label: Label, width: float, tilt_deg: float = STAMP_TILT_DEG) -> Control:
+## the holder asks for the stamp's height plus room for the tilt. PT20-3: a
+## `reserve` of 0 or more makes the holder exactly that tall instead, the stamp
+## centred on it and overlapping what is above and below (a stamp over a gap).
+static func stamp(label: Label, width: float, tilt_deg: float = STAMP_TILT_DEG, reserve: float = -1.0) -> Control:
 	label.add_theme_color_override("font_color", STAMP_INK)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -617,6 +637,11 @@ static func stamp(label: Label, width: float, tilt_deg: float = STAMP_TILT_DEG) 
 		var need: Vector2 = panel.get_combined_minimum_size()
 		panel.size = need
 		panel.pivot_offset = need * 0.5
+		if reserve >= 0.0:
+			panel.position = Vector2((holder.size.x - need.x) * 0.5, (reserve - need.y) * 0.5)
+			if not is_equal_approx(holder.custom_minimum_size.y, reserve):
+				holder.custom_minimum_size = Vector2(0.0, reserve)
+			return
 		panel.position = Vector2((holder.size.x - need.x) * 0.5, rise)
 		var tall: float = need.y + rise * 2.0
 		if not is_equal_approx(holder.custom_minimum_size.y, tall):

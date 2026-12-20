@@ -65,6 +65,7 @@ Bowlby One by Vernon Adams (github.com/google/fonts, ofl/bowlbyone), SIL Open Fo
 Titan One by Rodrigo Fuenzalida (github.com/google/fonts, ofl/titanone), SIL Open Font License 1.1.
 Anton by Vernon Adams and the Anton Project Authors (github.com/googlefonts/AntonFont), SIL Open Font License 1.1.
 Inter by Rasmus Andersson and the Inter Project Authors (github.com/rsms/inter), SIL Open Font License 1.1.
+Courier Prime by Alan Dague-Greene and the Courier Prime Project Authors (github.com/quoteunquoteapps/CourierPrime), SIL Open Font License 1.1.
 The licence texts ship with the game (art/ui/fonts/*-OFL.txt).
 Interface icons: Game Icons by Kenney (kenney.nl), CC0 1.0.
 The app icon and the start-up splash: our own.
