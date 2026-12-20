@@ -2,6 +2,32 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-19 — PT19-12 Speed check and full audit (done)
+- **FPS** (`render_stats.mjs`, windowed, GT 730M, 120 timed frames, median; two runs per preset, the street at Low three; ms -> FPS). Reference = PT18-9's "after" table. The street had no earlier Low number (PT19-2 wrote no "before"); its newest High reference is PT15-13's 344 draws / 217k tris with no frame time.
+
+  | View | Preset | Reference: frame ms / GPU ms / draws / tris | Now: frame ms (FPS) / GPU ms / draws / tris |
+  |---|---|---|---|
+  | approach_from_south | Low | 8.1 / 5.2 / 240 / 170k | 8.0-8.4 (119-125) / 5.0 / 236 / 160k |
+  | room_a_gf_kitchen | Low | 9.0-9.2 / 6.2 / 189 / 132k | 9.0 (111) / 6.1 / 196 / 127k |
+  | room_a_up_bedroom | Low | 8.8 / 5.9-6.0 / 191 / 135k | 8.7 (115) / 5.9 / 202 / 132k |
+  | room_b_gf_kitchen | Low | 9.1 / 6.2 / 191 / 133k | 9.0 (111) / 6.1 / 196 / 128k |
+  | ext_street_along | Low | none | 8.4 (119; one run 10.1 with p95 16.0, a hitch) / 5.4-5.5 / 236 / 166k |
+  | approach_from_south | High | 10.6 / 7.6 / 451 / 293k | 10.3 (97) / 7.4 / 431 / 289k |
+  | room_a_gf_kitchen | High | 12.5 / 9.6 / 350 / 210k | 12.3 (81) / 9.4-9.5 / 347 / 204k |
+  | room_a_up_bedroom | High | 12.0 / 9.2 / 351 / 213k | 12.0-12.2 (83) / 9.1 / 354 / 210k |
+  | room_b_gf_kitchen | High | 12.6 / 9.7 / 350 / 211k | 12.4 (81) / 9.5 / 346 / 206k |
+  | ext_street_along | High | 344 draws / 217k (PT15-13) | 10.8-10.9 (92) / 7.9 / 366 / 264k |
+
+  **Low is not below PT18-9 anywhere** (-0.2 to +0.3 ms, inside the 0.5 ms noise line), so no Low cut, LOD or material change was made. The street at Low (8.4 ms) is cheaper than every room view. High: the kitchens and bedroom stay over the 9 ms per-view GPU budget (9.1-9.5) as since PT18-8 (not gated, not raised).
+- **Clip audit, first run** (three runs, under 10 minutes each): props 0, doors 0, lineup 0, **bundles 14, bodies 36** (PT18-2's leftovers, unchanged since).
+- **Fix: the drawn body's wall nudge** (`ContactShadows.body_reach`, presentation only). The 28 arm-reach findings (an arm 2-13 cm into a counter end or a jamb) came from the nudge probing 8 fixed directions from the chest and the waist: a jamb corner or counter end between two probes was never met. Now every blocker spanning the waist to the chest is met at its nearest point and the pose's 16-point outline is pushed back until it clears the line square to that point, which clears the whole box, face or corner (DECISIONS). New read-only `WorldCollisionDef.blockers_near` (the broadphase) for it. Cheaper than the probes: the bodies section ran 117 s instead of 200. **Bodies 36 -> 11**; props re-run 0 (it uses the same nudge); ending 4v4 **0** (128 samples), 2v2 **0** (68 samples). No sim, collision, content or test change; `match_status_test`'s `wall_nudge` cases test the old, unchanged PT9-2 function.
+- **Left for the user** (25 findings, each tried or reasoned, DECISIONS):
+  - 3 body lines where the pose is wider than the space between two blockers, so pushing off one puts it into the other: dad crouch_idle by the counter at House A (2090, 1431), 5.3 cm; dad and mom emote_shrug at (5190, 2290) by a counter end, 6.0 / 3.2 cm. Only splitting the overlap would shrink these, never to 0.
+  - 8 head-room lines: mom crouch-walking (103 tall at her stride's peak) on the tall tops at (420-540, 910, 1300-1340), where the upstairs ceiling leaves 90: her head goes 12.9 cm into it. Needs a lower crouch-walk for her (an animation re-bake) or squashing the figure under low ceilings; not tried (risk to every crouch for one spot a body rarely reaches).
+  - 14 bundle lines: a thrown bundle falling past a landing's edge down a stairwell (23.9 cm), down House B's outside wall from an upstairs window (28-48), under a door head upstairs (11.1). The drawn bundle has no side to be pushed to as it falls past an edge; a sim radius would change the bot match.
+- **Verify** (full, once): **healthy**. Every suite at its count (match_status 1196, match_level 134, player_settings 454); symmetry 190/190; bot match identical (3v3 team_b 49 captures / 433 s; 1v1 team_b 9 / 382 s); tick budget 1v1 0, 3v3 4 of 600 (p99 32.6 ms), 4v4 13 (not gated); network all ok (net_smoke 1556 ticks agree, 3 % loss 1504); render approach 431 / 288,914, railing 381 / 269,379, kitchen B 346 / 205,748, all under the gate.
+- **Left:** the 25 findings above; the new nudge has not been looked at in play (not a picture task). **Every PT19 task is now done**; the open PLAN lines left are backlog or user-deferred.
+
 ## 2026-12-19 — PT19-11 Credits for the new models (done)
 - **ASSETS.md:** all 20 Sketchfab rows checked against the plan's list (title, author, link): 20 of 20 exact; nothing to fix. Shrub 03, Shrub Sorrel 01, Planter Pot Clay are the only other PT19 third-party rows (the splash is our own).
 - **CREDITS.md:** the 20 models appended under "Models under CC BY 4.0" in the plan's order, PT18-10's format (`"Title" by Author - link - Licensed under CC BY 4.0`), with "(modified: ...)" on the 11 that were changed beyond scaling/decimation/atlasing (doors pack, dryer, mirror, toaster, wheelie bin, mailbox, coins, cardboard boxes, maple tree, low-poly tree, car; list in DECISIONS). The three Poly Haven pieces added to the Poly Haven CC0 furniture line.

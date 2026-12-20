@@ -1597,7 +1597,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     the mailbox's text, the doors pack split into separate doors). Check the credits screen still fits and
     scrolls at 1366x768.
 
-- [ ] **PT19-12 Speed check and full audit.** Re-measure FPS on the High and Low presets in the busiest room
+- [x] **PT19-12 Speed check and full audit.** *(Done 2026-12-19: Low within 0.3 ms of PT18-9 everywhere, no cut needed; audit props 0, doors 0, lineup 0, ending 0/0, bodies 36 -> 11 (exact per-box wall nudge), bundles 14; the 25 left are listed for the user in PROGRESS.md.)* Re-measure FPS on the High and Low presets in the busiest room
   and on the street. Low must not drop below the PT18-9 numbers. If it does: use LOD, hide small props on
   Low, and share materials. Then run the full clipping audit (doorway zones, resting contact, characters,
   bundles) and fix everything it finds.
