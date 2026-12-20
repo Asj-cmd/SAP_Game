@@ -40,6 +40,8 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		var piece: Node3D = null
 		if not small_props and is_small_decor(placement):
 			continue
+		if placement.model == PATIO:
+			continue # PT20-4: the patio's floor is ExteriorBuilder's (`_patios`)
 		if is_dressing(placement.model):
 			dressing.append(placement)
 			continue
@@ -85,6 +87,9 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		root.add_child(view)
 	_add_dressing(root, dressing, theme, merge, ground_y)
 	return root
+
+## PT20-4: the back patio's floor, a flat marker the furniture never draws.
+const PATIO: StringName = &"patio"
 
 ## PT18-9: the small decor the Low preset leaves out: pieces that block nothing
 ## (placed unfitted by build_house.gd's `_decor`) and that no room needs to be

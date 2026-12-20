@@ -159,6 +159,13 @@ const HOUSE_A_Z: float = 350.0
 const HOUSE_B_X: float = LOT_W - HOUSE_A_X - HOUSE ## 4840
 const HOUSE_B_Z: float = LOT_D - HOUSE_A_Z - HOUSE ## 1280
 const LOT_H: float = ROOF + SLAB
+## PT20-4: the lot reaches this much further out on each garden side (House A's
+## west, House B's east), for the patio under the study window and open lawn
+## beyond it. Added at BOTH ends, so the lot's middle - the point the houses are
+## turned about - and every coordinate inside the old lot stay as they were;
+## the lot runs from -GARDEN_EXTRA to LOT_W + GARDEN_EXTRA. A whole number of
+## cells, so the fill keeps its phase (WORLD_AUTHORING §11).
+const GARDEN_EXTRA: float = 320.0
 
 # ---- P3-8 the boundary fence: the territory line ----
 ## The fence stands on the lot's x midline, the full depth of the lot. Each
@@ -222,7 +229,8 @@ var _count: int = 0
 
 func _initialize() -> void:
 	if not is_equal_approx(fmod(LOT_W, CELL), 0.0) \
-		or not is_equal_approx(fmod(LOT_D, CELL), 0.0):
+		or not is_equal_approx(fmod(LOT_D, CELL), 0.0) \
+		or not is_equal_approx(fmod(GARDEN_EXTRA, CELL), 0.0):
 		printerr("lot %d x %d is not a whole number of %d-unit cells: the turned "
 			% [int(LOT_W), int(LOT_D), int(CELL)]
 			+ "house will be sampled at a different phase and will not match")
@@ -236,7 +244,8 @@ func _initialize() -> void:
 
 	_root = Node3D.new()
 	_root.name = "HouseBlockout"
-	_box("shell", Vector3(LOT_W, LOT_H, LOT_D) * 0.5, Vector3(LOT_W, LOT_H, LOT_D))
+	_box("shell", Vector3(LOT_W, LOT_H, LOT_D) * 0.5,
+		Vector3(LOT_W + GARDEN_EXTRA * 2.0, LOT_H, LOT_D))
 	_terrain()
 
 	_stamp(false, &"team_a", "a")
@@ -250,16 +259,18 @@ func _initialize() -> void:
 	var wrote: int = ResourceSaver.save(scene, path)
 	print("%s: %s" % [path, "written" if wrote == OK else "FAILED (%d)" % wrote])
 	print("lot %d x %d x %d, %d blockers, 4 rooms x 2 floors per house" % [
-		int(LOT_W), int(LOT_D), int(LOT_H), _count])
+		int(LOT_W + GARDEN_EXTRA * 2.0), int(LOT_D), int(LOT_H), _count])
 	quit(0)
 
 # ---- the ground the lot sits on ----
 
 ## Garden at y=300, flat everywhere. Phase 1 has no basement, so unlike the
-## retired three-storey plan this is a plain slab with no holes at all.
+## retired three-storey plan this is a plain slab with no holes at all. PT20-4:
+## one box straight to _solid (it now starts at a negative x, which _slab_at's
+## run sentinel cannot carry).
 func _terrain() -> void:
 	_terrain_slab = true
-	_slab_at(GROUND, Rect2(0.0, 0.0, LOT_W, LOT_D), [] as Array[Rect2], GROUND)
+	_solid(AABB(Vector3(-GARDEN_EXTRA, 0.0, 0.0), Vector3(LOT_W + GARDEN_EXTRA * 2.0, GROUND, LOT_D)))
 	_terrain_slab = false
 
 ## A house-local footprint in lot coordinates, ignoring height.
@@ -278,6 +289,7 @@ func _draw_house() -> void:
 	_back_stair()
 	_furnish()
 	_yard()
+	_patio()
 
 ## PT19-3: an opening a body walks through, `width` across centred on `centre`
 ## along a wall whose middle line is at `wall_at`; `along_x` when the wall runs
@@ -339,7 +351,32 @@ func _doorways_clear() -> bool:
 				prop["box"], rests[hit_prop_rest], _doorway_kinds[owner[hit_prop_rest]],
 				_doorways[owner[hit_prop_rest]]])
 	print("doorways: %d leaf rest strips, %d pieces in one" % [rests.size(), rest_clashes])
-	return clashes == 0 and rest_clashes == 0
+	# PT20-4: nor where a body dropping out of an upstairs window lands
+	# (LevelDef.landing_zone, on the wall's outer side: away from the house's
+	# middle, house-local).
+	var landings: Array[AABB] = []
+	for i: int in _doorways.size():
+		var opening: AABB = _doorways[i]
+		if not LevelDef.is_drop(opening, _doorway_kinds[i], GROUND):
+			continue
+		var thin: int = 0 if opening.size.x < opening.size.z else 2
+		landings.append(LevelDef.landing_zone(opening, GROUND,
+			-1.0 if opening.get_center()[thin] < HOUSE * 0.5 else 1.0))
+	var landing_clashes: int = 0
+	for box: AABB in _furniture:
+		var hit_landing: int = LevelDef.doorway_clash(&"blocker", box, landings)
+		if hit_landing >= 0:
+			landing_clashes += 1
+			push_error("doorway: blocker %s stands in the landing zone %s" % [box, landings[hit_landing]])
+	for prop: Dictionary in _props:
+		var landing_model: StringName = prop["model"]
+		var hit_prop_landing: int = LevelDef.doorway_clash(landing_model, prop["box"], landings)
+		if hit_prop_landing >= 0:
+			landing_clashes += 1
+			push_error("doorway: %s %s stands in the landing zone %s" % [landing_model, prop["box"],
+				landings[hit_prop_landing]])
+	print("doorways: %d landing zones, %d pieces in one" % [landings.size(), landing_clashes])
+	return clashes == 0 and rest_clashes == 0 and landing_clashes == 0
 
 ## P3-8. Outside the north wall: a platform at upper-floor height in front of
 ## the Landing B door, and twelve steps down from it running east along the
@@ -375,6 +412,46 @@ func _yard() -> void:
 	_yard_piece(&"yard_shed", Rect2(100.0, 2900.0, 240.0, 180.0), g, TALL, FACE_E)
 	# The front garden's east corner, by the street railings.
 	_yard_piece(&"yard_bin", Rect2(2300.0, -230.0, 120.0, 120.0), g, TOP, FACE_N)
+
+# ---- PT20-4 the back patio, under the study's window (U4) ----
+#
+# The study is upstairs, so a patio level with its window cannot be built (and
+# a balcony would block the escape drop): the patio lies on the lawn right under
+# the window, where the drop lands, PATIO_RISE proud of the lawn, which is its
+# one step down. House-local: west of the west wall (x < 0), in the strip the
+# lot gained (GARDEN_EXTRA). The window's landing zone (LevelDef.landing_zone,
+# z 350-710 out to x -200) stays clear: the table set stands north of it, the
+# pot and the lantern south of it.
+const PATIO_DEPTH: float = 300.0
+const PATIO_Z0: float = 150.0
+const PATIO_Z1: float = 990.0
+## The patio's slabs over the lawn (drawn only; the sim's ground stays flat).
+const PATIO_RISE: float = 6.0
+## The table and chairs: one TOP blocker (a table is a 120 surface, §12),
+## 120 clear of the wall like every free-standing piece.
+const PATIO_SET: Rect2 = Rect2(-270.0, 760.0, 100.0, 200.0)
+## The lantern's bottom over the lawn, beside the window's landing zone.
+const LANTERN_UP: float = 190.0
+const LANTERN_Z: float = 300.0
+const LANTERN_OUT: float = 12.6 ## half the model's 25.2 depth: its back on the wall
+
+func _patio() -> void:
+	var g: float = GROUND
+	# The floor: flat, drawn by ExteriorBuilder from this box (no collision).
+	_lay(&"patio", Vector3(-PATIO_DEPTH * 0.5, g, (PATIO_Z0 + PATIO_Z1) * 0.5),
+		Vector2(PATIO_DEPTH, PATIO_Z1 - PATIO_Z0), PATIO_RISE, FACE_W)
+	# The set: its blocker from the lawn, its drawing from the slabs' top, so
+	# its feet stand on the paving and the table top is still at TOP.
+	_furniture.append(AABB(Vector3(PATIO_SET.position.x, g, PATIO_SET.position.y),
+		Vector3(PATIO_SET.size.x, TOP, PATIO_SET.size.y)))
+	_props.append({"model": &"patio_set", "face": FACE_N, "fit": true,
+		"box": AABB(Vector3(PATIO_SET.position.x, g + PATIO_RISE, PATIO_SET.position.y),
+			Vector3(PATIO_SET.size.x, TOP - PATIO_RISE, PATIO_SET.size.y))})
+	# A potted shrub by the wall at the south end, the same pot as the front door's.
+	_decor(&"planter_pot", Vector3(-45.0, g + PATIO_RISE, 215.0), FACE_W)
+	_decor(&"shrub_potted", Vector3(-45.0, g + PATIO_RISE + 18.0, 215.0), FACE_W)
+	# The lantern on the wall beside the window, over the patio.
+	_decor(&"wall_lantern", Vector3(-LANTERN_OUT, g + LANTERN_UP, LANTERN_Z), FACE_W, true)
 
 func _yard_piece(slot: StringName, rect: Rect2, base: float, height: float, face: float) -> void:
 	var box: AABB = AABB(Vector3(rect.position.x, base, rect.position.y),
@@ -1168,13 +1245,14 @@ func _outdoors() -> void:
 	var high: float = LOT_H - GROUND
 	var midline: float = LOT_W * 0.5
 	for turned: bool in [false, true]:
-		var from_x: float = midline if turned else 0.0
+		var from_x: float = midline if turned else -GARDEN_EXTRA
 		# Priority 0: the yard WRAPS the house, so every room overlaps it.
 		# Rooms win, and the yard is only what is left over outside them. The
-		# two yards touch on the midline and do not overlap.
+		# two yards touch on the midline and do not overlap. PT20-4: each runs
+		# out to its own garden edge.
 		_zone(&"yard_b" if turned else &"yard_a", ZoneDef.Role.HOME,
 			&"team_b" if turned else &"team_a", 0,
-			AABB(Vector3(from_x, GROUND, 0.0), Vector3(midline, high, LOT_D)), true)
+			AABB(Vector3(from_x, GROUND, 0.0), Vector3(midline + GARDEN_EXTRA, high, LOT_D)), true)
 	_fence(midline)
 
 ## The boundary fence: solid along the midline except the main gate in the

@@ -294,6 +294,20 @@ func _prop_doorways(pieces: Array[Dictionary]) -> void:
 				_find(piece["name"], under.get_center(), piece["kind"], "leaf-rest-%s[%s..%s]" % [
 					_level.level.doorway_kinds[owner[r]], _xyz(rests[r].position), _xyz(rests[r].end)], deep)
 	print("props: %d pieces checked against %d leaf rest strips" % [checked, rests.size()])
+	# PT20-4: nor where a body dropping out of an upstairs window lands
+	# (LevelDef.landing_zones: under the window's outside face, ground to head).
+	var landings: Array[AABB] = _level.level.landing_zones()
+	for piece: Dictionary in pieces:
+		if FLAT.has(piece["kind"]):
+			continue
+		var shown: AABB = piece["box"]
+		for l: int in landings.size():
+			var into: AABB = shown.intersection(landings[l])
+			var deepest: float = minf(into.size.x, minf(into.size.y, into.size.z))
+			if shown.intersects(landings[l]) and deepest > PROP_TOL:
+				_find(piece["name"], into.get_center(), piece["kind"], "landing-zone[%s..%s]" % [
+					_xyz(landings[l].position), _xyz(landings[l].end)], deepest)
+	print("props: %d pieces checked against %d landing zones" % [checked, landings.size()])
 
 ## PT20-2: how near (cm, between footprints) two pieces of the same model in one
 ## room may stand before they read as copy-pasted.

@@ -136,6 +136,7 @@ func _build(level: MatchLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D
 		Vector3.BACK, Vector3.RIGHT, _lot.size.y)
 
 	_lot_ground(south, north)
+	_patios()
 	_middle_fence()
 	var streets: Array[Frame] = [south, north]
 	for i: int in streets.size():
@@ -239,6 +240,32 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 					_ground + size * 0.25, z), Vector3(size, size * 0.8, size), Vector3.ZERO, 1,
 					_rng.randf_range(0.85, 1.05))
 				z += _rng.randf_range(55.0, 95.0)
+
+## PT20-4: the back patios under the study windows (build_house `_patio`, one
+## flat `patio` prop per house, its box the patio, its height the slabs' rise).
+## Paving slabs inset in a border of kerb stones whose outer faces are the one
+## step down to the lawn. Drawn only: the sim's ground stays flat.
+const PATIO_BORDER: float = 14.0
+func _patios() -> void:
+	if _level.level == null:
+		return
+	for placement: PropPlacement in _level.level.props:
+		if placement.model != FurnitureDresser.PATIO:
+			continue
+		var box: AABB = placement.box
+		var rise: float = box.size.y
+		var f: Frame = _frame(box.position, Vector3.RIGHT, Vector3.BACK, box.size.x)
+		var a1: float = box.size.x
+		var o1: float = box.size.z
+		var b: float = PATIO_BORDER
+		# The border: the step's faces all round and a strip of top on each side.
+		_box(f, &"ground", &"kerb", 0.0, a1, 0.0, rise, 0.0, o1, F_SIDES)
+		_box(f, &"ground", &"kerb", 0.0, a1, 0.0, rise, 0.0, b, F_UP)
+		_box(f, &"ground", &"kerb", 0.0, a1, 0.0, rise, o1 - b, o1, F_UP)
+		_box(f, &"ground", &"kerb", 0.0, b, 0.0, rise, b, o1 - b, F_UP)
+		_box(f, &"ground", &"kerb", a1 - b, a1, 0.0, rise, b, o1 - b, F_UP)
+		# The slabs, a hair lower than the border so the two never fight.
+		_box(f, &"ground", &"pavement", b, a1 - b, 0.0, rise - 0.3, b, o1 - b, F_UP)
 
 ## The boundary fence between the two yards (P3-8): the territory line. Drawn
 ## from its own collision boxes (tall furniture boxes on the lot's x middle,

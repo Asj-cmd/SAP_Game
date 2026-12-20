@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 141
+const EXPECTED_CHECKS: int = 145
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -267,6 +267,31 @@ func _test_doorway_zones() -> void:
 	var planted: AABB = AABB(zones[0].get_center() - Vector3(20.0, 20.0, 20.0), Vector3(40.0, 40.0, 40.0))
 	_check("doorways/a planted box is seen", LevelDef.doorway_clash(&"blocker", planted, zones), 0)
 	_test_door_leaves(level.level, zones)
+	_test_landing_zones(level.level)
+
+## PT20-4: each house's drop window (the study's U4) has a landing zone on the
+## ground outside it; it lies outdoors, no blocker and no standing prop is in it
+## (the patio's flat floor is), and a box planted in one is seen.
+func _test_landing_zones(def: LevelDef) -> void:
+	var landings: Array[AABB] = def.landing_zones()
+	_check("landing/one zone per house", landings.size(), 2)
+	var indoors: PackedStringArray = PackedStringArray()
+	for landing: AABB in landings:
+		for zone: ZoneDef in def.zones:
+			if not zone.outdoor and zone.bounds.intersects(landing.grow(-1.0)):
+				indoors.append("%s in %s" % [landing, zone.id])
+	_check("landing/zones lie outdoors", ", ".join(indoors), "")
+	var crowded: PackedStringArray = PackedStringArray()
+	for box: AABB in def.furniture:
+		if LevelDef.doorway_clash(&"blocker", box, landings) >= 0:
+			crowded.append("blocker %s" % box)
+	for placement: PropPlacement in def.props:
+		if LevelDef.doorway_clash(placement.model, placement.box, landings) >= 0:
+			crowded.append("%s %s" % [placement.model, placement.box])
+	_check("landing/nothing stands in a landing zone", ", ".join(crowded), "")
+	var dropped: AABB = AABB(landings[0].get_center() - Vector3(30.0, 30.0, 30.0), Vector3(60.0, 60.0, 60.0)) \
+		if not landings.is_empty() else AABB()
+	_check("landing/a table planted in one is seen", LevelDef.doorway_clash(&"patio_set", dropped, landings), 0)
 
 ## PT20-1: (a) a door's leaves (half the opening each, hinged at the jambs at the
 ## wall's middle, opening square to either side) sweep and come to rest inside

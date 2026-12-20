@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/polyhaven/industrial_wall_sconce/gltf/industrial_wall_sconce_1k.gltf",
+  "url": "https://polyhaven.com/a/industrial_wall_sconce",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/wall_sconce.glb",
+    "--units=m",
+    "--max-tris=3000",
+    "--keep-textures",
+    "--atlas"
+  ]
+}

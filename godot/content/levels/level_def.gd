@@ -43,7 +43,7 @@ extends Resource
 ## sweep (the user asked for at least 1.0 m).
 const DOORWAY_CLEAR: float = 125.0
 ## Flat on the floor: a body and a door leaf pass over them (rugs, doormats).
-const DOORWAY_FLAT_KINDS: Array[String] = ["rug", "doormat"]
+const DOORWAY_FLAT_KINDS: Array[String] = ["rug", "doormat", "patio"]
 ## A piece placed by a point (decor kept at its own size) counts this far round.
 const DOORWAY_POINT_REACH: float = 30.0
 
@@ -94,6 +94,63 @@ static func doorway_rest_zones(opening: AABB, kind: StringName) -> Array[AABB]:
 				else opening.end[thin]
 			strips.append(strip)
 	return strips
+
+## PT20-4 (REVIEW): where a body dropping out of an upstairs window lands. On the
+## ground under the opening's OUTSIDE face: the opening's width plus LANDING_SIDE
+## each way along the wall, LANDING_DEPTH out from the face, from the ground up
+## to the opening's head. Like a doorway's clear zone, nothing that stands may be
+## in it (flat things may: rugs, mats, the patio's own floor).
+const LANDING_DEPTH: float = 200.0
+const LANDING_SIDE: float = 60.0
+
+## The landing zone of `opening` on its side `out_sign` (+1 / -1 along the wall's
+## thin axis), down to `ground`.
+static func landing_zone(opening: AABB, ground: float, out_sign: float) -> AABB:
+	var thin: int = 0 if opening.size.x < opening.size.z else 2
+	var along: int = 2 - thin
+	var zone: AABB = opening
+	zone.position[along] -= LANDING_SIDE
+	zone.size[along] += LANDING_SIDE * 2.0
+	zone.position[thin] = opening.end[thin] if out_sign > 0.0 else opening.position[thin] - LANDING_DEPTH
+	zone.size[thin] = LANDING_DEPTH
+	zone.position.y = ground
+	zone.size.y = opening.end.y - ground
+	return zone
+
+## True when `opening` of `kind` is a drop: a walk-through window whose sill
+## stands above `ground` (the study's U4), not a ground-floor climb.
+static func is_drop(opening: AABB, kind: StringName, ground: float) -> bool:
+	return kind == &"window" and opening.position.y > ground + 1.0
+
+## Every drop window's landing zone in this level (lot space). The outside is the
+## side where a point a metre out at the ground lies in no indoor zone; the
+## ground is the lowest outdoor zone's floor.
+func landing_zones() -> Array[AABB]:
+	var ground: float = INF
+	for zone: ZoneDef in zones:
+		if zone.outdoor:
+			ground = minf(ground, zone.bounds.position.y)
+	var found: Array[AABB] = []
+	if is_inf(ground):
+		return found
+	for i: int in doorways.size():
+		var opening: AABB = doorways[i]
+		if not is_drop(opening, doorway_kinds[i], ground):
+			continue
+		var thin: int = 0 if opening.size.x < opening.size.z else 2
+		for out_sign: float in [-1.0, 1.0]:
+			var probe: Vector3 = opening.get_center()
+			probe[thin] += out_sign * (opening.size[thin] * 0.5 + 100.0)
+			probe.y = ground + 10.0
+			var indoors: bool = false
+			for zone: ZoneDef in zones:
+				if not zone.outdoor and zone.bounds.has_point(probe):
+					indoors = true
+					break
+			if not indoors:
+				found.append(landing_zone(opening, ground, out_sign))
+				break
+	return found
 
 ## The index of the first zone `box` goes into (more than a millimetre), or -1.
 ## A flat piece (`model`'s kind in DOORWAY_FLAT_KINDS) never counts; a zero-size
