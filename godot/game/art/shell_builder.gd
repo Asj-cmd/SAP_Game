@@ -520,7 +520,9 @@ func _sill(house: House, lintel: AABB, o0: float, o1: float, floor_y: float, thi
 	size.y = top - at.y
 	at[thin] = lintel.position[thin]
 	size[thin] = lintel.size[thin]
-	_box(house, &"trim", AABB(at, size), false)
+	# Its ends lie on the wall's reveals and its outer face inside the nose.
+	_box(house, &"trim", AABB(at, size), false,
+		face_bit(along, -1.0) | face_bit(along, 1.0) | face_bit(thin, sign))
 	# The nose, out past the casing, a little wider than the opening and its jambs.
 	var ear: float = _theme.casing_width + SILL_EAR
 	at[along] = o0 - ear
@@ -529,7 +531,8 @@ func _sill(house: House, lintel: AABB, o0: float, o1: float, floor_y: float, thi
 	size.y = SILL_THICK
 	at[thin] = plane if sign > 0.0 else plane - SILL_NOSE
 	size[thin] = SILL_NOSE
-	_box(house, &"trim", AABB(at, size), false)
+	# Its back lies flat on the brick and the casing's back faces.
+	_box(house, &"trim", AABB(at, size), false, face_bit(thin, -sign))
 	return top
 
 ## PT15-14: the light through an exterior opening, onto the floor of the room on
@@ -897,10 +900,14 @@ func _triangle(house: House, key: StringName, points: Array[Vector3], uvs: Array
 
 ## A small box (trim, casing, leaf). `open_bottom` leaves its underside out
 ## (a skirting board stands on the floor).
-func _box(house: House, key: StringName, box: AABB, open_bottom: bool) -> void:
+## `skip` leaves out more faces, one bit each (`face_bit`), e.g. the ones lying
+## flat on a wall, which would be coplanar with it.
+func _box(house: House, key: StringName, box: AABB, open_bottom: bool, skip: int = 0) -> void:
 	for axis: int in 3:
 		for sign: float in [-1.0, 1.0]:
 			if open_bottom and axis == 1 and sign < 0.0:
+				continue
+			if (skip & face_bit(axis, sign)) != 0:
 				continue
 			var u: int = (axis + 1) % 3
 			var w: int = (axis + 2) % 3
@@ -917,6 +924,10 @@ func _box(house: House, key: StringName, box: AABB, open_bottom: bool) -> void:
 			var normal: Vector3 = Vector3.ZERO
 			normal[axis] = sign
 			_quad(house, key, corners, normal)
+
+## The `_box` skip bit for the face on `axis` facing `sign`.
+static func face_bit(axis: int, sign: float) -> int:
+	return 1 << (axis * 2 + (1 if sign > 0.0 else 0))
 
 func _commit(house: House) -> MeshInstance3D:
 	if house.tools.is_empty():

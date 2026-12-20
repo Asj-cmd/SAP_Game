@@ -4,29 +4,11 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 
 <!-- Planner 2026-12-19: top PROGRESS entry is PT19-12 (not a PT20 picture task): no frames judged, no REDO.
 Briefed PT20-1, PT20-2, PT20-3. Earlier planner notes are in git history. PT20-3 done 2026-12-20: its
-section removed. PT20-4 done 2026-12-20: its section removed. -->
+section removed. PT20-4 done 2026-12-20: its section removed. PT20-5 done 2026-12-20: its section removed. -->
 
 <!-- Planner 2026-12-20: top PROGRESS entry PT20-3; judged receipt_1366.png and receipt_1366_long.png:
 layout line for line, columns straight, long names cut with "…", stamp clear of text, buttons on screen.
 No REDO. Briefed PT20-4, PT20-5, PT20-6 (short: written at the usage wrap-up). -->
-
-## PT20-5 — Windows
-
-**Approach**
-1. Read `shell_builder.gd` (about lines 19-24: exterior openings drawn as open french doors on the inside wall) and `build_house.gd` (`SILL_GROUND`/`SILL_UPPER` about lines 64-65; window openings about 779-802 and 878).
-2. List every exterior opening with `LevelDef.doorway_kinds`. The `window` ones (G2, G6, U4) are climbs. Find which openings the user saw as "plain holes" from outside (the ones with no frame drawn on the outside face).
-3. Every window gets an outside frame and a sill at the opening's real bottom. Never draw a sill higher than the rules allow a climb.
-4. Climb windows: keep the opening fully clear. Move the leaves to the outside wall, swung flat (PT20-1's rest strips count both faces, so no rule change is needed).
-5. Glass only on openings that are not a route. If every window is a route, use frames, sills and open casements only, and say so in PROGRESS.
-6. Both houses, mirrored.
-
-**Already decided:** looks only. No change to collision, zones or routes. Frame and sill use the existing trim and brick materials, no new texture. Log as REVIEW: whether any glass went in.
-
-**Files likely touched:** `godot/game/art/shell_builder.gd`, `godot/tools/build_house.gd`, maybe `godot/game/art/exterior_builder.gd`.
-
-**Done means:** 301 blockers unchanged, zones unchanged, the routes gate passes, the bot match is identical. Clip audit `--only=props` and `--only=doors` both give 0. Full verify once at the end. **Pictures (one set, at most two redo rounds):** each kind of window (climb window, any non-climb window) from outside and from inside, in both houses from mirrored spots. Each must show a frame and a sill, no bare brick hole, the climb opening clear with its leaves flat on the outside wall, and glass only where there's no route. Save them in `autobuild/slice/pt20/PT20-5/`.
-
-**Do NOT:** change opening sizes, collision or doorway kinds; add a climb; touch the sim.
 
 ## PT20-6 — Street leftovers
 

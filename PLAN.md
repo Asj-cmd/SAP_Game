@@ -1747,7 +1747,7 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   `autobuild/import_asset.mjs` into `res://art/props/polyhaven/`; the plant and the lantern also CC0, Poly
   Haven first. Pictures: the patio from the lawn and from the study window, in both houses.
 
-- [ ] **PT20-5 Windows.** Some windows are plain holes in the brick. Give every window a frame and a sill.
+- [x] **PT20-5 Windows.** Some windows are plain holes in the brick. Give every window a frame and a sill.
   If a window is used for climbing in or out, keep the opening fully clear and add an open casement swung
   flat against the outside wall. If it isn't, add glass. Looks only: no change to collision or routes.
   Plan notes: every opening in the blockout is a full-height 240 x 240 gap, and every exterior one is drawn
