@@ -458,13 +458,14 @@ func _furnish() -> void:
 	# the corner, and the pen round the holding spot with its gate toward the
 	# front-hall door.
 	# PT18-8: two steel shelf units in the old open shelf's box.
+	# PT20-2 (REVIEW): not two of one: steel shelving and a tall utility cupboard.
 	# PT19-4 (REVIEW): one washer and the dryer side by side (it was four slim
 	# front-loaders) under a worktop with an end panel, in the same blocker box.
 	# Each machine keeps its own width-to-height (stretched to half the run they
 	# were twice as wide as tall); the washer is nearer the doors, the bay at the
 	# corner end is open under the worktop.
 	_laundry(Rect2(LOW, 60.0, 110.0, 240.0), g)
-	_run([&"shelf_open", &"shelf_open"] as Array[StringName],
+	_run([&"shelf_open", &"wardrobe"] as Array[StringName],
 		Rect2(790.0, LOW, MID_LOW - 790.0, 70.0), g, TALL, FACE_N)
 	_pen(Rect2(400.0, 400.0, 260.0, 260.0), g, FACE_E)
 
@@ -476,11 +477,12 @@ func _furnish() -> void:
 	_piece(&"bed_double", Rect2(1440.0, HIGH - 300.0, 240.0, 300.0), u, TOP, FACE_S)
 	# PT19-4: a UNIT_GAP between the two wardrobes and between the two cabinets
 	# (butted, one read as overlapping the other).
-	_run([&"wardrobe", &"wardrobe"] as Array[StringName],
+	# PT20-2 (REVIEW): a wardrobe and a tall display shelf, not two wardrobes.
+	_run([&"wardrobe", &"bookcase"] as Array[StringName],
 		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W, UNIT_GAP)
 	# PT18-8: the chest is two drawer cabinets in the old box.
-	_run([&"dresser", &"dresser"] as Array[StringName],
-		Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E, UNIT_GAP)
+	# PT20-2 (REVIEW): one long chest of drawers over the same box.
+	_piece(&"dresser", Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
 	# PT19-2 (REVIEW): a nightstand either side of the bed, flush on the north
 	# wall, 1 cm off the bed's box, a table lamp on each (the chest's lamp moved
@@ -494,8 +496,10 @@ func _furnish() -> void:
 	# PT18-8: two office desks side by side in the old desk's box; the screen
 	# and an office chair (inside the box, under the top) at the east one, the
 	# lamp on the west one.
-	_run([&"desk", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
-	_run([&"bookcase", &"bookcase"] as Array[StringName],
+	# PT20-2 (REVIEW): a drawer pedestal (west, the lamp on it) and the desk (east,
+	# the screen and chair), and a bookcase beside open steel shelving, not pairs.
+	_run([&"dresser", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
+	_run([&"bookcase", &"shelf_open"] as Array[StringName],
 		Rect2(LOW, MID_LOW - 70.0, 320.0, 70.0), u, TALL, FACE_S)
 	_piece(&"safe", Rect2(MID_LOW - 140.0, LOW, 140.0, 110.0), u, TOP, FACE_N)
 	_decor(&"screen", Vector3(645.0, u + TOP, LOW + 30.0), FACE_N)

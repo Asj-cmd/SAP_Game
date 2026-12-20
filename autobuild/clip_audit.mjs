@@ -28,6 +28,7 @@ function run(label, argv, seconds) {
   const summary = lines.find((l) => l.startsWith("CLIP_SUMMARY"));
   for (const l of lines) {
     if (l.startsWith("CLIP ") || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION") || l.startsWith("CLIP_PROGRESS")
+        || /^props: .*same-model pairs/.test(l)
         || /SCRIPT ERROR|Parse Error|ERROR:/.test(l)) console.log(l);
   }
   if (!summary) {

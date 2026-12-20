@@ -228,6 +228,7 @@ func _check_props() -> void:
 	_prop_pairs(pieces)
 	_prop_floating(pieces)
 	_prop_doorways(pieces)
+	_prop_copies(pieces)
 	_prop_body_space(pieces)
 
 ## PT19-4 `--plant`: proves the resting-contact check sees. The first two
@@ -293,6 +294,61 @@ func _prop_doorways(pieces: Array[Dictionary]) -> void:
 				_find(piece["name"], under.get_center(), piece["kind"], "leaf-rest-%s[%s..%s]" % [
 					_level.level.doorway_kinds[owner[r]], _xyz(rests[r].position), _xyz(rests[r].end)], deep)
 	print("props: %d pieces checked against %d leaf rest strips" % [checked, rests.size()])
+
+## PT20-2: how near (cm, between footprints) two pieces of the same model in one
+## room may stand before they read as copy-pasted.
+const COPY_REACH: float = 100.0
+## PT20-2 (REVIEW): the deliberate sets the copy rule allows: the fitted kitchen
+## units, dining chairs, washer and dryer, and (only in a room with a bed) the
+## matching nightstands and their lamps either side of it.
+const COPY_SETS: Array[StringName] = [&"kitchen_counter", &"kitchen_sink", &"kitchen_stove",
+	&"kitchen_drawers", &"dining_chair", &"washer", &"dryer"]
+const COPY_BED_SETS: Array[StringName] = [&"nightstand", &"table_lamp"]
+
+## PT20-2: no two pieces of the same model (the theme's file when it has one,
+## else the full id: three monstera ids are one model, art/0 and art/1 two)
+## within COPY_REACH of each other, footprint to footprint, in one room (the
+## highest-priority zone over the piece's middle). Rugs count too.
+func _prop_copies(pieces: Array[Dictionary]) -> void:
+	var rooms: Array[int] = []
+	var models: Array[String] = []
+	var bed_rooms: Dictionary = {}
+	for piece: Dictionary in pieces:
+		var placement: PropPlacement = piece["p"]
+		var box: AABB = piece["box"]
+		var at: Vector3 = box.get_center()
+		at.y = box.position.y + 5.0
+		var room: int = -1
+		for z: int in _level.level.zones.size():
+			var zone: ZoneDef = _level.level.zones[z]
+			if zone.bounds.has_point(at) and (room < 0 or zone.priority > _level.level.zones[room].priority):
+				room = z
+		rooms.append(room)
+		models.append(_theme.furniture_models.get(placement.model, String(placement.model)))
+		if String(placement.model).begins_with("bed"):
+			bed_rooms[room] = true
+	var pairs: int = 0
+	var exempt: int = 0
+	for i: int in pieces.size():
+		for j: int in range(i + 1, pieces.size()):
+			if models[i] != models[j] or rooms[i] != rooms[j]:
+				continue
+			var a: AABB = pieces[i]["box"]
+			var b: AABB = pieces[j]["box"]
+			var gap_x: float = maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+			var gap_z: float = maxf(0.0, maxf(a.position.z - b.end.z, b.position.z - a.end.z))
+			var gap: float = Vector2(gap_x, gap_z).length()
+			if gap >= COPY_REACH:
+				continue
+			pairs += 1
+			var model: StringName = (pieces[i]["p"] as PropPlacement).model
+			if COPY_SETS.has(model) or (COPY_BED_SETS.has(model) and bed_rooms.has(rooms[i])):
+				exempt += 1
+				continue
+			_find(pieces[i]["name"], a.get_center(), pieces[i]["kind"], "copy-of[%s, %.0f cm apart]" % [
+				pieces[j]["name"], gap], COPY_REACH - gap)
+	print("props: %d same-model pairs within %.0f cm in one room, %d of them allowed sets" % [
+		pairs, COPY_REACH, exempt])
 
 ## Every blocking piece has its box blocker (build_house.gd's table): fitted,
 ## not dressing. Runs share one box; the pen is several.
