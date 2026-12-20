@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: planner session
+- Doing: planner session ended (exit 0, new commit)
 - Task: PT21-1
 - Model: opus
 - Session: before session 1
-- Usage: 5-hour 57%, weekly 86%
-- Last commit: Plan: PT21-2 keeps the family vault rugs
-- Updated: 2026-12-20T18:18:02.623Z (Sun, Dec 20, 1:18 PM, New York)
+- Usage: 5-hour 64%, weekly 86%
+- Last commit: Brief: PT21-1, PT21-2, PT21-3
+- Updated: 2026-12-20T18:20:21.000Z (Sun, Dec 20, 1:20 PM, New York)
