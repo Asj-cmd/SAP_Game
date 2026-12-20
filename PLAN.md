@@ -1731,14 +1731,15 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   - move the hedge back so there's open lawn beyond. If the hedge is the map edge, move the edge back
     by the patio's depth, or make the patio smaller to fit.
   Keep the doorway clear (doorway rule) and give the furniture collision.
-  Plan notes: the trophy room is upstairs (see the note above the tasks), so a patio level with its
-  doors cannot be built. Build the patio on the lawn directly under the study's window (the one-way drop
-  lands on it; the "one step down" is the patio's own edge to the lawn), put the lantern on the wall beside
-  the window, and move the hedge back so the window looks out over the patio and open lawn. Do NOT build a
-  balcony: it would block the escape drop. Keep the drop's landing spot and the doorway zone clear of the
-  furniture, and check the drop still works (the routes gate, the bots' plans, `tests/match_level_test.gd`).
-  The furniture's collision is level box blockers (art never carries collision); the patio floor is art.
-  Mark it REVIEW in `PROGRESS.md` with the reason, so the user can choose another place. The hedge is in
+  Plan notes: the trophy room is upstairs (see the note above the tasks), so a patio level with its doors
+  cannot be built. Build the patio on the lawn directly under the study's window (the one-way drop lands on
+  it; the "one step down" is the patio's own edge to the lawn), put the lantern on the wall beside the
+  window, and move the hedge back so the window looks out over the patio and open lawn. Do NOT build a
+  balcony: it would block the escape drop. The user approved this placement (2026-12-19). The jump's landing
+  spot is a clear zone like a doorway (the user, 2026-12-19): the table, chairs and plants stay out of it;
+  enforce it where the patio is placed (with the doorway rule) and add it to the clipping audit. Check the
+  drop still works (the routes gate, the bots' plans, `tests/match_level_test.gd`). The furniture's
+  collision is level box blockers (art never carries collision); the patio floor is art. The hedge is in
   `exterior_builder.gd` (`_garden_hedge` and `_hedge`, about lines 150 and 511-535; `HEDGE_IN`,
   `HEDGE_DEPTH`); if it is the map edge, move the edge and its blockers with it, in both houses, and check
   the sim's bounds with the tests. The outdoor table-and-chairs set: find its slug on polyhaven.com
@@ -1749,16 +1750,17 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
 - [ ] **PT20-5 Windows.** Some windows are plain holes in the brick. Give every window a frame and a sill.
   If a window is used for climbing in or out, keep the opening fully clear and add an open casement swung
   flat against the outside wall. If it isn't, add glass. Looks only: no change to collision or routes.
-  Plan notes: every opening in the blockout is a full-height 240 x 240 gap, and every exterior one is
-  drawn as open french doors against the inside wall (`shell_builder.gd` about lines 19-24), on purpose: "a
-  sill would show a climb the rules do not have". First find, from outside, which windows the user sees as
-  plain holes, and which openings are climbs (`LevelDef.doorway_kinds` `window`: G2 and G6 on the ground
-  floor, U4 upstairs; `build_house.gd` about lines 779-802 and 878). A sill must match the opening's real
-  bottom (`SILL_GROUND` and `SILL_UPPER`, `build_house.gd` about lines 64-65, where they apply) and never
-  show a climb the rules do not have. The climb windows' casements move to the outside wall (this also
-  clears the study wall for PT20-1). Glass only where a window is not a route; if every window is a route,
-  say so in `PROGRESS.md`. Collision, zones and routes unchanged (the `verify.mjs` routes gate). Pictures:
-  each kind of window from outside and from inside, in both houses.
+  Plan notes: every opening in the blockout is a full-height 240 x 240 gap, and every exterior one is drawn
+  as open french doors against the inside wall (`shell_builder.gd` about lines 19-24), on purpose: "a sill
+  would show a climb the rules do not have". First find, from outside, which windows the user sees as plain
+  holes, and which openings are climbs (`LevelDef.doorway_kinds` `window`: G2 and G6 on the ground floor, U4
+  upstairs; `build_house.gd` about lines 779-802 and 878). A sill must match the opening's real bottom
+  (`SILL_GROUND` and `SILL_UPPER`, `build_house.gd` about lines 64-65, where they apply) and never show a
+  climb the rules do not have. The climb windows' casements move to the outside wall (this also clears the
+  study wall for PT20-1). Glass only where a window is not a route; if every window is a route, frames,
+  sills and open casements only, no glass (the user approved that, 2026-12-19); say which in `PROGRESS.md`.
+  Collision, zones and routes unchanged (the `verify.mjs` routes gate). Pictures: each kind of window from
+  outside and from inside, in both houses.
 
 - [ ] **PT20-6 Street leftovers.**
   - The old blocky white van and sedan sit next to the new car. Replace them with copies of the new
@@ -1772,15 +1774,18 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   `exterior_builder.gd` about lines 553-600); the near car is `SILVER_CAR`, drawn whole as its own instance
   (`_add_single`; 3,920 triangles, and every cut lost its tyres and glass), so each copy costs that much:
   check `autobuild/render_budget.json` and thin the far copies with Godot's mesh LODs as the near one does.
-  The paint: `car_paint` surfaces get a gloss material (about lines 678-704 and 800-816); find why the
-  silver car reads flat white and give every copy a glossy, slightly metallic paint, one shared material per
-  colour. The "blocky green bin by the fence" is probably a garden's Kenney compost bin (on the "Still
-  low-poly" list); the wheelie bin is `BIN_MODEL` (`_wheelie_bin`, about line 895). The last step: the full
-  clipping audit (doorway zones, swing and rest areas, copies, resting contact, characters, bundles) and the
-  FPS check on High and Low (the busiest room and the street, `godot/tools/perf_probe.gd` against
-  `autobuild/render_budget.json`); Low must not fall below PT19-12's numbers in `PROGRESS.md`. Fix what it
-  finds, or list for the user in `PROGRESS.md` what cannot be fixed. Pictures: the street from PT19-2's
-  camera spot, plus close-ups of the car paint and the green bin.
+  If the extra cars push FPS below the limit, use 2 copies instead of 4 and the lowest LOD for the far ones
+  (the user, 2026-12-19). The paint: `car_paint` surfaces get a gloss material (about lines 678-704 and
+  800-816); find why the silver car reads flat white and give every copy a glossy, slightly metallic paint,
+  one shared material per colour. The "blocky green bin by the fence" is probably a garden's Kenney compost
+  bin (on the "Still low-poly" list); if so, the green wheelie bin still replaces it (the user: many streets
+  use green wheelie bins for garden waste); the wheelie bin is `BIN_MODEL` (`_wheelie_bin`, about line 895).
+  The last step: the full clipping audit (doorway zones, swing and rest areas, the jump landing zone,
+  copies, resting contact, characters, bundles) and the FPS check on High and Low (the busiest room and the
+  street, `godot/tools/perf_probe.gd` against `autobuild/render_budget.json`); Low must not fall below
+  PT19-12's numbers in `PROGRESS.md`. Fix what it finds, or list for the user in `PROGRESS.md` what cannot
+  be fixed. Pictures: the street from PT19-2's camera spot, plus close-ups of the car paint and the green
+  bin.
 
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
