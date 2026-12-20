@@ -72,9 +72,14 @@ const SHOP_SIZE: int = 32
 const STAMP_SIZE: int = 26
 const STAMP_WIDTH: float = 380.0
 const STAMP_TILT_DEG: float = -8.0
-## The gap after TOTAL that the stamp is pressed over (its corners overlap the
-## lines either side).
-const STAMP_GAP: float = 56.0
+## The gap after TOTAL that the stamp is pressed over: the tilted one-line label
+## spans about ±40 px about its centre at -8° (only the box's corners reach the
+## rules either side).
+const STAMP_GAP: float = 82.0
+## The stamp's words on one line: its type shrinks for a long name, to this least.
+const STAMP_SIZE_LEAST: int = 14
+## Courier Prime's advance, a share of the font size.
+const MONO_ADVANCE: float = 0.6
 
 ## The timeline (PT12-3, presentation constants). Seconds.
 const PAPER_SECONDS: float = 0.5
@@ -357,7 +362,9 @@ func _dashed(double: bool = false) -> Control:
 	rule.custom_minimum_size = Vector2(0.0, 12.0)
 	rule.draw.connect(func() -> void:
 		var y: float = rule.size.y * 0.5
-		var ys: Array[float] = [y - 2.0, y + 2.0] if double else [y]
+		var ys: Array[float] = [y]
+		if double:
+			ys = [y - 2.0, y + 2.0]
 		for at: float in ys:
 			rule.draw_dashed_line(Vector2(0.0, at), Vector2(rule.size.x, at), INK, 1.5, 6.0))
 	return rule
@@ -1093,6 +1100,13 @@ func _head_row(row: Dictionary) -> Control:
 			line.add_child(_print(parts[k], _item_size, false))
 	return line
 
+## The stamp's font size for `words`: STAMP_SIZE, or smaller (not under
+## STAMP_SIZE_LEAST) so the words fit the stamp on one line.
+static func stamp_size(words: String) -> int:
+	var room: float = STAMP_WIDTH - 28.0
+	var fits: int = floori(room / (MONO_ADVANCE * maxi(words.length(), 1)))
+	return clampi(fits, STAMP_SIZE_LEAST, STAMP_SIZE)
+
 ## One bill row on the paper (PT20-3): the shop name large and bold, centred; a
 ## rule or double rule drawn dashed across the grid; the head with its colour
 ## squares (`_head_row`); the stamp (UiTheme.stamp, tilted, pressed over STAMP_GAP
@@ -1111,7 +1125,7 @@ func _add_row(row: Dictionary) -> void:
 	elif kind == ROW_HEAD:
 		node = _head_row(row)
 	elif kind == ROW_STAMP:
-		var words: Label = _print(str(row[&"label"]), STAMP_SIZE, true)
+		var words: Label = _print(str(row[&"label"]), stamp_size(str(row[&"label"])), true)
 		_stamp_holder = UiTheme.stamp(words, STAMP_WIDTH, STAMP_TILT_DEG, STAMP_GAP)
 		# Pressed on after printing: over the print it overlaps, not under it.
 		(_stamp_holder.get_child(0) as CanvasItem).z_index = 1

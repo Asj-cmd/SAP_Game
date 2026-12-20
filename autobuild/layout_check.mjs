@@ -2,6 +2,7 @@
 // Runs the game headless with `--layout-report` (godot/game/debug/layout_report.gd)
 // for each size and screen and prints its summary and any flagged line.
 //   node autobuild/layout_check.mjs [--sizes=1366x768,...] [--screens=hud,title,settings,setup,results]
+//     [--capture-raids=4] [--capture-family-name=<typed>] [--capture-served-by=<name>] [--colour-patterns=on]
 // A size "WxH@2" is a Retina stand-in: that many pixels at a screen scale of 2.
 import { spawnSync } from "node:child_process";
 
@@ -26,6 +27,11 @@ for (const size of sizes) {
     if (scale) game.push(`--ui-scale=${scale}`);
     // PT16-6: the Mac-only Settings rows, on any machine.
     if (process.argv.includes("--show-mac-settings")) game.push("--show-mac-settings");
+    // PT20-3: the receipt's worst case (`--capture-raids=4`, `--capture-family-name=...`,
+    // `--colour-patterns=on`) passes through to the game.
+    for (const a of process.argv) {
+      if (/^--(capture-raids|capture-family-name|capture-served-by|colour-patterns)=/.test(a)) game.push(a);
+    }
     game.push(`--layout-size=${pixels}`);
     const r = spawnSync(GODOT, ["--headless", "--path", "godot", "--", ...game],
       { encoding: "utf8", timeout: 120000, killSignal: "SIGKILL", maxBuffer: 1 << 26 });

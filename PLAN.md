@@ -1672,7 +1672,7 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   audit rule goes in the clip audit, with the allowed sets listed in one place. Pictures: every changed room
   in both houses (PT18-8's camera spots).
 
-- [ ] **PT20-3 Receipt: the simple layout, styled like a real till receipt.** Undo the PT19-8 rearrangement
+- [x] **PT20-3 Receipt: the simple layout, styled like a real till receipt.** Undo the PT19-8 rearrangement
   and use this layout (monospaced; labels on the left, numbers on the right, like a real receipt):
   ```text
                   CASH GRAB
