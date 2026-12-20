@@ -1787,6 +1787,262 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   be fixed. Pictures: the street from PT19-2's camera spot, plus close-ups of the car paint and the green
   bin.
 
+## Playtest 21 (user, 2026-12-20): do these next, in this order
+
+Written from the user's twentieth playtest. **Order: PT21-1 first (it needs the downloaded files), then
+PT21-2 to PT21-10**, which is the order they are listed in below (the loop takes the first open line). The
+task text is the user's; the "Plan notes" under a task were added at the plan update (2026-12-20, quick
+lookups, file:line as of then) and the planner's brief reads the code again. Planner and workers are Opus;
+no task is tagged with a worker model. **Never tick a task the user would still see broken.**
+**Pictures (the user, 2026-12-20):** only PT21-2, PT21-3, PT21-4, PT21-5, PT21-6 and PT21-7 may capture
+them: one set at the end plus up to two redo rounds each (`PROMPT.md` says which views). Where a task
+compares the houses, take the same camera spot in both houses (mirrored), as in PT18-8. Save each task's
+final pictures in `autobuild/slice/pt21/<task id>/` (committed) and list every path in `PROGRESS.md`. Every
+other PT21 task is checked by tests, numbers and the clip audit. Where a task needs tests, add the checks to
+the existing test files and raise their counts in `autobuild/test_baseline.json`. **Refresh the class list
+before each commit**, as in PT18 to PT20: run `"$GODOT_BIN" --headless --path godot --import`, so a new or
+renamed `class_name` is in `godot/.godot/global_script_class_cache.cfg` before the commit. Run the full
+`verify.mjs` once at the end of each task.
+
+**Assets:** CC0 first; CC-BY 4.0 with credit (the 13 new Sketchfab models, the user's choice; PT21-9 has the
+credit lines); log every file in `ASSETS.md`; nothing paid, nothing behind a login (if a source needs one,
+write exact steps in `BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT 730M, High and Low
+presets (PT21-10 measures it). Presentation never writes to the simulation and art never carries collision:
+a model's "collision box" is the level's box blocker for it (`build_house.gd`'s table, WORLD_AUTHORING §6),
+and the only collision changes here are the ones a task names (PT21-2's wardrobe blocker, PT21-4's balcony).
+The characters stay as they are.
+
+- [ ] **PT21-1 Import 13 new models.** In C:\Users\Jampa\Downloads there are 13 .glb files downloaded on 20
+  Dec 2026; some may be named by an ID code. If any are missing, tell me which. Copy them (don't move) into
+  the incoming folder with tidy names. Same import rules as before: textures at most 1024, compressed,
+  real-world scale, one fitted collision box, auto-LOD.
+  The 13 are: antique iron safe, wooden bookcases with books (a pack: split it into separate
+  bookcases), coat stand, desktop computer, reclaimed TV stand, walnut chest of drawers ("Sifonyer"), white
+  3-drawer chest ("Dakota"), grey console ("English Console 02"), filing cabinet (a spare; leave it unused),
+  plastic storage cabinet, wooden hook rack, welcome mat, sliding glass door.
+  The computer's screen shows a Windows desktop: replace it with an original screen, e.g. a family
+  budget spreadsheet titled "THE VAULT".
+  Plan notes: done at the plan update (2026-12-20): all 13 were in Downloads, none missing, and they
+  are copied (the originals left in place) into the git-ignored `autobuild/Incoming/sketchfab21/` as
+  `antique_iron_safe.glb`, `bookcases_pack.glb`, `coat_stand.glb`, `desktop_computer.glb`,
+  `tv_stand_reclaimed.glb`, `chest_sifonyer_walnut.glb`, `chest_dakota_white.glb`,
+  `console_english_grey.glb`, `filing_cabinet_spare.glb`, `storage_cabinet_plastic.glb`,
+  `hook_rack_wooden.glb`, `welcome_mat.glb` and `sliding_glass_door.glb` (each checked to start with the
+  glTF header). Import each with
+  `node autobuild/import_asset.mjs <src> --out=res://art/props/sketchfab/<name>.glb`, as in PT19-1 (1 unit =
+  1 cm; triangle caps with `ModelLod`; badges, logos and lettering painted out). "One fitted collision box"
+  = the level's box blocker sized to the model; the art itself has no collision. Split the bookcase pack
+  into one .glb per bookcase. The new screen is a texture made by a tool (drawn in code, no real software's
+  look or logo). Write each model's triangle count, texture sizes and fitted box in `PROGRESS.md`. Import
+  the spare filing cabinet but place it nowhere. No pictures for this task (the user's list); PT21-2's
+  pictures show the models in place.
+
+- [ ] **PT21-2 Furniture plan, room by room.** Keep every collision box as it is unless a line says
+  otherwise. Each model goes in ONE room only, except the deliberate sets named here. Afterwards no Kenney
+  furniture is left anywhere.
+  - Front Hall: console = grey English Console. Coat stand = the new coat stand. Doormat = welcome mat
+    (also at the back door; a deliberate pair). The mirror and plant stay.
+  - Kitchen: replace the Kenney counters, sink, stove, drawers and island with pieces from the
+    Sketchfab kitchen set already imported (kitchen_set.glb, unused so far), fitted to the same boxes. Where
+    a box can't take a kitchen-set piece without stretching, give that unit the kitchen set's materials
+    (matt doors, stone top, steel handles) so the whole run reads as one kitchen. Put four Poly Haven
+    dining_chair_02 (already imported) round the dining table, as decor.
+  - Back Hall becomes a snug: the sideboard box = reclaimed TV stand, with the flat TV (moved from the
+    study) on top. The tall box keeps the cube display shelves (only here). Coat rack = wooden hook rack.
+    The floor lamp stays.
+  - Laundry/jail: washer, dryer, worktop and basket stay. The run on the south wall = steel shelving
+    plus the grey plastic storage cabinet. The walnut wardrobe leaves this room.
+  - Landing A: the tall box = one bookcase from the new bookcase pack.
+  - Master Bedroom: bed, nightstands and lamps stay. Wardrobe wall = ONE walnut wardrobe, centred,
+    with its blocker shrunk to fit. If the route checks need that wall blocked, stop and tell me rather than
+    filling it with something random. Chest box = walnut Sifonyer chest of drawers, with the mirror, books
+    and plant on or above it.
+  - Both safes (the vaults) = the antique iron safe, with a small family-colour plaque on each so you
+    can tell whose it is.
+  - Study: the desk run = two metal office desks as one long workstation (a deliberate pair, as it was
+    before PT20). The desktop computer and office chair go at the east desk; the Poly Haven arm desk lamp
+    and a few papers at the west desk. The bookcase run = two DIFFERENT bookcases from the new pack (a
+    bookcase wall). The steel shelving leaves the study.
+  - Landing B: the sideboard box = white Dakota chest, with a plant and the table lamp on top.
+  - Plants: the same plant model at most twice per floor. Mix the monstera, potted_plant_04, and the
+    clay pot with shrub_sorrel_01.
+  - Pictures: no picture design twice on the same floor.
+  Picture every room in both houses (same camera spots) and list the paths in PROGRESS.md.
+  Plan notes: the furniture table is `build_house.gd` `_furnish` (`_piece`, `_run`, `_decor`, `_hang`;
+  the PT20-2 changes about lines 547-560); the model behind each furniture id is the theme's map in
+  `art/theme/default_theme.tres` (about lines 715-740: `kitchen_counter`, `kitchen_drawers`, `kitchen_sink`,
+  `kitchen_stove`, `console`, `coat_stand`, `coat_rack`, `doormat`, `rug` and `sideboard` are still Kenney
+  there); `content/levels/house.tres` holds the placements (re-bake it). The kitchen set is
+  `res://art/props/sketchfab/kitchen_set.glb` (only `tests/match_level_test.gd` about line 142 names it).
+  The other Poly Haven pieces named are in `res://art/props/polyhaven/` (`dining_chair_02`,
+  `display_shelves`, `steel_frame_shelves_01`, `metal_office_desk`, `desk_lamp_arm_01`, `potted_plant_04`,
+  `planter_pot_clay`, `shrub_sorrel_01`). The PT20-2 duplicate rule and its allowed sets (add the
+  welcome-mat pair and the study desks), the PT20-1 swing and rest areas and the PT19-3 doorway zones still
+  hold. The wardrobe blocker: shrink it, then run the routes gate and the bots' plans; if they need that
+  wall blocked, put the exact numbers in `BLOCKED.md` for the user, leave that wall as it is now, do the
+  rest, and say so at the top of `PROGRESS.md`. The plaques follow the family colour (and PT19-7's
+  "Colour-blind patterns"). Rugs are furniture too ("no Kenney furniture left"): replace the Kenney rug with
+  a CC0 one or one made from a CC0 texture. Update the "Still low-poly" list in `PROGRESS.md`.
+
+- [ ] **PT21-3 Real doors everywhere, nothing on the outside.** Remove all the flat code-built door and
+  window panels (the green panels swung against the outside walls).
+  - Every full-height climb-through opening, plus the back and side doors, gets the sliding glass
+    door. Make its frame wider than the opening, with both panels slid aside over the wall, so the walkable
+    gap keeps its full current width. No collision on the panels.
+  - The front door keeps the wood double doors.
+  - Interior doors use the wood doors pack, opening INTO rooms and resting against the inside walls
+    (the PT20-1 swing and rest rules apply).
+  - No door or window panel sits on the outside face of any wall.
+  Plan notes: the green casements are drawn by `shell_builder.gd` (PT20-5 stood them against the
+  OUTSIDE wall, about lines 25 and 494-507); the swinging doors are `game/art/door_swinger.gd` (PT19-3:
+  kinds `interior`, `outer`, `front`; `window` skipped). The sliding door model is `sliding_glass_door.glb`
+  from PT21-1. "Slid aside over the wall" means on the INSIDE face (nothing on the outside face). The back
+  and side doors (`outer`) stop swinging; interior doors swing only into a room, so pick the room side for
+  each doorway and keep PT20-1's swing and rest areas clear on that side (the clip audit). Collision, zones
+  and routes unchanged (the `verify.mjs` routes gate). Check the guest sees the same doors.
+
+- [ ] **PT21-4 A real balcony on the study's escape window** (I misread this last round). In both houses,
+  mirrored:
+  - a balcony about 150 deep and a little wider than the opening, with a stone or timber floor and a
+    slim dark metal railing on both sides and the front;
+  - leave an open gap in the front railing where the escape jump goes, so the jump now starts from the
+    balcony edge;
+  - move the outdoor table and two chairs up from the ground patio to one side of the balcony, clear
+    of the jump path, plus a plant and the wall lantern;
+  - the ground patio stays as the back-door patio, with a different seat (a Poly Haven bench or picnic
+    table) so it doesn't repeat the balcony set;
+  - the landing spot below stays a clear zone, and the drop stays one-way (nobody can climb back up
+    via the balcony).
+  Rerun the route checks.
+  Plan notes: this replaces PT20-4's "no balcony" note (the user, 2026-12-20). The patio and the
+  landing zone are in `build_house.gd` (about line 163, PT20-4); the study window is U4 (`build_house.gd`
+  about line 878). The balcony floor, the railings and the balcony furniture are level box blockers (art
+  never carries collision), so this is a level change: the U4 drop starts at the balcony edge, and the
+  routes gate, the bots' plans (`BotDirector`) and `tests/match_level_test.gd` must agree; a test that
+  nobody can get from the ground onto the balcony (it is the study floor's height, 360 above the lawn). The
+  patio's new seat: Poly Haven first (fetch with `node autobuild/fetch_polyhaven.mjs <slug> --res=1k`), CC0.
+  PT20-1's swing and rest rules and PT21-3's sliding door apply at the window. Write a `DECISIONS.md` row
+  that the user replaced PT20-4's "no balcony".
+
+- [ ] **PT21-5 Hedges and shrubs.** The tall hedges look like flat green walls. Make them read as real
+  clipped hedges:
+  - slightly rounded and irregular tops and sides, with a fringe of leafy cards along the top edge and
+    corners;
+  - darker inside shading and soft shadow at the base, gentle colour variation;
+  - collision unchanged.
+  Swap the small dark blobs along the fences for a mix of shrub_03 and shrub_sorrel_01 at varied sizes
+  and rotations. Keep FPS within the limit; use a few hundred leaf cards at most.
+  Plan notes: the hedges are `exterior_builder.gd` `_hedge` (about line 938; `HEDGE_HEIGHT` 380,
+  `HEDGE_DEPTH` 160) with the leaf texture from `tools/make_foliage.gd` (`hedge_leaves.png`); the fence
+  blobs are probably `_blob` (about lines 239 and 1166). `shrub_03` and `shrub_sorrel_01` are in
+  `res://art/props/polyhaven/`. The varied sizes and rotations come from a fixed seed, so both machines and
+  every run look the same.
+
+- [ ] **PT21-6 Light leaks.** Sunlight shows on floors behind closed doors (e.g. the patch on the mat by the
+  closed double doors). Find where the indoor sun patches come from: fake light pools, or the sun not being
+  blocked by walls and roof. Rules:
+  - daylight comes in only through openings that are actually open;
+  - any light pool at a door follows the door and fades as it closes;
+  - walls and roof always block the sun indoors (check the shadow distance, and that thin walls cast
+    shadows from both sides);
+  - lamps give a soft warm glow.
+  Before-and-after pictures of the front hall and back hall.
+  Plan notes: one likely source: `game/art/room_shading.gd` draws "a faint warm patch of sun on the
+  floor inside every exterior opening that faces the sun" (about lines 10-12 and 63), fixed, whatever the
+  door is doing; the doors are `door_swinger.gd` (and PT21-3's sliding doors, which stay open). The sun and
+  its shadows are set up in `game/match/world_backdrop.gd` and `ArtTheme`. Take the "before" pictures at the
+  start of the task. Pictures: the front hall and back hall in both houses, doors shut and open, before and
+  after.
+
+- [ ] **PT21-7 Receipt, simpler.** Same style, less text. Remove NEIGHBOURHOOD BRANCH, SERVED BY, TILL, the
+  flavour sentence ("Paid in full... Reluctantly.") and THANK YOU FOR FEUDING. Drop the detail lines under
+  MVP and Butterfingers. Layout:
+  ```text
+                  CASH GRAB
+      20 DEC 2026  11:46        No. 613174
+      ------------------------------------
+      RAID 1   ORANGE FAMILY    0-7   1:42
+      RAID 2   ORANGE FAMILY    0-7   2:05
+      FEUD TIME                       3:47
+      ====================================
+                         ■ GREEN  ■ ORANGE
+      BUSTS                    9        16
+      RESCUES                  8         9
+      TIME IN JAIL          5:36      1:50
+      ------------------------------------
+      TOTAL BUNDLES            0        14
+      ====================================
+            [ WINNER · ORANGE FAMILY ]
+      MVP ...................... SON (BOT)
+      BUTTERFINGERS ............ DAD (BOT)
+      ------------------------------------
+        NO REFUNDS · NO RETURNS · NO MERCY
+             ||| |||| || ||| ||||
+  ```
+  Plan notes: `game/match/results_panel.gd` (PT20-3's receipt) and `content/words.cfg` (the receipt
+  words about lines 247-253: `receipt_branch`, `receipt_served`, `receipt_till`; remove the unused words
+  too). PT20-3's rules still hold (black ink, the red stamp over the gap after TOTAL, the two team squares,
+  the OFL monospace, the torn edges, "…" for long names, the same width, the buttons unchanged). Pictures:
+  the receipt at 1366x768 and 1920x1080, and once with a long family name and three raids.
+
+- [ ] **PT21-8 Stamp sound.** The WINNER stamp's sound plays early and sounds odd.
+  - Replace it with a firm rubber-stamp thunk with a little paper slap. Use CC0 only, e.g. from
+    Kenney's free "Impact Sounds" pack, or layer two CC0 sounds.
+  - Play it on the exact frame the stamp hits the paper, not when the stamp starts moving, and show
+    the ink and a tiny shake on that same frame.
+  - Check the sync is within one frame, at both 30 and 60 FPS.
+  Plan notes: the cause, found by the lookup: `ResultsPanel._process` (`results_panel.gd` about line
+  1155) emits `sound(&"stamp")` when the stamp STEP STARTS, while the stamp scales down for `STAMP_SECONDS`
+  before it lands (the step is added about line 847, the land is read about line 926). Emit it at the land
+  instead. Kenney's Impact Sounds are already in the git-ignored `autobuild/Incoming/kenney/impact-sounds/`
+  (CC0); log the files used in `ASSETS.md`. The sound is the `stamp` entry in `GameAudio`
+  (`game/audio/game_audio.gd`, a `fixed` sound); keep its level matched. Test with the panel's own clock
+  (`freeze_at` / `state_at`) at 1/30 s and 1/60 s steps: the sound, the ink and the shake fall on the same
+  frame. No pictures (sound): it is checked by the test.
+
+- [ ] **PT21-9 Credits.** Add these to ASSETS.md and the in-game credits (CC BY 4.0, title, author, link):
+  1. "Antique Iron Safe" by pixelgrapher -
+  https://sketchfab.com/3d-models/antique-iron-safe-196cf0d3d5094b50874dbf51064a7d3e
+  2. "Wooden Bookcases with Books" by Matthew Collings -
+  https://sketchfab.com/3d-models/wooden-bookcases-with-books-d0618ac16b2a4a87b9b6c7d5e6765626
+  3. "CC0 - Coat Hanger" by plaggy -
+  https://sketchfab.com/3d-models/cc0-coat-hanger-ac64f37d1ece47f99fe5b50fdba1b1cf
+  4. "Desktop Computer" by Tytan -
+  https://sketchfab.com/3d-models/desktop-computer-561abc2fc95941609fc7bc6f232895c2
+  5. "Reclaimed TV Stand / Furniture" by maxsbond.work -
+  https://sketchfab.com/3d-models/reclaimed-tv-stand-furniture-1fd5aaf7ede3441986d193403aa36893
+  6. "Sifonyer" by Renend Studio -
+  https://sketchfab.com/3d-models/sifonyer-3526287617f649a3ad08ff419d323df4
+  7. "Dakota 3-Drawer Chest / Modern Dresser" by uniboxtrade -
+  https://sketchfab.com/3d-models/dakota-3-drawer-chest-modern-dresser-4083cde90f6747c0bdae03083e32a4cd
+  8. "English Console 02" by Sketch Studio Mex -
+  https://sketchfab.com/3d-models/english-console-02-37ea3878454a427cb9aa825fa507c546
+  9. "File Cabinets-Freepoly.org" by Freepoly.org -
+  https://sketchfab.com/3d-models/file-cabinets-freepolyorg-5baf2ce73afb40dc9d04035f2fbcfa6e (only if used)
+  10. "Plastic Storage Cabinet | Crafted by jerovdl" by Jerovdl -
+  https://sketchfab.com/3d-models/plastic-storage-cabinet-crafted-by-jerovdl-b52d7639719e4b4ab72ec5261d559e51
+  11. "Wooden hook rack" by Sousinho -
+  https://sketchfab.com/3d-models/wooden-hook-rack-b7928bccdd1344b79c0b67e7a9878016
+  12. "Welcome mat" by Rylae Shylna -
+  https://sketchfab.com/3d-models/welcome-mat-3b34ee3787584cb39301384ac45f63a8
+  13. "Sliding Door" by ROY -
+  https://sketchfab.com/3d-models/sliding-door-c8d08012886f49798a0fb5ffbd5b2feb
+  Mark the computer (new screen) and the bookcase pack (split) as "(modified)".
+  Plan notes: as PT19-11: `ASSETS.md`, `CREDITS.md`, `content/credits.md` and the in-game credits
+  screen. The filing cabinet is imported but unused (PT21-1), so it is not credited unless something places
+  it. Any other model a PT21 task changed (for example the safe with its plaque, or the sliding door cut to
+  fit) is marked "(modified)" too. Kenney's impact sounds (PT21-8) and any new Poly Haven piece are CC0:
+  logged in `ASSETS.md`.
+
+- [ ] **PT21-10 Full audit and speed check.** Run the clipping audit (doorways, door swings, landing spot,
+  resting contact, duplicates) and fix everything it finds. Low FPS must not drop below the PT20 numbers.
+  Update the "Still low-poly" list in PROGRESS.md.
+  Plan notes: PT20-6's numbers are at the top of `PROGRESS.md`; measure as there (`render_stats.mjs` /
+  `godot/tools/perf_probe.gd` against `autobuild/render_budget.json`, the busiest rooms and the street, High
+  and Low). If Low drops: LODs, hide small props on Low, share materials. The audit is
+  `autobuild/clip_audit.mjs` with `godot/tools/clip_audit.gd` and must end with zero findings; anything it
+  cannot fix goes to the user as a list in `PROGRESS.md`.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
