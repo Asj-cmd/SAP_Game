@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/tv_stand_reclaimed.glb",
+  "url": "https://sketchfab.com/3d-models/reclaimed-tv-stand-furniture-1fd5aaf7ede3441986d193403aa36893",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/tv_stand_reclaimed.glb",
+    "--max-tris=4000",
+    "--keep-textures"
+  ]
+}

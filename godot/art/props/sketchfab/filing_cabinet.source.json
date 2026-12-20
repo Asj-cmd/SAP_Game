@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/filing_cabinet_spare.glb",
+  "url": "https://sketchfab.com/3d-models/file-cabinets-freepolyorg-5baf2ce73afb40dc9d04035f2fbcfa6e",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/filing_cabinet.glb",
+    "--max-tris=4000",
+    "--keep-textures"
+  ]
+}

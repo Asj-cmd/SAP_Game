@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/sliding_glass_door.glb",
+  "url": "https://sketchfab.com/3d-models/sliding-door-c8d08012886f49798a0fb5ffbd5b2feb",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/sliding_glass_door_frame.glb",
+    "--skip-node=V1_001_0",
+    "--keep-textures"
+  ]
+}

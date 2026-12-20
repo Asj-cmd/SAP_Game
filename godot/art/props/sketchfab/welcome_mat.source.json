@@ -1,0 +1,9 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/welcome_mat.glb",
+  "url": "https://sketchfab.com/3d-models/welcome-mat-3b34ee3787584cb39301384ac45f63a8",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/welcome_mat.glb",
+    "--keep-textures"
+  ]
+}

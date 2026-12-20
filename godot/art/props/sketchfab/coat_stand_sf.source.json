@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/coat_stand.glb",
+  "url": "https://sketchfab.com/3d-models/cc0-coat-hanger-ac64f37d1ece47f99fe5b50fdba1b1cf",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/sketchfab/coat_stand_sf.glb",
+    "--height=182",
+    "--keep-textures"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/chest_sifonyer_walnut.glb",
+  "url": "https://sketchfab.com/3d-models/sifonyer-3526287617f649a3ad08ff419d323df4",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/chest_sifonyer.glb",
+    "--height=85",
+    "--yaw=90",
+    "--atlas",
+    "--keep-textures"
+  ]
+}

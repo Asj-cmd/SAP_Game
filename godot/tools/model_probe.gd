@@ -49,6 +49,11 @@ func _model(path: String) -> void:
 				desc = "%s albedo=%s normal=%s transp=%d scissor=%.2f cull=%d" % [mat.resource_name,
 					mat.albedo_texture != null, mat.normal_texture != null, mat.transparency,
 					mat.alpha_scissor_threshold, mat.cull_mode]
+				if mat.emission_enabled:
+					desc += " emission=%s op=%d energy=%.2f map=%s" % [mat.emission.to_html(false), mat.emission_operator,
+						mat.emission_energy_multiplier, mat.emission_texture != null]
+				if mat.albedo_texture != null:
+					desc += " %dpx" % mat.albedo_texture.get_width()
 			var importer: ImporterMesh = ImporterMesh.new()
 			importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			importer.generate_lods(25.0, 60.0, [])

@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/storage_cabinet_plastic.glb",
+  "url": "https://sketchfab.com/3d-models/plastic-storage-cabinet-crafted-by-jerovdl-b52d7639719e4b4ab72ec5261d559e51",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/storage_cabinet.glb",
+    "--height=180",
+    "--yaw=-90",
+    "--max-tris=4000",
+    "--keep-textures"
+  ]
+}

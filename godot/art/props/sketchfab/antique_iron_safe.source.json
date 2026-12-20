@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/antique_iron_safe.glb",
+  "url": "https://sketchfab.com/3d-models/antique-iron-safe-196cf0d3d5094b50874dbf51064a7d3e",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/antique_iron_safe.glb",
+    "--role=hero",
+    "--keep-textures",
+    "--paint=0.08,0.38,0.14,0.51;0.36,0.415,0.38,0.475"
+  ]
+}

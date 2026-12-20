@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/chest_dakota_white.glb",
+  "url": "https://sketchfab.com/3d-models/dakota-3-drawer-chest-modern-dresser-4083cde90f6747c0bdae03083e32a4cd",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/chest_dakota.glb",
+    "--yaw=180",
+    "--material=Material_0_255:Material_16777215_255",
+    "--keep-textures"
+  ]
+}

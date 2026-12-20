@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/bookcases_pack.glb",
+  "url": "https://sketchfab.com/3d-models/wooden-bookcases-with-books-d0618ac16b2a4a87b9b6c7d5e6765626",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/bookcase_low_victorian.glb",
+    "--node=RootNode/Victorian Bookcase Small",
+    "--yaw=220",
+    "--role=hero",
+    "--keep-textures"
+  ]
+}

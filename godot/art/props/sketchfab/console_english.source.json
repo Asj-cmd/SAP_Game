@@ -1,0 +1,9 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/console_english_grey.glb",
+  "url": "https://sketchfab.com/3d-models/english-console-02-37ea3878454a427cb9aa825fa507c546",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/console_english.glb",
+    "--keep-textures"
+  ]
+}

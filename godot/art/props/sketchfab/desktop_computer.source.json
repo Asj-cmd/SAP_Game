@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/desktop_computer.glb",
+  "url": "https://sketchfab.com/3d-models/desktop-computer-561abc2fc95941609fc7bc6f232895c2",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/desktop_computer.glb",
+    "--units=72",
+    "--keep-textures",
+    "--blit=0.71696,0.019425,0.98999,0.474464,autobuild/art_src/vault_screen.png,-v-u,0.6"
+  ]
+}

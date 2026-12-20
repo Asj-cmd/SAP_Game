@@ -1,0 +1,10 @@
+{
+  "src": "autobuild/Incoming/sketchfab21/hook_rack_wooden.glb",
+  "url": "https://sketchfab.com/3d-models/wooden-hook-rack-b7928bccdd1344b79c0b67e7a9878016",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--out=res://art/props/sketchfab/hook_rack.glb",
+    "--max-tris=1500",
+    "--keep-textures"
+  ]
+}

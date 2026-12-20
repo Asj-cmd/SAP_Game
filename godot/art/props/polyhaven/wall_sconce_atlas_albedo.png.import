@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq60lt0qyt25g"
-path="res://.godot/imported/wall_sconce_atlas_albedo.png-8dbe4c92791aff119bb6d1a20c1483db.ctex"
+path.s3tc="res://.godot/imported/wall_sconce_atlas_albedo.png-8dbe4c92791aff119bb6d1a20c1483db.s3tc.ctex"
+path.etc2="res://.godot/imported/wall_sconce_atlas_albedo.png-8dbe4c92791aff119bb6d1a20c1483db.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "886109bbd1b3b3e238f1e273b1dabfb1"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/polyhaven/wall_sconce_atlas_albedo.png"
-dest_files=["res://.godot/imported/wall_sconce_atlas_albedo.png-8dbe4c92791aff119bb6d1a20c1483db.ctex"]
+dest_files=["res://.godot/imported/wall_sconce_atlas_albedo.png-8dbe4c92791aff119bb6d1a20c1483db.s3tc.ctex", "res://.godot/imported/wall_sconce_atlas_albedo.png-8dbe4c92791aff119bb6d1a20c1483db.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

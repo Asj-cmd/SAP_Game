@@ -50,6 +50,7 @@ extends SceneTree
 ##        --box-slack=<fraction> (decimation's part-loss check, default 0.02)
 ##        --scissor=<material>[:<brightness>][|...] (cut out; with a brightness, the alpha
 ##        is built from the colour map first) --recolour=#from,#top,#bottom,tolerance
+##        PT21-1: --blit=u0,v0,u1,v1,<png>,<axes>[,<glow>] (a new picture on a screen)
 ##
 ## PT9-6: Kenney's newer kits (car kit, city kits) paint a whole model with ONE
 ## material whose texture is a palette of colour swatches (`colormap.png`).
@@ -682,6 +683,8 @@ func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 		into.normal_enabled = true
 		into.normal_texture = _painted(_capped(source.normal_texture), source.resource_name, true)
 		into.normal_scale = source.normal_scale
+	if _opts.has("blit") and colour != null:
+		_blit_screen(into, source.resource_name)
 	into.roughness = clampf(source.roughness, 0.35, 1.0) if source.roughness_texture != null else source.roughness
 	into.metallic = source.metallic if source.metallic_texture == null else minf(source.metallic, 0.2)
 	# glTF doubleSided (thin leaves, cards): drawn from both sides as in the source.
@@ -695,6 +698,82 @@ func _keep_textures(source: BaseMaterial3D, into: StandardMaterial3D) -> void:
 		into.alpha_scissor_threshold = 0.5
 		into.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_notes.append("kept %s's textures (colour%s)" % [into.resource_name, ", normal" if into.normal_enabled else ""])
+
+## PT21-1 `--blit=u0,v0,u1,v1,<png>,<axes>[,<glow>][,<material>]` (with
+## `--keep-textures`): draws a picture into that rect (UV 0..1) of the colour map,
+## e.g. a new picture on a monitor's screen. The normal map is flattened there,
+## and a glow (0..1) adds an emission map that lights only the rect, at that
+## strength (emission colour white, operator multiply). <axes> names the texture
+## direction along the picture's x, then along its y: `+u+v` is the picture as
+## drawn; `-v-u` runs its x along falling v and its y along falling u (a screen
+## mapped on its side). <png> is absolute or relative to the repository root.
+func _blit_screen(into: StandardMaterial3D, material_name: String) -> void:
+	var parts: PackedStringArray = String(_opts["blit"]).split(",")
+	if parts.size() < 5:
+		_notes.append("--blit ignored: wants u0,v0,u1,v1,<png>[,axes][,glow][,material]")
+		return
+	var only: String = parts[7] if parts.size() > 7 else ""
+	if only != "" and only != material_name:
+		return
+	var path: String = parts[4]
+	if path.is_relative_path():
+		path = ProjectSettings.globalize_path("res://").path_join("..").path_join(path).simplify_path()
+	var picture: Image = Image.load_from_file(path)
+	if picture == null or picture.is_empty():
+		_notes.append("--blit ignored: cannot read %s" % path)
+		return
+	picture.convert(Image.FORMAT_RGBA8)
+	var axes: String = parts[5] if parts.size() > 5 and parts[5] != "" else "+u+v"
+	var glow: float = float(parts[6]) if parts.size() > 6 and parts[6] != "" else 0.0
+	var image: Image = into.albedo_texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var w: int = image.get_width()
+	var h: int = image.get_height()
+	var r: Rect2i = Rect2i(Vector2i(int(float(parts[0]) * w), int(float(parts[1]) * h)), Vector2i.ZERO)
+	r = r.expand(Vector2i(ceili(float(parts[2]) * w), ceili(float(parts[3]) * h))).intersection(Rect2i(0, 0, w, h))
+	if not r.has_area():
+		return
+	# The picture resized to the texels it lands on, then read by nearest pixel.
+	var along_x_u: bool = axes[1] == "u"
+	var along_y_u: bool = axes[3] == "u"
+	picture.resize(r.size.x if along_x_u else r.size.y, r.size.x if along_y_u else r.size.y, Image.INTERPOLATE_LANCZOS)
+	var emission: Image = null
+	if glow > 0.0:
+		emission = Image.create_empty(w, h, false, Image.FORMAT_RGB8)
+		emission.fill(Color.BLACK)
+	for y: int in r.size.y:
+		for x: int in r.size.x:
+			var fu: float = (float(x) + 0.5) / float(r.size.x)
+			var fv: float = (float(y) + 0.5) / float(r.size.y)
+			var px: float = fu if along_x_u else fv
+			var py: float = fu if along_y_u else fv
+			if axes[0] == "-":
+				px = 1.0 - px
+			if axes[2] == "-":
+				py = 1.0 - py
+			var c: Color = picture.get_pixel(clampi(int(px * picture.get_width()), 0, picture.get_width() - 1),
+				clampi(int(py * picture.get_height()), 0, picture.get_height() - 1))
+			image.set_pixel(r.position.x + x, r.position.y + y, Color(c.r, c.g, c.b, 1.0))
+			if emission != null:
+				emission.set_pixel(r.position.x + x, r.position.y + y, Color(c.r * glow, c.g * glow, c.b * glow))
+	into.albedo_texture = ImageTexture.create_from_image(image)
+	if into.normal_texture != null:
+		var flat: Image = into.normal_texture.get_image()
+		if flat.is_compressed():
+			flat.decompress()
+		flat.convert(Image.FORMAT_RGBA8)
+		var k: Vector2 = Vector2(flat.get_size()) / Vector2(w, h)
+		flat.fill_rect(Rect2i(Vector2i(Vector2(r.position) * k), Vector2i((Vector2(r.size) * k).ceil())), Color(0.5, 0.5, 1.0))
+		into.normal_texture = ImageTexture.create_from_image(flat)
+	if emission != null:
+		into.emission_enabled = true
+		into.emission = Color.WHITE
+		into.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		into.emission_texture = ImageTexture.create_from_image(emission)
+	_notes.append("blitted %s into %s (%d x %d texels, axes %s%s)" % [path.get_file(), r, r.size.x, r.size.y, axes,
+		", glow %.2f" % glow if glow > 0.0 else ""])
 
 ## PT18-7 `--atlas` (with `--keep-textures`): every surface into ONE surface and
 ## ONE material (STYLE "Per asset": 1 material, at most 2). Each source
