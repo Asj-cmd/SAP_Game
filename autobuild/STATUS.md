@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 7 ended (exit 0, new commits)
 - Task: PT20-6
 - Model: opus
 - Session: 7
-- Usage: weekly 79%
-- Last commit: PT20-6 (part): far-kerb cars are copies of the Sketchfab car in glossy paints (car_paint shader), House A's compost bin is a green wheelie bin; untested
-- Updated: 2026-12-20T15:23:00.709Z (Sun, Dec 20, 10:23 AM, New York)
+- Usage: 5-hour 34%, weekly 82%
+- Last commit: PT20-6: note that PLAN.md has no open task left
+- Updated: 2026-12-20T16:11:57.023Z (Sun, Dec 20, 11:11 AM, New York)
