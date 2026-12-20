@@ -182,59 +182,77 @@ static func wall_nudge(collision: WorldCollisionDef, chest: Vector3, sim_radius:
 		push -= direction * (drawn_radius - free)
 	return Vector3(clampf(push.x, -cap, cap), 0.0, clampf(push.z, -cap, cap))
 
-## PT18-2: `wall_nudge` for a body whose pose reaches `reach` from its centre
-## line (x to the side, y to the front, z to the back: the clip's, from
-## `clip_reach`), facing `facing` (+z of that basis is the figure's front). In
-## each of eight directions - the four diagonals too, so an OUTER corner (a door
-## jamb's edge, which no axis probe meets) pushes as well - the body reaches
-## the ellipse of those three, never less than `clearance`; the free distance is
-## bisected and the body pushed back by what is missing. Each axis is capped at
-## the widest reach less `sim_radius`. Zero reach = plain `clearance` all round.
-const _REACH_DIRECTIONS: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD,
-	Vector3(0.70710678, 0.0, 0.70710678), Vector3(-0.70710678, 0.0, 0.70710678),
-	Vector3(0.70710678, 0.0, -0.70710678), Vector3(-0.70710678, 0.0, -0.70710678)]
-
-## PT18-2: `wall_reach` for a body whose feet are at `feet` (its centre's x, z),
-## `height` tall, probed at the chest (0.6) and the waist (0.35, which meets a
-## 120 counter the chest probe passes over), the larger push on each axis.
+## PT18-2 / PT19-12: how far to draw a body off the blockers around it, for a
+## pose that reaches `reach` from its centre line (x to the side, y to the
+## front, z to the back: the clip's, from `clip_reach`), facing `facing` (+z of
+## that basis is the figure's front). Feet at `feet` (its centre's x, z),
+## `height` tall. Presentation only.
+##
+## The pose's outline is REACH_POINTS points round the centre, point k at
+## `reach_toward` of its direction (what the clip audit samples), never closer
+## than `clearance`, plus DRESSING_GAP. Every blocker spanning the waist to the
+## chest (0.35 to 0.6 of the height: a 120 counter, a wall, a jamb; not a
+## stair step under the waist) is met at its nearest point to the centre: the
+## box lies wholly beyond the line through that point square to the way to it,
+## so pushing the outline back until its furthest point that way is on the line
+## clears the whole box - a face and an OUTER corner (a jamb's edge, a counter's
+## end) alike. PT18-2 probed eight fixed directions from the chest and the
+## waist instead, and an arm reaching between two of them went 2-13 cm into a
+## counter end or a jamb (28 audit findings). Per axis the largest push each way
+## is kept (two boxes of one wall do not push twice) and the two ways added (a
+## narrow gap cancels out), each capped at the widest reach less `sim_radius`.
+## Zero reach = plain `clearance` all round.
 static func body_reach(collision: WorldCollisionDef, feet: Vector3, height: float, sim_radius: float,
 		reach: Vector3, facing: Basis, clearance: float) -> Vector3:
-	var chest: Vector3 = wall_reach(collision, feet + Vector3.UP * height * 0.6, sim_radius, reach, facing,
-		clearance)
-	var waist: Vector3 = wall_reach(collision, feet + Vector3.UP * height * 0.35, sim_radius, reach, facing,
-		clearance)
-	return Vector3(chest.x if absf(chest.x) >= absf(waist.x) else waist.x, 0.0,
-		chest.z if absf(chest.z) >= absf(waist.z) else waist.z)
+	if collision == null:
+		return Vector3.ZERO
+	var to_world: Basis = facing.orthonormalized()
+	var outline: PackedVector2Array = PackedVector2Array()
+	var widest: float = clearance
+	for k: int in REACH_POINTS:
+		var angle: float = TAU * float(k) / float(REACH_POINTS)
+		var local: Vector3 = Vector3(sin(angle), 0.0, cos(angle))
+		var drawn: float = maxf(reach_toward(reach, local) + DRESSING_GAP, clearance)
+		widest = maxf(widest, drawn)
+		var world: Vector3 = to_world * (local * drawn)
+		outline.append(Vector2(world.x, world.z))
+	var cap: float = widest - sim_radius
+	if cap <= 0.0:
+		return Vector3.ZERO
+	var low: float = feet.y + height * 0.35
+	var high: float = feet.y + height * 0.6
+	var centre: Vector2 = Vector2(feet.x, feet.z)
+	var plus: Vector2 = Vector2.ZERO
+	var minus: Vector2 = Vector2.ZERO
+	for index: int in collision.blockers_near(Vector3(feet.x - widest, low, feet.z - widest),
+			Vector3(feet.x + widest, high, feet.z + widest)):
+		var box: AABB = collision.blockers[index]
+		if box.end.y < low or box.position.y > high:
+			continue
+		var nearest: Vector2 = Vector2(clampf(centre.x, box.position.x, box.end.x),
+			clampf(centre.y, box.position.z, box.end.z))
+		var away: Vector2 = nearest - centre
+		var gap: float = away.length()
+		if gap < 0.001 or gap >= widest:
+			continue
+		var toward: Vector2 = away / gap
+		var furthest: float = 0.0
+		for point: Vector2 in outline:
+			furthest = maxf(furthest, point.dot(toward))
+		if furthest <= gap:
+			continue
+		var push: Vector2 = -toward * (furthest - gap)
+		plus = plus.max(push)
+		minus = minus.min(push)
+	var total: Vector2 = plus + minus
+	return Vector3(clampf(total.x, -cap, cap), 0.0, clampf(total.y, -cap, cap))
+
+## `body_reach`'s outline points; the clip audit samples the same sixteen.
+const REACH_POINTS: int = 16
 
 ## PT18-2: a reaching pose stops this far off a wall face, so the 4 cm picture
 ## frames, the certificate and the coat rack hung flush on it are not brushed.
 const DRESSING_GAP: float = 3.0
-
-static func wall_reach(collision: WorldCollisionDef, chest: Vector3, sim_radius: float,
-		reach: Vector3, facing: Basis, clearance: float) -> Vector3:
-	if collision == null:
-		return Vector3.ZERO
-	var to_body: Basis = facing.orthonormalized().inverse()
-	var widest: float = clearance
-	var push: Vector3 = Vector3.ZERO
-	for direction: Vector3 in _REACH_DIRECTIONS:
-		var drawn: float = maxf(reach_toward(reach, to_body * direction) + DRESSING_GAP, clearance)
-		widest = maxf(widest, drawn)
-		if drawn <= sim_radius or not collision.blocks_segment(chest, chest + direction * drawn):
-			continue
-		var free: float = 0.0
-		var hit: float = drawn
-		for i: int in NUDGE_STEPS:
-			var middle: float = (free + hit) * 0.5
-			if collision.blocks_segment(chest, chest + direction * middle):
-				hit = middle
-			else:
-				free = middle
-		push -= direction * (drawn - free)
-	var cap: float = widest - sim_radius
-	if cap <= 0.0:
-		return Vector3.ZERO
-	return Vector3(clampf(push.x, -cap, cap), 0.0, clampf(push.z, -cap, cap))
 
 ## How far a pose reaching `reach` (side, front, back) reaches along `local`, a
 ## direction in the body's own frame (+z front): the ellipse through them.

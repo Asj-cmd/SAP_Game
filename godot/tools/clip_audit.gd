@@ -1191,7 +1191,7 @@ func _clear(p: Vector3, r: float) -> bool:
 ## Each member's reach (`_profile`) at real spots: flush against each opening's
 ## wall faces, at each jamb's corner, in the opening against a jamb. The drawn
 ## body is the sim centre plus the wall nudge MatchRender gives it
-## (`ContactShadows.wall_reach` with the clip's reach from the table and the
+## (`ContactShadows.body_reach` with the clip's reach from the table and the
 ## body's facing). Per 10 cm band over the knee the body is the ellipse of its
 ## side / front / back reach (16 points round), turned to the facing: 8 facings
 ## for the in-place clips (they can face the wall); for the moving ones the 4

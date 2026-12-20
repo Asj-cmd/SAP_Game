@@ -104,6 +104,12 @@ func blocks_segment(from: Vector3, to: Vector3, radius: float = 0.0) -> bool:
 			return true
 	return false
 
+## The indices into `blockers` of every box that may touch the box from `low` to
+## `high` (a superset: the broadphase's cells). Read-only; for presentation
+## queries such as the drawn body's wall nudge (ContactShadows.body_reach).
+func blockers_near(low: Vector3, high: Vector3) -> PackedInt32Array:
+	return _candidates(low, high, 0.0)
+
 ## How far inside `box` a point is: 0 when outside OR resting exactly on a
 ## face, positive only when strictly within.
 ##
