@@ -5,46 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-19: top PROGRESS entry is PT19-9 (sound, not a picture task): no frames judged, no REDO.
 Briefed PT19-10, PT19-11, PT19-12. Earlier planner notes are in git history. -->
 
-## PT19-10 — Polished boot splash
-
-**Approach**
-1. Read `godot/tools/make_icon.gd` (`_splash_viewport`, `SPLASH` 1920x1080, `SPLASH_SCALE` 1.5: it draws `MainMenu._build_title()` on a flat `MainMenu.LOGO_GREEN` ColorRect) and `godot/tools/make_cash_textures.gd` (`_rosette`, `_rope`, `_engrave`, `_line`, `_hash`: PT17-2's banknote engraving maths).
-2. Add a background generator to `make_icon.gd` (a `_splash_background(size) -> Image` function, per pixel, like `_note_pixel`): LOGO_GREEN base; 2-4 large faint epitrochoid rosettes (copy or share the `_rosette` maths) behind the logo; wavy guilloché bands (`_rope`-style) as a border frame inset from the edges; a subtle low-frequency paper grain; a soft radial vignette. Engraving lines a little lighter/darker than the green (about ±6-10 % value), never competing with the logo.
-3. Put that image as a TextureRect under the logo in the splash SubViewport in place of the flat ColorRect; give the logo sign a soft drop shadow (a blurred darker copy offset a few px, or a dark radial blob behind it) and the tagline under the logo (the menu title already has one; reuse its words from `content/words.cfg`, do not invent a new tagline if one exists).
-4. Render the splash at **2560x1440** (raise `SPLASH`, scale `SPLASH_SCALE` with it so the logo keeps its on-screen size) so it is downscaled, never upscaled, at 1080p and 1440p. Save `res://art/icon/splash.png`; keep it under 1 MB (paper grain low-frequency and few levels so PNG compresses; if still over, drop to RGB8 with quantised grain before dropping resolution).
-5. In `project.godot`, set the boot splash stretch so it fills a 16:9 window without bars (in Godot 4.7 the setting is `application/boot_splash/stretch_mode`; check the name in the engine's docs/`--help`, do not guess). Keep `boot_splash/bg_color` = LOGO_GREEN so any bars match. Keep the frame inset ≥ 5 % so a 16:10 crop does not cut it. Restore `project.godot` after any `--import` (memory: `--import adds MCP autoloads`).
-6. "Same background for any loading screen right after it": run the game once and look at what is shown between the boot splash and the menu. If there is a flat green/blank frame or card there, draw the same `splash` background texture (TextureRect, `STRETCH_KEEP_ASPECT_COVERED`) in it. The match lineup (`game_main.gd` `_warm_during_lineup`, PT6-3) is NOT this loading screen; leave it alone. If nothing shows between the splash and the menu, say so in PROGRESS and change nothing there.
-7. Regenerate the icons too only if the tool forces it; check the icon PNGs are byte-unchanged or visually identical.
-
-**Already decided**
-- Engraving drawn in code (no image downloads, no real currency, no portrait, no numerals or "legal tender" text); same green as `MainMenu.LOGO_GREEN` Color(0.16, 0.38, 0.25).
-- Single PNG at 2560x1440 for every resolution; stretch mode "cover"-style fill, bg_color as the fallback. Log in `DECISIONS.md` as REVIEW: "boot splash background: guilloché/paper/vignette, drawn by make_icon.gd".
-- The menu's own backdrop (`main_menu.gd` vignette around line 290) stays as it is unless step 6 finds a loading card.
-
-**Files likely touched**
-- `godot/tools/make_icon.gd`
-- `godot/art/icon/splash.png` (+ `splash.png.import` if the import changes)
-- `godot/project.godot` (boot splash stretch setting only)
-- maybe `godot/game/match/main_menu.gd` or `godot/game/match/game_main.gd` (only if step 6 finds a loading card)
-- `DECISIONS.md`, `PROGRESS.md`, `ASSETS.md` (one line: splash background is our own, generated)
-
-**Done means**
-- `splash.png` exists, 2560x1440, file size < 1,048,576 bytes (print it).
-- `--check-only` passes on every changed `.gd`.
-- No sim, content or test change, so no new tests; suites at their counts.
-- Full `node autobuild/verify.mjs` ONCE at the end, just before committing: healthy (the known `carry_pose_test` exit crash, rerun alone, is not this task).
-- **Capture set (one set at the end, at most two redo rounds):** saved in `autobuild/slice/pt19/PT19-10/`:
-  - `splash_full.png`: the generated splash itself (copy). Must show: the logo centred with a visible soft shadow, the tagline under it, the rosettes and wavy border frame faint but readable, a paper grain, a darker vignette at the corners, nothing that looks like a real banknote.
-  - `splash_1366.png`, `splash_1920.png`, `splash_2560.png`: the splash scaled as the engine's stretch mode would show it in a 1366x768 / 1920x1080 / 2560x1440 window (make them with Image.resize in the tool, because the screen clamps windows to about 1920x1055). Must show: the frame whole on all four sides, the logo not cut, no blur at 1920 and 2560.
-  - `splash_zoom_corner.png` and `splash_zoom_logo.png` (`tools/crop_frame.gd`, 100 % pixels): fine lines crisp, no banding or jaggies.
-  - `menu_1366.png` (`--capture-screen=menu` at 1366x768): the menu right after the splash; say if the hand-off looks continuous (same green family) and, if step 6 changed a loading card, a frame of that card too.
-  Open each with the Read tool and write what it actually shows in `PROGRESS.md`.
-
-**Do NOT**
-- Do not change the logo, its letters or the menu layout; do not touch the match lineup / loading of matches, `sim/`, `content/` numbers, or the icons' design.
-- No downloaded textures, no real bill images, and nothing copied from real currency (no portraits, seals, serial numbers).
-- No new test files, no sweeps, no render-budget work.
-
 ## PT19-11 — Credits for the new models
 
 **Approach**

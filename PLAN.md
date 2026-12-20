@@ -1539,7 +1539,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     losing focus changes `Engine.max_fps` or the low-processor mode. Make the recovery a pure step with a
     test (in `tests/music_rule_test.gd`), and log the 10-switch test's result in `PROGRESS.md`. No pictures (sound): it is checked by the test and the 10-switch log.
 
-- [ ] **PT19-10 Polished boot splash.** The CASH GRAB logo currently sits on plain green. Make an original
+- [x] **PT19-10 Polished boot splash.** The CASH GRAB logo currently sits on plain green. Make an original
   background in the same green: fine banknote-style guilloché engraving (line rosettes and wavy borders), a
   subtle paper texture, a soft vignette, and a faint frame like a bill's border. No real currency images.
   Logo centred with a soft shadow, tagline underneath. Crisp at 1080p and 1440p, under 1 MB. Use the same
