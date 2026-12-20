@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: No open tasks left
+**State:** running
 
-- Doing: loop ended
-- Task: PT20-6
+- Doing: loop started
+- Task: PT21-1
 - Model: opus
-- Session: 7
-- Usage: 5-hour 34%, weekly 82%
-- Last commit: PT20-6: note that PLAN.md has no open task left
-- Updated: 2026-12-20T16:12:06.199Z (Sun, Dec 20, 11:12 AM, New York)
+- Session: -
+- Usage: 5-hour 57%, weekly 86%
+- Last commit: Plan: PT21-2 keeps the family vault rugs
+- Updated: 2026-12-20T18:17:59.120Z (Sun, Dec 20, 1:17 PM, New York)
