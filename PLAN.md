@@ -1762,7 +1762,7 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   Collision, zones and routes unchanged (the `verify.mjs` routes gate). Pictures: each kind of window from
   outside and from inside, in both houses.
 
-- [ ] **PT20-6 Street leftovers.**
+- [x] **PT20-6 Street leftovers.** *(Done 2026-12-20: six copies of the Sketchfab car (silver near, deep blue / dark green / maroon far) painted by `car_paint.gdshader`, which reads the texture raw (the hinted read came in as sRGB numbers, the cause of the flat white); House A's compost bin is the green wheelie bin. Clip audit props 0, doors 0, lineup 0, ending 0, bundles/bodies 14/11 (PT19-12's); Low FPS not lower. See PROGRESS.md.)*
   - The old blocky white van and sedan sit next to the new car. Replace them with copies of the new
     car in 3–4 colours (deep blue, dark green, silver, maroon).
   - Give the car proper glossy, slightly metallic paint; it currently looks flat white.

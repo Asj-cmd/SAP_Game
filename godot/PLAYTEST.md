@@ -257,11 +257,11 @@ stands in the back hall.
   (code-built; PT19-4). The basket on it is the imported Sketchfab one.
 - **Bedroom / study:** the bed's plinth and the study TV's foot (code-built
   charcoal boxes, PT19-4).
-- **Yards:** House A's shed and compost bin, House B's barbecue, outhouse and
-  planter (Kenney).
-- **Street:** the two cars on the far kerb, a sedan and a van (Kenney; the
-  silver car is the only realistic one); the street sign (Kenney); the
-  fire hydrant and the lamp posts (code-built); the hedges (textured boxes).
+- **Yards:** House A's shed, House B's barbecue, outhouse and planter (Kenney).
+  House A's bin is the green wheelie bin (PT20-6).
+- **Street:** the street sign (Kenney); the fire hydrant and the lamp posts
+  (code-built); the hedges (textured boxes). Every parked car is now the
+  realistic car in its own paint (PT20-6).
 - **Garden trees:** the belts are the low-poly realistic trees; the maple
   stands only at the lane ends and is thin (a sparse young tree even whole).
 - **Ending, losers' kerb:** the sofa, the teddy bear, the open box, the
