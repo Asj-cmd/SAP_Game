@@ -209,15 +209,32 @@ const DRESSING_KINDS: Array[String] = ["art", "clock", "curtains", "portrait", "
 ## a house. Index 0 of each pair is House A (team_a, classic), 1 House B
 ## (team_b, modern). Pictures 0-2 are A's paintings, 3-5 B's photos.
 const ATLAS_PATH: String = "res://art/props/dressing/dressing_atlas.png"
-const ATLAS_SIZE: Vector2i = Vector2i(2048, 1536)
+## PT21-2: 1536 -> 2048 tall, for six more pictures and the rug fabrics.
+const ATLAS_SIZE: Vector2i = Vector2i(2048, 2048)
 const ATLAS_WHITE: Rect2i = Rect2i(1536, 384, 64, 64)
 const ATLAS_PORTRAITS: Array[Rect2i] = [Rect2i(0, 0, 512, 640), Rect2i(512, 0, 512, 640)]
 const ATLAS_CERTIFICATES: Array[Rect2i] = [Rect2i(1024, 0, 512, 384), Rect2i(1536, 0, 512, 384)]
 const ATLAS_CLOCKS: Array[Rect2i] = [Rect2i(1024, 384, 256, 256), Rect2i(1280, 384, 256, 256)]
 const ATLAS_PICTURES: Array[Rect2i] = [Rect2i(0, 640, 512, 384), Rect2i(512, 640, 512, 384),
 	Rect2i(1024, 640, 512, 384), Rect2i(1536, 640, 512, 384), Rect2i(0, 1024, 512, 384),
-	Rect2i(512, 1024, 512, 384)]
-const PICTURES_PER_HOUSE: int = 3
+	Rect2i(512, 1024, 512, 384), Rect2i(1024, 1024, 512, 384), Rect2i(1536, 1024, 512, 384),
+	Rect2i(0, 1408, 512, 384), Rect2i(512, 1408, 512, 384), Rect2i(1024, 1408, 512, 384),
+	Rect2i(1536, 1408, 512, 384)]
+## PT21-2: each house's six pictures, by atlas index (A's painted, B's photos),
+## so no floor shows one twice (build_house hangs at most six on a floor).
+const HOUSE_PICTURES: Array[Array] = [[0, 1, 2, 6, 7, 8], [3, 4, 5, 9, 10, 11]]
+## PT21-2 (REVIEW): the rugs' fields are CC0 Poly Haven fabrics
+## (tools/make_portraits.gd), each region RUG_FABRIC_CM of cloth, so every rug
+## shows its weave at the same scale; RUG_FABRIC picks one per rug variant.
+const ATLAS_RUGS: Array[Rect2i] = [Rect2i(0, 1792, 512, 256), Rect2i(512, 1792, 512, 256),
+	Rect2i(1024, 1792, 512, 256), Rect2i(1536, 1792, 512, 256)]
+const RUG_FABRIC_CM: Vector2 = Vector2(300.0, 150.0)
+## Each fabric's slug (autobuild/Incoming/polyhaven_tex/<slug>/, fetched with
+## autobuild/fetch_texture.mjs), and how many times its real size it is drawn
+## (the jacquards' motifs drawn larger, as a rug's are).
+const RUG_FABRICS: Array[Array] = [["quatrefoil_jacquard_fabric", 2.0], ["wool_boucle", 1.0],
+	["hessian_230", 1.0], ["floral_jacquard", 2.0]]
+const RUG_FABRIC: Array[int] = [0, 1, 2, 3, 2, 0]
 ## Rug variants: [field, border] colour names. `family` = the family's main / dark.
 const RUGS: Array[Array] = [[&"rust", &"cream"], [&"navy", &"linen"], [&"sage", &"cream"],
 	[&"ochre", &"rust"], [&"slate", &"linen"], [&"rose", &"plum"]]
@@ -320,7 +337,8 @@ static func _dress(into: DressingMesh, placement: PropPlacement, theme: ArtTheme
 ## House A: a classic moulded frame (gilt or dark wood) round a painting.
 ## House B: a thin black frame, a white mat, a photo.
 static func _art(into: DressingMesh, w: float, h: float, d: float, variant: int) -> void:
-	var picture: int = into.house * PICTURES_PER_HOUSE + variant % PICTURES_PER_HOUSE
+	var own: Array = HOUSE_PICTURES[into.house]
+	var picture: int = own[variant % own.size()]
 	if into.house == 0:
 		var f: float = clampf(minf(w, h) * 0.09, 4.0, 9.0)
 		var frame: StringName = [&"frame_gold", &"frame_wood", &"frame_gold"][variant % 3]
@@ -560,8 +578,25 @@ static func _rug(into: DressingMesh, w: float, d: float, variant: String, lift: 
 	var colours: Array[StringName] = [pair[1], pair[0], &"second"]
 	for i: int in layers.size():
 		var span: Vector2 = layers[i]
-		into.box(true, Vector3(0.0, (span.x + span.y) * 0.5, 0.0),
-			Vector3(sizes[i].x, span.y - span.x, sizes[i].y), colours[i])
+		var centre: Vector3 = Vector3(0.0, (span.x + span.y) * 0.5, 0.0)
+		var size: Vector3 = Vector3(sizes[i].x, span.y - span.x, sizes[i].y)
+		if i == 1 and variant != "family":
+			# PT21-2: the field shows its fabric on top (the atlas), its edges in
+			# the field colour; the family vault rugs stay as they were.
+			into.box(true, centre, size, colours[i], Rect2(), true)
+			into.top_picture(centre + Vector3(0.0, size.y * 0.5, 0.0), size.x, size.z,
+				rug_uv(RUG_FABRIC[int(variant) % RUG_FABRIC.size()], size.x, size.z))
+			continue
+		into.box(true, centre, size, colours[i])
+
+## PT21-2: the part of fabric `index` a rug field `w` x `d` (cm) shows: that
+## much cloth at RUG_FABRIC_CM per region, centred, one texel in from its edges.
+static func rug_uv(index: int, w: float, d: float) -> Rect2:
+	var rect: Rect2i = ATLAS_RUGS[index]
+	var usable: Vector2 = Vector2(rect.size) - Vector2(2.0, 2.0)
+	var shown: Vector2 = Vector2(minf(w / RUG_FABRIC_CM.x, 1.0) * usable.x, minf(d / RUG_FABRIC_CM.y, 1.0) * usable.y)
+	var at: Vector2 = Vector2(rect.position) + Vector2.ONE + (usable - shown) * 0.5
+	return Rect2(at / Vector2(ATLAS_SIZE), shown / Vector2(ATLAS_SIZE))
 
 ## Cardboard boxes, two side by side and one on top, taped.
 static func _boxes(into: DressingMesh, w: float, h: float, d: float) -> void:
@@ -679,8 +714,9 @@ class DressingMesh:
 		_white = (Vector2(ATLAS_WHITE.position) + Vector2(ATLAS_WHITE.size) * 0.5) / Vector2(ATLAS_SIZE)
 
 	## A box; with `front_uv` its +z face shows that part of the atlas.
+	## `no_top` (PT21-2) leaves the +y face off (a picture goes there instead).
 	func box(soft: bool, centre: Vector3, size: Vector3, colour: StringName,
-			front_uv: Rect2 = Rect2()) -> void:
+			front_uv: Rect2 = Rect2(), no_top: bool = false) -> void:
 		var half: Vector3 = size * 0.5
 		for axis: int in 3:
 			for sign: float in [-1.0, 1.0]:
@@ -688,6 +724,8 @@ class DressingMesh:
 				var v: int = (axis + 2) % 3
 				var normal: Vector3 = Vector3.ZERO
 				normal[axis] = sign
+				if no_top and axis == 1 and sign > 0.0:
+					continue
 				if axis == 2 and sign > 0.0 and front_uv.has_area():
 					picture(centre + Vector3(0.0, 0.0, half.z), size.x, size.y, front_uv)
 					continue
@@ -710,6 +748,17 @@ class DressingMesh:
 			Vector2(uv.end.x, uv.position.y), uv.position]
 		_tri(false, [corners[0], corners[1], corners[2]], Vector3.BACK, &"white", [uvs[0], uvs[1], uvs[2]])
 		_tri(false, [corners[0], corners[2], corners[3]], Vector3.BACK, &"white", [uvs[0], uvs[2], uvs[3]])
+
+	## PT21-2: a flat picture facing up, `w` (x) by `d` (z) centred on `centre`,
+	## showing `uv` (the image's top toward -z).
+	func top_picture(centre: Vector3, w: float, d: float, uv: Rect2) -> void:
+		var corners: Array[Vector3] = [centre + Vector3(-w * 0.5, 0.0, d * 0.5),
+			centre + Vector3(w * 0.5, 0.0, d * 0.5), centre + Vector3(w * 0.5, 0.0, -d * 0.5),
+			centre + Vector3(-w * 0.5, 0.0, -d * 0.5)]
+		var uvs: Array[Vector2] = [Vector2(uv.position.x, uv.end.y), uv.end,
+			Vector2(uv.end.x, uv.position.y), uv.position]
+		_tri(false, [corners[0], corners[1], corners[2]], Vector3.UP, &"white", [uvs[0], uvs[1], uvs[2]])
+		_tri(false, [corners[0], corners[2], corners[3]], Vector3.UP, &"white", [uvs[0], uvs[2], uvs[3]])
 
 	## An oval picture facing +z (a fan of `sides`), its bounding box showing `uv`.
 	func oval_picture(centre: Vector3, rx: float, ry: float, sides: int, uv: Rect2) -> void:

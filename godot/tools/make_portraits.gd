@@ -31,6 +31,14 @@ const PICTURES: Array[Array] = [
 	["drakensberg_solitary_mountain", 28.0, -1.0, 60.0],
 	["fish_hoek_beach", -146.0, 3.0, 44.0],
 	["farm_field", 36.0, -3.0, 62.0],
+	# PT21-2: six more (6-8 A's paintings, 9-11 B's photos), so no floor of a
+	# house shows one picture twice.
+	["evening_meadow", 60.0, 4.0, 60.0],
+	["autumn_hill_view", -120.0, 0.0, 60.0],
+	["flower_hillside", 75.0, -4.0, 60.0],
+	["fish_hoek_beach", 150.0, 4.0, 50.0],
+	["alps_field", 160.0, 6.0, 56.0],
+	["autumn_meadow", 125.0, 6.0, 62.0],
 ]
 const PREVIEW_SLUGS: Array[String] = ["alps_field", "autumn_hill_view", "evening_meadow",
 	"bloem_hill_01", "drakensberg_solitary_mountain", "fish_hoek_beach", "flower_hillside",
@@ -74,6 +82,9 @@ func _initialize() -> void:
 		_atlas.blit_rect(_picture(i), Rect2i(Vector2i.ZERO, FurnitureDresser.ATLAS_PICTURES[i].size),
 			FurnitureDresser.ATLAS_PICTURES[i].position)
 	print("pictures in %d ms" % (Time.get_ticks_msec() - started))
+	for i: int in FurnitureDresser.ATLAS_RUGS.size():
+		_atlas.blit_rect(_rug_fabric(i), Rect2i(Vector2i.ZERO, FurnitureDresser.ATLAS_RUGS[i].size),
+			FurnitureDresser.ATLAS_RUGS[i].position)
 	for house: int in 2:
 		_jobs.append([FurnitureDresser.ATLAS_PORTRAITS[house], _portrait_view(house), _finish_portrait, house])
 		var cert: Rect2i = FurnitureDresser.ATLAS_CERTIFICATES[house]
@@ -435,9 +446,44 @@ func _picture(index: int) -> Image:
 	for y: int in size.y:
 		for x: int in size.x:
 			out.set_pixel(x, y, shown[y * size.x + x])
-	if index < FurnitureDresser.PICTURES_PER_HOUSE:
+	if FurnitureDresser.HOUSE_PICTURES[0].has(index):
 		_paint(out)
 	return out
+
+## PT21-2: rug fabric `index` (FurnitureDresser.RUG_FABRICS): the CC0 colour map
+## tiled over the region at its real size (times its scale), the region being
+## RUG_FABRIC_CM of cloth.
+func _rug_fabric(index: int) -> Image:
+	var spec: Array = FurnitureDresser.RUG_FABRICS[index]
+	var size: Vector2i = FurnitureDresser.ATLAS_RUGS[index].size
+	var out: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	var dir: String = _hdri_dir.get_base_dir().path_join("polyhaven_tex").path_join(String(spec[0]))
+	var source: Image = Image.load_from_file(dir.path_join("%s_diff_1k.jpg" % spec[0]))
+	if source == null or source.is_empty():
+		push_error("make_portraits: no fabric %s (node autobuild/fetch_texture.mjs %s, then move it to %s)" % [spec[0], spec[0], dir])
+		out.fill(Color(0.5, 0.45, 0.4))
+		return out
+	source.convert(Image.FORMAT_RGB8)
+	var real_mm: Vector2 = _fabric_size_mm(dir)
+	var tile_cm: Vector2 = real_mm * 0.1 * float(spec[1])
+	var cm_per_px: Vector2 = FurnitureDresser.RUG_FABRIC_CM / Vector2(size)
+	# Downscale the map once to the tile's size in pixels, then repeat it.
+	var tile_px: Vector2i = Vector2i(maxi(8, roundi(tile_cm.x / cm_per_px.x)), maxi(8, roundi(tile_cm.y / cm_per_px.y)))
+	source.resize(tile_px.x, tile_px.y, Image.INTERPOLATE_LANCZOS)
+	for y: int in size.y:
+		for x: int in size.x:
+			out.set_pixel(x, y, source.get_pixel(x % tile_px.x, y % tile_px.y))
+	return out
+
+## The real size in mm from fetch_texture.mjs's SOURCE.txt (28 cm when missing).
+func _fabric_size_mm(dir: String) -> Vector2:
+	var text: String = FileAccess.get_file_as_string(dir.path_join("SOURCE.txt"))
+	for line: String in text.split("\n"):
+		if line.begins_with("real size (mm):"):
+			var parts: PackedStringArray = line.get_slice("[", 1).get_slice("]", 0).split(",")
+			if parts.size() == 2:
+				return Vector2(float(parts[0]), float(parts[1]))
+	return Vector2(280.0, 280.0)
 
 ## An oil-painting look on a photo: soften (half size and back), streak along a
 ## slow brush direction, warm varnish, darker edges.

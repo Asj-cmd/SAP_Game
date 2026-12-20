@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctm5ogvtrwp27"
-path="res://.godot/imported/kitchen_hob_Hobs_albedo.png-d530863f97d12de687e8ee4850bbd0aa.ctex"
+path.s3tc="res://.godot/imported/kitchen_hob_Hobs_albedo.png-d530863f97d12de687e8ee4850bbd0aa.s3tc.ctex"
+path.etc2="res://.godot/imported/kitchen_hob_Hobs_albedo.png-d530863f97d12de687e8ee4850bbd0aa.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0580c2146808bf1aeac9fdf7ac155880"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/sketchfab/kitchen_hob_Hobs_albedo.png"
-dest_files=["res://.godot/imported/kitchen_hob_Hobs_albedo.png-d530863f97d12de687e8ee4850bbd0aa.ctex"]
+dest_files=["res://.godot/imported/kitchen_hob_Hobs_albedo.png-d530863f97d12de687e8ee4850bbd0aa.s3tc.ctex", "res://.godot/imported/kitchen_hob_Hobs_albedo.png-d530863f97d12de687e8ee4850bbd0aa.etc2.ctex"]
 
 [params]
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7wge3qgskoi5"
-path="res://.godot/imported/kitchen_basin_KitchenSink_albedo.png-a2fb0ef029d2f2595783e2d731151c4e.ctex"
+path.s3tc="res://.godot/imported/kitchen_basin_KitchenSink_albedo.png-a2fb0ef029d2f2595783e2d731151c4e.s3tc.ctex"
+path.etc2="res://.godot/imported/kitchen_basin_KitchenSink_albedo.png-a2fb0ef029d2f2595783e2d731151c4e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4ef4e032dfd89fd70ad6f5c46d29ec39"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/sketchfab/kitchen_basin_KitchenSink_albedo.png"
-dest_files=["res://.godot/imported/kitchen_basin_KitchenSink_albedo.png-a2fb0ef029d2f2595783e2d731151c4e.ctex"]
+dest_files=["res://.godot/imported/kitchen_basin_KitchenSink_albedo.png-a2fb0ef029d2f2595783e2d731151c4e.s3tc.ctex", "res://.godot/imported/kitchen_basin_KitchenSink_albedo.png-a2fb0ef029d2f2595783e2d731151c4e.etc2.ctex"]
 
 [params]
 

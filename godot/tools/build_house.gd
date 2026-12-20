@@ -707,7 +707,7 @@ func _dress_rooms() -> void:
 	# PT6-14 REDO: a centre rug between the island and the table, and a big
 	# picture (over the counters since PT18-2).
 	_lay(&"rug/2", Vector3(1520.0, g, 1440.0), Vector2(240.0, 160.0), 2.0, FACE_S)
-	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), g + 180.0, 160.0, 120.0, 4.0)
+	_hang(&"art/5", FACE_S, Vector2(1560.0, HIGH), g + 180.0, 160.0, 120.0, 4.0)
 
 	# Back Hall (NW): curtains at the west window (G6; stair B starts just north
 	# of it), a picture over the sideboard, a runner, shoes by the back door.
@@ -715,7 +715,7 @@ func _dress_rooms() -> void:
 	# valance over the opening (VALANCE_BOTTOM).
 	_hang(&"curtains/teal", FACE_E, Vector2(LOW, 1220.0), g + VALANCE_BOTTOM, 205.0, VALANCE, 14.0)
 	# PT21-2: over the TV's top (186), not behind it.
-	_hang(&"art/0", FACE_S, Vector2(880.0, HIGH), g + 205.0, 110.0, 80.0, 4.0)
+	_hang(&"art/3", FACE_S, Vector2(880.0, HIGH), g + 205.0, 110.0, 80.0, 4.0)
 	_lay(&"rug/0", Vector3(650.0, g, 1560.0), Vector2(300.0, 140.0), 2.0, FACE_E)
 	# PT19-2 (REVIEW): a floor lamp in the corner west of the sideboard, flush on
 	# the north wall, clear of the back door (410-650).
@@ -724,8 +724,8 @@ func _dress_rooms() -> void:
 
 	# Landing A (SE, upstairs): two pictures on the south wall, one on the east
 	# wall past the stairwell, a floor plant in the corner by the bedroom.
-	_hang(&"art/0", FACE_N, Vector2(1430.0, LOW), u + 150.0, 90.0, 110.0, 4.0)
-	_hang(&"art/4", FACE_N, Vector2(1600.0, LOW), u + 150.0, 80.0, 110.0, 4.0)
+	# PT21-2: one picture on the south wall (it was two): six pictures a floor.
+	_hang(&"art/0", FACE_N, Vector2(1515.0, LOW), u + 145.0, 100.0, 120.0, 4.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 890.0), u + 150.0, 90.0, 110.0, 4.0)
 	_decor(&"potted_plant", Vector3(2005.0, u, 985.0), FACE_W)
 	_lay(&"rug/2", Vector3(1420.0, u, 560.0), Vector2(140.0, 300.0), 2.0, FACE_E)
@@ -735,7 +735,6 @@ func _dress_rooms() -> void:
 	# Landing B (NW, upstairs): a picture over the sideboard and one on the west
 	# wall, a floor plant in the corner between the two doorways.
 	_hang(&"art/5", FACE_S, Vector2(880.0, HIGH), u + 180.0, 110.0, 90.0, 4.0)
-	_hang(&"art/3", FACE_E, Vector2(LOW, 1200.0), u + 150.0, 80.0, 100.0, 4.0)
 	# PT21-2: the clay pot with the sorrel in it (the monstera is twice upstairs).
 	_decor(&"plant_clay_pot", Vector3(985.0, u, 1105.0), FACE_W)
 	_decor(&"sorrel", Vector3(985.0, u + CLAY_POT_RIM, 1105.0), FACE_W)
@@ -743,7 +742,7 @@ func _dress_rooms() -> void:
 	# PT6-14 REDO: a centre rug in the open floor, and a big picture on the
 	# west wall over the stairwell (the blank wall right of the french door).
 	_lay(&"rug/1", Vector3(620.0, u, 1700.0), Vector2(260.0, 170.0), 2.0, FACE_N)
-	_hang(&"art/1", FACE_E, Vector2(LOW, 1650.0), u + 75.0, 130.0, 150.0, 4.0)
+	_hang(&"art/4", FACE_E, Vector2(LOW, 1650.0), u + 75.0, 130.0, 150.0, 4.0)
 
 	# Study (SW, cash): a framed certificate over the safe in the south-east
 	# corner, a shelf of trophies on the west wall (PT17-3), the family rug,
@@ -767,7 +766,8 @@ func _dress_rooms() -> void:
 	_vault(&"portrait", Vector2(HIGH - 70.0, HIGH), FACE_S, Vector3(1880.0, u, 1830.0),
 		Vector2(320.0, 220.0), u)
 	_hang(&"art/2", FACE_S, Vector2(1560.0, HIGH), u + 200.0, 140.0, 80.0, 4.0)
-	_hang(&"art/5", FACE_W, Vector2(HIGH, 1680.0), u + 160.0, 100.0, 100.0, 4.0)
+	# PT21-2: a clock, not a seventh picture upstairs.
+	_hang(&"clock", FACE_W, Vector2(HIGH, 1680.0), u + 190.0, 44.0, 44.0, 5.0)
 	_decor(&"plant_pot", Vector3(1100.0, u + TOP, 1320.0), FACE_E)
 	# PT19-4: on the first cabinet (at 1240 they lay across the gap between them).
 	_lay(&"books", Vector3(1100.0, u + TOP, 1190.0), Vector2(22.0, 30.0), 10.0, FACE_E)

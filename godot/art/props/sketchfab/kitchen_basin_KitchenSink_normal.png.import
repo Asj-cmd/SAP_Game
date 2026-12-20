@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brmwypccndidd"
-path="res://.godot/imported/kitchen_basin_KitchenSink_normal.png-ebe78170535461db26d6b428638f82e6.ctex"
+path.s3tc="res://.godot/imported/kitchen_basin_KitchenSink_normal.png-ebe78170535461db26d6b428638f82e6.s3tc.ctex"
+path.etc2="res://.godot/imported/kitchen_basin_KitchenSink_normal.png-ebe78170535461db26d6b428638f82e6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "18d66504ca0fe2b272ca214fe6d752b9"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/sketchfab/kitchen_basin_KitchenSink_normal.png"
-dest_files=["res://.godot/imported/kitchen_basin_KitchenSink_normal.png-ebe78170535461db26d6b428638f82e6.ctex"]
+dest_files=["res://.godot/imported/kitchen_basin_KitchenSink_normal.png-ebe78170535461db26d6b428638f82e6.s3tc.ctex", "res://.godot/imported/kitchen_basin_KitchenSink_normal.png-ebe78170535461db26d6b428638f82e6.etc2.ctex"]
 
 [params]
 
