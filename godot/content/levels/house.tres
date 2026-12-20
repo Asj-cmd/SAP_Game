@@ -135,7 +135,7 @@ wall = true
 
 [sub_resource type="Resource" id="Resource_qiish"]
 script = ExtResource("2_0y5oh")
-model = &"dresser"
+model = &"sideboard"
 box = AABB(650, 660, 380, 230, 120, 110)
 
 [sub_resource type="Resource" id="Resource_x77oc"]
@@ -338,7 +338,7 @@ box = AABB(1410, 660, 380, 240, 230, 70)
 
 [sub_resource type="Resource" id="Resource_niv6m"]
 script = ExtResource("2_0y5oh")
-model = &"dresser"
+model = &"sideboard"
 box = AABB(1410, 660, 1450, 80, 120, 260)
 yaw_deg = 90.0
 
@@ -1048,7 +1048,7 @@ box = AABB(5750, 300, 1310, 120, 230, 120)
 
 [sub_resource type="Resource" id="Resource_m7wg8"]
 script = ExtResource("2_0y5oh")
-model = &"dresser"
+model = &"sideboard"
 box = AABB(5790, 660, 2010, 80, 120, 260)
 yaw_deg = 270.0
 
@@ -1243,7 +1243,7 @@ fit = false
 
 [sub_resource type="Resource" id="Resource_ubhsf"]
 script = ExtResource("2_0y5oh")
-model = &"dresser"
+model = &"sideboard"
 box = AABB(6400, 660, 3230, 230, 120, 110)
 yaw_deg = 180.0
 

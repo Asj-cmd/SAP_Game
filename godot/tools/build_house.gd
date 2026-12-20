@@ -481,8 +481,9 @@ func _furnish() -> void:
 	_run([&"wardrobe", &"bookcase"] as Array[StringName],
 		Rect2(HIGH - 80.0, 1100.0, 80.0, 300.0), u, TALL, FACE_W, UNIT_GAP)
 	# PT18-8: the chest is two drawer cabinets in the old box.
-	# PT20-2 (REVIEW): one long chest of drawers over the same box.
-	_piece(&"dresser", Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
+	# PT20-2 (REVIEW): one long low chest over the same box (the sideboard: the
+	# drawer cabinet showed a dark wedge between its top and drawers).
+	_piece(&"sideboard", Rect2(MID_HIGH, 1100.0, 80.0, 260.0), u, TOP, FACE_E)
 	_piece(&"safe", Rect2(HIGH - 140.0, HIGH - 110.0, 140.0, 110.0), u, TOP, FACE_S)
 	# PT19-2 (REVIEW): a nightstand either side of the bed, flush on the north
 	# wall, 1 cm off the bed's box, a table lamp on each (the chest's lamp moved
@@ -496,9 +497,10 @@ func _furnish() -> void:
 	# PT18-8: two office desks side by side in the old desk's box; the screen
 	# and an office chair (inside the box, under the top) at the east one, the
 	# lamp on the west one.
-	# PT20-2 (REVIEW): a drawer pedestal (west, the lamp on it) and the desk (east,
-	# the screen and chair), and a bookcase beside open steel shelving, not pairs.
-	_run([&"dresser", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
+	# PT20-2 (REVIEW): a low cabinet (west, the lamp on it; the drawer cabinet
+	# showed a dark wedge, the kitchen drawers read as a kitchen) and the desk
+	# (east, the screen and chair), and a bookcase beside open steel shelving.
+	_run([&"sideboard", &"desk"] as Array[StringName], Rect2(300.0, LOW, 460.0, 110.0), u, TOP, FACE_N)
 	_run([&"bookcase", &"shelf_open"] as Array[StringName],
 		Rect2(LOW, MID_LOW - 70.0, 320.0, 70.0), u, TALL, FACE_S)
 	_piece(&"safe", Rect2(MID_LOW - 140.0, LOW, 140.0, 110.0), u, TOP, FACE_N)
