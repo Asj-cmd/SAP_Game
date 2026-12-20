@@ -779,7 +779,7 @@ yard_models = Dictionary[StringName, StringName]({
 &"team_b/yard_table": &"barbecue",
 &"team_a/yard_shed": &"shed",
 &"team_b/yard_shed": &"outhouse",
-&"team_a/yard_bin": &"compost_bin",
+&"team_a/yard_bin": &"garden_bin",
 &"team_b/yard_bin": &"planter"
 })
 safe_body = SubResource("safe_body")

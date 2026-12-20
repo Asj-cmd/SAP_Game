@@ -1058,6 +1058,8 @@ static func _yard(kind: StringName, placement: PropPlacement, theme: ArtTheme) -
 	# PT18-8: a kind that is a model path is that model fitted to the box.
 	if String(kind).begins_with("res://"):
 		return _model(placement, theme, INF, String(kind))
+	if kind == &"garden_bin":
+		return _garden_bin(placement, theme)
 	var size: Vector3 = placement.box.size
 	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
 	# Model space: front faces +z, width along x, floor at y 0.
@@ -1114,6 +1116,43 @@ static func _yard(kind: StringName, placement: PropPlacement, theme: ArtTheme) -
 		mesh = tools[key].commit(mesh) if mesh != null else tools[key].commit()
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _yard_material(key, theme))
 	return _placed(mesh, placement, String(kind))
+
+## PT20-6: the wheelie bin's share of its yard box (width, depth); its height
+## fills the box, so the lid is the 120 top a body can stand on.
+const GARDEN_BIN_FILL: Vector2 = Vector2(0.7, 0.75)
+
+## PT20-6: the green garden-waste wheelie bin (the street's bin model in
+## `ArtTheme.garden_bin_paint`), standing in the middle of its yard box, front
+## to the box's front. The box (its collision) is unchanged: the bin fills
+## GARDEN_BIN_FILL of its footprint (a bin stretched to the square box read as
+## a skip) and all of its height.
+static func _garden_bin(placement: PropPlacement, theme: ArtTheme) -> Node3D:
+	var pieces: Array = ModelLod.pieces(ExteriorBuilder.BIN_MODEL)
+	var bounds: AABB = ModelLod.bounds(ExteriorBuilder.BIN_MODEL)
+	var box: AABB = placement.box
+	if pieces.is_empty() or bounds.size.x <= 0.0 or box.size.x <= 0.0:
+		return _stand_in(placement, theme)
+	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
+	var w: float = box.size.z if quarter else box.size.x
+	var d: float = box.size.x if quarter else box.size.z
+	var scale: Vector3 = Vector3(w * GARDEN_BIN_FILL.x / bounds.size.x, box.size.y / bounds.size.y,
+		d * GARDEN_BIN_FILL.y / bounds.size.z)
+	var anchor: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+	var root: Node3D = Node3D.new()
+	root.name = "garden_bin"
+	root.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(placement.yaw_deg)),
+		Vector3(box.get_center().x, box.position.y, box.get_center().z))
+	for piece: Array in pieces:
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.mesh = piece[0]
+		view.transform = Transform3D(Basis.from_scale(scale), -anchor * scale) * (piece[1] as Transform3D)
+		for s: int in view.mesh.get_surface_count():
+			var source: BaseMaterial3D = view.mesh.surface_get_material(s) as BaseMaterial3D
+			if source != null and source.albedo_texture != null:
+				view.set_surface_override_material(s,
+					ExteriorBuilder.paint_material(source, theme.garden_bin_paint, true))
+		root.add_child(view)
+	return root
 
 ## A box whose UVs are its size in units (ShellBuilder's convention), so a
 ## tiled theme texture (brick, boards, roof tile) shows at its true size.

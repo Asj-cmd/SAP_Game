@@ -195,7 +195,8 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## "<team>/<slot>" (slots from tools/build_house.gd `_yard`). The collision box
 ## is the same in both yards; only the drawing differs, so each house is its
 ## own. Kinds are built in code by FurnitureDresser (picnic_table, barbecue,
-## shed, outhouse, compost_bin, planter). Empty = the built-in table below.
+## shed, outhouse, compost_bin, planter; PT20-6 garden_bin, the green wheelie
+## bin). Empty = the built-in table below.
 @export var yard_models: Dictionary[StringName, StringName] = {}
 @export var safe_body: StandardMaterial3D = null
 @export var safe_trim: StandardMaterial3D = null
@@ -232,6 +233,14 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## machine); the menu's passing car picks one at random.
 @export var car_colours: Array[Color] = [Color(0.66, 0.67, 0.68), Color(0.86, 0.86, 0.84),
 	Color(0.14, 0.18, 0.3), Color(0.26, 0.27, 0.28), Color(0.48, 0.15, 0.13), Color(0.72, 0.66, 0.55)]
+## PT20-6: the parked Sketchfab cars' paint (sRGB), by street: [near, far 1,
+## far 2] for the south street, then the same for the north one. Silver, deep
+## blue, maroon / silver, dark green, maroon. Glossy, a touch metallic
+## (ExteriorBuilder.paint_material). REVIEW.
+@export var parked_car_paints: Array[Color] = [Color(0.6, 0.62, 0.64), Color(0.07, 0.14, 0.36),
+	Color(0.34, 0.06, 0.08), Color(0.6, 0.62, 0.64), Color(0.06, 0.22, 0.13), Color(0.34, 0.06, 0.08)]
+## PT20-6: the green garden-waste wheelie bin by House A's front railings (sRGB).
+@export var garden_bin_paint: Color = Color(0.14, 0.3, 0.16)
 ## PT9-6: the street furniture's and the cars' fixed colours (sRGB), by name:
 ## tyre, street_metal (lamp posts, sign post), lamp_glass, bin, bin_lid,
 ## mailbox, mailbox_post, hydrant. A name not listed uses the built-in
@@ -401,7 +410,7 @@ func _fill_missing() -> void:
 		yard_models = {
 			&"team_a/yard_table": &"picnic_table", &"team_b/yard_table": &"barbecue",
 			&"team_a/yard_shed": &"shed", &"team_b/yard_shed": &"outhouse",
-			&"team_a/yard_bin": &"compost_bin", &"team_b/yard_bin": &"planter",
+			&"team_a/yard_bin": &"garden_bin", &"team_b/yard_bin": &"planter",
 		}
 	if family_roof_colours.is_empty():
 		family_roof_colours = {&"team_a": Color(0.44, 0.6, 0.46), &"team_b": Color(0.92, 0.5, 0.36)}
