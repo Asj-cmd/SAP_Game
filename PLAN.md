@@ -1812,7 +1812,7 @@ a model's "collision box" is the level's box blocker for it (`build_house.gd`'s 
 and the only collision changes here are the ones a task names (PT21-2's wardrobe blocker, PT21-4's balcony).
 The characters stay as they are.
 
-- [ ] **PT21-1 Import 13 new models.** In C:\Users\Jampa\Downloads there are 13 .glb files downloaded on 20
+- [x] **PT21-1 Import 13 new models.** *(Done 2026-12-20: 16 files in `art/props/sketchfab/` (the bookcase pack holds two cases; the sliding door whole, frame and leaf), textures 1k and compressed, the computer shows "THE VAULT" via the new `--blit` import flag; per-model triangles, textures and boxes in PROGRESS.md.)* In C:\Users\Jampa\Downloads there are 13 .glb files downloaded on 20
   Dec 2026; some may be named by an ID code. If any are missing, tell me which. Copy them (don't move) into
   the incoming folder with tidy names. Same import rules as before: textures at most 1024, compressed,
   real-world scale, one fitted collision box, auto-LOD.

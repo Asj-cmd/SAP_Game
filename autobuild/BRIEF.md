@@ -5,69 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-20 (playtest 21): top PROGRESS entry is PT20-6 (not a PT21 picture task): no frames
 judged, no REDO. Briefed PT21-1, PT21-2, PT21-3. Earlier planner notes are in git history. -->
 
-## PT21-1 — Import 13 new models
-
-**Approach**
-1. The 13 files are already copied into `autobuild/Incoming/sketchfab21/` (PLAN plan notes). Do not touch
-   `C:\Users\Jampa\Downloads` again.
-2. For each, first run `node autobuild/import_asset.mjs <src> --out=res://art/props/sketchfab/<name>.glb --dry`
-   (or `--list=<dir>` via `tools/import_asset.gd`) to see its node names, size and triangle count.
-3. Import each for real, as in PT19-1: `--units=auto` (check the result is real-world size in cm against the
-   sizes below), `--pivot=base`, `--max-tris=N` from the role (props under the existing Sketchfab props'
-   caps; hero pieces like the safe and bookcases may keep more), `--url=` and `--licence=CC-BY-4.0`.
-   Textures at most 1024 and compressed (the import does this; check the new `.import` files are not
-   uncompressed: see the memory note "--import adds MCP autoloads").
-4. The bookcase pack: list its nodes, then one import per bookcase with `--node=<that bookcase>` and
-   `--out=.../bookcase_<a|b|c...>.glb`. Name them by look (e.g. `bookcase_tall_oak.glb`, `bookcase_low_white.glb`).
-5. The desktop computer: find the screen's material/UV area with `--list`, paint it out with `--paint`, and
-   draw a new 512x320 screen texture with a small tool (new `godot/tools/make_vault_screen.gd`, run through
-   `node autobuild/run_tool.mjs`): a plain spreadsheet, title "THE VAULT", columns Date / Item / In / Out /
-   Balance, a few family lines (e.g. "Pocket money", "Pizza night", "Piggy bank"), a cash total in green.
-   Original look: flat grey grid, one accent bar in mustard; no window chrome, no logos, no real app look.
-   Apply it to the screen surface (the computer's own material slot, or a quad at the screen face if the
-   slot is shared) and make the screen unshaded-ish (emission at about 0.6) so it reads lit.
-6. Paint out any badge, logo or lettering on all 13 (`--paint`), as in PT19-1.
-7. Import the spare filing cabinet like the rest; reference it nowhere.
-8. Do NOT place the models: placing is PT21-2 / PT21-3. Do add each one to `ASSETS.md` (file, source URL,
-   author, CC BY 4.0). The credit lines in-game are PT21-9; leave `godot/content/credits.md` alone.
-9. For each model write in `PROGRESS.md`: triangle count (full and each LOD step), texture sizes, and the
-   fitted box (w x h x d cm) a level blocker would use.
-10. Run `"$GODOT_BIN" --headless --path godot --import` (node spawnSync), restore `project.godot` if it
-    gained MCP autoloads, then the full verify once, then commit (including the `.import`/`.source.json` files).
-
-**Already decided**
-- Names: `antique_iron_safe`, `bookcase_*` (one per case in the pack), `coat_stand_sf`, `desktop_computer`,
-  `tv_stand_reclaimed`, `chest_sifonyer`, `chest_dakota`, `console_english`, `filing_cabinet`,
-  `storage_cabinet`, `hook_rack`, `welcome_mat`, `sliding_glass_door`, all under `res://art/props/sketchfab/`.
-  (`coat_stand_sf` because `coat_stand` is a Kenney id in the theme.)
-- Real-world sizes to aim at (cm, roughly): safe 70-90 tall; bookcase 180-200 tall; coat stand 175-185;
-  computer tower 40-45 with a 55 wide monitor; TV stand 120-160 wide, 45-55 tall; Sifonyer 100-120 wide,
-  80-90 tall; Dakota 70-80 wide, 75-85 tall; console 100-130 wide, 75-80 tall; storage cabinet 60-90 tall;
-  hook rack 50-70 wide; welcome mat 75 x 45; sliding glass door about 210 tall. If `--units=auto` lands far
-  off, use `--height=` with the figure above. Log the sizes chosen as REVIEW in `DECISIONS.md`.
-- Screen content above (spreadsheet "THE VAULT"), made by a tool, no outside image. Log as REVIEW.
-- The sliding glass door is imported whole (frame + both panels as separate meshes if the source has them,
-  so PT21-3 can move the panels): if the import merges everything into one mesh, import it twice, once with
-  `--node=` for the frame and once for one panel (`sliding_glass_door_frame.glb`, `sliding_glass_door_panel.glb`).
-
-**Files likely touched**
-- `godot/art/props/sketchfab/*.glb` + `.import` + `.source.json` + textures (new)
-- `godot/tools/make_vault_screen.gd` (new), its texture under `godot/art/props/sketchfab/` (new)
-- `ASSETS.md`, `PROGRESS.md`, `DECISIONS.md`
-- `autobuild/import_asset.mjs` / `godot/tools/import_asset.gd` only if a flag is truly missing
-
-**Done means**
-- 13 sources imported (the pack as several bookcases), every `.glb` loads (the import step prints no FAIL),
-  no texture over 1024, every texture compressed.
-- `ASSETS.md` lists every new file; `PROGRESS.md` has each model's triangles, textures and box.
-- Full `node autobuild/verify.mjs` once, at the end: healthy, suite counts unchanged (no new tests).
-
-**Do NOT**
-- No captures, sheets or probes (no pictures for this task; PT21-2 shows the models).
-- Do not place any model in `build_house.gd`, the theme or `house.tres`; do not touch collision.
-- No new test files. No copied screen design from any real OS or app.
-- Do not edit `C:\Users\Jampa\Downloads` or move files out of it.
-
 ## PT21-2 — Furniture plan, room by room
 
 **Approach**

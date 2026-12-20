@@ -2,7 +2,40 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**UNFINISHED (2026-12-20, PT21-1, cut off by the usage limit before any import):** nothing imported yet. Found by dry runs (`--list`) and the new scratch `tools/face_probe.gd` (area/box/UV per facing; `--detail=+z` lists triangles): the bookcase pack has only TWO cases (`Victorian Bookcase Tall` 95x180(195 with top books)x36, front -z so yaw 180; `Victorian Bookcase Small` 120 tall, turned about 40 deg in the file); Sifonyer is in wrong units (490 wide at auto: use `--height=85`, front -x so `--yaw=90`, 3 materials so `--atlas`); Dakota 150x75x41 real size, front -z, 3 materials (`--atlas`); console 164x78x42 (4,600 tris); TV stand 9,052 tris (over 6k: needs `--max-tris`); storage cabinet 99x285x132 at auto (wrong: use `--height=`), 7,788 tris; filing cabinet 9,720 tris; sliding door 195x220x15, 3 materials, frame and panel are separate nodes (`Object_4/5` frame+glass, `..._001_0` the moving panel + handle); computer at auto is 1.6x too big (`--units=72`), faces +z, its screen is 2 triangles with UV u 0.717-0.99, v 0.019-0.474 (rotated; the rest of that map is a Windows desktop to paint out); safe 62x98x82, maker's text at about u 0.08-0.14 v 0.38-0.51 and u 0.36-0.38 v 0.42-0.47; welcome mat has "Welcome!" lettering (plan: keep it, REVIEW). Next: add a `--screen=` option to `import_asset.gd` (move those triangles to their own surface, planar UVs, emissive screen texture from a new `tools/make_vault_screen.gd`; Image has no text drawing, see `tools/make_cash_textures.gd` for its glyph approach), then import all 13 per the brief.
+## 2026-12-20 — PT21-1 Import 13 new models (done, sessions 1-2)
+- **All 13 sources imported** into `godot/art/props/sketchfab/` (16 files: the bookcase pack split in two, the sliding door three ways), each with its `.source.json` (exact flags, `--again` repeats it). Every texture is at most 1024 and VRAM-compressed (the new `.import` files started at `compress/mode=0`, set to 2, normal maps flagged; no `.import` under `art/props` is uncompressed now). Godot's importer makes the auto-LODs (`meshes/generate_lods`). No collision in any file; nothing placed (PT21-2 / PT21-3). Session 1 surveyed the sources (`tools/face_probe.gd`); this session imported.
+- **Per model** (front +z for all; triangles as written, then the runtime LOD steps from `tools/model_probe.gd`; textures; the fitted box a level blocker would use, w x h x d cm):
+
+  | File | Triangles (LODs) | Textures | Box |
+  |---|---|---|---|
+  | `antique_iron_safe` | 2,490 (1,244 / 598 / 76) | colour + normal 1024 | 62 x 98 x 82 |
+  | `bookcase_tall_victorian` | 1,604, from 4,564 (368 / 80) | colour + normal 1024 | 95 x 180 x 36 |
+  | `bookcase_low_victorian` | 2,512 (928 / 340 / 80) | colour + normal 1024 (the same map as the tall one, saved per file) | 96 x 120 x 36 |
+  | `coat_stand_sf` | 1,960 (980 / 474 / 224 / 112 / 56 / 28) | colour + normal 1024 | 67 x 182 x 67 |
+  | `desktop_computer` | 794 (396) | colour + normal + emission 1024 | 72 x 47 x 47 (monitor 54 wide) |
+  | `tv_stand_reclaimed` | 2,262, from 9,052 (1,130 / 436) | colour + normal 1024 | 153 x 78 x 53 |
+  | `chest_sifonyer` | 944 (358 / 156) | one atlas 1024 (3 materials) | 141 x 85 x 51 |
+  | `chest_dakota` | 1,500 (wood top 60; body 336 / 128) | wood 256 (tiled), white body plain | 150 x 75 x 41 |
+  | `console_english` | 4,600 (2,300 / 276 / 76) | colour + normal 1024 | 164 x 78 x 42 |
+  | `filing_cabinet` (spare, unused) | 2,430, from 9,720 (1,058 / 332) | colour 1024 | 40 x 120 x 72 |
+  | `storage_cabinet` | 3,894, from 7,788 (body 1,216 / 608 / ...; doors 730 / 364 / ...) | 2 x (colour + normal) 256, tiled | 83 x 180 x 63 |
+  | `hook_rack` | 1,260, from 2,520 (630 / 312) | colour 1024 | 144 x 20 x 12 |
+  | `welcome_mat` | 716 (358 / 178 / 88 / 44 / 28) | colour + normal 1024 | 94 x 3 x 51 |
+  | `sliding_glass_door` (whole) | 2,828 (ebony 1,410 / 704 / 352 / 140 / 60; glass 8) | none (plain colours) | 195 x 221 x 16 |
+  | `sliding_glass_door_frame` (frame + fixed leaf) | 2,280 | none | 195 x 221 x 14 |
+  | `sliding_glass_door_panel` (sliding leaf + handle) | 548 (272 / 136 / 40) | none | 97 x 216 x 13 |
+
+- **The computer's screen:** a new import flag `--blit=u0,v0,u1,v1,<png>,<axes>[,<glow>]` (`tools/import_asset.gd`) paints a picture into the screen's texels (the screen quad is mapped on its side, u = up, v = right-to-left: axes `-v-u`), flattens the normal map there and adds an emission map lighting only the screen at 0.6. The picture is `autobuild/art_src/vault_screen.png` (512 x 320), drawn by the new `tools/make_vault_screen.gd` (`node autobuild/make_vault_screen.mjs`, windowed): "THE VAULT" on a mustard bar, then DATE / ITEM / IN / OUT / BALANCE and eight lines (Piggy bank 120.00 ... Pizza night 24.50 ... Found in sofa 0.85 ... Next door's safe 500.00), TOTAL 603.20 in green. I opened the PNG: it reads as a plain spreadsheet, no window chrome or logo. The imported material keeps the glow (white emission, multiply, its map), checked with `model_probe` (which now prints emission and texture size).
+- **Lettering:** the safe's maker's name in the gold panel and a small stamp painted out; the welcome mat's "Welcome!" kept (REVIEW). The computer's keyboard legends are plain key letters, kept.
+- **Brief vs files** (DECISIONS rows): the bookcase pack has two cases, not three; the storage cabinet is a tall cabinet, so 180 tall, not 60-90; the Dakota is a 150-wide chest (real size kept); the safe is 98 tall (kept). Fronts were judged by numbers, not pictures (the safe's dial, the cases' back panel, the console's front having twice the triangles of its back, the cabinet's door panel on +x): **PT21-2 should check the fronts in its pictures**; a wrong one is a `--yaw=` edit in its sidecar plus `--again`.
+- **For PT21-2 / PT21-3:** the bookcases share one texture each (saved per file: two 1k maps for the same picture). The door's glass is alpha-scissor (cut out, so it may draw as nothing or solid): map `Window_Mat` to the theme's glass when placing. The tall bookcase is decimated; if it looks blobby close up, drop its `--max-tris` (4,564 is under the 6k hero cap).
+- **Verify** (full, once): **healthy apart from one exit crash**. `carry_pose_test` printed "90 passed, 0 failed" and then exited 0xC0000005, so verify counted 1 problem. This is the known crash at exit (PT19-4, PT19-6). Rerun alone it crashed once more after 90/90, then exited 0 with 90/90. This task adds art files only, and nothing loads them yet.
+  - Every other suite at its count (match_level 145, match_status 1220). Symmetry 190/190.
+  - Bot match **identical** to PT20-6: 3v3 team_b 49 captures / 442 s, 1v1 team_b 10 / 382 s.
+  - Tick budget: 1v1 0; 3v3 1 of 600 (p99 26.8 ms); 4v4 6 (not gated).
+  - Network all ok: net_smoke 1512 ticks agree, 1493 at 3 % loss.
+  - Render: approach 452 / 297,120 (limit 465 / 300,000), railing 390 / 256,573, kitchen B 349 / 196,267.
+- **Left:** nothing for this task. PT21-2 places the models, and its pictures should check the fronts, the safe's size against the vault box, and the tall bookcase's decimation. The approach view has 2,880 triangles of headroom, so any of these new pieces seen from the street at High needs its LOD.
 
 ## 2026-12-20 — PT20-6 Street leftovers (done, sessions 1-2)
 - **Cars** (session 1's part commit, checked and fixed this session): the far kerb's Kenney sedan and van are gone. Every parked car is the Sketchfab car, drawn whole with its LODs (`_add_single`). Each street has a silver near car and two on the far kerb: deep blue + maroon on the south street, dark green + maroon on the north. That is 6 cars, 4 of them new.
