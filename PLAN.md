@@ -1868,8 +1868,8 @@ The characters stay as they are.
     clay pot with shrub_sorrel_01.
   - Pictures: no picture design twice on the same floor.
   Picture every room in both houses (same camera spots) and list the paths in PROGRESS.md.
-  Plan notes: the furniture table is `build_house.gd` `_furnish` (`_piece`, `_run`, `_decor`, `_hang`;
-  the PT20-2 changes about lines 547-560); the model behind each furniture id is the theme's map in
+  Plan notes: the furniture table is `build_house.gd` `_furnish` (`_piece`, `_run`, `_decor`, `_hang`; the
+  PT20-2 changes about lines 547-560); the model behind each furniture id is the theme's map in
   `art/theme/default_theme.tres` (about lines 715-740: `kitchen_counter`, `kitchen_drawers`, `kitchen_sink`,
   `kitchen_stove`, `console`, `coat_stand`, `coat_rack`, `doormat`, `rug` and `sideboard` are still Kenney
   there); `content/levels/house.tres` holds the placements (re-bake it). The kitchen set is
@@ -1881,8 +1881,10 @@ The characters stay as they are.
   hold. The wardrobe blocker: shrink it, then run the routes gate and the bots' plans; if they need that
   wall blocked, put the exact numbers in `BLOCKED.md` for the user, leave that wall as it is now, do the
   rest, and say so at the top of `PROGRESS.md`. The plaques follow the family colour (and PT19-7's
-  "Colour-blind patterns"). Rugs are furniture too ("no Kenney furniture left"): replace the Kenney rug with
-  a CC0 one or one made from a CC0 texture. Update the "Still low-poly" list in `PROGRESS.md`.
+  "Colour-blind patterns"). Rugs are furniture too ("no Kenney furniture left"; the user approved,
+  2026-12-20): replace the ordinary rugs (the `rug/1` to `rug/4` placed with `_lay`, `build_house.gd` about
+  lines 634-674) with CC0 ones or ones made from a CC0 texture, but KEEP the two family-colour vault rugs in
+  front of the safes as they are (the user, 2026-12-20). Update the "Still low-poly" list in `PROGRESS.md`.
 
 - [ ] **PT21-3 Real doors everywhere, nothing on the outside.** Remove all the flat code-built door and
   window panels (the green panels swung against the outside walls).
