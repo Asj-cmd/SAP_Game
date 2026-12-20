@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 2 ended (exit 0, new commits)
 - Task: PT20-1
 - Model: opus
 - Session: 2
-- Usage: weekly 67%
-- Last commit: PT20-1 (part): window leaf rest strips rule, trophy shelf and clock moved, test and clip audit
-- Updated: 2026-12-20T05:23:00.217Z (Sun, Dec 20, 12:23 AM, New York)
+- Usage: 5-hour 25%, weekly 69%
+- Last commit: PT20-2: no copy-pasted furniture - copy rule in the clip audit, paired units replaced, pictures in both houses
+- Updated: 2026-12-20T06:15:42.487Z (Sun, Dec 20, 1:15 AM, New York)
