@@ -1549,7 +1549,7 @@ source needs one, write exact steps in `BLOCKED.md` and carry on). Stay inside t
     banknote) and commit the PNG; Godot shows the boot image scaled to the window, so check it is not
     blurred or cropped at 1366x768, 1920x1080 and 2560x1440.
 
-- [ ] **PT19-11 Credits for the new models.** Add these to ASSETS.md and the in-game credits. Poly Haven
+- [x] **PT19-11 Credits for the new models.** Add these to ASSETS.md and the in-game credits. Poly Haven
   items are CC0 (credit "Poly Haven"). The 20 Sketchfab models are CC BY 4.0; credit each with title, author
   and link:
   1. "Interior Wood Doors Pack 1" by Hawtor Studio -

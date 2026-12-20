@@ -11,7 +11,7 @@ Animation: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
 Furniture Kit by Kenney (kenney.nl), CC0 1.0 (also the ending's sofa, armchairs, boxes, TV, teddy bear, bathtub, plants and bin).
 Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Kenney (kenney.nl), CC0 1.0.
 Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), and two samples, Wooden Table 02 and Arm Chair 01.
-More furniture from Poly Haven (polyhaven.com), CC0 1.0, credited with thanks: Sofa 02, Mid Century Lounge Chair, Modern Arm Chair 01, Modern Coffee Table 01, Modern Ceiling Lamp 01, Ceiling Fan, Throw Pillows 01, Dining Table, Dining Chair 02, Metal Office Desk, Desk Lamp Arm 01, Steel Frame Shelves 01, Drawer Cabinet, Potted Plant 04, Wall Clock, Standing Picture Frame 01, Street Lamp 01, Outdoor Table Chair Set 01 and Planter Box 01.
+More furniture from Poly Haven (polyhaven.com), CC0 1.0, credited with thanks: Sofa 02, Mid Century Lounge Chair, Modern Arm Chair 01, Modern Coffee Table 01, Modern Ceiling Lamp 01, Ceiling Fan, Throw Pillows 01, Dining Table, Dining Chair 02, Metal Office Desk, Desk Lamp Arm 01, Steel Frame Shelves 01, Drawer Cabinet, Potted Plant 04, Wall Clock, Standing Picture Frame 01, Street Lamp 01, Outdoor Table Chair Set 01, Planter Box 01, Shrub 03, Shrub Sorrel 01 and Planter Pot Clay.
 
 ## Models under CC BY 4.0
 These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Changes made for the game: scaled to real size, simplified to fewer triangles, materials packed together; the bed's mattress is raised.
@@ -25,6 +25,26 @@ These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creati
 "Washing Machine" by sixpence - https://sketchfab.com/3d-models/washing-machine-4949ac257c7848c7a6c9149218ecfaae - Licensed under CC BY 4.0
 "TV" by CN Entertainment - https://sketchfab.com/3d-models/tv-1b7eff20a86b4cc692bc4222ac1ac252 - Licensed under CC BY 4.0
 "Office Chair Modern" by thethieme - https://sketchfab.com/3d-models/office-chair-modern-675f34f7304e4d92812a41e9750539aa - Licensed under CC BY 4.0
+"Interior Wood Doors Pack 1" by Hawtor Studio - https://sketchfab.com/3d-models/interior-wood-doors-pack-1-32707dcfa6304f49bf99148d0211f5f7 (modified: split into separate doors and frames) - Licensed under CC BY 4.0
+"Wood Front Double Doors" by Adel Belloulhi - https://sketchfab.com/3d-models/wood-front-double-doors-8c7d8004ecfe4b26a7adaffc46e32eb2 - Licensed under CC BY 4.0
+"Modern Clothes Dryer" by Glowbox 3D - https://sketchfab.com/3d-models/modern-clothes-dryer-ea0080f2433b41578145944a3d0b350c (modified: brand badge removed) - Licensed under CC BY 4.0
+"laundry basket" by chanmagomed - https://sketchfab.com/3d-models/laundry-basket-2049ca95ca424b66a8e1948660c68b7e - Licensed under CC BY 4.0
+"Modern Nightstand" by Blaž Mraz - https://sketchfab.com/3d-models/modern-nightstand-65bf302726be4dbdb31fc9394cd83746 - Licensed under CC BY 4.0
+"Table Lamp 01" by Nick Havas - https://sketchfab.com/3d-models/table-lamp-01-6c395859886f405fb065b31b3e41d680 - Licensed under CC BY 4.0
+"Floor Lamp" by bilgehan.korkmaz - https://sketchfab.com/3d-models/floor-lamp-33eb258d9873435690254cfbb0ea46ec - Licensed under CC BY 4.0
+"Wall Mirror" by rickmaolly - https://sketchfab.com/3d-models/wall-mirror-6177cc5abd5746a4b5ff6986b8b81edc (modified: glass recoloured) - Licensed under CC BY 4.0
+"Monstera Deliciosa Potted Mid-Century plant" by Giora - https://sketchfab.com/3d-models/monstera-deliciosa-potted-mid-century-plant-1ab9bf841df04c07b1819be596327629 - Licensed under CC BY 4.0
+"Microwave Oven" by MustafaYerebasmaz - https://sketchfab.com/3d-models/microwave-oven-3421e492257f40959859104f46128304 - Licensed under CC BY 4.0
+"Toaster" by Artem P - https://sketchfab.com/3d-models/toaster-0dd620043178479db6752ab103b1e04e (modified: brand marks removed) - Licensed under CC BY 4.0
+"wheelie bin game asset" by BLENDERBROCPT - https://sketchfab.com/3d-models/wheelie-bin-game-asset-390046444cab4de0b668fe702269b5c1 (modified: lettering and sticker removed) - Licensed under CC BY 4.0
+"Home US Mailbox" by Glowbox 3D - https://sketchfab.com/3d-models/home-us-mailbox-132c790ac74c42a0bb1a5fc7e3d43d7e (modified: "US Mail" lettering removed) - Licensed under CC BY 4.0
+"Piggy bank" by noitamina_ - https://sketchfab.com/3d-models/piggy-bank-07624b0d085540678601b07c36f80de0 - Licensed under CC BY 4.0
+"Fantasy Designed Coins - (Gold, Silver, Copper)" by Kigha - https://sketchfab.com/3d-models/fantasy-designed-coins-gold-silver-copper-71a3526b3403419f97717865afb27a41 (modified: split into single coins) - Licensed under CC BY 4.0
+"Set of Cardboard Boxes" by NotAnotherApocalypticCo. - https://sketchfab.com/3d-models/set-of-cardboard-boxes-8986ba512f704ac5b253286a0d1ad8bb (modified: printed mark removed) - Licensed under CC BY 4.0
+"Folding Table" by AK STUDIO - https://sketchfab.com/3d-models/folding-table-dba1b4270fee431290c464742f5fd4f5 - Licensed under CC BY 4.0
+"Maple tree" by atrodler - https://sketchfab.com/3d-models/maple-tree-4b27adcf92f644bdabf8ecc6c5bef399 (modified: ground and grass removed, leaves and twigs thinned) - Licensed under CC BY 4.0
+"Tree low poly lowpoly" by 00amza - https://sketchfab.com/3d-models/tree-low-poly-lowpoly-73201f05280d48dcb10ed4ca362d69f8 (modified: split into two trees) - Licensed under CC BY 4.0
+"Low- Poly Car No. 1" by Arcturus3D - https://sketchfab.com/3d-models/low-poly-car-no-1-d77a948b14044894bd24f9ef4ee83c5c (modified: plate text, brake pads and side mirrors removed) - Licensed under CC BY 4.0
 Wall pictures: views taken from six Poly Haven HDRIs (polyhaven.com), CC0 1.0: Alps Field, Autumn Meadow, Autumn Hill View, Drakensberg Solitary Mountain, Fish Hoek Beach and Farm Field. The family portraits, certificates, clock faces and trophies: our own.
 
 ## Surfaces

@@ -5,33 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-19: top PROGRESS entry is PT19-9 (sound, not a picture task): no frames judged, no REDO.
 Briefed PT19-10, PT19-11, PT19-12. Earlier planner notes are in git history. -->
 
-## PT19-11 — Credits for the new models
-
-**Approach**
-1. All 20 Sketchfab models already have rows in `ASSETS.md` (lines ~49-68), and the Poly Haven items Shrub 03, Shrub Sorrel 01 and Planter Pot Clay are at rows ~69-71 (both from PT19-1/PT19-2). `CREDITS.md` has none of them yet. Check each row against the list in `PLAN.md` PT19-11 (title, author, link exactly as the plan gives them) and fix any mismatch in `ASSETS.md`.
-2. In `CREDITS.md`, under the existing `## Models under CC BY 4.0` heading, append the 20 lines in the same format as the PT18-10 lines: `"Title" by Author - link - Licensed under CC BY 4.0`. For each model whose ASSETS row shows a change beyond scaling, decimation, atlasing or texture size, add `(modified: <few words>)`. Known ones: the doors pack (split into separate doors), the mailbox (text removed/changed), the car (badges and plates). Read each ASSETS row for others (a lifted/cut/recoloured piece, a coin or piggy bank reshaped, a tree's leaves changed).
-3. Add the three Poly Haven items to the existing Poly Haven CC0 line(s) (credit "Poly Haven"). Any other PT19 CC0 asset in ASSETS.md dated 2026-12-18/19 that is not in CREDITS.md: add it to the matching CC0 line too.
-4. Copy `CREDITS.md` to `godot/content/credits.md` (what `build.mjs` does: `copyFileSync`; do it with node fs) so the in-game screen shows it before the next build.
-5. Check the credits screen: `node autobuild/layout_check.mjs --screens=credits` at 1366x768 (and its default sizes): 0 off-screen/overlap problems; the RichTextLabel scrolls (it already does for PT18-10; only fix if the new length breaks it).
-
-**Already decided**
-- One line per Sketchfab model, the PT18-10 format, alphabetical order is NOT needed: keep the plan's 1-20 order after the existing ten.
-- "(modified: ...)" goes inside the line, before " - Licensed under CC BY 4.0". Log one `DECISIONS.md` row (not REVIEW): which models were marked modified and why.
-- No new heading levels or BBCode beyond what `MainMenu.credits_bbcode` already handles.
-
-**Files likely touched**
-- `CREDITS.md`, `godot/content/credits.md`, `ASSETS.md` (only fixes), `DECISIONS.md`, `PROGRESS.md`
-- `godot/game/match/main_menu.gd` (`_build_credits` / `credits_bbcode`, about lines 752-770) ONLY if the screen stops fitting or scrolling.
-
-**Done means**
-- `CREDITS.md` and `godot/content/credits.md` identical (byte compare with node) and contain all 20 titles, authors and links (grep each link: 20 of 20) and the three Poly Haven names.
-- `layout_check --screens=credits`: 0 problems at 1366x768.
-- Full `node autobuild/verify.mjs` ONCE at the end, just before committing: healthy. No frames, sheets or captures for this task.
-
-**Do NOT**
-- Do not re-import, rename or touch any model, theme or level file; do not change licences or remove existing credits.
-- No new tests, no captures, no screenshots of the credits (layout_check numbers are the check).
-
 ## PT19-12 — Speed check and full audit
 
 **Approach**
