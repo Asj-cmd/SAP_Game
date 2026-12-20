@@ -237,10 +237,10 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## far 2] for the south street, then the same for the north one. Silver, deep
 ## blue, maroon / silver, dark green, maroon. Glossy, a touch metallic
 ## (ExteriorBuilder.paint_material). REVIEW.
-@export var parked_car_paints: Array[Color] = [Color(0.6, 0.62, 0.64), Color(0.07, 0.14, 0.36),
-	Color(0.34, 0.06, 0.08), Color(0.6, 0.62, 0.64), Color(0.06, 0.22, 0.13), Color(0.34, 0.06, 0.08)]
+@export var parked_car_paints: Array[Color] = [Color(0.62, 0.64, 0.66), Color(0.1, 0.2, 0.5),
+	Color(0.55, 0.08, 0.1), Color(0.62, 0.64, 0.66), Color(0.09, 0.33, 0.18), Color(0.55, 0.08, 0.1)]
 ## PT20-6: the green garden-waste wheelie bin by House A's front railings (sRGB).
-@export var garden_bin_paint: Color = Color(0.14, 0.3, 0.16)
+@export var garden_bin_paint: Color = Color(0.24, 0.55, 0.26)
 ## PT9-6: the street furniture's and the cars' fixed colours (sRGB), by name:
 ## tyre, street_metal (lamp posts, sign post), lamp_glass, bin, bin_lid,
 ## mailbox, mailbox_post, hydrant. A name not listed uses the built-in

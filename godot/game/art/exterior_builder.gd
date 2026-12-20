@@ -600,13 +600,16 @@ const SINGLE_RANGE: float = 3000.0
 const PAINT_SURFACE: String = "Body"
 const PAINT_SHADER: Shader = preload("res://game/art/car_paint.gdshader")
 ## PT20-6 paint finish (REVIEW): a clear coat with a touch of metal on the car;
-## a satin plastic on the bin, which repaints all of its (dark) texture.
-const CAR_FINISH: Dictionary[StringName, float] = {&"source_level": 0.35, &"grey_saturation": 0.12,
-	&"level_low": 0.15, &"level_high": 0.6, &"paint_roughness": 0.18, &"paint_metallic": 0.35,
-	&"paint_specular": 0.8, &"other_roughness": 0.55}
-const BIN_FINISH: Dictionary[StringName, float] = {&"source_level": 0.015, &"grey_saturation": 2.0,
-	&"level_low": -1.0, &"level_high": 2.0, &"paint_roughness": 0.55, &"paint_metallic": 0.0,
-	&"paint_specular": 0.5, &"other_roughness": 0.55}
+## a satin plastic on the bin, which repaints all of its (dark) texture, keeping
+## half its grime. Levels are the texture's sRGB luma (car_paint.gdshader): the
+## car body's plain grey is 0.64 (its lights and chrome are lighter, 0.8), the
+## bin's 0.010 (tools/tex_probe.gd).
+const CAR_FINISH: Dictionary[StringName, float] = {&"source_level": 0.64, &"detail": 1.0,
+	&"grey_saturation": 0.12, &"level_low": 0.45, &"level_high": 0.72, &"paint_roughness": 0.18,
+	&"paint_metallic": 0.2, &"paint_specular": 0.8, &"other_roughness": 0.55}
+const BIN_FINISH: Dictionary[StringName, float] = {&"source_level": 0.010, &"detail": 0.4,
+	&"grey_saturation": 2.0, &"level_low": -1.0, &"level_high": 2.0, &"paint_roughness": 0.55,
+	&"paint_metallic": 0.0, &"paint_specular": 0.5, &"other_roughness": 0.55}
 static var _paints: Dictionary[String, Material] = {}
 
 ## PT20-6: `source` (a textured model material) repainted in `colour` (sRGB),
@@ -619,7 +622,7 @@ static func paint_material(source: BaseMaterial3D, colour: Color, bin: bool) -> 
 	var made: ShaderMaterial = ShaderMaterial.new()
 	made.shader = PAINT_SHADER
 	made.resource_name = "%s_paint" % source.resource_name
-	made.set_shader_parameter(&"albedo_tex", source.albedo_texture)
+	made.set_shader_parameter(&"albedo_raw", source.albedo_texture)
 	if source.normal_enabled and source.normal_texture != null:
 		made.set_shader_parameter(&"normal_tex", source.normal_texture)
 		made.set_shader_parameter(&"use_normal", true)
