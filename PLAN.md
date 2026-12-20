@@ -1657,7 +1657,7 @@ the room the doors look straight into the hedge (see `autobuild/slice/pt19/PT19-
   window leaves to the outside wall, so write the rule to follow wherever a leaf rests. Pictures: the study
   in both houses from the same spot with the doors open, plus every other room where something moved.
 
-- [ ] **PT20-2 No copy-pasted furniture.** Several rooms show the same unit twice, side by side: the steel
+- [x] **PT20-2 No copy-pasted furniture.** Several rooms show the same unit twice, side by side: the steel
   shelf unit and the wardrobe in the bedrooms, and the cube shelves in the trophy room. Use one unit, or
   pair it with a different piece that suits it (e.g. a wardrobe plus a dresser). Add an audit rule: the same
   model may not appear twice within 1 m in one room, except deliberate sets (dining chairs, matching
