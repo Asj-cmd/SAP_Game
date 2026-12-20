@@ -322,7 +322,8 @@ const COPY_REACH: float = 100.0
 ## units, dining chairs, washer and dryer, and (only in a room with a bed) the
 ## matching nightstands and their lamps either side of it.
 const COPY_SETS: Array[StringName] = [&"kitchen_counter", &"kitchen_sink", &"kitchen_stove",
-	&"kitchen_drawers", &"dining_chair", &"washer", &"dryer"]
+	&"kitchen_drawers", &"dining_chair", &"washer", &"dryer", &"desk"]
+## PT21-2: the study's two desks are one workstation (the user's deliberate pair).
 const COPY_BED_SETS: Array[StringName] = [&"nightstand", &"table_lamp"]
 
 ## PT20-2: no two pieces of the same model (the theme's file when it has one,
