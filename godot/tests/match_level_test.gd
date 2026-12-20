@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 134
+const EXPECTED_CHECKS: int = 141
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -266,6 +266,64 @@ func _test_doorway_zones() -> void:
 		_check("doorways/house %s no prop in a clear zone" % house[0], ", ".join(crowded), "")
 	var planted: AABB = AABB(zones[0].get_center() - Vector3(20.0, 20.0, 20.0), Vector3(40.0, 40.0, 40.0))
 	_check("doorways/a planted box is seen", LevelDef.doorway_clash(&"blocker", planted, zones), 0)
+	_test_door_leaves(level.level, zones)
+
+## PT20-1: (a) a door's leaves (half the opening each, hinged at the jambs at the
+## wall's middle, opening square to either side) sweep and come to rest inside
+## the opening's clear zone: the square round each quarter circle must be in it.
+## (b) a window's leaves lie flat on the wall: per house no blocker and no prop
+## in any of the wall strips they rest against (LevelDef.doorway_rest_zones),
+## and a box planted in one must be seen.
+func _test_door_leaves(def: LevelDef, zones: Array[AABB]) -> void:
+	var outside: PackedStringArray = PackedStringArray()
+	var rests: Array[AABB] = []
+	var owner: Array[int] = []
+	for i: int in def.doorways.size():
+		var opening: AABB = def.doorways[i]
+		var strips: Array[AABB] = LevelDef.doorway_rest_zones(opening, def.doorway_kinds[i])
+		for strip: AABB in strips:
+			rests.append(strip)
+			owner.append(i)
+		if not strips.is_empty():
+			continue
+		var thin: int = 0 if opening.size.x < opening.size.z else 2
+		var along: int = 2 - thin
+		var leaf: float = opening.size[along] * 0.5
+		for jamb: float in [opening.position[along], opening.end[along] - leaf]:
+			for side: float in [-1.0, 1.0]:
+				var sweep: AABB = opening
+				sweep.position[along] = jamb
+				sweep.size[along] = leaf
+				sweep.position[thin] = opening.get_center()[thin] + minf(side * leaf, 0.0)
+				sweep.size[thin] = leaf
+				if not zones[i].grow(0.01).encloses(sweep):
+					outside.append("%s side %d" % [opening, int(side)])
+	_check("doorways/door leaves sweep and rest inside the clear zone", ", ".join(outside), "")
+	_check("doorways/window rest strips (4 per window)", rests.size(), 24)
+	for house: Array in [["a", 0.0, LOT_CENTRE.x], ["b", LOT_CENTRE.x, INF]]:
+		var blocked: PackedStringArray = PackedStringArray()
+		for box: AABB in def.furniture:
+			if box.get_center().x < house[1] or box.get_center().x >= house[2]:
+				continue
+			var hit: int = LevelDef.doorway_clash(&"blocker", box, rests)
+			if hit >= 0:
+				blocked.append("%s on %s" % [box, def.doorways[owner[hit]]])
+		_check("doorways/house %s no blocker in a leaf's rest strip" % house[0], ", ".join(blocked), "")
+		var crowded: PackedStringArray = PackedStringArray()
+		for placement: PropPlacement in def.props:
+			var at: Vector3 = placement.box.get_center()
+			if at.x < house[1] or at.x >= house[2]:
+				continue
+			var hit_prop: int = LevelDef.doorway_clash(placement.model, placement.box, rests)
+			if hit_prop >= 0:
+				crowded.append("%s %s on %s" % [placement.model, placement.box, def.doorways[owner[hit_prop]]])
+		_check("doorways/house %s no prop in a leaf's rest strip" % house[0], ", ".join(crowded), "")
+	# A shelf hung in the first strip: must be seen.
+	var hung: AABB = rests[0]
+	hung.position.y += 150.0
+	hung.size.y = 40.0
+	_check("doorways/a shelf planted in a rest strip is seen",
+		LevelDef.doorway_clash(&"shelf/trophies", hung, rests), 0)
 
 func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	if actual == expected:

@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-19, PT20-1 part, usage wrap-up):** rest-strip rule in (`LevelDef.doorway_rest_zones`, windows only: doors open square, their leaves rest inside the clear zone, so the brief's "every opening" is wrong per the code), build_house 0 clashes / 301 blockers, trophy shelf z 805->872 and kitchen clock 1110->1150 moved and rebaked, match_level 141 passed (baseline pinned), clip audit props 0 + doors 0. Left: DECISIONS rows (REVIEW: depth 20, margin 10, windows-only), pictures (both studies + kitchen clock), full verify, tick, PROGRESS entry, drop the BRIEF section.
+
 ## 2026-12-19 — PT19-12 Speed check and full audit (done)
 - **FPS** (`render_stats.mjs`, windowed, GT 730M, 120 timed frames, median; two runs per preset, the street at Low three; ms -> FPS). Reference = PT18-9's "after" table. The street had no earlier Low number (PT19-2 wrote no "before"); its newest High reference is PT15-13's 344 draws / 217k tris with no frame time.
 

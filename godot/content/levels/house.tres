@@ -81,7 +81,7 @@ wall = true
 [sub_resource type="Resource" id="Resource_oroqu"]
 script = ExtResource("2_0y5oh")
 model = &"shelf/trophies"
-box = AABB(380, 860, 1070, 24, 42, 170)
+box = AABB(380, 860, 1137, 24, 42, 170)
 yaw_deg = 90.0
 family = &"team_a"
 wall = true
@@ -678,7 +678,7 @@ wall = true
 [sub_resource type="Resource" id="Resource_fc7wg"]
 script = ExtResource("2_0y5oh")
 model = &"clock"
-box = AABB(2405, 500, 1438, 5, 44, 44)
+box = AABB(2405, 500, 1478, 5, 44, 44)
 yaw_deg = 270.0
 wall = true
 
@@ -764,7 +764,7 @@ wall = true
 [sub_resource type="Resource" id="Resource_i6g5x"]
 script = ExtResource("2_0y5oh")
 model = &"clock"
-box = AABB(4870, 500, 2238, 5, 44, 44)
+box = AABB(4870, 500, 2198, 5, 44, 44)
 yaw_deg = 90.0
 wall = true
 
@@ -1356,7 +1356,7 @@ wall = true
 [sub_resource type="Resource" id="Resource_h4htl"]
 script = ExtResource("2_0y5oh")
 model = &"shelf/trophies"
-box = AABB(6876, 860, 2480, 24, 42, 170)
+box = AABB(6876, 860, 2413, 24, 42, 170)
 yaw_deg = 270.0
 family = &"team_b"
 wall = true

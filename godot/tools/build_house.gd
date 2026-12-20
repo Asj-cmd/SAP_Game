@@ -315,7 +315,31 @@ func _doorways_clear() -> bool:
 			push_error("doorway: %s %s stands in the clear zone of %s %s" % [model, prop["box"],
 				_doorway_kinds[hit_prop], _doorways[hit_prop]])
 	print("doorways: %d openings, %d pieces in a clear zone" % [_doorways.size(), clashes])
-	return clashes == 0
+	# PT20-1: nor in the wall strips a window's open leaves rest against
+	# (LevelDef.doorway_rest_zones; `owner` is each strip's opening).
+	var rests: Array[AABB] = []
+	var owner: Array[int] = []
+	for i: int in _doorways.size():
+		for strip: AABB in LevelDef.doorway_rest_zones(_doorways[i], _doorway_kinds[i]):
+			rests.append(strip)
+			owner.append(i)
+	var rest_clashes: int = 0
+	for box: AABB in _furniture:
+		var hit_rest: int = LevelDef.doorway_clash(&"blocker", box, rests)
+		if hit_rest >= 0:
+			rest_clashes += 1
+			push_error("doorway: blocker %s stands in a leaf's rest strip %s of %s %s" % [box,
+				rests[hit_rest], _doorway_kinds[owner[hit_rest]], _doorways[owner[hit_rest]]])
+	for prop: Dictionary in _props:
+		var rest_model: StringName = prop["model"]
+		var hit_prop_rest: int = LevelDef.doorway_clash(rest_model, prop["box"], rests)
+		if hit_prop_rest >= 0:
+			rest_clashes += 1
+			push_error("doorway: %s %s stands in a leaf's rest strip %s of %s %s" % [rest_model,
+				prop["box"], rests[hit_prop_rest], _doorway_kinds[owner[hit_prop_rest]],
+				_doorways[owner[hit_prop_rest]]])
+	print("doorways: %d leaf rest strips, %d pieces in one" % [rests.size(), rest_clashes])
+	return clashes == 0 and rest_clashes == 0
 
 ## P3-8. Outside the north wall: a platform at upper-floor height in front of
 ## the Landing B door, and twelve steps down from it running east along the
@@ -556,7 +580,8 @@ func _dress_rooms() -> void:
 	# counters is gone.
 	_hang(&"shelf/jars", FACE_W, Vector2(HIGH, 1290.0), g + 200.0, 220.0, 32.0, 24.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 1840.0), g + 180.0, 90.0, 100.0, 4.0)
-	_hang(&"clock", FACE_W, Vector2(HIGH, 1110.0), g + 200.0, 44.0, 44.0, 5.0)
+	# PT20-1: off the east window's leaf (its rest strip runs to z 1115).
+	_hang(&"clock", FACE_W, Vector2(HIGH, 1150.0), g + 200.0, 44.0, 44.0, 5.0)
 	_lay(&"rug/1", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
 	_lay(&"fruit", Vector3(1840.0, g + TOP, 1250.0), Vector2(36.0, 36.0), 12.0, FACE_S)
 	# PT6-14 REDO: a centre rug between the island and the table, and a big
@@ -605,7 +630,9 @@ func _dress_rooms() -> void:
 		Vector2(230.0, 210.0), u)
 	# PT18-2: the trophies were over the desk, whose top a body stands on (23 cm
 	# into them): they swapped places with the picture on the west wall.
-	_hang(&"shelf/trophies", FACE_E, Vector2(LOW, 805.0), u + 200.0, 170.0, 42.0, 24.0, true)
+	# PT20-1: off U4's leaf (its rest strip runs to z 780), between it and the
+	# bookcase run (z 960).
+	_hang(&"shelf/trophies", FACE_E, Vector2(LOW, 872.0), u + 200.0, 170.0, 42.0, 24.0, true)
 	_hang(&"curtains/main", FACE_E, Vector2(LOW, NEAR_MID), u + VALANCE_BOTTOM, 250.0, VALANCE, 14.0, true)
 	_hang(&"art/3", FACE_N, Vector2(560.0, LOW), u + 170.0, 80.0, 100.0, 4.0)
 	_decor(&"potted_plant", Vector3(85.0, u, 85.0), FACE_E)

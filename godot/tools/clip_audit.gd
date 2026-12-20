@@ -272,6 +272,27 @@ func _prop_doorways(pieces: Array[Dictionary]) -> void:
 				_find(piece["name"], inside.get_center(), piece["kind"], "doorway-zone-%s[%s..%s]" % [
 					_level.level.doorway_kinds[i], _xyz(zones[i].position), _xyz(zones[i].end)], depth)
 	print("props: %d pieces checked against %d doorway clear zones" % [checked, zones.size()])
+	# PT20-1: nor in the wall strips a window's open leaves rest against, on
+	# either face (LevelDef.doorway_rest_zones; a door's leaves rest inside its
+	# clear zone, checked above).
+	var rests: Array[AABB] = []
+	var owner: Array[int] = []
+	for i: int in _level.level.doorways.size():
+		for strip: AABB in LevelDef.doorway_rest_zones(_level.level.doorways[i],
+				_level.level.doorway_kinds[i]):
+			rests.append(strip)
+			owner.append(i)
+	for piece: Dictionary in pieces:
+		if FLAT.has(piece["kind"]):
+			continue
+		var drawn: AABB = piece["box"]
+		for r: int in rests.size():
+			var under: AABB = drawn.intersection(rests[r])
+			var deep: float = minf(under.size.x, minf(under.size.y, under.size.z))
+			if drawn.intersects(rests[r]) and deep > PROP_TOL:
+				_find(piece["name"], under.get_center(), piece["kind"], "leaf-rest-%s[%s..%s]" % [
+					_level.level.doorway_kinds[owner[r]], _xyz(rests[r].position), _xyz(rests[r].end)], deep)
+	print("props: %d pieces checked against %d leaf rest strips" % [checked, rests.size()])
 
 ## Every blocking piece has its box blocker (build_house.gd's table): fitted,
 ## not dressing. Runs share one box; the pen is several.

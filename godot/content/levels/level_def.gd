@@ -57,6 +57,44 @@ static func doorway_zone(opening: AABB) -> AABB:
 	zone.size[thin] += DOORWAY_CLEAR * 2.0
 	return zone
 
+## PT20-1 (REVIEW): a walk-through window's open leaves lie flat against the wall
+## beside it (ShellBuilder._leaves; PT20-5 moves the climb windows' leaves to
+## the outside face), so both faces count. Nothing may hang or stand in that
+## strip: this far out from the wall face (the leaf is 4 deep, its handles
+## reach about 11) ...
+const DOORWAY_REST_DEPTH: float = 20.0
+## ... and this far along the wall past the leaf's free end.
+const DOORWAY_REST_MARGIN: float = 10.0
+## Kinds whose open leaves lie flat on the wall. A door's leaves (DoorSwinger)
+## open square to the wall: hinged at a jamb, half the opening long, so both
+## their sweep and where they come to rest lie inside doorway_zone (a 240
+## opening's 120 leaf against DOORWAY_CLEAR 125), and need no strip.
+const DOORWAY_FLAT_LEAF_KINDS: Array[StringName] = [&"window"]
+
+## PT20-1: the wall strips the open leaves of an opening of `kind` rest
+## against: for each jamb and each face of the wall, along the wall from the
+## jamb outward by a leaf (half the opening's width) plus DOORWAY_REST_MARGIN,
+## DOORWAY_REST_DEPTH out from the face, from the opening's base to its head.
+## Four boxes for a window, none for a door (DOORWAY_FLAT_LEAF_KINDS).
+static func doorway_rest_zones(opening: AABB, kind: StringName) -> Array[AABB]:
+	var strips: Array[AABB] = []
+	if not DOORWAY_FLAT_LEAF_KINDS.has(kind):
+		return strips
+	var thin: int = 0 if opening.size.x < opening.size.z else 2
+	var along: int = 2 - thin
+	var reach: float = opening.size[along] * 0.5 + DOORWAY_REST_MARGIN
+	for low_jamb: bool in [true, false]:
+		for near_face: bool in [true, false]:
+			var strip: AABB = opening
+			strip.size[along] = reach
+			strip.position[along] = opening.position[along] - reach if low_jamb \
+				else opening.end[along]
+			strip.size[thin] = DOORWAY_REST_DEPTH
+			strip.position[thin] = opening.position[thin] - DOORWAY_REST_DEPTH if near_face \
+				else opening.end[thin]
+			strips.append(strip)
+	return strips
+
 ## The index of the first zone `box` goes into (more than a millimetre), or -1.
 ## A flat piece (`model`'s kind in DOORWAY_FLAT_KINDS) never counts; a zero-size
 ## box is a point grown by DOORWAY_POINT_REACH across (not up).
