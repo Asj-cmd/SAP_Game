@@ -22,8 +22,9 @@ extends RefCounted
 ##   alike (`build_house.gd` `_panels`), and every window is a climb or a drop,
 ##   so a window (PT20-5) gets a cream sill AT the floor's level through its
 ##   reveal with a nose outside (a raised sill would show a climb the rules do
-##   not have), no glass in the opening, and a pair of glazed casements standing
-##   open flat against the OUTSIDE wall. Doors swing (`door_swinger.gd`).
+##   not have) and no glass in the opening. PT21-3: nothing stands on the
+##   outside face of a wall; windows and outside doors get a sliding glass door
+##   slid open on the INSIDE face and the other doors swing (`door_swinger.gd`).
 ## - Skirting along the foot of every interior wall.
 ## - A hipped roof over each house, with an overhang and a soffit. The camera
 ##   never rises above the roof slab (its spring arm collides with the slab), so
@@ -490,12 +491,11 @@ func _dress_opening(house: House, lintel: AABB, thin: int, along: int, floor_y: 
 			_box(house, key, AABB(at, size), false)
 		if not exterior or house == _lot:
 			continue
-		# PT20-5: a window (every one is a climb or a drop) gets its sill, and its
-		# casements stand open flat against the OUTSIDE wall, so the opening and
-		# the inside wall stay clear.
+		# PT20-5: a window (every one is a climb or a drop) gets its sill. PT21-3:
+		# no casements on the outside wall any more; its sliding glass door is on
+		# the inside face (DoorSwinger).
 		if not indoor[s] and not _is_door(mid):
-			var sill_top: float = _sill(house, lintel, o0, o1, floor_y, thin, along, plane, sign)
-			_leaves(house, paint, o0, o1, sill_top, head, thin, along, plane, sign)
+			_sill(house, lintel, o0, o1, floor_y, thin, along, plane, sign)
 		if indoor[s] and _shading != null:
 			_shade_opening(o0, o1, along, thin, plane, sign, floor_y, head, mid)
 
@@ -551,58 +551,12 @@ func _shade_opening(o0: float, o1: float, along: int, thin: int, plane: float, s
 		room.bounds.size.x, room.bounds.size.z)
 	_shading.window(o0, o1, along, thin, plane, sign, drawn, head, footprint)
 
-## Two glazed leaves standing open flat against the wall on the `sign` side of
-## `plane` (PT20-5: a window's outside face), one each side of the opening,
-## hinged at its edges, from `floor_y` (the sill's top) to the head. A leaf that would run into
-## anything (a corner, a stair) is left out.
-func _leaves(house: House, paint: StringName, o0: float, o1: float, floor_y: float,
-		head: float, thin: int, along: int, plane: float, sign: float) -> void:
-	var half: float = (o1 - o0) * 0.5
-	var stand_off: float = _theme.casing_depth
-	var thick: float = _theme.leaf_depth
-	for spans: Vector2 in [Vector2(o0 - half, o0), Vector2(o1, o1 + half)]:
-		var at: Vector3 = Vector3.ZERO
-		var size: Vector3 = Vector3.ZERO
-		at[along] = spans.x
-		size[along] = half
-		at.y = floor_y + 1.0
-		size.y = head - floor_y - 2.0
-		var near: float = plane + sign * stand_off
-		at[thin] = near if sign > 0.0 else near - thick
-		size[thin] = thick
-		var leaf: AABB = AABB(at, size)
-		var clash: bool = false
-		for other: AABB in _blockers:
-			if other.intersects(leaf.grow(1.0)) and not _flush_behind(other, plane, thin, sign):
-				clash = true
-				break
-		if clash:
-			continue
-		_box(house, paint, leaf, false)
-		# The pane: inset from the leaf's edges, standing just proud of both faces.
-		var frame: float = _theme.leaf_frame
-		var pane: AABB = leaf
-		pane.position[along] += frame
-		pane.size[along] -= frame * 2.0
-		pane.position.y = floor_y + _theme.leaf_rail
-		pane.size.y = head - frame - pane.position.y
-		pane.position[thin] -= 0.4
-		pane.size[thin] += 0.8
-		if pane.size[along] > 0.0 and pane.size.y > 0.0:
-			_box(house, &"glass", pane, false)
-
 ## True when `point` is in a door opening (the doors are drawn elsewhere).
 func _is_door(point: Vector3) -> bool:
 	for opening: AABB in _doors:
 		if opening.grow(5.0).has_point(point):
 			return true
 	return false
-
-## True when `other` is the wall the leaf lies against (it ends at the plane).
-static func _flush_behind(other: AABB, plane: float, thin: int, sign: float) -> bool:
-	if sign > 0.0:
-		return other.end[thin] <= plane + TINY
-	return other.position[thin] >= plane - TINY
 
 # ---- stairs: handrail and string ----
 

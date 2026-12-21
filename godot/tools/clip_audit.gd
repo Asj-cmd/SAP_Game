@@ -284,13 +284,9 @@ func _prop_doorways(pieces: Array[Dictionary]) -> void:
 	# PT20-1: nor in the wall strips a window's open leaves rest against, on
 	# either face (LevelDef.doorway_rest_zones; a door's leaves rest inside its
 	# clear zone, checked above).
-	var rests: Array[AABB] = []
+	# PT21-3: one face per opening (LevelDef.rest_strips).
 	var owner: Array[int] = []
-	for i: int in _level.level.doorways.size():
-		for strip: AABB in LevelDef.doorway_rest_zones(_level.level.doorways[i],
-				_level.level.doorway_kinds[i]):
-			rests.append(strip)
-			owner.append(i)
+	var rests: Array[AABB] = _level.level.rest_strips(owner)
 	for piece: Dictionary in pieces:
 		if FLAT.has(piece["kind"]):
 			continue

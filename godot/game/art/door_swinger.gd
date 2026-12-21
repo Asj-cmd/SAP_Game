@@ -1,23 +1,57 @@
 extends Node3D
 ## PT19-3: the doors in the level's doorways (LevelDef.doorways), drawn only.
-## Every door opening gets two leaves, one hinged at each jamb (a 240 opening
-## with one leaf would sweep 240 into the room); the front door is the Sketchfab
-## double door cut down its middle, the rest the interior door model fitted to
-## half the opening. The frame is the shell's casing (ShellBuilder), already on
-## every opening. Walk-through windows get no door.
+## Every inside door and the front door get two leaves, one hinged at each jamb
+## (a 240 opening with one leaf would sweep 240 into the room); the front door
+## is the Sketchfab double door cut down its middle, the inside doors the
+## interior door model fitted to half the opening. The frame is the shell's
+## casing (ShellBuilder), already on every opening.
+##
+## PT21-3: an inside door swings into ONE room only (LevelDef.doorway_rest_face)
+## and its leaves come to rest flat against that room's wall, a half turn from
+## shut, so they are hinged just off that face. The front door still opens a
+## quarter turn either way. Every walk-through window and outside door gets a
+## static sliding glass door on its INSIDE face: a frame wider than the opening
+## and both panels slid aside over the wall, so the walkable gap keeps its full
+## width (`_slider`). Nothing is drawn on the outside face of a wall.
 ##
 ## A door swings open when a drawn body's feet come within OPEN_REACH of the
 ## opening (on its floor), away from the nearest body, and closes when nobody
 ## is near. Each leaf eases on a critically damped spring; a leaf whose
-## remaining sweep (the quarter circle between where it is and where it is
-## going) holds a body stays where it is. The side a door opens to is chosen
-## only while it is shut, so it never flips through someone walking through.
+## remaining sweep (the arc between where it is and where it is going) holds a
+## body stays where it is. The side a front door opens to is chosen only while
+## it is shut, so it never flips through someone walking through.
 ##
 ## Presentation only: no collision, no camera body, nothing reaches the sim or
-## the network. Every machine moves its doors from its own drawn bodies.
+## the network. Every machine builds its doors from the level and moves them
+## from its own drawn bodies.
 
 const LEAF_MODEL: String = "res://art/props/sketchfab/door_interior_a.glb"
 const FRONT_MODEL: String = "res://art/props/sketchfab/doors_front_double.glb"
+## PT21-3: the sliding glass door, as two files of one model: the frame (with
+## its fixed leaf, which is dropped) and the sliding leaf.
+const SLIDE_FRAME_MODEL: String = "res://art/props/sketchfab/sliding_glass_door_frame.glb"
+const SLIDE_PANEL_MODEL: String = "res://art/props/sketchfab/sliding_glass_door_panel.glb"
+## Triangle cap per panel (ModelLod); 24 panels in the level.
+const PANEL_TRIS: int = 140
+## ... and on the whole frame model before its track and jambs are cut out.
+const FRAME_TRIS: int = 300
+## In the frame model (cm): the head track is everything at or above HEAD_BAND_Y,
+## a jamb everything at or past JAMB_BAND_X either side; the panels' tops and
+## the track's underside are at MODEL_TRACK_Y, the frame MODEL_DEPTH deep.
+const HEAD_BAND_Y: float = 215.9
+const JAMB_BAND_X: float = 92.9
+const MODEL_TRACK_Y: float = 216.0
+const MODEL_DEPTH: float = 14.0
+## The track's underside stands this far over the opening's head (it never
+## crosses the gap), the frame this far off the wall (the casing's depth), a
+## panel this much wider than half the opening, stacked panels this far apart.
+const TRACK_LIFT: float = 2.0
+const PANEL_OVERLAP: float = 4.0
+const STACK_GAP: float = 1.0
+## An inside door's hinge line stands this far off its rest face: the casing's
+## depth plus half the leaf's depth across its handles (22 x LEAF_DEPTH_SCALE),
+## so a leaf at rest lies flat on the wall with its handles clear of it.
+const LEAF_REST_OFF: float = 10.0
 ## Triangle caps (ModelLod): 44 interior leaves are in view from inside a house.
 const LEAF_TRIS: int = 260
 const FRONT_TRIS: int = 1100
@@ -75,6 +109,8 @@ class Leaf:
 	## Along the closed leaf, from the hinge, in xz.
 	var along: Vector2 = Vector2.ZERO
 	var width: float = 0.0
+	## How far it turns open: a quarter turn (front door) or a half (inside doors).
+	var sweep: float = PI * 0.5
 	var amount: float = 0.0
 	var speed: float = 0.0
 
@@ -88,6 +124,13 @@ class Door:
 	var leaves: Array[Leaf] = []
 
 var _doors: Array[Door] = []
+## PT21-3: the sliding door's pieces (null when the model is missing) and counts.
+var _panel: Mesh = null
+var _head: Mesh = null
+var _jambs: Array[Mesh] = []
+var _sliders: int = 0
+var _stacked: int = 0
+var _bare: int = 0
 ## `--door-slow=N` (captures only): the springs run N times slower, so a frame
 ## can catch a leaf part way (a stand-in's first frames hitch past a real swing).
 var _rate_scale: float = 1.0
@@ -113,19 +156,28 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 	if front_mesh != null:
 		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))
 	var defs: LevelDef = level.level
+	_slide_parts(theme)
 	for i: int in defs.doorways.size():
 		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
-		if kind == &"window":
+		if kind == &"window" or kind == &"outer":
+			_slider(defs, i, theme)
 			continue
 		var front: bool = kind == &"front" and front_halves.size() == 2
 		if not front and leaf_mesh == null:
 			continue
 		var door: Door = _door(defs.doorways[i], level)
 		var outward: float = _outside_sign(door, level) if front else 0.0
+		var face: float = 0.0
+		if not front:
+			# PT21-3: into one room only, if its sweep is clear.
+			face = defs.doorway_rest_face(i)
+			var clear: bool = defs.doorway_swing_clear(i, face)
+			door.allowed = [face < 0.0 and clear, face > 0.0 and clear]
+			door.side = 0 if face < 0.0 else 1
 		for right: int in 2:
 			var mesh: Mesh = front_halves[right] if front else leaf_mesh
 			door.leaves.append(_leaf(door, mesh, right == 1, front, outward, theme,
-				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE))
+				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE, face))
 		_doors.append(door)
 	var one_way: int = 0
 	var stuck: int = 0
@@ -137,6 +189,8 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 				print("doors: %s cannot swing either way" % door.box)
 	print("doors: %d doors, %d leaves, %d open one way only, %d never" % [_doors.size(),
 		_doors.size() * 2, one_way, stuck])
+	print("doors: %d sliding glass doors, %d with both panels on one side, %d frame only" % [
+		_sliders, _stacked, _bare])
 
 func _door(opening: AABB, level: MatchLevel) -> Door:
 	var door: Door = Door.new()
@@ -172,9 +226,10 @@ func _outside_sign(door: Door, level: MatchLevel) -> float:
 
 ## One leaf: hinged at the opening's low (or, `right`, high) jamb, closed across
 ## its half of the opening. `outward` (front door only) turns the model's face
-## (+z) to that side.
+## (+z) to that side. `face` (an inside door's rest face, 0 for the front door)
+## hangs it LEAF_REST_OFF off that face, to turn a half turn and lie on the wall.
 func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, theme: ArtTheme,
-		range_end: float) -> Leaf:
+		range_end: float, face: float = 0.0) -> Leaf:
 	var leaf: Leaf = Leaf.new()
 	var along: int = 2 if door.thin == 0 else 0
 	var o0: float = door.box.position[along]
@@ -189,8 +244,14 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var hinge: Vector3 = door.box.get_center()
 	hinge[along] = (o1 - EDGE_GAP) if right else (o0 + EDGE_GAP)
 	hinge.y = door.floor_y + FLOOR_GAP
+	var off_face: float = 1.0
+	if face != 0.0:
+		leaf.sweep = PI
+		off_face = face
+		hinge[door.thin] = (door.box.end[door.thin] if face > 0.0 else door.box.position[door.thin]) \
+			+ face * LEAF_REST_OFF
 	if right:
-		hinge[door.thin] += MEET_OFFSET
+		hinge[door.thin] += MEET_OFFSET * off_face
 	leaf.hinge = Vector2(hinge.x, hinge.z)
 	var dir: Vector3 = Basis(Vector3.UP, leaf.base) * Vector3.RIGHT
 	leaf.along = Vector2(dir.x, dir.z)
@@ -205,8 +266,8 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var model: Basis = Basis.from_scale(scale)
 	if front:
 		# The model's face (+z) as the pivot carries it, out of the left leaf's yaw.
-		var face: Vector3 = Basis(Vector3.UP, left_base) * Vector3.BACK
-		if face[door.thin] * outward < 0.0:
+		var model_face: Vector3 = Basis(Vector3.UP, left_base) * Vector3.BACK
+		if model_face[door.thin] * outward < 0.0:
 			model = model * Basis.from_scale(Vector3(1.0, 1.0, -1.0))
 	# The hinge edge: the interior model's low x (its handle is at high x); the
 	# front halves' outer edges (the right half is turned to run along +x).
@@ -231,6 +292,170 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	leaf.pivot.add_child(view)
 	add_child(leaf.pivot)
 	return leaf
+
+## PT21-3: the sliding door's pieces, once: the sliding leaf (capped), and from
+## the frame model only its head track and its two jambs (its fixed leaf and its
+## floor track are dropped: neither may cross the walkable gap).
+func _slide_parts(_theme: ArtTheme) -> void:
+	var panel: Mesh = _first_mesh(SLIDE_PANEL_MODEL)
+	var frame: Mesh = _first_mesh(SLIDE_FRAME_MODEL)
+	if panel == null or frame == null:
+		return
+	_panel = ModelLod.reduced(panel, PANEL_TRIS)
+	# Cut from a reduced frame: the full one's track and jambs are ~2,200 triangles.
+	frame = ModelLod.reduced(frame, FRAME_TRIS)
+	_head = _band(frame,func(v: Vector3) -> bool: return v.y >= HEAD_BAND_Y)
+	_jambs = [_band(frame, func(v: Vector3) -> bool: return v.x <= -JAMB_BAND_X),
+		_band(frame, func(v: Vector3) -> bool: return v.x >= JAMB_BAND_X)]
+
+## The triangles of `mesh` whose three corners all pass `keep`, glass left out.
+static func _band(mesh: Mesh, keep: Callable) -> ArrayMesh:
+	var cut: ArrayMesh = ArrayMesh.new()
+	for s: int in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(s)
+		if _is_glass(material):
+			continue
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+			else PackedInt32Array(range(verts.size()))
+		var kept: PackedInt32Array = PackedInt32Array()
+		for t: int in range(0, indices.size(), 3):
+			if keep.call(verts[indices[t]]) and keep.call(verts[indices[t + 1]]) \
+					and keep.call(verts[indices[t + 2]]):
+				kept.append(indices[t])
+				kept.append(indices[t + 1])
+				kept.append(indices[t + 2])
+		if kept.is_empty():
+			continue
+		cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ModelLod._compact(arrays, kept))
+		cut.surface_set_material(cut.get_surface_count() - 1, material)
+	return cut
+
+static func _is_glass(material: Material) -> bool:
+	return material != null and material.resource_name.to_lower().contains("window")
+
+## PT21-3: a static sliding glass door on doorway `i`'s inside face
+## (LevelDef.doorway_rest_face): the frame CASING-deep off the wall, its head
+## track TRACK_LIFT over the opening's head, and the two panels slid fully aside
+## over the wall, one past each jamb, so the gap stays the opening's full width.
+## A side where a panel would run into anything (a corner, a stair, furniture, a
+## prop) gives its panel to the other side, the two stacked STACK_GAP apart; if
+## both sides are taken there is a frame and no panel. One mesh per door, one
+## surface per material; no collision.
+func _slider(defs: LevelDef, i: int, theme: ArtTheme) -> void:
+	if _panel == null:
+		return
+	var box: AABB = defs.doorways[i]
+	var thin: int = 0 if box.size.x < box.size.z else 2
+	var along: int = 2 - thin
+	var face: float = defs.doorway_rest_face(i)
+	var plane: float = box.end[thin] if face > 0.0 else box.position[thin]
+	var o0: float = box.position[along]
+	var o1: float = box.end[along]
+	var floor_y: float = box.position.y
+	var stand_off: float = theme.casing_depth
+	var k: float = (box.end.y + TRACK_LIFT - floor_y) / MODEL_TRACK_Y
+	var panel_bounds: AABB = _panel.get_aabb()
+	var head_bounds: AABB = _head.get_aabb()
+	var jamb_w: float = _jambs[0].get_aabb().size.x
+	var panel_w: float = (o1 - o0) * 0.5 + PANEL_OVERLAP
+	# Which sides of the opening are free for a panel (and its end of the frame):
+	# the rest strips (LevelDef, DOORWAY_REST_DEPTH out, a leaf + margin along).
+	var free: Array[bool] = defs.doorway_panel_sides(i)
+	var layers: int = 1
+	var lows: int = 1 if free[0] else 0
+	var highs: int = 1 if free[1] else 0
+	if lows + highs == 1:
+		lows *= 2
+		highs *= 2
+		layers = 2
+		_stacked += 1
+	elif lows + highs == 0:
+		_bare += 1
+		print("doors: sliding door %s %s has no room for a panel either side: frame only" % [
+			defs.doorway_kinds[i], box])
+	_sliders += 1
+	var depth: float = MODEL_DEPTH * layers + STACK_GAP * (layers - 1)
+	var near_face: float = plane + face * stand_off
+	var frame_lo: float = o0 - (panel_w if lows > 0 else 0.0) - jamb_w
+	var frame_hi: float = o1 + (panel_w if highs > 0 else 0.0) + jamb_w
+	var parts: Array = []
+	# Head track, stretched along the whole frame; jambs at its two ends.
+	parts.append([_head, _fit(head_bounds, along, thin, face, frame_lo, frame_hi - frame_lo,
+		floor_y, k, near_face, depth, false)])
+	parts.append([_jambs[0], _fit(_jambs[0].get_aabb(), along, thin, face, frame_lo, jamb_w,
+		floor_y, k, near_face, depth, false)])
+	parts.append([_jambs[1], _fit(_jambs[1].get_aabb(), along, thin, face, frame_hi - jamb_w, jamb_w,
+		floor_y, k, near_face, depth, false)])
+	# Panels: the handle edge (the model's +x) toward the opening.
+	for layer: int in maxi(lows, highs):
+		var at_face: float = near_face + face * (layer * (MODEL_DEPTH + STACK_GAP)
+			+ (MODEL_DEPTH - panel_bounds.size.z) * 0.5)
+		if layer < lows:
+			parts.append([_panel, _fit(panel_bounds, along, thin, face, o0 - panel_w, panel_w,
+				floor_y, k, at_face, panel_bounds.size.z, false)])
+		if layer < highs:
+			parts.append([_panel, _fit(panel_bounds, along, thin, face, o1, panel_w,
+				floor_y, k, at_face, panel_bounds.size.z, true)])
+	var view: MeshInstance3D = MeshInstance3D.new()
+	view.name = "slider_%d" % i
+	view.mesh = _merged(parts, theme)
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.visibility_range_end = OUTSIDE_RANGE
+	add_child(view)
+
+## The transform that lays a model piece with bounds `src` along the wall:
+## its x from `at` for `length` along `along` (turned a half turn when `turn`,
+## so its +x end comes first), its y from `floor_y` scaled by `k` (the model's
+## own heights), its depth from the face plane `near` outward `depth` deep. The
+## depth's direction is whichever keeps the transform a turn, never a mirror
+## (the pieces' profiles are near symmetric through their depth), so faces keep
+## their winding and their normals.
+static func _fit(src: AABB, along: int, thin: int, face: float, at: float, length: float,
+		floor_y: float, k: float, near: float, depth: float, turn: bool) -> Transform3D:
+	var sx: float = length / src.size.x * (-1.0 if turn else 1.0)
+	# Swapping x and z (a wall along z) is itself a mirror.
+	var swap: float = 1.0 if along == 0 else -1.0
+	var sz: float = depth / src.size.z * signf(swap * sx)
+	var x_axis: Vector3 = Vector3.ZERO
+	var z_axis: Vector3 = Vector3.ZERO
+	x_axis[along] = sx
+	z_axis[thin] = sz
+	var basis: Basis = Basis(x_axis, Vector3(0.0, k, 0.0), z_axis)
+	# The model point that lands at (at, floor_y, near): the low end of x and of
+	# z as they come out, the wall side of the depth.
+	var corner: Vector3 = Vector3(src.position.x if sx > 0.0 else src.end.x, 0.0,
+		src.position.z if sz * face > 0.0 else src.end.z)
+	var target: Vector3 = Vector3.ZERO
+	target[along] = at
+	target.y = floor_y
+	target[thin] = near
+	return Transform3D(basis, target - basis * corner)
+
+## [mesh, transform] pieces merged into one mesh: one surface for the glass (the
+## theme's glass) and one for everything else (the model's own dark finish).
+static func _merged(parts: Array, theme: ArtTheme) -> ArrayMesh:
+	var tools: Dictionary = {}
+	var materials: Dictionary = {}
+	for part: Array in parts:
+		var mesh: Mesh = part[0]
+		var place: Transform3D = part[1]
+		for s: int in mesh.get_surface_count():
+			var material: Material = mesh.surface_get_material(s)
+			var glass: bool = _is_glass(material)
+			if not tools.has(glass):
+				var tool: SurfaceTool = SurfaceTool.new()
+				tools[glass] = tool
+				materials[glass] = theme.glass if glass and theme.glass != null else material
+			(tools[glass] as SurfaceTool).append_from(mesh, s, place)
+	var merged: ArrayMesh = ArrayMesh.new()
+	for glass: bool in [false, true]:
+		if not tools.has(glass):
+			continue
+		(tools[glass] as SurfaceTool).commit(merged)
+		merged.surface_set_material(merged.get_surface_count() - 1, materials[glass])
+	return merged
 
 ## Moves every door for this frame from the drawn bodies' feet.
 func update(feet: PackedVector3Array, delta: float) -> void:
@@ -284,13 +509,13 @@ func _swing(door: Door, feet: PackedVector3Array, delta: float) -> void:
 			leaf.speed += (rate * rate * (target - leaf.amount) - 2.0 * rate * leaf.speed) * dt
 			leaf.amount = clampf(leaf.amount + leaf.speed * dt, 0.0, 1.0)
 			left -= dt
-		leaf.pivot.rotation.y = leaf.base + leaf.amount * PI * 0.5 * leaf.swing[door.side]
+		leaf.pivot.rotation.y = leaf.base + leaf.amount * leaf.sweep * leaf.swing[door.side]
 
 ## True when a body stands in the quarter circle `leaf` would sweep going from
 ## where it is to `target` (both on the door's side `side_dir`).
 func _blocked(leaf: Leaf, side_dir: Vector2, target: float, bodies: PackedVector2Array) -> bool:
-	var from: float = leaf.amount * PI * 0.5
-	var to: float = target * PI * 0.5
+	var from: float = leaf.amount * leaf.sweep
+	var to: float = target * leaf.sweep
 	for body: Vector2 in bodies:
 		var q: Vector2 = body - leaf.hinge
 		var r: float = q.length()

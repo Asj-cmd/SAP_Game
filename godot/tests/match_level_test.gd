@@ -293,23 +293,19 @@ func _test_landing_zones(def: LevelDef) -> void:
 		if not landings.is_empty() else AABB()
 	_check("landing/a table planted in one is seen", LevelDef.doorway_clash(&"patio_set", dropped, landings), 0)
 
-## PT20-1: (a) a door's leaves (half the opening each, hinged at the jambs at the
-## wall's middle, opening square to either side) sweep and come to rest inside
-## the opening's clear zone: the square round each quarter circle must be in it.
-## (b) a window's leaves lie flat on the wall: per house no blocker and no prop
-## in any of the wall strips they rest against (LevelDef.doorway_rest_zones),
-## and a box planted in one must be seen.
+## PT20-1: (a) the front door's leaves (half the opening each, hinged at the
+## jambs at the wall's middle, opening square to either side) sweep and come to
+## rest inside the opening's clear zone: the square round each quarter circle
+## must be in it. (b) PT21-3: every other opening's leaves or sliding panels lie
+## flat on ONE face of the wall (LevelDef.rest_strips): per house no blocker and
+## no prop in any of those strips, and a box planted in one must be seen.
 func _test_door_leaves(def: LevelDef, zones: Array[AABB]) -> void:
 	var outside: PackedStringArray = PackedStringArray()
-	var rests: Array[AABB] = []
 	var owner: Array[int] = []
+	var rests: Array[AABB] = def.rest_strips(owner)
 	for i: int in def.doorways.size():
 		var opening: AABB = def.doorways[i]
-		var strips: Array[AABB] = LevelDef.doorway_rest_zones(opening, def.doorway_kinds[i])
-		for strip: AABB in strips:
-			rests.append(strip)
-			owner.append(i)
-		if not strips.is_empty():
+		if owner.has(i):
 			continue
 		var thin: int = 0 if opening.size.x < opening.size.z else 2
 		var along: int = 2 - thin
@@ -324,7 +320,10 @@ func _test_door_leaves(def: LevelDef, zones: Array[AABB]) -> void:
 				if not zones[i].grow(0.01).encloses(sweep):
 					outside.append("%s side %d" % [opening, int(side)])
 	_check("doorways/door leaves sweep and rest inside the clear zone", ", ".join(outside), "")
-	_check("doorways/window rest strips (4 per window)", rests.size(), 24)
+	# 2 per inside door; a window's or outside door's only where its panels go
+	# (per house: the study window 2, the two back doors 1 each, the rest 0).
+	_check("doorways/rest strips (inside doors 2, sliding doors where their panels lie)",
+		rests.size(), 40)
 	for house: Array in [["a", 0.0, LOT_CENTRE.x], ["b", LOT_CENTRE.x, INF]]:
 		var blocked: PackedStringArray = PackedStringArray()
 		for box: AABB in def.furniture:

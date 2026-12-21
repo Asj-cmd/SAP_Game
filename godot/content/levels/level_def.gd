@@ -65,26 +65,32 @@ static func doorway_zone(opening: AABB) -> AABB:
 const DOORWAY_REST_DEPTH: float = 20.0
 ## ... and this far along the wall past the leaf's free end.
 const DOORWAY_REST_MARGIN: float = 10.0
-## Kinds whose open leaves lie flat on the wall. A door's leaves (DoorSwinger)
-## open square to the wall: hinged at a jamb, half the opening long, so both
-## their sweep and where they come to rest lie inside doorway_zone (a 240
+## Kinds whose open leaves or panels lie flat on the wall. PT21-3: a window's and
+## an outside door's sliding glass panels (DoorSwinger) are slid aside over the
+## INSIDE face; an inside door's two leaves swing into one room and come to rest
+## flat against that room's wall (doorway_rest_face picks the room). The front
+## door's leaves still open square to the wall, inside doorway_zone (a 240
 ## opening's 120 leaf against DOORWAY_CLEAR 125), and need no strip.
-const DOORWAY_FLAT_LEAF_KINDS: Array[StringName] = [&"window"]
+const DOORWAY_FLAT_LEAF_KINDS: Array[StringName] = [&"window", &"outer", &"interior"]
 
 ## PT20-1: the wall strips the open leaves of an opening of `kind` rest
-## against: for each jamb and each face of the wall, along the wall from the
-## jamb outward by a leaf (half the opening's width) plus DOORWAY_REST_MARGIN,
-## DOORWAY_REST_DEPTH out from the face, from the opening's base to its head.
-## Four boxes for a window, none for a door (DOORWAY_FLAT_LEAF_KINDS).
-static func doorway_rest_zones(opening: AABB, kind: StringName) -> Array[AABB]:
+## against: for each jamb, along the wall from the jamb outward by a leaf (half
+## the opening's width) plus DOORWAY_REST_MARGIN, DOORWAY_REST_DEPTH out from the
+## face, from the opening's base to its head. `face` (+1 / -1 along the thin
+## axis, doorway_rest_face) gives the two on that face; 0 gives both faces of a
+## window (four, the PT20-1 rule `build_house.gd` checks before it has a level)
+## and none for the other kinds, whose face needs the level's rooms.
+static func doorway_rest_zones(opening: AABB, kind: StringName, face: float = 0.0) -> Array[AABB]:
 	var strips: Array[AABB] = []
-	if not DOORWAY_FLAT_LEAF_KINDS.has(kind):
+	if not DOORWAY_FLAT_LEAF_KINDS.has(kind) or (face == 0.0 and kind != &"window"):
 		return strips
 	var thin: int = 0 if opening.size.x < opening.size.z else 2
 	var along: int = 2 - thin
 	var reach: float = opening.size[along] * 0.5 + DOORWAY_REST_MARGIN
 	for low_jamb: bool in [true, false]:
 		for near_face: bool in [true, false]:
+			if (face > 0.0 and near_face) or (face < 0.0 and not near_face):
+				continue
 			var strip: AABB = opening
 			strip.size[along] = reach
 			strip.position[along] = opening.position[along] - reach if low_jamb \
@@ -94,6 +100,135 @@ static func doorway_rest_zones(opening: AABB, kind: StringName) -> Array[AABB]:
 				else opening.end[thin]
 			strips.append(strip)
 	return strips
+
+## PT21-3: every doorway's rest strips on its rest face (doorway_rest_face), in
+## doorway order, where something rests: both of an inside door's, and of a
+## window's or an outside door's the ones its panels use (doorway_panel_sides).
+## `owners` gets each strip's doorway index.
+func rest_strips(owners: Array[int]) -> Array[AABB]:
+	var strips: Array[AABB] = []
+	for i: int in doorways.size():
+		if not DOORWAY_FLAT_LEAF_KINDS.has(doorway_kinds[i]):
+			continue
+		var used: Array[bool] = [true, true]
+		if doorway_kinds[i] != &"interior":
+			used = doorway_panel_sides(i)
+		var side: int = 0
+		for strip: AABB in doorway_rest_zones(doorways[i], doorway_kinds[i], doorway_rest_face(i)):
+			if used[side]:
+				strips.append(strip)
+				owners.append(i)
+			side += 1
+	return strips
+
+## PT21-3 (REVIEW): which of a window's or an outside door's two rest strips on
+## its inside face (low jamb's, high jamb's) its sliding panels lie in: a strip
+## with any blocker (a corner, a stair, furniture) or a standing prop in it is
+## not used. One free strip takes both panels, stacked; none, no panels.
+func doorway_panel_sides(i: int) -> Array[bool]:
+	var free: Array[bool] = []
+	for strip: AABB in doorway_rest_zones(doorways[i], doorway_kinds[i], doorway_rest_face(i)):
+		var clear: bool = true
+		if collision != null:
+			for box: AABB in collision.blockers:
+				if doorway_clash(&"blocker", box, [strip] as Array[AABB]) >= 0:
+					clear = false
+					break
+		for placement: PropPlacement in props:
+			if clear and doorway_clash(placement.model, placement.box, [strip] as Array[AABB]) >= 0:
+				clear = false
+		free.append(clear)
+	while free.size() < 2:
+		free.append(false)
+	return free
+
+## PT21-3 (REVIEW): the face of doorway `i`'s wall (+1 / -1 along its thin axis)
+## its leaves or panels rest on. A window, an outside door or the front door: the
+## indoor side. An inside door swings into a ROOM: the side that is not a hall or
+## a landing; if both sides are rooms (or both halls), the side whose sweep is
+## clear (doorway_swing_clear); if both are, the larger room. A preferred side
+## whose sweep is not clear gives way to the other side if that one is.
+func doorway_rest_face(i: int) -> float:
+	var opening: AABB = doorways[i]
+	var thin: int = 0 if opening.size.x < opening.size.z else 2
+	var rooms: Array[ZoneDef] = [_room_beside(opening, thin, -1.0), _room_beside(opening, thin, 1.0)]
+	if doorway_kinds[i] != &"interior":
+		return 1.0 if rooms[1] != null and rooms[0] == null else -1.0
+	var hall: Array[bool] = [_is_hall(rooms[0]), _is_hall(rooms[1])]
+	var clear: Array[bool] = [doorway_swing_clear(i, -1.0), doorway_swing_clear(i, 1.0)]
+	var pick: int = 1
+	if hall[0] != hall[1]:
+		pick = 0 if hall[1] else 1
+	elif clear[0] != clear[1]:
+		pick = 0 if clear[0] else 1
+	elif rooms[0] != null and rooms[1] != null:
+		var area: Array[float] = []
+		for room: ZoneDef in rooms:
+			area.append(room.bounds.size.x * room.bounds.size.z)
+		pick = 0 if area[0] > area[1] else 1
+	if not clear[pick] and clear[1 - pick]:
+		pick = 1 - pick
+	return -1.0 if pick == 0 else 1.0
+
+## PT21-3: nothing solid in the path of doorway `i`'s two leaves swinging into
+## its `face` side and coming to rest flat on that face: no blocker and no prop
+## standing (rugs and mats are flat) in either quarter-to-half disc, radius a
+## leaf (half the opening), round each jamb on that face, over the leaf's height.
+## The wall the door is in, and the floor under it, do not count.
+func doorway_swing_clear(i: int, face: float) -> bool:
+	var opening: AABB = doorways[i]
+	var thin: int = 0 if opening.size.x < opening.size.z else 2
+	var along: int = 2 - thin
+	var leaf: float = opening.size[along] * 0.5
+	var plane: float = opening.end[thin] if face > 0.0 else opening.position[thin]
+	# The half-space in front of the face, over the leaf's height.
+	var front: AABB = opening
+	front.position.y += 5.0
+	front.size.y -= 10.0
+	front.position[along] -= leaf + 1.0
+	front.size[along] += leaf * 2.0 + 2.0
+	front.position[thin] = plane + 1.0 if face > 0.0 else plane - leaf - 1.0
+	front.size[thin] = leaf
+	var solids: Array[AABB] = []
+	if collision != null:
+		solids.append_array(collision.blockers)
+	for placement: PropPlacement in props:
+		if DOORWAY_FLAT_KINDS.has(String(placement.model).get_slice("/", 0)):
+			continue
+		var box: AABB = placement.box
+		if box.size.x <= 0.0 and box.size.z <= 0.0:
+			box = AABB(box.position - Vector3(DOORWAY_POINT_REACH, 0.0, DOORWAY_POINT_REACH),
+				Vector3(DOORWAY_POINT_REACH * 2.0, maxf(box.size.y, 1.0), DOORWAY_POINT_REACH * 2.0))
+		solids.append(box)
+	for solid: AABB in solids:
+		if not solid.intersects(front):
+			continue
+		var part: AABB = solid.intersection(front)
+		for jamb: float in [opening.position[along], opening.end[along]]:
+			# The point of `part` nearest the hinge line (jamb, on the face).
+			var hinge: Vector2 = Vector2(jamb, plane)
+			var near: Vector2 = Vector2(clampf(jamb, part.position[along], part.end[along]),
+				clampf(plane, part.position[thin], part.end[thin]))
+			if near.distance_to(hinge) < leaf:
+				return false
+	return true
+
+## The indoor room 60 past `opening`'s face on its `side`, at a body's height, or null.
+func _room_beside(opening: AABB, thin: int, side: float) -> ZoneDef:
+	var probe: Vector3 = opening.get_center()
+	probe[thin] = (opening.end[thin] if side > 0.0 else opening.position[thin]) + side * 60.0
+	probe.y = opening.position.y + 100.0
+	for zone: ZoneDef in ZoneDef.sorted_for_resolution(zones):
+		if not zone.outdoor and zone.bounds.has_point(probe):
+			return zone
+	return null
+
+## A hall or a landing (or no room at all): an inside door opens away from it.
+static func _is_hall(room: ZoneDef) -> bool:
+	if room == null:
+		return true
+	var id: String = String(room.id)
+	return id.contains("hall") or id.begins_with("landing")
 
 ## PT20-4 (REVIEW): where a body dropping out of an upstairs window lands. On the
 ## ground under the opening's OUTSIDE face: the opening's width plus LANDING_SIDE
