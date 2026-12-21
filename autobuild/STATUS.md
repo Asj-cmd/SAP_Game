@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 5 ended (exit 1, new commits)
 - Task: PT21-3
 - Model: opus
 - Session: 5
-- Usage: 5-hour 34%, weekly 97%
-- Last commit: PT21-2: furniture plan room by room; audit 0, bookcases turned, furniture range for the render gate; verify healthy
-- Updated: 2026-12-21T02:17:33.195Z (Sun, Dec 20, 9:17 PM, New York)
+- Usage: 5-hour 74%, weekly 100%
+- Last commit: PT21-3 (part): sliding glass doors on the inside face of windows and outside doors, inside doors swing into one room and rest on its wall, no casements outside
+- Updated: 2026-12-21T02:42:57.018Z (Sun, Dec 20, 9:42 PM, New York)
