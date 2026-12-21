@@ -23,8 +23,10 @@ const SECTIONS: Array[String] = ["props", "doors", "bundles", "bodies", "lineup"
 ## flag (build_house.gd's `_hang` and the coat rack), not a list of names.
 static func _hung(piece: Dictionary) -> bool:
 	return (piece["p"] as PropPlacement).wall
-## Flat on the floor, their edges reach under it on purpose (PT10-6).
-const FLAT: Array[String] = ["rug", "doormat"]
+## Flat on the floor, their edges reach under it on purpose (PT10-6). PT21-2:
+## the sheets of papers on the study desk too (1 cm thin: shrunk by PROP_TOL
+## their box went negative, 834 engine errors a run).
+const FLAT: Array[String] = ["rug", "doormat", "papers"]
 ## The play clips a body uses in a match (the end-sequence and lineup clips are
 ## checked in their own scenes). In place: any facing, so the reach all round;
 ## moving: the reach across the way it goes (moving INTO a wall stops it).
@@ -511,7 +513,9 @@ func _prop_floating(pieces: Array[Dictionary]) -> void:
 
 ## Plants grow where they stand: a shrub's crown leans off its stem, which the
 ## soil or its pot holds, so only "air" applies to them, not "tips".
-const ROOTED: Array[String] = ["shrub", "shrub_potted"]
+## PT21-2: the arm desk lamp too: its foot is a desk clamp (a 2 x 4 cm screw
+## under a 5 cm jaw), which holds the leaning arm as a pot holds a crown.
+const ROOTED: Array[String] = ["shrub", "shrub_potted", "desk_lamp"]
 
 ## The drawn surface's area-weighted middle, seen from above (for a shell of
 ## even thickness, near the centre of mass; a box's middle is not: a TV's

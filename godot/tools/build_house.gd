@@ -503,8 +503,10 @@ const CHAIR_CLEAR: float = 3.0
 const HOOK_RACK_DEPTH: float = 12.0
 const DESK_LAMP_DEPTH: float = 61.1
 const WARDROBE: Vector2 = Vector2(195.0, 70.0)
-## Where the sorrel stands in the clay pot (the pot at 1.6x is 35.5 tall).
-const CLAY_POT_RIM: float = 30.0
+## Where the sorrel stands in the clay pot (the pot at 1.6x is 35.5 tall, 42
+## across). The sorrel is a flat clump (35 x 6 x 15 at 1x): at 1.1x its lowest
+## leaves stay inside the pot (at 1.6x they hung 31 cm out over the rim; clip audit).
+const CLAY_POT_RIM: float = 32.0
 
 func _furnish() -> void:
 	var g: float = GROUND
@@ -549,8 +551,9 @@ func _furnish() -> void:
 	_decor(&"doormat", Vector3(NEAR_MID, g, HIGH - 50.0), FACE_S)
 	# PT18-2: the old rack sat 16.7 off the wall (a body beside it brushed its
 	# pegs at 18). PT21-2: the hook rack is HOOK_RACK_DEPTH deep, its back 0.3 off
-	# the wall.
-	_decor(&"coat_rack", Vector3(MID_LOW - HOOK_RACK_DEPTH * 0.5 - 0.3, g + 160.0, 1860.0), FACE_W, true)
+	# the wall. Its hooks' tips at g + 185, over the tallest head (at g + 160 a
+	# body standing beside it brushed them by 2.6 cm; clip audit).
+	_decor(&"coat_rack", Vector3(MID_LOW - HOOK_RACK_DEPTH * 0.5 - 0.3, g + 185.0, 1860.0), FACE_W, true)
 	# PT19-2: the sideboard's plant is gone (the monstera that replaces it is 876
 	# triangles at its coarsest; the render gate).
 

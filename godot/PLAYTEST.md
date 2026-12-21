@@ -235,28 +235,23 @@ Please look at:
    shot as well as the close one? Too busy, or about right? The title screen's families
    taunt each other the same way.
 
-### Still low-poly (2026-12-18, PT19-2)
+### Still low-poly (2026-12-20, PT21-2)
 
-After PT19-2 these are the blocky or plain pieces left, by place (both houses
-the same, mirrored). The house has no bathroom and no living room: the mirrors
-hang over the front-hall console and the bedroom chest, and the floor lamp
-stands in the back hall.
+After PT21-2 no Kenney furniture is left in either house (rugs included). The
+blocky or plain pieces left, by place (both houses the same, mirrored). The house
+has no bathroom and no living room: the mirrors hang over the front-hall console
+and the bedroom chest, and the floor lamp stands in the back hall.
 
-- **Kitchen:** the counter, sink, stove and drawer units (Kenney), and the
-  island (two Kenney drawer units).
-- **Front hall:** the console table, the coat stand and the doormat (Kenney);
-  the runner rug (Kenney).
-- **Back hall:** the sideboard, the coat rack with its pegs and the doormat
-  (Kenney); the rug.
-- **Landing B:** the sideboard (Kenney); the runner.
-- **Every room:** the rugs (Kenney, flat), the picture frames, the wall clock,
-  the trophy shelf and the certificate (code-built boxes); the ceiling lights
-  (flat discs).
-- **Cash rooms:** the safes (code-built boxes with a painted dial and handle).
+- **Kitchen:** the units are code-built boxes in the kitchen set's look (matt
+  doors, stone top, steel handles) with the set's own basin and hob set in.
+- **Every room:** the picture frames, the wall clock, the trophy shelf and the
+  certificate (code-built boxes); the ceiling lights (flat discs). The rugs are
+  drawn flat with CC0 fabric fields.
+- **Cash rooms:** the vault rugs (family colours, drawn, kept on purpose).
 - **Laundry (jail):** the pen's bars and the worktop over the washer and dryer
   (code-built; PT19-4). The basket on it is the imported Sketchfab one.
-- **Bedroom / study:** the bed's plinth and the study TV's foot (code-built
-  charcoal boxes, PT19-4).
+- **Bedroom / back hall:** the bed's plinth and the TV's foot (code-built
+  charcoal boxes, PT19-4; the TV moved from the study to the back hall).
 - **Yards:** House A's shed, House B's barbecue, outhouse and planter (Kenney).
   House A's bin is the green wheelie bin (PT20-6).
 - **Street:** the street sign (Kenney); the fire hydrant and the lamp posts

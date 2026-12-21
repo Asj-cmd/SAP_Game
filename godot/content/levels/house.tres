@@ -354,14 +354,14 @@ fit = false
 [sub_resource type="Resource" id="Resource_vos8y"]
 script = ExtResource("2_0y5oh")
 model = &"sorrel"
-box = AABB(1335, 690, 1455, 0, 0, 0)
+box = AABB(1335, 692, 1455, 0, 0, 0)
 yaw_deg = 270.0
 fit = false
 
 [sub_resource type="Resource" id="Resource_cq6nl"]
 script = ExtResource("2_0y5oh")
 model = &"coat_rack"
-box = AABB(1373.7, 460, 2210, 0, 0, 0)
+box = AABB(1373.7, 485, 2210, 0, 0, 0)
 yaw_deg = 270.0
 fit = false
 wall = true
@@ -1195,7 +1195,7 @@ yaw_deg = 180.0
 [sub_resource type="Resource" id="Resource_x1ywo"]
 script = ExtResource("2_0y5oh")
 model = &"coat_rack"
-box = AABB(5906.3, 460, 1510, 0, 0, 0)
+box = AABB(5906.3, 485, 1510, 0, 0, 0)
 yaw_deg = 90.0
 fit = false
 wall = true
@@ -1225,7 +1225,7 @@ fit = false
 [sub_resource type="Resource" id="Resource_buh5i"]
 script = ExtResource("2_0y5oh")
 model = &"sorrel"
-box = AABB(5945, 690, 2265, 0, 0, 0)
+box = AABB(5945, 692, 2265, 0, 0, 0)
 yaw_deg = 90.0
 fit = false
 

@@ -783,7 +783,7 @@ furniture_top_height = Dictionary[StringName, float]({
 })
 furniture_decor_scale = Dictionary[StringName, float]({
 &"plant_pot": 1.5,
-&"sorrel": 1.6,
+&"sorrel": 1.1,
 &"plant_clay_pot": 1.6,
 &"shrub": 1.7,
 &"wall_lantern": 1.4
