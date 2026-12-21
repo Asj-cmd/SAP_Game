@@ -1837,7 +1837,7 @@ The characters stay as they are.
   the spare filing cabinet but place it nowhere. No pictures for this task (the user's list); PT21-2's
   pictures show the models in place.
 
-- [ ] **PT21-2 Furniture plan, room by room.** Keep every collision box as it is unless a line says
+- [x] **PT21-2 Furniture plan, room by room.** Keep every collision box as it is unless a line says
   otherwise. Each model goes in ONE room only, except the deliberate sets named here. Afterwards no Kenney
   furniture is left anywhere.
   - Front Hall: console = grey English Console. Coat stand = the new coat stand. Doormat = welcome mat
