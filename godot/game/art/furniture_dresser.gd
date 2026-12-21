@@ -75,6 +75,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 			if merge:
 				_no_shadow(piece)
 				_lod_bias(piece, lod_bias)
+				_range(piece, OWN_RANGE)
 			root.add_child(piece)
 			continue
 		var centre: Vector3 = placement.box.get_center() if placement.box.size.x > 0.0 else placement.box.position
@@ -181,6 +182,21 @@ static func _lod_bias(node: Node, bias: float) -> void:
 		shown.lod_bias = bias
 	for child: Node in node.get_children():
 		_lod_bias(child, bias)
+
+## PT21-2: the realistic pieces are not drawn past this distance (cm), as the
+## inside doors (DoorSwinger.INSIDE_RANGE) and the street's cars
+## (ExteriorBuilder.SINGLE_RANGE): a house is 21 m across, so every view from
+## inside one keeps them; from the street (25 m and more off the front wall) they
+## were a few pixels through a window, and with PT21-2's new pieces the approach
+## view went over its render budget (466 draws, 332,710 triangles).
+const OWN_RANGE: float = 3000.0
+
+static func _range(node: Node, range_end: float) -> void:
+	var shown: GeometryInstance3D = node as GeometryInstance3D
+	if shown != null:
+		shown.visibility_range_end = range_end
+	for child: Node in node.get_children():
+		_range(child, range_end)
 
 static func _no_shadow(node: Node) -> void:
 	var shown: GeometryInstance3D = node as GeometryInstance3D
