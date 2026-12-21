@@ -5,7 +5,7 @@
   "flags": [
     "--out=res://art/props/sketchfab/bookcase_low_victorian.glb",
     "--node=RootNode/Victorian Bookcase Small",
-    "--yaw=220",
+    "--yaw=40",
     "--role=hero",
     "--keep-textures"
   ]
