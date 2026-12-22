@@ -1960,7 +1960,7 @@ The characters stay as they are.
   start of the task. Pictures: the front hall and back hall in both houses, doors shut and open, before and
   after.
 
-- [ ] **PT21-7 Receipt, simpler.** Same style, less text. Remove NEIGHBOURHOOD BRANCH, SERVED BY, TILL, the
+- [x] **PT21-7 Receipt, simpler.** *(Done 2026-12-22: the receipt prints the user's layout line for line (BUSTS, no branch, served by, till, sign-off, thank-you or award details; `receipt_lines.cfg` gone); PT21-6's two redos (a lamp lights the wall behind it; inside leaves lap the jambs); frames in `autobuild/slice/pt21/PT21-7/`.)* Same style, less text. Remove NEIGHBOURHOOD BRANCH, SERVED BY, TILL, the
   flavour sentence ("Paid in full... Reluctantly.") and THANK YOU FOR FEUDING. Drop the detail lines under
   MVP and Butterfingers. Layout:
   ```text

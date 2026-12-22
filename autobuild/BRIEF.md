@@ -8,44 +8,6 @@ after_backhall_shut_a/b). The shut front doors show no patch and the leaves fill
 doorway's patch is back (pale in A, warm in B); the floor lamp's glow in B's back hall reads. REDO items
 from PT21-6 go at the top of PT21-7. Briefed PT21-7, PT21-8, PT21-9. Earlier planner notes are in git history. -->
 
-## PT21-7 — Receipt, simpler
-
-REDO (from PT21-6):
-REDO: Front hall, both houses (`after_fronthall_shut_a.png` / `_b.png`): the console's table lamp makes a warm patch only on the floor UNDER the console. The console top round the lamp's base and the wall behind the lamp show no glow at all, so the light looks as if it comes from under the furniture. Make the "top" patch PT21-6 says it added visible on the console top round the lamp (the same strength as the floor one), and keep the floor patch. Check it in one frame from the same spot (`node autobuild/logs/shoot_pt21_6.mjs --tag=after`, front hall shut only, A and B), and save it over the old `after_fronthall_shut_*.png`. This counts as that task's redo, not one of PT21-7's two.
-REDO: Back hall, both houses (`after_backhall_shut_a.png` / `_b.png`): beside the LEFT inside door (the jail door), between the dark leaf's right edge and its white frame, there is a narrow pale strip with a thin vertical bar, as if the leaf is too narrow for its opening. Check the leaf's fitted width against the opening in `door_swinger.gd` / the door fitting (PT21-3, as PT21-6 fixed the front leaves' height). If there is a gap, fit the leaf to fill it. If it is a deliberate glass side panel in the model, say so in PROGRESS and leave it.
-
-**Approach**
-1. Read `godot/game/match/results_panel.gd` where the rows are built (about lines 590-690: `ROW_SHOP`, `ROW_BRANCH`, `ROW_META`, `ROW_SERVED`, the raid rows, the table, the total, the stamp, the MVP / Butterfingers rows, the record, the sign-off and the footer).
-2. Make the printed rows match the PLAN.md layout exactly, top to bottom: shop name; date, time and No.; a rule; RAID lines plus FEUD TIME; a double rule; the head with the two team squares; BUSTS, RESCUES and TIME IN JAIL; a rule; TOTAL BUNDLES; a double rule; the WINNER stamp; MVP and BUTTERFINGERS as single dotted lines (no detail line under either); a rule; NO REFUNDS · NO RETURNS · NO MERCY; the barcode.
-3. Remove the branch row, the SERVED BY / TILL row, the flavour sign-off line ("Paid in full... Reluctantly." comes from `content/receipt_lines.cfg` via `receipt_picks` / the sign-off), THANK YOU FOR FEUDING, and the MVP / Butterfingers "why" lines. If the record row (`C` in the test's letters) is not in the layout, it goes too.
-4. Remove the code that now prints nothing: `ROW_BRANCH`, `ROW_SERVED`, `till_of`, the sign-off draw, if nothing else reads them. Remove the unused words in `content/words.cfg` (`receipt_branch`, `receipt_served`, `receipt_till`, `receipt_thanks`). Remove sign-off entries from `receipt_lines.cfg` only if nothing reads them any more. The test that compares the shipped `receipt_lines.cfg` with `BUILT_IN_LINES` must still agree.
-5. Update the expected receipts in `tests/match_status_test.gd` (the bill cases around lines 1250-1335, the `receipt_line` cases about line 1104, the full text with THANK YOU about line 1203). The cases stay. Only the expected rows change. If the suite's check count changes, ratchet the pinned count in the verify baseline.
-6. Shoot the one capture set (below), look, fix, then run verify once.
-
-**Already decided**
-- PT20-3's rules stand: black ink, the red stamp over the gap after TOTAL, the two team squares, the OFL monospace, the torn edges, "…" for long names, the same paper width, the buttons unchanged.
-- The print timeline gets shorter because there are fewer rows. Keep the per-row timings and the stamp timing as they are. Do not retune them.
-- The seed still picks the receipt number (`receipt_picks`), so a rematch prints a new No.
-- Log one DECISIONS row: the receipt cut to the user's layout (PT21-7). Not REVIEW: the user gave the layout.
-
-**Files likely touched**
-`godot/game/match/results_panel.gd`, `godot/content/words.cfg`, `godot/content/receipt_lines.cfg` (only if the sign-off goes), `godot/tests/match_status_test.gd`, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**
-- `match_status_test` passes with the new expected receipts. Every printed line fits the grid (the existing check).
-- Full `node autobuild/verify.mjs` run ONCE at the end, just before committing: every suite at its count (with the ratchet if the count changed), symmetry, bot match, tick budget and network all ok.
-- **One capture set** at the end, through `--capture-screen=results` (see memory: `end-capture-checks`), finished state (all rows printed, stamp down):
-  1. `receipt_1366.png` at 1366x768, a normal 2-raid match: the whole receipt fits on screen above the buttons, with exactly the layout's rows. No branch, served-by, till, sign-off, thank-you or MVP detail lines.
-  2. `receipt_1920.png` at 1920x1080: the same, centred, nothing clipped.
-  3. `receipt_long.png` at 1366x768, a long family name and three raids: the name ends in "…" in the RAID lines and the WINNER stamp, the three RAID lines are there, and the paper still fits.
-  Each must show black ink, the red stamp over the gap after TOTAL BUNDLES, and the two team squares in the head. At most **two redo rounds**. Final pictures go in `autobuild/slice/pt21/PT21-7/`. Describe each in PROGRESS.md.
-
-**Do NOT**
-- Restyle the receipt (fonts, colours, paper, stamp art). This task only removes text.
-- Touch the stamp sound or its timing (that is PT21-8, next).
-- Add a new test file. Do not test anything beyond the expected rows.
-- Touch `sim/`, the end sequence (front page, end set) or the buttons.
-
 ## PT21-8 — Stamp sound
 
 **Approach**
