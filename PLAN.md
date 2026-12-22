@@ -2006,7 +2006,7 @@ The characters stay as they are.
   (`freeze_at` / `state_at`) at 1/30 s and 1/60 s steps: the sound, the ink and the shake fall on the same
   frame. No pictures (sound): it is checked by the test.
 
-- [ ] **PT21-9 Credits.** Add these to ASSETS.md and the in-game credits (CC BY 4.0, title, author, link):
+- [x] **PT21-9 Credits.** *(Done 2026-12-22: 12 lines in `CREDITS.md` and `content/credits.md` (the filing cabinet is unused, not credited); safe, bookcases, computer and sliding door marked modified; the coat hanger with its true licence, CC0 1.0.)* Add these to ASSETS.md and the in-game credits (CC BY 4.0, title, author, link):
   1. "Antique Iron Safe" by pixelgrapher -
   https://sketchfab.com/3d-models/antique-iron-safe-196cf0d3d5094b50874dbf51064a7d3e
   2. "Wooden Bookcases with Books" by Matthew Collings -

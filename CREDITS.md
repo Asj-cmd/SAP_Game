@@ -45,13 +45,25 @@ These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creati
 "Maple tree" by atrodler - https://sketchfab.com/3d-models/maple-tree-4b27adcf92f644bdabf8ecc6c5bef399 (modified: ground and grass removed, leaves and twigs thinned) - Licensed under CC BY 4.0
 "Tree low poly lowpoly" by 00amza - https://sketchfab.com/3d-models/tree-low-poly-lowpoly-73201f05280d48dcb10ed4ca362d69f8 (modified: split into two trees) - Licensed under CC BY 4.0
 "Low- Poly Car No. 1" by Arcturus3D - https://sketchfab.com/3d-models/low-poly-car-no-1-d77a948b14044894bd24f9ef4ee83c5c (modified: plate text, brake pads and side mirrors removed; repainted) - Licensed under CC BY 4.0
+"Antique Iron Safe" by pixelgrapher - https://sketchfab.com/3d-models/antique-iron-safe-196cf0d3d5094b50874dbf51064a7d3e (modified: maker's lettering removed; a family-colour plaque added) - Licensed under CC BY 4.0
+"Wooden Bookcases with Books" by Matthew Collings - https://sketchfab.com/3d-models/wooden-bookcases-with-books-d0618ac16b2a4a87b9b6c7d5e6765626 (modified: split into separate bookcases) - Licensed under CC BY 4.0
+"Desktop Computer" by Tytan - https://sketchfab.com/3d-models/desktop-computer-561abc2fc95941609fc7bc6f232895c2 (modified: new screen) - Licensed under CC BY 4.0
+"Reclaimed TV Stand / Furniture" by maxsbond.work - https://sketchfab.com/3d-models/reclaimed-tv-stand-furniture-1fd5aaf7ede3441986d193403aa36893 - Licensed under CC BY 4.0
+"Sifonyer" by Renend Studio - https://sketchfab.com/3d-models/sifonyer-3526287617f649a3ad08ff419d323df4 - Licensed under CC BY 4.0
+"Dakota 3-Drawer Chest / Modern Dresser" by uniboxtrade - https://sketchfab.com/3d-models/dakota-3-drawer-chest-modern-dresser-4083cde90f6747c0bdae03083e32a4cd - Licensed under CC BY 4.0
+"English Console 02" by Sketch Studio Mex - https://sketchfab.com/3d-models/english-console-02-37ea3878454a427cb9aa825fa507c546 - Licensed under CC BY 4.0
+"Plastic Storage Cabinet | Crafted by jerovdl" by Jerovdl - https://sketchfab.com/3d-models/plastic-storage-cabinet-crafted-by-jerovdl-b52d7639719e4b4ab72ec5261d559e51 - Licensed under CC BY 4.0
+"Wooden hook rack" by Sousinho - https://sketchfab.com/3d-models/wooden-hook-rack-b7928bccdd1344b79c0b67e7a9878016 - Licensed under CC BY 4.0
+"Welcome mat" by Rylae Shylna - https://sketchfab.com/3d-models/welcome-mat-3b34ee3787584cb39301384ac45f63a8 - Licensed under CC BY 4.0
+"Sliding Door" by ROY - https://sketchfab.com/3d-models/sliding-door-c8d08012886f49798a0fb5ffbd5b2feb (modified: split into frame and sliding panel, fitted to the openings) - Licensed under CC BY 4.0
+"CC0 - Coat Hanger" by plaggy - https://sketchfab.com/3d-models/cc0-coat-hanger-ac64f37d1ece47f99fe5b50fdba1b1cf - CC0 1.0
 Wall pictures: views taken from six Poly Haven HDRIs (polyhaven.com), CC0 1.0: Alps Field, Autumn Meadow, Autumn Hill View, Drakensberg Solitary Mountain, Fish Hoek Beach and Farm Field. The family portraits, certificates, clock faces and trophies: our own.
 
 ## Surfaces
 Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, wool herringbone, granite, asphalt, bark, pavement, gravel and weathered planks; the trees' and hedges' leaves are made from ambientCG's LeafSet024 beech leaves.
 
 ## Sound effects
-Footsteps, impacts, cloth, paper, leather, clicks, bell and the results till bell: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
+Footsteps, impacts, cloth, paper, leather, clicks, bell, the results till bell and the receipt's stamp: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
 Jail "boink": "Boings" by EZduzziteh (opengameart.org/node/183317), CC0.
 Background birds: "Ambient Bird Sounds" by isaiah658 (opengameart.org/content/ambient-bird-sounds), CC0. Distant dog: "Dog barking mono" by HaelDB (opengameart.org/content/dog-barking-mono), CC0. Wind, room tone and the passing car are our own.
 
