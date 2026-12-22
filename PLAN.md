@@ -1886,7 +1886,7 @@ The characters stay as they are.
   lines 634-674) with CC0 ones or ones made from a CC0 texture, but KEEP the two family-colour vault rugs in
   front of the safes as they are (the user, 2026-12-20). Update the "Still low-poly" list in `PROGRESS.md`.
 
-- [ ] **PT21-3 Real doors everywhere, nothing on the outside.** Remove all the flat code-built door and
+- [x] **PT21-3 Real doors everywhere, nothing on the outside.** *(Done 2026-12-21: 12 static sliding glass doors on the inside face (2 with a panel each side, 4 with both panels stacked on one side, 6 frame only where both sides are blocked: the ground climb windows and the kitchen side door, per house), 16 inside doors one-way into a room and resting flat on its wall, front doors unchanged, no casements outside; clip audit doors 0; frames in `autobuild/slice/pt21/PT21-3/`.)* Remove all the flat code-built door and
   window panels (the green panels swung against the outside walls).
   - Every full-height climb-through opening, plus the back and side doors, gets the sliding glass
     door. Make its frame wider than the opening, with both panels slid aside over the wall, so the walkable
