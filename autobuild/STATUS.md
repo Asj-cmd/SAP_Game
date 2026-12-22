@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 1 ended (exit 0, new commits)
 - Task: PT21-3
 - Model: opus
 - Session: 1
-- Usage: 5-hour 0%, weekly 0%
-- Last commit: PT21-3 (part): sliding glass doors on the inside face of windows and outside doors, inside doors swing into one room and rest on its wall, no casements outside
-- Updated: 2026-12-22T00:33:16.987Z (Mon, Dec 21, 7:33 PM, New York)
+- Usage: 5-hour 10%, weekly 1%
+- Last commit: PT21-3: real doors everywhere; sliding glass on the inside face, inside doors one-way resting on the room wall, no casements outside; doors audit 0; verify healthy
+- Updated: 2026-12-22T01:49:07.239Z (Mon, Dec 21, 8:49 PM, New York)
