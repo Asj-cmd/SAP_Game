@@ -1196,7 +1196,9 @@ func _timber_fence(f: Frame) -> void:
 
 ## A clipped hedge (PT21-5, REVIEW; was P4-8's chamfered box): one mesh swept
 ## along the hedge, its cross-section HEDGE_PROFILE (straight sides, the top
-## edges rounded in two steps, a flat top), cut every HEDGE_STEP along. Each
+## edges rounded in two steps, a flat top), cut every HEDGE_STEP along (160:
+## at 80 the hedges were ~37k triangles in cam_railing_backed and put it over
+## its render budget). Each
 ## vertex is pushed out along the section's normal by a smooth noise: the sides
 ## only outward (0..HEDGE_SIDE_BULGE: never into the space a body is in), the top
 ## by HEDGE_TOP_BULGE. The noise is read in the frame (along, round the section,
@@ -1206,14 +1208,15 @@ func _timber_fence(f: Frame) -> void:
 ## value and hue. Flat ends. A soft dark strip on the ground along each foot
 ## (`strip_in`, `strip_out` wide; 0 = none), and the leafy fringe is queued for
 ## the top edge named by `fringe` (-1 the o0 side, 1 the o1 side, 0 none).
-const HEDGE_STEP: float = 80.0
+const HEDGE_STEP: float = 160.0
 const HEDGE_SIDE_BULGE: float = 12.0
 const HEDGE_TOP_BULGE: Vector2 = Vector2(-18.0, 12.0)
 ## (across from o0 for a HEDGE_DEPTH-deep hedge, up), inner foot -> over the top -> outer foot.
-const HEDGE_PROFILE: Array[Vector2] = [Vector2(0, 0), Vector2(0, 60), Vector2(0, 120), Vector2(0, 180),
-	Vector2(0, 240), Vector2(0, 300), Vector2(0, 334), Vector2(7, 356), Vector2(22, 371), Vector2(44, 378),
-	Vector2(80, 380), Vector2(116, 378), Vector2(138, 371), Vector2(153, 356), Vector2(160, 334),
-	Vector2(160, 300), Vector2(160, 240), Vector2(160, 180), Vector2(160, 120), Vector2(160, 60), Vector2(160, 0)]
+## The straight sides have four points (the bulge reads on the top edge's
+## outline; the face is the leaf texture's), the rounded top all of its own.
+const HEDGE_PROFILE: Array[Vector2] = [Vector2(0, 0), Vector2(0, 110), Vector2(0, 220), Vector2(0, 334),
+	Vector2(7, 356), Vector2(22, 371), Vector2(44, 378), Vector2(80, 380), Vector2(116, 378), Vector2(138, 371),
+	Vector2(153, 356), Vector2(160, 334), Vector2(160, 220), Vector2(160, 110), Vector2(160, 0)]
 ## The vertex colour's steps, as shares of `hedge_body`'s colour: foot, side, upper side.
 const HEDGE_FOOT: Color = Color(0.6, 0.69, 0.76)
 const HEDGE_SIDE: Color = Color(0.72, 0.8, 0.86)
@@ -1247,8 +1250,9 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 		var wobble: float = _noise.get_noise_2d(along * 0.0025, seed_at + 50.0)
 		var hue: float = _noise.get_noise_2d(along * 0.0031, seed_at + 90.0)
 		for j: int in count:
-			var n: float = _noise.get_noise_3d(along * 0.011, arc[j] * 0.014, seed_at) * 0.75 \
-				+ _noise.get_noise_3d(along * 0.037, arc[j] * 0.04, seed_at + 11.0) * 0.25
+			# Along, slow enough for the HEDGE_STEP sampling (no zigzag column to column).
+			var n: float = _noise.get_noise_3d(along * 0.006, arc[j] * 0.014, seed_at) * 0.75 \
+				+ _noise.get_noise_3d(along * 0.013, arc[j] * 0.04, seed_at + 11.0) * 0.25
 			var swell: float = clampf(0.5 + n * 0.9, 0.0, 1.0)
 			var top: float = clampf(normals2[j].y, 0.0, 1.0)
 			var push: float = lerpf(HEDGE_SIDE_BULGE * swell, lerpf(HEDGE_TOP_BULGE.x, HEDGE_TOP_BULGE.y, swell), top)
