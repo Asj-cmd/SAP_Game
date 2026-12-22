@@ -1338,7 +1338,7 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 	if fringe != 0:
 		var span: Vector2 = Vector2(a0, a1) if fringe_span == Vector2.ZERO else fringe_span
 		_fringe_runs.append([f, span.x, span.y, o0 if fringe < 0 else o1, fringe,
-			_cut if group == &"fence" else Vector2.ZERO, group == &"fence"])
+			_cut if group == &"fence" else Vector2.ZERO])
 
 ## PT21-5: the leafy fringe along the hedges' seen top edges: at most
 ## FRINGE_CARDS leaf-spray cards (theme `leaves` texture) over every queued edge,
@@ -1362,13 +1362,6 @@ func _place_fringe() -> void:
 		var edge: float = run[3]
 		var side: float = float(run[4])
 		var cut: Vector2 = run[5]
-		# The garden hedge is seen from the yard with its top edge against the
-		# sky, where full-size cards read as pale pom-poms: smaller, darker cards
-		# sunk lower into its rounded edge (the street hedges keep theirs).
-		var garden: bool = run[6]
-		var sink: float = 20.0 if garden else 12.0
-		var card_size: Vector2 = Vector2(14.0, 24.0) if garden else Vector2(20.0, 32.0)
-		var tone: Vector2 = Vector2(0.55, 0.68) if garden else Vector2(0.7, 0.86)
 		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 		rng.seed = absi(hash(Vector2i(roundi(a0), roundi(edge))))
 		var spots: Array[float] = []
@@ -1381,9 +1374,9 @@ func _place_fringe() -> void:
 			# On the rounded top edge, a little in from the face. A card faces mostly
 			# out from the hedge (a body on the ground looks up at the edge: a card
 			# facing up was seen edge-on, a flat sliver), lit as the hedge's top.
-			var at: Vector3 = f.at(along, HEDGE_HEIGHT - sink + rng.randf_range(-8.0, 6.0),
+			var at: Vector3 = f.at(along, HEDGE_HEIGHT - 12.0 + rng.randf_range(-8.0, 6.0),
 				edge - side * rng.randf_range(2.0, 10.0))
-			var half: float = rng.randf_range(card_size.x, card_size.y)
+			var half: float = rng.randf_range(20.0, 32.0)
 			var lean: Vector3 = (f.out * side * 0.75 + Vector3.UP * 0.65).normalized()
 			var facing: Vector3 = (f.out * side * 0.9 + Vector3.UP * 0.42 + f.dir * rng.randf_range(-0.5, 0.5)
 				+ Vector3.UP * rng.randf_range(-0.15, 0.15)).normalized()
@@ -1392,7 +1385,7 @@ func _place_fringe() -> void:
 			var roll: float = rng.randf() * TAU
 			var u: Vector3 = u0 * cos(roll) + v0 * sin(roll)
 			var v: Vector3 = facing.cross(u).normalized()
-			var shade: float = rng.randf_range(tone.x, tone.y)
+			var shade: float = rng.randf_range(0.7, 0.86)
 			var corners: Array[Vector3] = [at - u * half - v * half, at + u * half - v * half,
 				at + u * half + v * half, at - u * half + v * half]
 			var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
@@ -1413,9 +1406,10 @@ func _place_fringe() -> void:
 func _garden_hedge(f: Frame) -> void:
 	var far_edge: float = PAVEMENT_WIDTH * 2.0 + ROAD_WIDTH
 	var from: float = -(far_edge + HEDGE_IN + HEDGE_DEPTH)
-	# Its foot's shadow strip stops at the timber fence's back (12 out).
-	_hedge(f, &"fence", from, f.length, HEDGE_IN, HEDGE_IN + HEDGE_DEPTH, HEDGE_IN - 12.0, 0.0, -1,
-		Vector2(0.0, f.length))
+	# Its foot's shadow strip stops at the timber fence's back (12 out). No
+	# fringe: seen from the yard its top edge is against the sky, where the cards
+	# read as evenly spaced pom-poms at every size and shade tried (PT21-5).
+	_hedge(f, &"fence", from, f.length, HEDGE_IN, HEDGE_IN + HEDGE_DEPTH, HEDGE_IN - 12.0, 0.0, 0)
 	var along: float = from - BELT_STREET
 	while along < f.length - 450.0:
 		_tree(f, along, BELT_GARDEN + _rng.randf_range(0.0, 450.0), _rng.randf_range(380.0, 460.0),
