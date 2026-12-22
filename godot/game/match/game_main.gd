@@ -287,6 +287,7 @@ func _ready() -> void:
 	_results.play_again.connect(_ask_rematch)
 	_results.main_menu.connect(func() -> void: menus._return_to_menu(""))
 	_results.sound.connect(func(event: StringName) -> void: audio.play_flat(event))
+	_results.prepare_sounds.connect(func(events: Array[StringName]) -> void: audio.prepare(events))
 	_end = EndSequence.new()
 	add_child(_end)
 	# PT15-6: a quick fade-in whenever the screen changes (never in a capture or

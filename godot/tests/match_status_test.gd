@@ -1437,6 +1437,8 @@ func _test_results_print() -> void:
 
 ## PT21-8: the stamp's sound, its ink and the paper's shake fall on the same frame,
 ## the first frame at or after the stamp lands, at 30 and 60 FPS, stepping the clock
+## (PT22-2: with the newspaper's drop, full size on that frame and full alpha a
+## third of the way down; the newspaper's own sound)
 ## the way `_process` does (adding the frame time). The till bells keep their time,
 ## and after Space jumps past the land no stamp sound plays. 4 checks per case.
 func _test_stamp_sync(timelines: Array) -> void:
@@ -1463,7 +1465,8 @@ func _test_stamp_sync(timelines: Array) -> void:
 			var till_times: Array[float] = []
 			var first_ink: int = -1
 			var first_shake: int = -1
-			var first_full: int = -1
+			var first_size: int = -1
+			var first_full_t: float = -1.0
 			var cue_t: float = -1.0
 			var cue_before: float = -1.0
 			var before_state: Dictionary = {}
@@ -1474,7 +1477,7 @@ func _test_stamp_sync(timelines: Array) -> void:
 				k += 1
 				var state: Dictionary = ResultsPanel.state_at(t, steps)
 				for cue: StringName in ResultsPanel.cues_between(before, t, steps):
-					if cue == &"stamp":
+					if cue == ResultsPanel.STAMP_CUE:
 						stamp_frames.append(k)
 						cue_t = t
 						cue_before = before
@@ -1486,20 +1489,26 @@ func _test_stamp_sync(timelines: Array) -> void:
 				if first_shake < 0 and float(state[&"shake"]) > 0.0 \
 						and ResultsPanel.shake_offset(float(state[&"shake"])) != Vector2.ZERO:
 					first_shake = k
-				if first_full < 0 and ResultsPanel.row_alphas(rows, state)[stamp_row] == 1.0:
-					first_full = k
+				if first_size < 0 and float(state[&"stamp"]) == 1.0:
+					first_size = k
+				if first_full_t < 0.0 and ResultsPanel.row_alphas(rows, state)[stamp_row] == 1.0:
+					first_full_t = t
 				prev_state = state
+			# PT22-2: as the newspaper's: one sound, on the frame it reaches full size
+			# (the ink and the shake on the same frame), and fully visible a third of
+			# the way down, so on the first frame at or after that (well before the land).
+			var third: float = land - ResultsPanel.STAMP_SECONDS * 2.0 / 3.0
 			_count(stamp_frames.size() == 1 and first_ink == stamp_frames[0] and first_shake == first_ink
-				and first_full == first_ink,
-				"%d FPS: stamp sound on frames %s, ink first on %d, shake on %d, full stamp on %d"
-				% [int(fps), stamp_frames, first_ink, first_shake, first_full])
-			var before_alpha: float = ResultsPanel.row_alphas(rows, before_state)[stamp_row] \
-				if not before_state.is_empty() else -1.0
+				and first_size == first_ink and first_full_t >= third and first_full_t < third + frame + 0.0001,
+				"%d FPS: stamp sound on frames %s, ink first on %d, shake on %d, full size on %d, full alpha at %.4f (a third down %.4f)"
+				% [int(fps), stamp_frames, first_ink, first_shake, first_size, first_full_t, third])
 			_count(cue_t >= land and cue_before < land and not bool(before_state.get(&"ink", true))
 				and float(before_state.get(&"shake", 1.0)) == 0.0 and float(before_state.get(&"stamp", 1.0)) < 1.0
-				and before_alpha >= 0.0 and before_alpha < 1.0,
-				"%d FPS: stamp lands at %.4f s, sound at %.4f (frame before %.4f, its state %s, stamp alpha %.2f)"
-				% [int(fps), land, cue_t, cue_before, before_state, before_alpha])
+				and ResultsPanel.STAMP_SECONDS == FrontPage.STAMP_DROP
+				and ResultsPanel.STAMP_FROM_SCALE == FrontPage.STAMP_FROM,
+				"%d FPS: stamp lands at %.4f s, sound at %.4f (frame before %.4f, its state %s); drop %.2f s from %.1f (newspaper %.2f from %.1f)"
+				% [int(fps), land, cue_t, cue_before, before_state, ResultsPanel.STAMP_SECONDS,
+				ResultsPanel.STAMP_FROM_SCALE, FrontPage.STAMP_DROP, FrontPage.STAMP_FROM])
 			var bells_ok: bool = till_times.size() == bells.size()
 			for i: int in mini(till_times.size(), bells.size()):
 				bells_ok = bells_ok and till_times[i] >= bells[i] and till_times[i] - frame < bells[i]

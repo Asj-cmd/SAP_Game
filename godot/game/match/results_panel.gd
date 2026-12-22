@@ -27,8 +27,11 @@ extends CanvasLayer
 
 signal play_again
 signal main_menu
-## A placeless sound to play (GameAudio.play_flat): &"till" or &"stamp".
+## A placeless sound to play (GameAudio.play_flat): TILL_CUE or STAMP_CUE.
 signal sound(event: StringName)
+## PT22-2: the sounds this receipt will play, asked for as it opens, so that none
+## is loaded on the frame it plays (GameAudio.prepare).
+signal prepare_sounds(events: Array[StringName])
 
 const CARD_WIDTH: float = 540.0
 ## The bill's column centre, as a share of the screen width.
@@ -83,15 +86,20 @@ const LINE_COUNT_SECONDS: float = 0.25
 const PRINT_LIMIT_SECONDS: float = 7.0
 const TOTAL_SECONDS: float = 0.8
 const STAMP_PAUSE_SECONDS: float = 0.3
-const STAMP_SECONDS: float = 0.2
+## PT22-2: the stamp comes down exactly as the newspaper's "RICH!" does
+## (FrontPage.STAMP_DROP / STAMP_FROM): from STAMP_FROM_SCALE to 1 over
+## STAMP_SECONDS along u², its alpha min(1, 3u) (fully visible a third of the way
+## down), and its sound (STAMP_CUE, the newspaper's own entry) on the frame it
+## reaches full size, the same frame as the ink and the start of the shake (PT21-8).
+const STAMP_SECONDS: float = 0.12
 const NOTES_PAUSE_SECONDS: float = 0.3
 const NOTES_SECONDS: float = 0.4
 ## The stamp lands from this scale to 1.
 const STAMP_FROM_SCALE: float = 1.6
-## PT21-8: while the stamp comes down (STAMP_SECONDS) its face shows at most this
-## alpha; the ink goes on at full strength on the frame it lands (`state_at` ink),
-## the same frame as its sound (`cues_between`) and the start of the shake.
-const STAMP_AIR_ALPHA: float = 0.45
+## The stamp's sound: GameAudio's &"page_stamp", the newspaper's stamp (PT22-2;
+## the old &"stamp" entry, stamp_thunk, stays in GameAudio unused).
+const STAMP_CUE: StringName = &"page_stamp"
+const TILL_CUE: StringName = &"till"
 ## PT21-8: the paper's tiny jolt as the stamp lands: up to STAMP_SHAKE_PX, dying
 ## away over STAMP_SHAKE_SECONDS (well inside the pause before the notes).
 const STAMP_SHAKE_SECONDS: float = 0.12
@@ -761,15 +769,15 @@ static func cue_time(step: Dictionary) -> float:
 	return -1.0
 
 ## The sounds to play on a frame that moved the timeline from `before` to `now`
-## seconds: each step whose `cue_time` is in (before, now], in order (&"till" or
-## &"stamp"). A jump past a cue (Space) is a frame like any other, so the caller
+## seconds: each step whose `cue_time` is in (before, now], in order (TILL_CUE or
+## STAMP_CUE). A jump past a cue (Space) is a frame like any other, so the caller
 ## only asks for frames that ran (see `_process`).
 static func cues_between(before: float, now: float, steps: Array[Dictionary]) -> Array[StringName]:
 	var cues: Array[StringName] = []
 	for step: Dictionary in steps:
 		var at: float = cue_time(step)
 		if at > before and at <= now:
-			cues.append(&"till" if bool(step.get(&"bell", false)) else &"stamp")
+			cues.append(TILL_CUE if bool(step.get(&"bell", false)) else STAMP_CUE)
 	return cues
 
 ## What the screen shows `t` seconds in: {paper: 0..1 (slid up), lines: [per
@@ -830,7 +838,8 @@ static func _fill(fills: Array, index: int) -> float:
 
 ## Each bill row's alpha in `state`, `rows` as `bill_rows` gives them: the shop 1;
 ## a line / TOTAL its print fill × 4 (0 before it prints); the stamp its landing ×
-## 3 × STAMP_AIR_ALPHA in the air, 1 once inked (PT21-8); the MVP, record and footer the notes' alpha; a rule or the table head the
+## 3 in the air (PT22-2: the newspaper's, full a third of the way down), 1 once
+## inked; the MVP, record and footer the notes' alpha; a rule or the table head the
 ## alpha of the first row after it that is neither, so it appears with the line
 ## under it (1 if none follows).
 static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
@@ -845,7 +854,7 @@ static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[floa
 			if bool(state.get(&"ink", land >= 1.0)):
 				own.append(1.0)
 			else:
-				own.append(clampf(land * 3.0, 0.0, 1.0) * STAMP_AIR_ALPHA if land >= 0.0 else 0.0)
+				own.append(clampf(land * 3.0, 0.0, 1.0) if land >= 0.0 else 0.0)
 		elif NOTE_ROWS.has(kind):
 			own.append(float(state[&"notes"]))
 		elif FOLLOW_ROWS.has(kind):
@@ -979,6 +988,12 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 		_elapsed = 0.0
 		UiTheme.open_layer(self, _root)
 		UiTheme.focus_for_pad(_root)
+		# PT22-2: prepared as it opens. The stamp is already in the tree, drawn from
+		# this first frame at alpha 0 (modulate, not `visible`, so its Label still
+		# draws and its glyphs are rasterised now, not on the landing frame), and the
+		# sounds are loaded now if the lineup's warm-up has not already.
+		prepare_sounds.emit([TILL_CUE, STAMP_CUE] as Array[StringName])
+		_stamp_log_open()
 	_apply(state_at(_elapsed, _steps))
 
 ## The panel's top control (PA-5: a pad focuses its first button).
@@ -1062,11 +1077,73 @@ func _process(delta: float) -> void:
 		return
 	var before: float = _elapsed
 	_elapsed = _frozen if _frozen >= 0.0 else _elapsed + delta
+	var started: int = Time.get_ticks_usec() if _stamp_log else 0
+	var cues: Array[StringName] = []
 	if _elapsed > before and _frozen < 0.0:
 		# PT21-8: the same frame's state below shows the stamp's ink and shake.
-		for cue: StringName in cues_between(before, _elapsed, _steps):
+		cues = cues_between(before, _elapsed, _steps)
+		for cue: StringName in cues:
 			sound.emit(cue)
+	var played: int = Time.get_ticks_usec() if _stamp_log else 0
 	_apply(state_at(_elapsed, _steps))
+	if _stamp_log:
+		_stamp_log_frame(delta, cues, float(played - started) / 1000.0,
+			float(Time.get_ticks_usec() - played) / 1000.0)
+
+## PT22-2 (debug): `--stamp-frame-log` logs every frame's real (wall-clock) time
+## from STAMP_LOG_AROUND seconds before the stamp lands to as long after, in a
+## real results screen (after a real match end), with the sounds played on it and
+## what this panel spent (the sound calls, `_apply`). It prints the frames
+## (STAMP_FRAME_LOG lines) and quits. Never in a normal run; reads clocks only.
+const STAMP_LOG_AROUND: float = 0.5
+const STAMP_LOG_TAG: String = "STAMP_FRAME_LOG"
+var _stamp_log: bool = false
+var _stamp_log_usec: int = -1
+var _stamp_log_rows: PackedStringArray = PackedStringArray()
+var _stamp_log_times: PackedFloat64Array = PackedFloat64Array()
+
+## The stamp's landing time on the timeline (its sound's `cue_time`), -1 none.
+func _stamp_land() -> float:
+	for step: Dictionary in _steps:
+		if step[&"kind"] == STEP_STAMP:
+			return cue_time(step)
+	return -1.0
+
+func _stamp_log_open() -> void:
+	_stamp_log = OS.get_cmdline_user_args().has("--stamp-frame-log")
+	if not _stamp_log:
+		return
+	_stamp_log_usec = Time.get_ticks_usec()
+	_stamp_log_rows.clear()
+	_stamp_log_times.clear()
+	print("%s receipt open, the stamp lands %.3f s in" % [STAMP_LOG_TAG, _stamp_land()])
+
+func _stamp_log_frame(delta: float, cues: Array[StringName], sound_ms: float, apply_ms: float) -> void:
+	var now: int = Time.get_ticks_usec()
+	var ms: float = float(now - _stamp_log_usec) / 1000.0
+	_stamp_log_usec = now
+	var land: float = _stamp_land()
+	var since: float = _elapsed - land
+	if since < -STAMP_LOG_AROUND:
+		return
+	if since <= STAMP_LOG_AROUND:
+		_stamp_log_times.append(ms)
+		_stamp_log_rows.append("%s %+.3f s  frame %5.1f ms  delta %5.1f ms  sound %.2f ms  apply %.2f ms%s" % [
+			STAMP_LOG_TAG, since, ms, delta * 1000.0, sound_ms, apply_ms,
+			("  cues " + str(cues)) if not cues.is_empty() else ""])
+		return
+	_stamp_log = false
+	var over: int = 0
+	var worst: float = 0.0
+	for t: float in _stamp_log_times:
+		worst = maxf(worst, t)
+		if t > 40.0:
+			over += 1
+	for line: String in _stamp_log_rows:
+		print(line)
+	print("%s %d frames within %.1f s of the landing, worst %.1f ms, over 40 ms: %d" % [STAMP_LOG_TAG,
+		_stamp_log_times.size(), STAMP_LOG_AROUND, worst, over])
+	get_tree().quit()
 
 ## Space (a fresh press) jumps to the finished screen while it is printing.
 func _input(event: InputEvent) -> void:

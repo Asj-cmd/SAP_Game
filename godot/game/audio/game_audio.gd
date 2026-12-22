@@ -99,7 +99,8 @@ const EVENTS: Dictionary = {
 	# new stamp is kept at that level).
 	# PT17-6 (REVIEW): the page now spins in, so it opens with a whoosh and a paper slap
 	# as it lands (1.4 s); the shutter went to the photo (PT17-5). `front_page.ogg` stays
-	# in the music folder, unused. `page_stamp` is the "RICH!" rubber stamp landing on it.
+	# in the music folder, unused. `page_stamp` is the "RICH!" rubber stamp landing on it,
+	# and since PT22-2 the receipt's WINNER stamp too.
 	&"front_page": {"files": ["page_whoosh"], "db": -4.0, "path": "res://art/audio/music/page_whoosh.ogg", "class": &"fixed"},
 	&"page_stamp": {"files": ["page_stamp"], "db": -2.0, "path": "res://art/audio/music/page_stamp.ogg", "class": &"fixed"},
 	# PT17-5 (REVIEW): the family photo's flash: the front page's shutter alone (two
@@ -120,7 +121,9 @@ const EVENTS: Dictionary = {
 	# WINNER stamp is a firm short thunk (Kenney impactPunch_heavy_002, unpitched: 0.28 s
 	# to die away, against the old seize thump's boomy 0.40 s slowed to 0.85), played on
 	# the frame it lands (`ResultsPanel.cues_between`). -1.2 dB keeps its loudest 100 ms
-	# (-10.2 dBFS in the file) at the old stamp's -11.4 as played.
+	# (-10.2 dBFS in the file) at the old stamp's -11.4 as played. PT22-2: the receipt's
+	# stamp now plays the newspaper's `page_stamp` (`ResultsPanel.STAMP_CUE`); `stamp`
+	# is kept, unused.
 	&"till": {"files": ["till_bell"], "db": -10.0, "pitch": 1.45, "class": &"fixed"},
 	&"stamp": {"files": ["stamp_thunk"], "db": -1.2, "class": &"fixed"},
 }
@@ -475,6 +478,14 @@ func play(event: StringName, at: Vector3, own: bool = false) -> void:
 	player.pitch_scale = _rng.randf_range(0.94, 1.06)
 	player.play()
 
+## PT22-2: loads `events`' files now (if not loaded yet), so that playing one later
+## is not a load on that frame. The receipt asks as it opens.
+func prepare(events: Array[StringName]) -> void:
+	for event: StringName in events:
+		var row: Dictionary = EVENTS.get(event, {})
+		for file: String in row.get("files", []):
+			_stream_at(String(row.get("path", SFX_DIR + file + ".ogg")))
+
 ## A sound with no place: cash banked, the sting, the countdown.
 func play_flat(event: StringName) -> void:
 	var stream: AudioStream = _pick(event)
@@ -562,7 +573,10 @@ func _pick(event: StringName) -> AudioStream:
 		return null
 	var files: Array = row["files"]
 	var file: String = files[_rng.randi_range(0, files.size() - 1)]
-	var path: String = String(row.get("path", SFX_DIR + file + ".ogg"))
+	return _stream_at(String(row.get("path", SFX_DIR + file + ".ogg")))
+
+## The stream at `path`, loaded on first use (or collected from `warm`) and kept.
+func _stream_at(path: String) -> AudioStream:
 	if _streams.has(path):
 		return _streams[path]
 	if not ResourceLoader.exists(path):
