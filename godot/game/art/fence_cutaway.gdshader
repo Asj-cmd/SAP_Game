@@ -15,6 +15,8 @@ shader_type spatial;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_texture = false;
+// PT21-5: the hedge body is shaded by vertex colour.
+uniform bool use_vertex_colour = false;
 uniform vec2 uv_scale = vec2(1.0);
 uniform float roughness : hint_range(0.0, 1.0) = 0.9;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
@@ -35,6 +37,9 @@ void fragment() {
 	vec3 colour = albedo.rgb;
 	if (use_texture) {
 		colour *= texture(albedo_texture, UV * uv_scale).rgb;
+	}
+	if (use_vertex_colour) {
+		colour *= COLOR.rgb;
 	}
 	ALBEDO = colour;
 	ROUGHNESS = roughness;

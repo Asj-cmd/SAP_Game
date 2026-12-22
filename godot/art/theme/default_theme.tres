@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ArtTheme" load_steps=39 format=3]
+[gd_resource type="Resource" script_class="ArtTheme" load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://game/art/art_theme.gd" id="1_theme"]
 [ext_resource type="Script" path="res://game/art/family_member.gd" id="2_member"]
@@ -160,24 +160,9 @@ roughness = 1.0
 uv1_scale = Vector3(0.0067, 0.0067, 1)
 texture_filter = 5
 
-[sub_resource type="StandardMaterial3D" id="ext_hedge_base"]
-resource_name = "ext_hedge_base"
-albedo_color = Color(0.44, 0.57, 0.54, 1)
-albedo_texture = ExtResource("t_hedge_leaves")
-roughness = 1.0
-uv1_scale = Vector3(0.0067, 0.0067, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="ext_hedge_hi"]
-resource_name = "ext_hedge_hi"
-albedo_color = Color(0.58, 0.72, 0.65, 1)
-albedo_texture = ExtResource("t_hedge_leaves")
-roughness = 1.0
-uv1_scale = Vector3(0.0067, 0.0067, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="ext_hedge_top"]
-resource_name = "ext_hedge_top"
+[sub_resource type="StandardMaterial3D" id="ext_hedge_body"]
+resource_name = "ext_hedge_body"
+vertex_color_use_as_albedo = true
 albedo_color = Color(0.72, 0.82, 0.7, 1)
 albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
@@ -827,9 +812,7 @@ exterior_materials = Dictionary[StringName, StandardMaterial3D]({
 &"fence_steel": SubResource("ext_fence_steel"),
 &"fence_cap": SubResource("ext_fence_cap"),
 &"hedge": SubResource("ext_hedge"),
-&"hedge_base": SubResource("ext_hedge_base"),
-&"hedge_hi": SubResource("ext_hedge_hi"),
-&"hedge_top": SubResource("ext_hedge_top"),
+&"hedge_body": SubResource("ext_hedge_body"),
 &"crown": SubResource("ext_crown"),
 &"leaves": SubResource("ext_leaves"),
 &"bark": SubResource("ext_bark"),

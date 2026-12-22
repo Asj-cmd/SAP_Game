@@ -40,6 +40,7 @@ extends RefCounted
 ## Merged into three meshes (ground / solids / fence), a surface per material.
 
 const CUTAWAY: Shader = preload("res://game/art/fence_cutaway.gdshader")
+const FRINGE: Shader = preload("res://game/art/hedge_fringe.gdshader")
 
 ## Box faces, as a mask for `_box`.
 const F_ALONG_LO: int = 1
@@ -149,6 +150,7 @@ func _build(level: MatchLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D
 		_rng.seed = 72
 		_timber_fence(garden)
 		_garden_hedge(garden)
+	_place_fringe()
 	return _commit()
 
 static func _frame(origin: Vector3, dir: Vector3, out: Vector3, length: float) -> Frame:
@@ -225,7 +227,8 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 				else:
 					_flat(&"pavement", _apron(house, face, from - 30.0, to + 30.0, 150.0), PAVING_LIFT)
 
-	# A soil border inside each yard along the lot's two garden sides.
+	# A soil border inside each yard along the lot's two garden sides, planted
+	# with shrubs (PT21-5: Poly Haven models in the old blobs' spots).
 	for yard: Rect2 in _yards:
 		for x_edge: float in [_lot.position.x, _lot.end.x]:
 			var inward: float = 1.0 if is_equal_approx(x_edge, _lot.position.x) else -1.0
@@ -233,13 +236,59 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 				continue
 			var x0: float = minf(x_edge, x_edge + inward * 46.0)
 			_flat(&"soil", Rect2(x0, yard.position.y, 46.0, yard.size.y), PAVING_LIFT)
-			var z: float = yard.position.y + 40.0
-			while z < yard.end.y - 30.0:
-				var size: float = _rng.randf_range(11.0, 19.0)
-				_blob(&"solid", &"crown", Vector3(x_edge + inward * _rng.randf_range(18.0, 28.0),
-					_ground + size * 0.25, z), Vector3(size, size * 0.8, size), Vector3.ZERO, 1,
-					_rng.randf_range(0.85, 1.05))
-				z += _rng.randf_range(55.0, 95.0)
+			_fence_shrubs(x_edge, inward, yard)
+
+## PT21-5 (REVIEW): the shrubs along a soil border: shrub_03 and
+## shrub_sorrel_01 (Poly Haven, CC0) about half and half, at FENCE_SHRUB_SCALE of
+## their base size, turned any way, in the spots the P3-4 blobs stood (40 in from
+## the yard's end, then every 55-95). The walk starts at the yard's west-edge end
+## for a west border and at the opposite end for an east one, from the same seed,
+## and the turn is taken from the inward direction, so the other house's border
+## is this one turned half a circle. ~95 shrubs merged whole would be ~90k
+## triangles, so a border is merged in SHRUB_CHUNK lengths, each twice: cut to
+## FENCE_SHRUBS' near count and drawn to SHRUB_NEAR, and cut to its far count and
+## drawn from there to SHRUB_FAR (a group's mesh is built about the chunk's
+## middle, `_group_origin`, so its range is measured from there). Without the
+## models, the old lumpy blobs.
+const FENCE_SHRUBS: Array[Array] = [
+	# [path, base scale, near triangles, far triangles]
+	["res://art/props/polyhaven/shrub_03.glb", 1.4, 533, 94],
+	["res://art/props/polyhaven/shrub_sorrel_01.glb", 2.4, 625, 160],
+]
+const FENCE_SHRUB_SCALE: Vector2 = Vector2(0.7, 1.3)
+const SHRUB_CHUNK: float = 400.0
+const SHRUB_NEAR: float = 1200.0
+const SHRUB_FAR: float = 4500.0
+var _shrub_borders: int = 0
+var _shrubs_placed: int = 0
+var _group_origin: Dictionary[StringName, Vector3] = {}
+func _fence_shrubs(x_edge: float, inward: float, yard: Rect2) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 73
+	var walked: float = 40.0
+	while walked < yard.size.y - 30.0:
+		var z: float = yard.position.y + walked if inward > 0.0 else yard.end.y - walked
+		var spot: Vector3 = Vector3(x_edge + inward * rng.randf_range(18.0, 28.0), _ground + LAWN_LIFT, z)
+		var row: Array = FENCE_SHRUBS[rng.randi() % FENCE_SHRUBS.size()]
+		var grow: float = float(row[1]) * rng.randf_range(FENCE_SHRUB_SCALE.x, FENCE_SHRUB_SCALE.y)
+		var yaw: float = rng.randf() * TAU + (0.0 if inward > 0.0 else PI)
+		var chunk: int = floori(walked / SHRUB_CHUNK)
+		var middle: float = (float(chunk) + 0.5) * SHRUB_CHUNK
+		var origin: Vector3 = Vector3(x_edge + inward * 23.0, _ground,
+			yard.position.y + middle if inward > 0.0 else yard.end.y - middle)
+		var turn: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * grow)
+		var placed: bool = false
+		for far: int in 2:
+			var group: StringName = StringName("%s_%d_%d" % ["shrubsfar" if far == 1 else "shrubs", _shrub_borders, chunk])
+			_group_origin[group] = origin
+			placed = _append_textured(group, row[0], Transform3D(turn, spot - origin), row[2 + far])
+		if not placed:
+			var size: float = rng.randf_range(11.0, 19.0)
+			_blob(&"solid", &"crown", spot + Vector3.UP * size * 0.25, Vector3(size, size * 0.8, size),
+				Vector3.ZERO, 1, rng.randf_range(0.85, 1.05))
+		_shrubs_placed += 1
+		walked += rng.randf_range(55.0, 95.0)
+	_shrub_borders += 1
 
 ## PT20-4: the back patios under the study windows (build_house `_patio`, one
 ## flat `patio` prop per house, its box the patio, its height the slabs' rise).
@@ -667,9 +716,12 @@ func _street(f: Frame) -> void:
 	# Across the street: one tall hedge from the lane's end to the shut end's
 	# corner, where it meets the garden hedge.
 	var hedge_out: float = far_edge + HEDGE_IN
-	_hedge(f, &"solid", a0, a1 + HEDGE_DEPTH, hedge_out, hedge_out + HEDGE_DEPTH)
+	# Its foot's shadow lies on the far pavement; the fringe runs only across
+	# the lot's width and a little past (where players look; FRINGE_CARDS caps it).
+	_hedge(f, &"solid", a0, a1 + HEDGE_DEPTH, hedge_out, hedge_out + HEDGE_DEPTH, 55.0, 0.0, -1,
+		Vector2(-400.0, f.length + 400.0), PAVEMENT_RISE + 0.5)
 	# The lane's near side, from the garden hedge out to the lane's end.
-	_hedge(f, &"solid", a0, -HEDGE_IN, -HEDGE_DEPTH - 10.0, -10.0)
+	_hedge(f, &"solid", a0, -HEDGE_IN, -HEDGE_DEPTH - 10.0, -10.0, 0.0, 40.0, 0)
 	# The lane ends in trees across the road.
 	var out: float = -150.0
 	while out < hedge_out + HEDGE_DEPTH + 200.0:
@@ -1127,23 +1179,206 @@ func _timber_fence(f: Frame) -> void:
 		var at: float = clampf(f.length * float(i) / float(bays), 6.0, f.length - 6.0)
 		_box(f, &"fence", &"fence_post", at - 6.0, at + 6.0, 0.0, top + 7.0, 0.0, 12.0, F_NO_BOTTOM)
 
-## A clipped hedge (P4-8 REDO): a darker base band, the leafy sides, a chamfer
-## along both top edges and a lighter, yellower sun-lit top. A handful of quads
-## per hedge, no per-metre geometry.
-func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: float) -> void:
-	var band: float = 60.0
-	var chamfer: float = 40.0
-	var shoulder: float = HEDGE_HEIGHT - chamfer
-	_box(f, group, &"hedge_base", a0, a1, 0.0, band, o0 - 2.0, o1 + 2.0, F_NO_BOTTOM)
-	var mid: float = 190.0
-	_box(f, group, &"hedge", a0, a1, band, mid, o0, o1, F_SIDES)
-	_box(f, group, &"hedge_hi", a0, a1, mid, shoulder, o0, o1, F_SIDES)
-	# The narrower crown: end faces, the two slopes, the flat top.
-	_box(f, group, &"hedge_top", a0, a1, shoulder, HEDGE_HEIGHT, o0 + chamfer, o1 - chamfer, F_ALONG_LO | F_ALONG_HI | F_UP)
-	_quad(group, &"hedge_top", [f.at(a0, shoulder, o0), f.at(a1, shoulder, o0), f.at(a1, HEDGE_HEIGHT, o0 + chamfer),
-		f.at(a0, HEDGE_HEIGHT, o0 + chamfer)], (Vector3.UP - f.out).normalized())
-	_quad(group, &"hedge_top", [f.at(a0, shoulder, o1), f.at(a1, shoulder, o1), f.at(a1, HEDGE_HEIGHT, o1 - chamfer),
-		f.at(a0, HEDGE_HEIGHT, o1 - chamfer)], (Vector3.UP + f.out).normalized())
+## A clipped hedge (PT21-5, REVIEW; was P4-8's chamfered box): one mesh swept
+## along the hedge, its cross-section HEDGE_PROFILE (straight sides, the top
+## edges rounded in two steps, a flat top), cut every HEDGE_STEP along. Each
+## vertex is pushed out along the section's normal by a smooth noise: the sides
+## only outward (0..HEDGE_SIDE_BULGE: never into the space a body is in), the top
+## by HEDGE_TOP_BULGE. The noise is read in the frame (along, round the section,
+## the hedge's own offset), so a hedge and its twin across the lot are the same.
+## Vertex colour (theme `hedge_body` is the sunlit top's colour): darker toward
+## the foot (about 0.65) and in the hollows, a gentle low-frequency wobble of
+## value and hue. Flat ends. A soft dark strip on the ground along each foot
+## (`strip_in`, `strip_out` wide; 0 = none), and the leafy fringe is queued for
+## the top edge named by `fringe` (-1 the o0 side, 1 the o1 side, 0 none).
+const HEDGE_STEP: float = 80.0
+const HEDGE_SIDE_BULGE: float = 12.0
+const HEDGE_TOP_BULGE: Vector2 = Vector2(-18.0, 12.0)
+## (across from o0 for a HEDGE_DEPTH-deep hedge, up), inner foot -> over the top -> outer foot.
+const HEDGE_PROFILE: Array[Vector2] = [Vector2(0, 0), Vector2(0, 60), Vector2(0, 120), Vector2(0, 180),
+	Vector2(0, 240), Vector2(0, 300), Vector2(0, 334), Vector2(7, 356), Vector2(22, 371), Vector2(44, 378),
+	Vector2(80, 380), Vector2(116, 378), Vector2(138, 371), Vector2(153, 356), Vector2(160, 334),
+	Vector2(160, 300), Vector2(160, 240), Vector2(160, 180), Vector2(160, 120), Vector2(160, 60), Vector2(160, 0)]
+## The vertex colour's steps, as shares of `hedge_body`'s colour: foot, side, upper side.
+const HEDGE_FOOT: Color = Color(0.6, 0.69, 0.76)
+const HEDGE_SIDE: Color = Color(0.72, 0.8, 0.86)
+const HEDGE_UPPER: Color = Color(0.82, 0.89, 0.93)
+const HEDGE_STRIP_ALPHA: float = 0.42
+func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: float,
+		strip_in: float, strip_out: float, fringe: int, fringe_span: Vector2 = Vector2.ZERO,
+		strip_lift: float = 1.2) -> void:
+	var across: float = (o1 - o0) / HEDGE_DEPTH
+	var count: int = HEDGE_PROFILE.size()
+	# The section: each point's offset, height, 2D normal (out, up) and length round it.
+	var section: Array[Vector2] = []
+	var normals2: Array[Vector2] = []
+	var arc: Array[float] = []
+	for j: int in count:
+		section.append(Vector2(HEDGE_PROFILE[j].x * across, HEDGE_PROFILE[j].y))
+	for j: int in count:
+		var tangent: Vector2 = section[mini(j + 1, count - 1)] - section[maxi(j - 1, 0)]
+		normals2.append(Vector2(-tangent.y, tangent.x).normalized())
+		arc.append(0.0 if j == 0 else arc[j - 1] + section[j].distance_to(section[j - 1]))
+	var columns: int = maxi(1, ceili((a1 - a0) / HEDGE_STEP))
+	var seed_at: float = o0 * 0.013
+	var points: Array[PackedVector3Array] = []
+	var colours: Array[PackedColorArray] = []
+	var bases: Array[PackedVector3Array] = []
+	for i: int in columns + 1:
+		var along: float = lerpf(a0, a1, float(i) / float(columns))
+		var row_points: PackedVector3Array = PackedVector3Array()
+		var row_colours: PackedColorArray = PackedColorArray()
+		var row_bases: PackedVector3Array = PackedVector3Array()
+		var wobble: float = _noise.get_noise_2d(along * 0.0025, seed_at + 50.0)
+		var hue: float = _noise.get_noise_2d(along * 0.0031, seed_at + 90.0)
+		for j: int in count:
+			var n: float = _noise.get_noise_3d(along * 0.011, arc[j] * 0.014, seed_at) * 0.75 \
+				+ _noise.get_noise_3d(along * 0.037, arc[j] * 0.04, seed_at + 11.0) * 0.25
+			var swell: float = clampf(0.5 + n * 0.9, 0.0, 1.0)
+			var top: float = clampf(normals2[j].y, 0.0, 1.0)
+			var push: float = lerpf(HEDGE_SIDE_BULGE * swell, lerpf(HEDGE_TOP_BULGE.x, HEDGE_TOP_BULGE.y, swell), top)
+			var base_normal: Vector3 = f.out * normals2[j].x + Vector3.UP * normals2[j].y
+			row_bases.append(base_normal)
+			row_points.append(f.at(along, section[j].y, o0 + section[j].x) + base_normal * push)
+			var height: float = section[j].y
+			var side: Color = HEDGE_FOOT.lerp(HEDGE_SIDE, smoothstep(0.0, 160.0, height)).lerp(HEDGE_UPPER,
+				smoothstep(180.0, 330.0, height))
+			var tint: Color = side.lerp(Color.WHITE, pow(top, 1.5))
+			# Hollows darker than bumps; the last half metre to the ground darker still.
+			var value: float = lerpf(0.72, 1.04, swell) * (1.0 + 0.06 * wobble) \
+				* lerpf(0.78, 1.0, smoothstep(0.0, 70.0, height))
+			tint = Color(tint.r * value * (1.0 - 0.05 * hue), tint.g * value * (1.0 + 0.04 * hue), tint.b * value)
+			row_colours.append(Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0)))
+		points.append(row_points)
+		colours.append(row_colours)
+		bases.append(row_bases)
+	# Normals from the bulged surface, half leaned back to the section's own (a
+	# hedge's leaves scatter light; the bumps should shade, not facet).
+	var normals: Array[PackedVector3Array] = []
+	for i: int in columns + 1:
+		var row: PackedVector3Array = PackedVector3Array()
+		for j: int in count:
+			var d_along: Vector3 = points[mini(i + 1, columns)][j] - points[maxi(i - 1, 0)][j]
+			var d_round: Vector3 = points[i][mini(j + 1, count - 1)] - points[i][maxi(j - 1, 0)]
+			var normal: Vector3 = d_round.cross(d_along).normalized()
+			if normal.dot(bases[i][j]) < 0.0:
+				normal = -normal
+			row.append((normal + bases[i][j]).normalized())
+		normals.append(row)
+	var tool: SurfaceTool = _tool(group, &"hedge_body")
+	for i: int in columns:
+		var along0: float = lerpf(a0, a1, float(i) / float(columns))
+		var along1: float = lerpf(a0, a1, float(i + 1) / float(columns))
+		for j: int in count - 1:
+			var corners: Array[Vector2i] = [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]
+			var uvs: Array[Vector2] = [Vector2(along0, arc[j]), Vector2(along1, arc[j]), Vector2(along1, arc[j + 1]),
+				Vector2(along0, arc[j + 1])]
+			for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+				var p: Array[Vector3] = []
+				for k: int in tri:
+					p.append(points[corners[k].x][corners[k].y])
+				var facing: Vector3 = bases[i][j] + bases[i][j + 1]
+				var order: Array = [0, 2, 1] if (p[1] - p[0]).cross(p[2] - p[0]).dot(facing) > 0.0 else [0, 1, 2]
+				for o: int in order:
+					var c: Vector2i = corners[tri[o]]
+					tool.set_normal(normals[c.x][c.y])
+					tool.set_color(colours[c.x][c.y])
+					tool.set_uv(uvs[tri[o]])
+					if group == &"fence":
+						tool.set_uv2(_cut)
+					tool.add_vertex(points[c.x][c.y])
+	# The flat ends: a fan from the section's middle, darker (in shade).
+	for end: int in [0, columns]:
+		var along: float = a0 if end == 0 else a1
+		var outward: Vector3 = -f.dir if end == 0 else f.dir
+		var middle: Vector3 = f.at(along, HEDGE_HEIGHT * 0.45, (o0 + o1) * 0.5)
+		for j: int in count - 1:
+			var p: Array[Vector3] = [middle, points[end][j], points[end][j + 1]]
+			var order: Array = [0, 2, 1] if (p[1] - p[0]).cross(p[2] - p[0]).dot(outward) > 0.0 else [0, 1, 2]
+			for o: int in order:
+				tool.set_normal(outward)
+				tool.set_color(HEDGE_SIDE * (0.9 if o == 0 else 1.0))
+				tool.set_uv(Vector2(p[o].dot(f.out), p[o].y))
+				if group == &"fence":
+					tool.set_uv2(_cut)
+				tool.add_vertex(p[o])
+	# The soft shadow on the ground along each foot.
+	for side: int in [-1, 1]:
+		var width: float = strip_in if side < 0 else strip_out
+		if width <= 0.0:
+			continue
+		var edge: float = o0 if side < 0 else o1
+		var far: float = edge + width * float(side)
+		var strip: SurfaceTool = _tool(&"ground", &"hedge_shadow")
+		var quad: Array[Vector3] = [f.at(a0, strip_lift, edge), f.at(a1, strip_lift, edge), f.at(a1, strip_lift, far),
+			f.at(a0, strip_lift, far)]
+		var alphas: Array[float] = [HEDGE_STRIP_ALPHA, HEDGE_STRIP_ALPHA, 0.0, 0.0]
+		var order: Array = [0, 2, 1, 0, 3, 2] if (quad[1] - quad[0]).cross(quad[2] - quad[0]).y > 0.0 \
+			else [0, 1, 2, 0, 2, 3]
+		for k: int in order:
+			strip.set_normal(Vector3.UP)
+			strip.set_color(Color(0.0, 0.0, 0.0, alphas[k]))
+			strip.set_uv(Vector2.ZERO)
+			strip.add_vertex(quad[k])
+	if fringe != 0:
+		var span: Vector2 = Vector2(a0, a1) if fringe_span == Vector2.ZERO else fringe_span
+		_fringe_runs.append([f, span.x, span.y, o0 if fringe < 0 else o1, fringe,
+			_cut if group == &"fence" else Vector2.ZERO])
+
+## PT21-5: the leafy fringe along the hedges' seen top edges: at most
+## FRINGE_CARDS leaf-spray cards (theme `leaves` texture) over every queued edge,
+## spread evenly by length, each jittered along, sized and turned from a
+## generator seeded by the edge's own place in its frame (so twins match), plus
+## two at each end to round the corner. One mesh (`hedge_fringe` group, no shadow).
+const FRINGE_CARDS: int = 300
+var _fringe_runs: Array[Array] = []
+var fringe_cards: int = 0
+func _place_fringe() -> void:
+	var total: float = 0.0
+	for run: Array in _fringe_runs:
+		total += float(run[2]) - float(run[1])
+	var ends: int = _fringe_runs.size() * 4
+	var spacing: float = total / float(maxi(1, FRINGE_CARDS - ends - _fringe_runs.size()))
+	var tool: SurfaceTool = _tool(&"hedge_fringe", &"hedge_fringe")
+	for run: Array in _fringe_runs:
+		var f: Frame = run[0]
+		var a0: float = run[1]
+		var a1: float = run[2]
+		var edge: float = run[3]
+		var side: float = float(run[4])
+		var cut: Vector2 = run[5]
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = absi(hash(Vector2i(roundi(a0), roundi(edge))))
+		var spots: Array[float] = []
+		var n: int = maxi(1, floori((a1 - a0) / spacing))
+		for k: int in n:
+			spots.append(a0 + (float(k) + 0.5 + rng.randf_range(-0.35, 0.35)) * (a1 - a0) / float(n))
+		for end_spot: float in [a0 + 8.0, a0 + 30.0, a1 - 30.0, a1 - 8.0]:
+			spots.append(end_spot)
+		for along: float in spots:
+			# On the rounded top edge, a little in from the face.
+			var at: Vector3 = f.at(along, HEDGE_HEIGHT - 6.0 + rng.randf_range(-8.0, 8.0),
+				edge - side * rng.randf_range(4.0, 16.0))
+			var half: float = rng.randf_range(30.0, 44.0)
+			var lean: Vector3 = (f.out * side * 0.5 + Vector3.UP * 0.85).normalized()
+			var facing: Vector3 = (lean + f.dir * rng.randf_range(-0.6, 0.6)
+				+ Vector3.UP * rng.randf_range(-0.2, 0.3)).normalized()
+			var u0: Vector3 = facing.cross(Vector3.UP).normalized()
+			var v0: Vector3 = u0.cross(facing).normalized()
+			var roll: float = rng.randf() * TAU
+			var u: Vector3 = u0 * cos(roll) + v0 * sin(roll)
+			var v: Vector3 = facing.cross(u).normalized()
+			var shade: float = rng.randf_range(0.88, 1.0)
+			var corners: Array[Vector3] = [at - u * half - v * half, at + u * half - v * half,
+				at + u * half + v * half, at - u * half + v * half]
+			var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+			for index: int in [0, 2, 1, 0, 3, 2]:
+				tool.set_color(Color(shade, shade, shade))
+				tool.set_normal(lean)
+				tool.set_uv(uvs[index])
+				tool.set_uv2(cut)
+				tool.add_vertex(corners[index])
+			fringe_cards += 1
 
 ## The tall hedge right behind a garden fence (P3-7), and the tree belt beyond
 ## it. Along-low (beyond the lot's along-0 corner) it runs on across the other
@@ -1154,7 +1389,9 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 func _garden_hedge(f: Frame) -> void:
 	var far_edge: float = PAVEMENT_WIDTH * 2.0 + ROAD_WIDTH
 	var from: float = -(far_edge + HEDGE_IN + HEDGE_DEPTH)
-	_hedge(f, &"fence", from, f.length, HEDGE_IN, HEDGE_IN + HEDGE_DEPTH)
+	# Its foot's shadow strip stops at the timber fence's back (12 out).
+	_hedge(f, &"fence", from, f.length, HEDGE_IN, HEDGE_IN + HEDGE_DEPTH, HEDGE_IN - 12.0, 0.0, -1,
+		Vector2(0.0, f.length))
 	var along: float = from - BELT_STREET
 	while along < f.length - 450.0:
 		_tree(f, along, BELT_GARDEN + _rng.randf_range(0.0, 450.0), _rng.randf_range(380.0, 460.0),
@@ -1483,6 +1720,13 @@ func _commit() -> Array[Node3D]:
 		view.layers = WorldBackdrop.OUTDOOR_LAYER
 		if group != &"solid" and group != &"street" and not String(group).begins_with("trees_"):
 			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _group_origin.has(group):
+			view.position = _group_origin[group]
+			if String(group).begins_with("shrubsfar_"):
+				view.visibility_range_begin = SHRUB_NEAR
+				view.visibility_range_end = SHRUB_FAR
+			else:
+				view.visibility_range_end = SHRUB_NEAR
 		nodes.append(view)
 		if group == &"fence":
 			# The cut-away never takes the fence's shadow with it.
@@ -1504,7 +1748,7 @@ const FALLBACK: Dictionary[StringName, Color] = {
 	&"fence_wood": Color(0.45, 0.33, 0.23), &"fence_post": Color(0.36, 0.27, 0.19),
 	&"fence_steel": Color(0.1, 0.105, 0.11), &"fence_cap": Color(0.72, 0.69, 0.63),
 	&"cap": Color(0.72, 0.69, 0.63), &"hedge": Color(0.2, 0.33, 0.17),
-	&"hedge_base": Color(0.11, 0.2, 0.1), &"hedge_hi": Color(0.3, 0.45, 0.2), &"hedge_top": Color(0.42, 0.52, 0.2),
+	&"hedge_body": Color(0.42, 0.52, 0.2),
 	&"crown": Color(0.25, 0.4, 0.2), &"bark": Color(0.33, 0.27, 0.21),
 	&"render": Color(0.84, 0.81, 0.74), &"door": Color(0.2, 0.22, 0.25),
 	&"yard": Color(0.36, 0.5, 0.3),
@@ -1519,6 +1763,26 @@ func _material(group: StringName, key: StringName) -> Material:
 	if key == &"street_paint" or key == &"street_glass" or key == &"street_gloss":
 		_materials[id] = street_material(key, _theme)
 		return _materials[id]
+	if key == &"hedge_shadow":
+		# PT21-5: a dark film on the ground, its alpha in the vertex colour.
+		var film: StandardMaterial3D = _plain(Color.BLACK, 1.0)
+		film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		film.vertex_color_use_as_albedo = true
+		_materials[id] = film
+		return film
+	if key == &"hedge_fringe":
+		var cards: ShaderMaterial = ShaderMaterial.new()
+		cards.shader = FRINGE
+		var body: StandardMaterial3D = _theme.exterior_materials.get(&"hedge_body", null)
+		var leaves: StandardMaterial3D = _theme.exterior_materials.get(&"leaves", null)
+		# The leaf cards' own colour (it suits their texture), else the hedge's.
+		var green: Color = body.albedo_color if body != null else FALLBACK[&"hedge_body"]
+		cards.set_shader_parameter(&"albedo", leaves.albedo_color if leaves != null else green)
+		if leaves != null:
+			cards.set_shader_parameter(&"albedo_texture", leaves.albedo_texture)
+		_materials[id] = cards
+		return cards
 	var source: StandardMaterial3D = null
 	match key:
 		&"brick", &"fence_brick": source = _theme.wall_outside
@@ -1530,7 +1794,7 @@ func _material(group: StringName, key: StringName) -> Material:
 		_: source = _theme.exterior_materials.get(key, null)
 	if source == null:
 		source = _plain(FALLBACK.get(key, Color(0.6, 0.6, 0.6)), 0.9)
-		if key == &"crown":
+		if key == &"crown" or key == &"hedge_body":
 			source.vertex_color_use_as_albedo = true
 	var made: Material = source
 	if group == &"fence":
@@ -1538,6 +1802,7 @@ func _material(group: StringName, key: StringName) -> Material:
 		cut.shader = CUTAWAY
 		cut.set_shader_parameter(&"albedo", source.albedo_color)
 		cut.set_shader_parameter(&"use_texture", source.albedo_texture != null)
+		cut.set_shader_parameter(&"use_vertex_colour", source.vertex_color_use_as_albedo)
 		if source.albedo_texture != null:
 			cut.set_shader_parameter(&"albedo_texture", source.albedo_texture)
 		cut.set_shader_parameter(&"uv_scale", Vector2(source.uv1_scale.x, source.uv1_scale.y))
