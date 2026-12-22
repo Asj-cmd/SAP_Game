@@ -929,7 +929,21 @@ func _lean_in_heading(world: SimWorld, me: SimEntity) -> Vector3:
 		return Vector3.ZERO
 	var heading: Vector3 = target.position - me.position
 	heading.y = 0.0
-	return heading.normalized() if heading.length_squared() > 0.0 else Vector3.ZERO
+	if heading.length_squared() <= 0.0:
+		return Vector3.ZERO
+	# Only as much of a step as the gap needs (PT21-4). A whole step that would
+	# end inside the prop is refused outright, and nothing tries a shorter one:
+	# along the yard table's side a bot stood 81 from the raider, the next whole
+	# step 3.5 past touching it, and leaned there for good against a reach of 80.
+	var stride: float = maxf(world.tuning.move_speed, Vector2(me.velocity.x, me.velocity.z).length()) \
+		/ float(SimWorld.TICKS_PER_SECOND)
+	var short: float = flat - (world.tuning.capture_range - LEAN_MARGIN)
+	var scale: float = clampf(short / stride, LEAN_MIN_SCALE, 1.0) if stride > 0.0 else 1.0
+	return heading.normalized() * scale
+
+## How far inside seizing reach the lean aims, and the least of a step it takes.
+const LEAN_MARGIN: float = 1.0
+const LEAN_MIN_SCALE: float = 0.05
 
 ## The neighbouring stance that gets closest to `goal`, or -1.
 ##
