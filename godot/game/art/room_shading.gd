@@ -82,6 +82,16 @@ const LAMP_TOP_REACH: float = 55.0
 const LAMP_EDGE: float = 0.35
 ## A table lamp's top counts as the one it stands on within this (cm).
 const LAMP_REST: float = 4.0
+## PT21-7 (PT21-6 redo): a lamp within LAMP_WALL_NEAR of a room wall also
+## lights that wall: a soft square LAMP_WALL_HALF to each side and up/down,
+## centred on its shade (LAMP_SHADE: cm over the lamp's foot, per model). The
+## top patch alone is a sliver from a standing view.
+const LAMP_WALL_NEAR: float = 50.0
+const LAMP_WALL_HALF: float = 60.0
+const LAMP_WALL_ALPHA: float = 0.3
+const LAMP_SHADE: Dictionary[StringName, float] = {&"table_lamp": 38.0, &"desk_lamp": 40.0,
+	&"floor_lamp": 135.0}
+var lamp_walls: int = 0
 
 var _dark: SurfaceTool = SurfaceTool.new()
 var _light: SurfaceTool = SurfaceTool.new()
@@ -236,7 +246,36 @@ func lamp_glow(props: Array[PropPlacement], boxes: Array[AABB], zones: Array[Zon
 			floor_y += floor_lift
 		_glow(Vector3(middle.x, floor_y + WINDOW_LIFT, middle.z), LAMP_FLOOR_REACH,
 			LAMP_FLOOR_ALPHA, clip)
+		_wall_glow(Vector3(middle.x, foot + float(LAMP_SHADE.get(prop.model, 40.0)), middle.z), clip)
 		lamps += 1
+
+## PT21-7: the glow on the nearest wall of the room (`clip`) when the lamp at
+## `shade` (its shade's middle) stands within LAMP_WALL_NEAR of it.
+func _wall_glow(shade: Vector3, clip: Rect2) -> void:
+	# [distance, axis across the wall, the wall's plane, which way is into the room]
+	var walls: Array[Array] = [
+		[shade.x - clip.position.x, 0, clip.position.x, 1.0],
+		[clip.end.x - shade.x, 0, clip.end.x, -1.0],
+		[shade.z - clip.position.y, 2, clip.position.y, 1.0],
+		[clip.end.y - shade.z, 2, clip.end.y, -1.0],
+	]
+	var best: Array = walls[0]
+	for wall: Array in walls:
+		if float(wall[0]) < float(best[0]):
+			best = wall
+	if float(best[0]) < 0.0 or float(best[0]) > LAMP_WALL_NEAR:
+		return
+	var axis: int = int(best[1])
+	var along: int = 2 if axis == 0 else 0
+	var corner: Vector3 = shade
+	corner[axis] = float(best[2]) + float(best[3]) * WALL_OFF
+	corner[along] -= LAMP_WALL_HALF
+	corner.y -= LAMP_WALL_HALF
+	var run: Vector3 = Vector3.ZERO
+	run[along] = LAMP_WALL_HALF * 2.0
+	_soft_patch(_light, corner, run, Vector3(0.0, LAMP_WALL_HALF * 2.0, 0.0), LAMP_EDGE, LAMP_EDGE,
+		false, LAMP_WALL_ALPHA, LAMP_COLOUR, clip)
+	lamp_walls += 1
 
 ## A soft square of lamp light centred on `centre`, `reach` to each side, its
 ## alpha falling to 0 at the rim from the middle.

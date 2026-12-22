@@ -91,6 +91,11 @@ const EDGE_GAP: float = 1.0
 ## wall's middle plane so the overlapping faces do not fight.
 const MEET_OVERLAP: float = 2.0
 const MEET_OFFSET: float = 0.6
+## PT21-7 (PT21-6 redo): an inside leaf hangs LEAF_REST_OFF off the wall face, so
+## a leaf only as wide as the opening left a gap at its jamb edge: seen at an
+## angle, the next room showed between the leaf and the casing. It laps this far
+## past the jamb instead (its hinge moves out with it).
+const JAMB_LAP: float = 5.0
 
 ## A body's feet this close (horizontally, to the opening) opens the door.
 const OPEN_REACH: float = 180.0
@@ -261,6 +266,8 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	if face != 0.0:
 		leaf.sweep = PI
 		off_face = face
+		leaf.width += EDGE_GAP + JAMB_LAP
+		hinge[along] = (o1 + JAMB_LAP) if right else (o0 - JAMB_LAP)
 		hinge[door.thin] = (door.box.end[door.thin] if face > 0.0 else door.box.position[door.thin]) \
 			+ face * LEAF_REST_OFF
 	if right:

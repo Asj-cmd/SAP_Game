@@ -1359,10 +1359,10 @@ func _build_geometry() -> void:
 			_geometry.add_child(layer)
 			if layer.has_meta(&"doorway"):
 				door_lights.append(layer)
-		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows, %d sunlit, %d lamps, %d on a top)" % [
+		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows, %d sunlit, %d lamps, %d on a top, %d by a wall)" % [
 			shells.size(), float(Time.get_ticks_usec() - started) / 1000.0,
 			shading.seams, shading.patches, shading.windows, shading.sunlit, shading.lamps,
-			shading.lamp_tops])
+			shading.lamp_tops, shading.lamp_walls])
 
 	# What surrounds the houses (P3-4): fences, streets, neighbours, trees, and
 	# the lot's flat finishes. Drawn only; the bounds are still the wall.
