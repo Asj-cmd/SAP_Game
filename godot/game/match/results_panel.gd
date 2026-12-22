@@ -7,22 +7,21 @@ extends CanvasLayer
 ## PT15-4: ONE bill, every number once, the totals adding up (`bill_rows`).
 ## PT20-3 (REVIEW): the user's till-receipt layout, line for line, as a grid of
 ## RECEIPT_COLUMNS monospaced characters (`row_text`; labels left, numbers right):
-##   CASH GRAB / NEIGHBOURHOOD BRANCH; this machine's date and time and the receipt
-##   number; SERVED BY <this machine's player> and the till; a rule; one line per raid
-##   ("RAID 1   GREEN FAMILY     7-0     1:09"; DRAW); a rule; FEUD TIME; a double
-##   rule; the family heads with their colour squares; BUSTS MADE (the other family's
-##   times busted), RESCUES, TIME IN JAIL (m:ss, the members summed); a rule; TOTAL
-##   BUNDLES (the raid scores added up); a double rule; the red WINNER stamp over a
-##   gap ("DRAWN" for a level feud); MVP and BUTTERFINGERS with dot leaders, each
-##   with its why under it; a rule; the sign-off (`content/receipt_lines.cfg`), NO
-##   REFUNDS..., THANK YOU FOR FEUDING; a barcode. Black ink on grainy off-white
-##   paper; only the stamp and the two squares in colour. Long names are cut with
-##   "…" so the columns never break. The number, the till and the sign-off are drawn
-##   from the match seed, so every machine prints the same except SERVED BY. The
-##   Another feud / Back to the street buttons sit below.
+##   CASH GRAB; this machine's date and time and the receipt number; a rule; one
+##   line per raid ("RAID 1   GREEN FAMILY     7-0     1:09"; DRAW); FEUD TIME; a
+##   double rule; the family heads with their colour squares; BUSTS (the other
+##   family's times busted), RESCUES, TIME IN JAIL (m:ss, the members summed); a
+##   rule; TOTAL BUNDLES (the raid scores added up); a double rule; the red WINNER
+##   stamp over a gap ("DRAWN" for a level feud); MVP and BUTTERFINGERS with dot
+##   leaders; a rule; NO REFUNDS...; a barcode. PT21-7: the user's shorter layout
+##   (no branch, SERVED BY, till, sign-off, thank-you or award details). Black ink
+##   on grainy off-white paper; only the stamp and the two squares in colour. Long
+##   names are cut with "…" so the columns never break. The number is drawn from the
+##   match seed, so every machine prints the same. The Another feud / Back to the
+##   street buttons sit below.
 ## It prints (`print_steps`, `state_at`): the paper slides up, each raid and table
 ## line prints in turn with its numbers counting up, the TOTAL counts up (a till
-## bell), the stamp thumps down, the highlight lines, sign-off and buttons fade in.
+## bell), the stamp thumps down, the award lines, footer and buttons fade in.
 ## Space skips to the finished state; the buttons take no focus until then, so
 ## that Space can never press one. No awards on it. No confetti (D2).
 
@@ -52,12 +51,6 @@ const RAID_TAG_COLUMNS: int = 9
 const RAID_NAME_COLUMNS: int = 14
 const RAID_SCORE_COLUMNS: int = 5
 const RAID_TIME_COLUMNS: int = 9
-## The why under the MVP and Butterfingers lines is indented this far.
-const NOTE_INDENT: int = 3
-## A note wraps between its parts ("14 busts · 2 rescues").
-const NOTE_SEPARATOR: String = " · "
-## The sign-off wraps this many characters narrower than the grid, then centres.
-const SIGNOFF_INSET: int = 2
 ## Dot leaders have at least this many dots.
 const LEADER_DOTS: int = 2
 ## The family colour squares stand in for this character in the head's text.
@@ -101,18 +94,14 @@ const STEP_PAPER: StringName = &"paper"
 const STEP_LINE: StringName = &"line"
 const STEP_TOTAL: StringName = &"total"
 const STEP_STAMP: StringName = &"stamp"
-## The highlight lines, the sign-off and the buttons fade in.
+## The award lines, the footer and the buttons fade in.
 const STEP_NOTES: StringName = &"notes"
 const STEP_DONE: StringName = &"done"
 
 ## Row kinds `bill_rows` returns.
 const ROW_SHOP: StringName = &"shop"
-## The line under the shop name (NEIGHBOURHOOD BRANCH).
-const ROW_BRANCH: StringName = &"branch"
 ## The date and time (`label`) and the receipt number (`right`).
 const ROW_META: StringName = &"meta"
-## SERVED BY <player> (`label`) and the till (`right`).
-const ROW_SERVED: StringName = &"served"
 const ROW_RULE: StringName = &"rule"
 ## A double ("=") rule.
 const ROW_DOUBLE: StringName = &"double"
@@ -127,22 +116,21 @@ const ROW_HEAD: StringName = &"head"
 const ROW_TABLE: StringName = &"table"
 const ROW_TOTAL: StringName = &"total"
 const ROW_STAMP: StringName = &"stamp"
-## The award lines (`label` the award, `who` the player, `note` why) and the
-## sign-off and footer; fade in after the stamp.
+## The award lines (`label` the award, `who` the player) and the footer; fade in
+## after the stamp.
 const ROW_MVP: StringName = &"mvp"
 const ROW_RECORD: StringName = &"record"
-const ROW_SIGNOFF: StringName = &"signoff"
 const ROW_FOOTER: StringName = &"footer"
 ## Rows that print as a line (STEP_LINE), in order.
 const LINE_ROWS: Array[StringName] = [ROW_RAID, ROW_FEUD, ROW_TABLE]
 ## Rows that show with the first printed row after them.
 const FOLLOW_ROWS: Array[StringName] = [ROW_RULE, ROW_DOUBLE, ROW_HEAD]
 ## Rows that fade in with STEP_NOTES.
-const NOTE_ROWS: Array[StringName] = [ROW_MVP, ROW_RECORD, ROW_SIGNOFF, ROW_FOOTER]
+const NOTE_ROWS: Array[StringName] = [ROW_MVP, ROW_RECORD, ROW_FOOTER]
 
 ## The table's rows in order: id, words.cfg key, fallback, m:ss.
 const TABLE_ITEMS: Array[Array] = [
-	[&"busts_made", &"bill_busts_made", "BUSTS MADE", false],
+	[&"busts_made", &"bill_busts_made", "BUSTS", false],
 	[&"rescues", &"bill_rescues", "RESCUES", false],
 	[&"jail_seconds", &"bill_jail_time", "TIME IN JAIL", true],
 ]
@@ -160,32 +148,9 @@ const RECORD_GETAWAY: StringName = &"getaway"
 const RECORD_JAIL: StringName = &"jail"
 const RECORD_DROPPED: StringName = &"dropped"
 
-## The sign-off lines (PT7-3, shown again since PT14-6): `[lines]`, one per line,
-## `{winner}` / `{loser}` the families' display names. A missing or empty section
-## uses BUILT_IN_LINES.
-const LINES_PATH: String = "res://content/receipt_lines.cfg"
 ## Mixed into the match seed so the receipt's picks are not tied to the end
 ## sequence's (EndSequence.SEED_MIX) or the lineup's.
 const RECEIPT_MIX: int = 0x2EC317
-const BUILT_IN_LINES: Array[String] = [
-	"The {loser} have asked for an itemised breakdown. This is it.",
-	"The {winner} have put this receipt on the fridge.",
-	"The {loser} have filed a complaint with the HOA. It was laminated.",
-	"The {winner} will be expensing the ladder.",
-	"Paid in full by the {loser}. Reluctantly.",
-	"The {loser} have changed the locks. Too late.",
-	"The {winner} would like it known they always believed in themselves.",
-	"The {loser} started a group chat about it. The {winner} are in it.",
-	"The {winner} have already spent it on lawn ornaments.",
-	"The {loser} are telling the neighbours it was a fire drill.",
-	"Customer copy. The {loser} kept theirs as evidence.",
-	"The {loser} have been invited to the {winner}'s barbecue. They will not be going.",
-	"Returns are not accepted. The {loser} asked twice.",
-	"The {winner} have started saying \"old money\".",
-]
-
-static var _lines: PackedStringArray = PackedStringArray()
-static var _lines_loaded: bool = false
 
 ## Debug only (`--capture-screen=results`): raids to print when the tally has none,
 ## so a capture over a mid-match world still shows raid lines and TOTALs...
@@ -193,8 +158,6 @@ var capture_raids: Array[Dictionary] = []
 ## ...and (PT15-4) sample counts per seat, in seat order (repeated if short), used
 ## in place of the tally's whenever set (PT19-8).
 var capture_stats: Array[Dictionary] = []
-## ...and (PT20-3) a SERVED BY name in place of this machine's player's.
-var capture_served_by: String = ""
 
 var _root: Control = null
 var _receipt: VBoxContainer = null
@@ -394,56 +357,17 @@ static func title_for(winner: StringName) -> String:
 		return Words.say(&"results_drawn", "THE MATCH IS DRAWN")
 	return Words.fill(&"results_won", "%s WIN THE MATCH", [FamilyNames.name_of(winner).to_upper()])
 
-## The sign-off lines read once from LINES_PATH (BUILT_IN_LINES if none).
-static func closing_lines() -> PackedStringArray:
-	if not _lines_loaded:
-		_lines_loaded = true
-		var text: String = ""
-		if FileAccess.file_exists(LINES_PATH):
-			text = FileAccess.get_file_as_string(LINES_PATH)
-		_lines = parse_lines(text)
-	return _lines
-
-## The lines under `[lines]`, trimmed; `#` comments, blank lines and other
-## sections skipped. None found gives BUILT_IN_LINES.
-static func parse_lines(text: String) -> PackedStringArray:
-	var found: PackedStringArray = PackedStringArray()
-	var section: String = ""
-	for raw: String in text.split("\n"):
-		var line: String = raw.strip_edges()
-		if line == "" or line.begins_with("#"):
-			continue
-		if line.begins_with("[") and line.ends_with("]"):
-			section = line.substr(1, line.length() - 2).strip_edges()
-			continue
-		if section == "lines":
-			found.append(line)
-	return PackedStringArray(BUILT_IN_LINES) if found.is_empty() else found
-
 ## The receipt's random picks from `seed_value` (the match seed, the same on every
 ## machine): one generator seeded `seed_value ^ RECEIPT_MIX`, drawn in this fixed
 ## order, one draw each: {number: 1..999999, tie: a raw draw (the record line's
-## tie-break; PT14-6's charge draw), signoff: a raw draw}; a pool's pick is
-## `draw % size`. PT20-3: plus the till, `till_of(number)` (no draw of its own).
+## tie-break; PT14-6's charge draw)}. (PT21-7: the sign-off's draw and the till
+## are gone; the number and tie are drawn as before.)
 static func receipt_picks(seed_value: int) -> Dictionary:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value ^ RECEIPT_MIX
 	var number: int = int(rng.randi() % 999999) + 1
 	var tie: int = int(rng.randi())
-	var signoff: int = int(rng.randi())
-	return {&"number": number, &"tie": tie, &"signoff": signoff, &"till": till_of(number)}
-
-## PT20-3: the till a receipt number was printed at, 1..9 (shown "TILL 0n").
-static func till_of(number: int) -> int:
-	return 1 + absi(number) % 9
-
-## The receipt's sign-off line for `seed_value` (`receipt_picks`), names filled in
-## as given; an empty pool uses BUILT_IN_LINES.
-static func closing_line(lines: PackedStringArray, seed_value: int, winner_name: String,
-		loser_name: String) -> String:
-	var pool: PackedStringArray = lines if not lines.is_empty() else PackedStringArray(BUILT_IN_LINES)
-	var draw: int = int(receipt_picks(seed_value)[&"signoff"])
-	return pool[absi(draw) % pool.size()].replace("{winner}", winner_name).replace("{loser}", loser_name)
+	return {&"number": number, &"tie": tie}
 
 ## The record line's pick (PT15-4, REVIEW) over `players` (seat order; `stats`
 ## entity id -> MatchTally.stats_of): the candidates that have a value, each its
@@ -568,40 +492,31 @@ static func table_values(order: Array[StringName], members: Dictionary, stats: D
 
 ## The bill's rows (PT15-4; PT20-3 the user's layout), a pure function so the test
 ## needs no UI, in order:
-##   SHOP (CASH GRAB); BRANCH; META (label `meta`, this machine's date and time;
-##   right "No. <number>"); SERVED (label "SERVED BY: <served_by in capitals>",
-##   right "TILL 0<till_of(number)>"); when a raid ended, a rule and one RAID row per
-##   entry of `raid_list` (label "RAID <its position>", who the winner's name in
-##   capitals or DRAW, values each family's banked bundles in `order` (also
-##   `scores`), seconds its playing time from `ticks`, 0 when none); when the raids'
-##   ticks add up to a second or more, a rule and FEUD (in whole seconds, m:ss); a double rule; the
-##   HEAD (`teams` = `order`, `heads` their short names); the TABLE rows (TABLE_ITEMS,
-##   values per family, `table_values`); a rule; TOTAL BUNDLES (values:
-##   MatchTally.total_banked per family, the sum of its RAID scores); a double rule;
-##   the STAMP ("WINNER · <FAMILY>" naming `winner`, "DRAWN" for ""); the MVP
-##   (MatchTally.pick_mvp by `weights` over every player in seat order: who its name
-##   in capitals, note its counts, team its family; nobody scored: who NOBODY
-##   SCORED); Butterfingers (PT19-8, `butterfingers`, left out when none; who, note
-##   why); a rule; the SIGNOFF (`signoff`, left out if ""); two FOOTER rows (NO
-##   REFUNDS..., THANK YOU FOR FEUDING). `tie_draw` is no longer used. `names` maps
-##   an entity id to its line ("Mom - Ana"; missing "Member n"). Each row is {kind,
-##   label, values: Array[int], note, team, clock: bool (values are seconds, printed
-##   m:ss), teams, who, right}; `row_text` lays one out on the grid.
+##   SHOP (CASH GRAB); META (label `meta`, this machine's date and time; right
+##   "No. <number>"); when a raid ended, a rule and one RAID row per entry of
+##   `raid_list` (label "RAID <its position>", who the winner's name in capitals or
+##   DRAW, values each family's banked bundles in `order` (also `scores`), seconds
+##   its playing time from `ticks`, 0 when none); when the raids' ticks add up to a
+##   second or more, FEUD (in whole seconds, m:ss); a double rule; the HEAD (`teams`
+##   = `order`, `heads` their short names); the TABLE rows (TABLE_ITEMS, values per
+##   family, `table_values`); a rule; TOTAL BUNDLES (values: MatchTally.total_banked
+##   per family, the sum of its RAID scores); a double rule; the STAMP ("WINNER ·
+##   <FAMILY>" naming `winner`, "DRAWN" for ""); the MVP (MatchTally.pick_mvp by
+##   `weights` over every player in seat order: who its name in capitals, team its
+##   family; nobody scored: who NOBODY SCORED); Butterfingers (PT19-8,
+##   `butterfingers`, left out when none); a rule; the FOOTER (NO REFUNDS...).
+##   `names` maps an entity id to its line ("Mom - Ana"; missing "Member n"). Each
+##   row is {kind, label, values: Array[int], note, team, clock: bool (values are
+##   seconds, printed m:ss), teams, who, right}; `row_text` lays one out on the grid.
 static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, winner: StringName,
-		members: Dictionary, stats: Dictionary, names: Dictionary = {}, signoff: String = "",
-		tie_draw: int = 0, weights: Dictionary[StringName, int] = {}, number: int = 0,
-		served_by: String = "") -> Array[Dictionary]:
+		members: Dictionary, stats: Dictionary, names: Dictionary = {},
+		weights: Dictionary[StringName, int] = {}, number: int = 0) -> Array[Dictionary]:
 	var scoring: Dictionary[StringName, int] = weights if not weights.is_empty() else MatchTally.mvp_weights()
 	var rows: Array[Dictionary] = []
 	rows.append(_row(ROW_SHOP, Words.say(&"receipt_shop", "CASH GRAB"), [], ""))
-	rows.append(_row(ROW_BRANCH, Words.say(&"receipt_branch", "NEIGHBOURHOOD BRANCH"), [], ""))
 	var dated: Dictionary = _row(ROW_META, meta, [], "")
 	dated[&"right"] = Words.fill(&"receipt_number", "No. %06d", [number])
 	rows.append(dated)
-	var served: Dictionary = _row(ROW_SERVED, Words.fill(&"receipt_served", "SERVED BY: %s", [served_by.to_upper()]),
-		[], "")
-	served[&"right"] = Words.fill(&"receipt_till", "TILL %02d", [till_of(number)])
-	rows.append(served)
 	if not raid_list.is_empty():
 		rows.append(_row(ROW_RULE, "", [], ""))
 	var feud_ticks: int = 0
@@ -622,7 +537,6 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 	# PT19-8: the whole feud's playing time, the raids' ticks added up (none before a
 	# raid ended).
 	if feud_ticks / SimWorld.TICKS_PER_SECOND > 0:
-		rows.append(_row(ROW_RULE, "", [], ""))
 		var feud: Dictionary = _row(ROW_FEUD, Words.say(&"bill_feud_time", "FEUD TIME"),
 			[feud_ticks / SimWorld.TICKS_PER_SECOND], "")
 		feud[&"clock"] = true
@@ -664,22 +578,19 @@ static func bill_rows(order: Array[StringName], raid_list: Array, meta: String, 
 	var award: Dictionary = _row(ROW_MVP, Words.say(&"bill_mvp", "MVP"), [], "")
 	award[&"who"] = Words.say(&"bill_mvp_none", "NOBODY SCORED")
 	if mvp != SimEntity.NO_ENTITY:
-		award = _row(ROW_MVP, Words.say(&"bill_mvp", "MVP"), [], mvp_note(stats.get(mvp, {}), scoring), team_of[mvp])
+		award = _row(ROW_MVP, Words.say(&"bill_mvp", "MVP"), [], "", team_of[mvp])
 		award[&"who"] = str(name_of.call(mvp)).to_upper()
 	rows.append(award)
 	# PT19-8: the one other award line, Butterfingers (left out when nobody dropped).
 	var record: Dictionary = butterfingers(players, stats)
 	if not record.is_empty():
 		var player: int = int(record[&"player"])
-		var fingers: Dictionary = _row(ROW_RECORD, Words.say(&"record_dropped", "BUTTERFINGERS"), [],
-			dropped_note(record), team_of[player])
+		var fingers: Dictionary = _row(ROW_RECORD, Words.say(&"record_dropped", "BUTTERFINGERS"), [], "",
+			team_of[player])
 		fingers[&"who"] = str(name_of.call(player)).to_upper()
 		rows.append(fingers)
 	rows.append(_row(ROW_RULE, "", [], ""))
-	if signoff != "":
-		rows.append(_row(ROW_SIGNOFF, signoff, [], ""))
 	rows.append(_row(ROW_FOOTER, Words.say(&"receipt_refunds", "NO REFUNDS · NO RETURNS · NO MERCY"), [], ""))
-	rows.append(_row(ROW_FOOTER, Words.say(&"receipt_thanks", "THANK YOU FOR FEUDING"), [], ""))
 	return rows
 
 ## A family's display name for a column head: without the trailing " Family", in
@@ -728,45 +639,23 @@ static func leader(left: String, right: String, width: int) -> String:
 	var dots: int = maxi(width - left.length() - r.length() - 2, 0)
 	return fit(left + " " + ".".repeat(dots) + " " + r, width)
 
-## `text` wrapped to lines of at most `width`, breaking only at `sep` (a space,
-## or " · " between a note's parts); a longer piece is cut "…".
-static func wrap_words(text: String, width: int, sep: String = " ") -> PackedStringArray:
-	var lines: PackedStringArray = PackedStringArray()
-	var line: String = ""
-	for word: String in text.split(sep, false):
-		var piece: String = fit(word.strip_edges(), width)
-		if piece == "":
-			continue
-		if line == "":
-			line = piece
-		elif line.length() + sep.length() + piece.length() <= width:
-			line += sep + piece
-		else:
-			lines.append(line)
-			line = piece
-	if line != "":
-		lines.append(line)
-	return lines
-
 ## A bill row as printed on the grid, `fill` of the way through counting its
 ## numbers up (1: finished), `width` characters a line ("\n" between a row's lines):
-##   BRANCH / FOOTER centred; SHOP its label (printed large, centred by the label);
-##   META / SERVED `receipt_line(label, right)`; RAID "RAID 1" in RAID_TAG_COLUMNS,
+##   FOOTER centred; SHOP its label (printed large, centred by the label);
+##   META `receipt_line(label, right)`; RAID "RAID 1" in RAID_TAG_COLUMNS,
 ##   the name in RAID_NAME_COLUMNS, a space, the score right in RAID_SCORE_COLUMNS,
 ##   the time right in RAID_TIME_COLUMNS; FEUD `receipt_line(label, m:ss)`; HEAD
 ##   blank under the labels, then per family SQUARE + " " + its short name, right in
 ##   VALUE_COLUMNS; TABLE / TOTAL the label left, then each value right in
-##   VALUE_COLUMNS; MVP / RECORD `leader(label, who)` and the note indented under
-##   it (wrapped between its parts); SIGNOFF wrapped SIGNOFF_INSET narrower, each
-##   line centred; RULE "-" and DOUBLE "=" across; STAMP
-##   its label.
+##   VALUE_COLUMNS; MVP / RECORD `leader(label, who)` (PT21-7: no note under it);
+##   RULE "-" and DOUBLE "=" across; STAMP its label.
 static func row_text(row: Dictionary, fill: float = 1.0, width: int = RECEIPT_COLUMNS) -> String:
 	var label: String = str(row.get(&"label", ""))
 	var values: Array = row.get(&"values", [])
 	match row[&"kind"]:
-		ROW_BRANCH, ROW_FOOTER:
+		ROW_FOOTER:
 			return centred(label, width)
-		ROW_META, ROW_SERVED:
+		ROW_META:
 			return receipt_line(label, str(row.get(&"right", "")), width)
 		ROW_RAID:
 			var counted: Array[int] = []
@@ -791,15 +680,7 @@ static func row_text(row: Dictionary, fill: float = 1.0, width: int = RECEIPT_CO
 				line += pad_left(cell_text(row, column, fill), VALUE_COLUMNS)
 			return line
 		ROW_MVP, ROW_RECORD:
-			var award: String = leader(label, str(row.get(&"who", "")), width)
-			for line: String in wrap_words(str(row.get(&"note", "")), width - NOTE_INDENT, NOTE_SEPARATOR):
-				award += "\n" + " ".repeat(NOTE_INDENT) + line
-			return award
-		ROW_SIGNOFF:
-			var lines: PackedStringArray = PackedStringArray()
-			for line: String in wrap_words(label, width - SIGNOFF_INSET):
-				lines.append(centred(line, width))
-			return "\n".join(lines)
+			return leader(label, str(row.get(&"who", "")), width)
 		ROW_RULE:
 			return "-".repeat(width)
 		ROW_DOUBLE:
@@ -810,7 +691,7 @@ static func row_text(row: Dictionary, fill: float = 1.0, width: int = RECEIPT_CO
 ## index, length, bell}] in row order, times strictly rising. The paper slides up;
 ## each line (LINE_ROWS) prints a gap after the last, counting up; each TOTAL
 ## counts up over TOTAL_SECONDS; a pause, the stamp lands over STAMP_SECONDS; a
-## pause, the notes (highlights, sign-off, buttons) fade in; done. The gap is
+## pause, the notes (awards, footer, buttons) fade in; done. The gap is
 ## LINE_GAP_SECONDS (counting LINE_COUNT_SECONDS) unless the lines would push the
 ## whole print past PRINT_LIMIT_SECONDS: then both shrink to fit. `bell` (the till)
 ## on TOTALs.
@@ -912,7 +793,7 @@ static func _fill(fills: Array, index: int) -> float:
 
 ## Each bill row's alpha in `state`, `rows` as `bill_rows` gives them: the shop 1;
 ## a line / TOTAL its print fill × 4 (0 before it prints); the stamp its landing ×
-## 3; the MVP, record and sign-off the notes' alpha; a rule or the table head the
+## 3; the MVP, record and footer the notes' alpha; a rule or the table head the
 ## alpha of the first row after it that is neither, so it appears with the line
 ## under it (1 if none follows).
 static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
@@ -992,7 +873,7 @@ static func _sum_stat(entity_ids: Array, stats: Dictionary, stat: StringName) ->
 ## `tally` the per-player counts (PT6-10; none prints zeros) and the raids.
 ## `rosters` (team id -> the lineup's player lines in slot order) name the MVP and
 ## the record (PT10-8). `seed_value` (PT14-6: the match seed) draws the receipt
-## number, the record's tie-break and the sign-off (`receipt_picks`).
+## number (`receipt_picks`).
 ## Called every frame while the feud is over: rebuilds only when something shown
 ## changed, and the timeline restarts only when the panel opens.
 func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: StringName = &"",
@@ -1032,21 +913,8 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 		raid_list = capture_raids
 	var picks: Dictionary = receipt_picks(seed_value)
 	var meta: String = meta_text(Time.get_datetime_dict_from_system())
-	# The sign-off's names: a drawn feud names the first family as the winner.
-	var first: StringName = won if won != &"" else (order[0] if not order.is_empty() else &"")
-	var other: StringName = first
-	for team: StringName in order:
-		if team != first:
-			other = team
-			break
-	var signoff: String = closing_line(closing_lines(), seed_value, FamilyNames.name_of(first),
-		FamilyNames.name_of(other))
-	# PT20-3: SERVED BY is this machine's own player (the one thing that differs
-	# between machines); `capture_served_by` stands in for a capture.
-	var served_by: String = capture_served_by if capture_served_by != "" \
-		else PlayerSettings.current().shown_name()
-	var rows: Array[Dictionary] = bill_rows(order, raid_list, meta, won, members, stats, names, signoff,
-		int(picks[&"tie"]), {}, int(picks[&"number"]), served_by)
+	var rows: Array[Dictionary] = bill_rows(order, raid_list, meta, won, members, stats, names, {},
+		int(picks[&"number"]))
 	var key: String = str(rows) + str(ArtTheme.palette_revision)
 	if visible and key == _shown_key:
 		return

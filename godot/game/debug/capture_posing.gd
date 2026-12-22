@@ -276,7 +276,6 @@ func _pose_screen(screen: String) -> void:
 				var typed_family: String = main._argument("--capture-family-name=", "")
 				if typed_family != "":
 					FamilyNames.set_typed(a, typed_family)
-				main._results.capture_served_by = main._argument("--capture-served-by=", "")
 				# PT15-4: sample counts per seat (both families' in seat order) so the
 				# table, the MVP and the record line are full.
 				var sample := func(busts: int, caught: int, rescues: int, stashed: int, jail_s: int,
