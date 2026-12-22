@@ -998,822 +998,822 @@ size = Vector3(30, 230, 1280)
 [sub_resource type="BoxMesh" id="BoxMesh_jx8my"]
 size = Vector3(30, 230, 220)
 
-[node name="HouseBlockout" type="Node3D" unique_id=1564850596]
+[node name="HouseBlockout" type="Node3D" unique_id=1138844046]
 
-[node name="shell" type="MeshInstance3D" parent="." unique_id=97187082]
+[node name="shell" type="MeshInstance3D" parent="." unique_id=791667810]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3640, 530, 1860)
 mesh = SubResource("BoxMesh_txsaa")
 
-[node name="blocker_1" type="MeshInstance3D" parent="." unique_id=1675853638]
+[node name="blocker_1" type="MeshInstance3D" parent="." unique_id=1492498569]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3640, 150, 1860)
 mesh = SubResource("BoxMesh_d6ldy")
 
-[node name="blocker_2" type="MeshInstance3D" parent="." unique_id=1566257142]
+[node name="blocker_2" type="MeshInstance3D" parent="." unique_id=628534108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 460, 902.5)
 mesh = SubResource("BoxMesh_hvuvo")
 
-[node name="blocker_3" type="MeshInstance3D" parent="." unique_id=380515785]
+[node name="blocker_3" type="MeshInstance3D" parent="." unique_id=105465938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 580, 1575)
 mesh = SubResource("BoxMesh_11nvw")
 
-[node name="blocker_4" type="MeshInstance3D" parent="." unique_id=683084848]
+[node name="blocker_4" type="MeshInstance3D" parent="." unique_id=1665676050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 460, 2067.5)
 mesh = SubResource("BoxMesh_0q8oe")
 
-[node name="blocker_5" type="MeshInstance3D" parent="." unique_id=1615187300]
+[node name="blocker_5" type="MeshInstance3D" parent="." unique_id=178833414]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 460, 722.5)
 mesh = SubResource("BoxMesh_20v28")
 
-[node name="blocker_6" type="MeshInstance3D" parent="." unique_id=1218540549]
+[node name="blocker_6" type="MeshInstance3D" parent="." unique_id=279432197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 580, 1215)
 mesh = SubResource("BoxMesh_5tvun")
 
-[node name="blocker_7" type="MeshInstance3D" parent="." unique_id=1630925682]
+[node name="blocker_7" type="MeshInstance3D" parent="." unique_id=1447371410]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 460, 1562.5)
 mesh = SubResource("BoxMesh_8dlvp")
 
-[node name="blocker_8" type="MeshInstance3D" parent="." unique_id=1073774111]
+[node name="blocker_8" type="MeshInstance3D" parent="." unique_id=956779832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 580, 1910)
 mesh = SubResource("BoxMesh_r8xsi")
 
-[node name="blocker_9" type="MeshInstance3D" parent="." unique_id=636465795]
+[node name="blocker_9" type="MeshInstance3D" parent="." unique_id=5844436]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 460, 2235)
 mesh = SubResource("BoxMesh_2x8xe")
 
-[node name="blocker_10" type="MeshInstance3D" parent="." unique_id=1807617659]
+[node name="blocker_10" type="MeshInstance3D" parent="." unique_id=1672399957]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1085, 460, 365)
 mesh = SubResource("BoxMesh_iofwc")
 
-[node name="blocker_11" type="MeshInstance3D" parent="." unique_id=721867155]
+[node name="blocker_11" type="MeshInstance3D" parent="." unique_id=1531896179]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 580, 365)
 mesh = SubResource("BoxMesh_rko4x")
 
-[node name="blocker_12" type="MeshInstance3D" parent="." unique_id=630914037]
+[node name="blocker_12" type="MeshInstance3D" parent="." unique_id=323602212]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2220, 460, 365)
 mesh = SubResource("BoxMesh_uvgnn")
 
-[node name="blocker_13" type="MeshInstance3D" parent="." unique_id=559146352]
+[node name="blocker_13" type="MeshInstance3D" parent="." unique_id=89964838]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 570, 460, 2425)
 mesh = SubResource("BoxMesh_sttdy")
 
-[node name="blocker_14" type="MeshInstance3D" parent="." unique_id=508946989]
+[node name="blocker_14" type="MeshInstance3D" parent="." unique_id=1726148295]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 580, 2425)
 mesh = SubResource("BoxMesh_vy2ef")
 
-[node name="blocker_15" type="MeshInstance3D" parent="." unique_id=1950450851]
+[node name="blocker_15" type="MeshInstance3D" parent="." unique_id=1164025933]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1705, 460, 2425)
 mesh = SubResource("BoxMesh_d58dl")
 
-[node name="blocker_16" type="MeshInstance3D" parent="." unique_id=254395107]
+[node name="blocker_16" type="MeshInstance3D" parent="." unique_id=700616673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 460, 570)
 mesh = SubResource("BoxMesh_sgbof")
 
-[node name="blocker_17" type="MeshInstance3D" parent="." unique_id=612027545]
+[node name="blocker_17" type="MeshInstance3D" parent="." unique_id=511412389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 580, 880)
 mesh = SubResource("BoxMesh_0xart")
 
-[node name="blocker_18" type="MeshInstance3D" parent="." unique_id=14226667]
+[node name="blocker_18" type="MeshInstance3D" parent="." unique_id=806049779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 460, 1395)
 mesh = SubResource("BoxMesh_rlcbe")
 
-[node name="blocker_19" type="MeshInstance3D" parent="." unique_id=1780156236]
+[node name="blocker_19" type="MeshInstance3D" parent="." unique_id=1306486294]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 580, 1910)
 mesh = SubResource("BoxMesh_op1v7")
 
-[node name="blocker_20" type="MeshInstance3D" parent="." unique_id=959252256]
+[node name="blocker_20" type="MeshInstance3D" parent="." unique_id=700992100]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 460, 2220)
 mesh = SubResource("BoxMesh_haw64")
 
-[node name="blocker_21" type="MeshInstance3D" parent="." unique_id=225906974]
+[node name="blocker_21" type="MeshInstance3D" parent="." unique_id=1277817500]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 570, 460, 1395)
 mesh = SubResource("BoxMesh_4hmdt")
 
-[node name="blocker_22" type="MeshInstance3D" parent="." unique_id=1390928754]
+[node name="blocker_22" type="MeshInstance3D" parent="." unique_id=2020814870]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 580, 1395)
 mesh = SubResource("BoxMesh_le2l0")
 
-[node name="blocker_23" type="MeshInstance3D" parent="." unique_id=1519356763]
+[node name="blocker_23" type="MeshInstance3D" parent="." unique_id=673141536]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 460, 1395)
 mesh = SubResource("BoxMesh_ataa7")
 
-[node name="blocker_24" type="MeshInstance3D" parent="." unique_id=1377826443]
+[node name="blocker_24" type="MeshInstance3D" parent="." unique_id=1869046295]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 580, 1395)
 mesh = SubResource("BoxMesh_l2jwy")
 
-[node name="blocker_25" type="MeshInstance3D" parent="." unique_id=544753281]
+[node name="blocker_25" type="MeshInstance3D" parent="." unique_id=974329299]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2220, 460, 1395)
 mesh = SubResource("BoxMesh_l1xyr")
 
-[node name="blocker_26" type="MeshInstance3D" parent="." unique_id=139093313]
+[node name="blocker_26" type="MeshInstance3D" parent="." unique_id=249303919]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 820, 555)
 mesh = SubResource("BoxMesh_2umrh")
 
-[node name="blocker_27" type="MeshInstance3D" parent="." unique_id=1091728353]
+[node name="blocker_27" type="MeshInstance3D" parent="." unique_id=57053913]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 940, 880)
 mesh = SubResource("BoxMesh_r5mav")
 
-[node name="blocker_28" type="MeshInstance3D" parent="." unique_id=1522310110]
+[node name="blocker_28" type="MeshInstance3D" parent="." unique_id=1123152762]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 820, 1720)
 mesh = SubResource("BoxMesh_rtaft")
 
-[node name="blocker_29" type="MeshInstance3D" parent="." unique_id=1445340779]
+[node name="blocker_29" type="MeshInstance3D" parent="." unique_id=1020213583]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 820, 1395)
 mesh = SubResource("BoxMesh_y16co")
 
-[node name="blocker_30" type="MeshInstance3D" parent="." unique_id=1850847374]
+[node name="blocker_30" type="MeshInstance3D" parent="." unique_id=560494220]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 820, 365)
 mesh = SubResource("BoxMesh_yh2qy")
 
-[node name="blocker_31" type="MeshInstance3D" parent="." unique_id=1747846454]
+[node name="blocker_31" type="MeshInstance3D" parent="." unique_id=637203265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 570, 820, 2425)
 mesh = SubResource("BoxMesh_gn2pp")
 
-[node name="blocker_32" type="MeshInstance3D" parent="." unique_id=552705855]
+[node name="blocker_32" type="MeshInstance3D" parent="." unique_id=1009826068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 940, 2425)
 mesh = SubResource("BoxMesh_i3ku3")
 
-[node name="blocker_33" type="MeshInstance3D" parent="." unique_id=1323957087]
+[node name="blocker_33" type="MeshInstance3D" parent="." unique_id=189477329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1705, 820, 2425)
 mesh = SubResource("BoxMesh_shwh6")
 
-[node name="blocker_34" type="MeshInstance3D" parent="." unique_id=1128615747]
+[node name="blocker_34" type="MeshInstance3D" parent="." unique_id=820617307]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 820, 570)
 mesh = SubResource("BoxMesh_wwf65")
 
-[node name="blocker_35" type="MeshInstance3D" parent="." unique_id=642386479]
+[node name="blocker_35" type="MeshInstance3D" parent="." unique_id=1846522165]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 940, 880)
 mesh = SubResource("BoxMesh_rwtkt")
 
-[node name="blocker_36" type="MeshInstance3D" parent="." unique_id=1433453002]
+[node name="blocker_36" type="MeshInstance3D" parent="." unique_id=871251447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 820, 1395)
 mesh = SubResource("BoxMesh_h2yes")
 
-[node name="blocker_37" type="MeshInstance3D" parent="." unique_id=565459802]
+[node name="blocker_37" type="MeshInstance3D" parent="." unique_id=1267301028]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 940, 1910)
 mesh = SubResource("BoxMesh_h7yul")
 
-[node name="blocker_38" type="MeshInstance3D" parent="." unique_id=1716107154]
+[node name="blocker_38" type="MeshInstance3D" parent="." unique_id=1748240984]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 820, 2220)
 mesh = SubResource("BoxMesh_grqud")
 
-[node name="blocker_39" type="MeshInstance3D" parent="." unique_id=601737195]
+[node name="blocker_39" type="MeshInstance3D" parent="." unique_id=1040138590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 570, 820, 1395)
 mesh = SubResource("BoxMesh_b83k2")
 
-[node name="blocker_40" type="MeshInstance3D" parent="." unique_id=1124908552]
+[node name="blocker_40" type="MeshInstance3D" parent="." unique_id=605054580]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 940, 1395)
 mesh = SubResource("BoxMesh_1x5h1")
 
-[node name="blocker_41" type="MeshInstance3D" parent="." unique_id=1189383262]
+[node name="blocker_41" type="MeshInstance3D" parent="." unique_id=802481167]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 820, 1395)
 mesh = SubResource("BoxMesh_xsiki")
 
-[node name="blocker_42" type="MeshInstance3D" parent="." unique_id=1301691181]
+[node name="blocker_42" type="MeshInstance3D" parent="." unique_id=263046270]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 940, 1395)
 mesh = SubResource("BoxMesh_r05yy")
 
-[node name="blocker_43" type="MeshInstance3D" parent="." unique_id=1904014572]
+[node name="blocker_43" type="MeshInstance3D" parent="." unique_id=1726681300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2220, 820, 1395)
 mesh = SubResource("BoxMesh_80ej4")
 
-[node name="blocker_44" type="MeshInstance3D" parent="." unique_id=1682793637]
+[node name="blocker_44" type="MeshInstance3D" parent="." unique_id=1804189009]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 640, 370)
 mesh = SubResource("BoxMesh_nlane")
 
-[node name="blocker_45" type="MeshInstance3D" parent="." unique_id=2056061165]
+[node name="blocker_45" type="MeshInstance3D" parent="." unique_id=390449977]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 640, 748)
 mesh = SubResource("BoxMesh_s5672")
 
-[node name="blocker_46" type="MeshInstance3D" parent="." unique_id=373089504]
+[node name="blocker_46" type="MeshInstance3D" parent="." unique_id=1746484595]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 640, 748)
 mesh = SubResource("BoxMesh_30ebs")
 
-[node name="blocker_47" type="MeshInstance3D" parent="." unique_id=668101443]
+[node name="blocker_47" type="MeshInstance3D" parent="." unique_id=1760355472]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 640, 1395)
 mesh = SubResource("BoxMesh_m2a5r")
 
-[node name="blocker_48" type="MeshInstance3D" parent="." unique_id=104361260]
+[node name="blocker_48" type="MeshInstance3D" parent="." unique_id=1860707014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 640, 2042)
 mesh = SubResource("BoxMesh_6vyn4")
 
-[node name="blocker_49" type="MeshInstance3D" parent="." unique_id=1715757696]
+[node name="blocker_49" type="MeshInstance3D" parent="." unique_id=1601050977]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1560, 640, 2042)
 mesh = SubResource("BoxMesh_0qyec")
 
-[node name="blocker_50" type="MeshInstance3D" parent="." unique_id=2085069498]
+[node name="blocker_50" type="MeshInstance3D" parent="." unique_id=2028452433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 640, 2420)
 mesh = SubResource("BoxMesh_to6x2")
 
-[node name="blocker_51" type="MeshInstance3D" parent="." unique_id=2062879562]
+[node name="blocker_51" type="MeshInstance3D" parent="." unique_id=463227271]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 1000, 1395)
 mesh = SubResource("BoxMesh_awnij")
 
-[node name="blocker_52" type="MeshInstance3D" parent="." unique_id=1713533244]
+[node name="blocker_52" type="MeshInstance3D" parent="." unique_id=728577940]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 315, 554)
 mesh = SubResource("BoxMesh_uiafi")
 
-[node name="blocker_53" type="MeshInstance3D" parent="." unique_id=1136933003]
+[node name="blocker_53" type="MeshInstance3D" parent="." unique_id=268431991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 345, 602)
 mesh = SubResource("BoxMesh_khep0")
 
-[node name="blocker_54" type="MeshInstance3D" parent="." unique_id=1490052147]
+[node name="blocker_54" type="MeshInstance3D" parent="." unique_id=351958629]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 315, 602)
 mesh = SubResource("BoxMesh_usnsv")
 
-[node name="blocker_55" type="MeshInstance3D" parent="." unique_id=1611657088]
+[node name="blocker_55" type="MeshInstance3D" parent="." unique_id=59341819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 375, 650)
 mesh = SubResource("BoxMesh_wysk2")
 
-[node name="blocker_56" type="MeshInstance3D" parent="." unique_id=1239573450]
+[node name="blocker_56" type="MeshInstance3D" parent="." unique_id=918828518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 330, 650)
 mesh = SubResource("BoxMesh_mitpq")
 
-[node name="blocker_57" type="MeshInstance3D" parent="." unique_id=856362190]
+[node name="blocker_57" type="MeshInstance3D" parent="." unique_id=1428263024]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 405, 698)
 mesh = SubResource("BoxMesh_xn06y")
 
-[node name="blocker_58" type="MeshInstance3D" parent="." unique_id=1579938339]
+[node name="blocker_58" type="MeshInstance3D" parent="." unique_id=900777961]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 345, 698)
 mesh = SubResource("BoxMesh_twbph")
 
-[node name="blocker_59" type="MeshInstance3D" parent="." unique_id=1659641221]
+[node name="blocker_59" type="MeshInstance3D" parent="." unique_id=1663008226]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 435, 746)
 mesh = SubResource("BoxMesh_56fi3")
 
-[node name="blocker_60" type="MeshInstance3D" parent="." unique_id=791988901]
+[node name="blocker_60" type="MeshInstance3D" parent="." unique_id=451295035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 360, 746)
 mesh = SubResource("BoxMesh_cmao5")
 
-[node name="blocker_61" type="MeshInstance3D" parent="." unique_id=1118671128]
+[node name="blocker_61" type="MeshInstance3D" parent="." unique_id=1723183979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 465, 794)
 mesh = SubResource("BoxMesh_0pvoy")
 
-[node name="blocker_62" type="MeshInstance3D" parent="." unique_id=1047938067]
+[node name="blocker_62" type="MeshInstance3D" parent="." unique_id=635645758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 375, 794)
 mesh = SubResource("BoxMesh_na7or")
 
-[node name="blocker_63" type="MeshInstance3D" parent="." unique_id=1493161950]
+[node name="blocker_63" type="MeshInstance3D" parent="." unique_id=1452437436]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 495, 842)
 mesh = SubResource("BoxMesh_xqiiu")
 
-[node name="blocker_64" type="MeshInstance3D" parent="." unique_id=584282358]
+[node name="blocker_64" type="MeshInstance3D" parent="." unique_id=565964479]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 390, 842)
 mesh = SubResource("BoxMesh_b8qv1")
 
-[node name="blocker_65" type="MeshInstance3D" parent="." unique_id=1469990716]
+[node name="blocker_65" type="MeshInstance3D" parent="." unique_id=807471184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 525, 890)
 mesh = SubResource("BoxMesh_etlct")
 
-[node name="blocker_66" type="MeshInstance3D" parent="." unique_id=307039349]
+[node name="blocker_66" type="MeshInstance3D" parent="." unique_id=128168591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 405, 890)
 mesh = SubResource("BoxMesh_ut7c8")
 
-[node name="blocker_67" type="MeshInstance3D" parent="." unique_id=1690937731]
+[node name="blocker_67" type="MeshInstance3D" parent="." unique_id=567794185]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 555, 938)
 mesh = SubResource("BoxMesh_xnpya")
 
-[node name="blocker_68" type="MeshInstance3D" parent="." unique_id=385859302]
+[node name="blocker_68" type="MeshInstance3D" parent="." unique_id=410213216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 420, 938)
 mesh = SubResource("BoxMesh_d5vcl")
 
-[node name="blocker_69" type="MeshInstance3D" parent="." unique_id=940746413]
+[node name="blocker_69" type="MeshInstance3D" parent="." unique_id=1560966787]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 585, 986)
 mesh = SubResource("BoxMesh_yft3w")
 
-[node name="blocker_70" type="MeshInstance3D" parent="." unique_id=1288133315]
+[node name="blocker_70" type="MeshInstance3D" parent="." unique_id=1569971964]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 435, 986)
 mesh = SubResource("BoxMesh_44s2r")
 
-[node name="blocker_71" type="MeshInstance3D" parent="." unique_id=1169128160]
+[node name="blocker_71" type="MeshInstance3D" parent="." unique_id=1866071398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 615, 1034)
 mesh = SubResource("BoxMesh_axg76")
 
-[node name="blocker_72" type="MeshInstance3D" parent="." unique_id=898492316]
+[node name="blocker_72" type="MeshInstance3D" parent="." unique_id=2041042077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 450, 1034)
 mesh = SubResource("BoxMesh_wjglc")
 
-[node name="blocker_73" type="MeshInstance3D" parent="." unique_id=1806615375]
+[node name="blocker_73" type="MeshInstance3D" parent="." unique_id=1905402427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 645, 1082)
 mesh = SubResource("BoxMesh_x6uiw")
 
-[node name="blocker_74" type="MeshInstance3D" parent="." unique_id=448909888]
+[node name="blocker_74" type="MeshInstance3D" parent="." unique_id=1211748565]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2270, 465, 1082)
 mesh = SubResource("BoxMesh_4t2cn")
 
-[node name="blocker_75" type="MeshInstance3D" parent="." unique_id=417116042]
+[node name="blocker_75" type="MeshInstance3D" parent="." unique_id=557642749]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 315, 2236)
 mesh = SubResource("BoxMesh_5a85p")
 
-[node name="blocker_76" type="MeshInstance3D" parent="." unique_id=822663440]
+[node name="blocker_76" type="MeshInstance3D" parent="." unique_id=730330802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 345, 2188)
 mesh = SubResource("BoxMesh_w1w20")
 
-[node name="blocker_77" type="MeshInstance3D" parent="." unique_id=190121832]
+[node name="blocker_77" type="MeshInstance3D" parent="." unique_id=967583075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 315, 2188)
 mesh = SubResource("BoxMesh_wukte")
 
-[node name="blocker_78" type="MeshInstance3D" parent="." unique_id=222186488]
+[node name="blocker_78" type="MeshInstance3D" parent="." unique_id=339761615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 375, 2140)
 mesh = SubResource("BoxMesh_dr42c")
 
-[node name="blocker_79" type="MeshInstance3D" parent="." unique_id=210239111]
+[node name="blocker_79" type="MeshInstance3D" parent="." unique_id=9032223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 330, 2140)
 mesh = SubResource("BoxMesh_aldho")
 
-[node name="blocker_80" type="MeshInstance3D" parent="." unique_id=1015208223]
+[node name="blocker_80" type="MeshInstance3D" parent="." unique_id=1764723007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 405, 2092)
 mesh = SubResource("BoxMesh_4nec2")
 
-[node name="blocker_81" type="MeshInstance3D" parent="." unique_id=500238198]
+[node name="blocker_81" type="MeshInstance3D" parent="." unique_id=1011721686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 345, 2092)
 mesh = SubResource("BoxMesh_y7ya0")
 
-[node name="blocker_82" type="MeshInstance3D" parent="." unique_id=1024987102]
+[node name="blocker_82" type="MeshInstance3D" parent="." unique_id=655146051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 435, 2044)
 mesh = SubResource("BoxMesh_3cdqw")
 
-[node name="blocker_83" type="MeshInstance3D" parent="." unique_id=209420887]
+[node name="blocker_83" type="MeshInstance3D" parent="." unique_id=888234143]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 360, 2044)
 mesh = SubResource("BoxMesh_roau5")
 
-[node name="blocker_84" type="MeshInstance3D" parent="." unique_id=190745809]
+[node name="blocker_84" type="MeshInstance3D" parent="." unique_id=322606697]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 465, 1996)
 mesh = SubResource("BoxMesh_37070")
 
-[node name="blocker_85" type="MeshInstance3D" parent="." unique_id=653746686]
+[node name="blocker_85" type="MeshInstance3D" parent="." unique_id=1221404180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 375, 1996)
 mesh = SubResource("BoxMesh_siqi7")
 
-[node name="blocker_86" type="MeshInstance3D" parent="." unique_id=997576391]
+[node name="blocker_86" type="MeshInstance3D" parent="." unique_id=555309629]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 495, 1948)
 mesh = SubResource("BoxMesh_l2cm8")
 
-[node name="blocker_87" type="MeshInstance3D" parent="." unique_id=1565509496]
+[node name="blocker_87" type="MeshInstance3D" parent="." unique_id=769561314]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 390, 1948)
 mesh = SubResource("BoxMesh_45gis")
 
-[node name="blocker_88" type="MeshInstance3D" parent="." unique_id=1998805187]
+[node name="blocker_88" type="MeshInstance3D" parent="." unique_id=1735977727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 525, 1900)
 mesh = SubResource("BoxMesh_f0tia")
 
-[node name="blocker_89" type="MeshInstance3D" parent="." unique_id=1196034530]
+[node name="blocker_89" type="MeshInstance3D" parent="." unique_id=1952896253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 405, 1900)
 mesh = SubResource("BoxMesh_rqg7k")
 
-[node name="blocker_90" type="MeshInstance3D" parent="." unique_id=598681560]
+[node name="blocker_90" type="MeshInstance3D" parent="." unique_id=780406886]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 555, 1852)
 mesh = SubResource("BoxMesh_obocy")
 
-[node name="blocker_91" type="MeshInstance3D" parent="." unique_id=710691892]
+[node name="blocker_91" type="MeshInstance3D" parent="." unique_id=1424027799]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 420, 1852)
 mesh = SubResource("BoxMesh_g72ra")
 
-[node name="blocker_92" type="MeshInstance3D" parent="." unique_id=50955052]
+[node name="blocker_92" type="MeshInstance3D" parent="." unique_id=217563948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 585, 1804)
 mesh = SubResource("BoxMesh_ndppj")
 
-[node name="blocker_93" type="MeshInstance3D" parent="." unique_id=1144639076]
+[node name="blocker_93" type="MeshInstance3D" parent="." unique_id=415295362]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 435, 1804)
 mesh = SubResource("BoxMesh_rhrfg")
 
-[node name="blocker_94" type="MeshInstance3D" parent="." unique_id=1693229549]
+[node name="blocker_94" type="MeshInstance3D" parent="." unique_id=1783567319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 615, 1756)
 mesh = SubResource("BoxMesh_2hoo6")
 
-[node name="blocker_95" type="MeshInstance3D" parent="." unique_id=40934223]
+[node name="blocker_95" type="MeshInstance3D" parent="." unique_id=1375247777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 450, 1756)
 mesh = SubResource("BoxMesh_rtg2k")
 
-[node name="blocker_96" type="MeshInstance3D" parent="." unique_id=773380046]
+[node name="blocker_96" type="MeshInstance3D" parent="." unique_id=713551540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 645, 1708)
 mesh = SubResource("BoxMesh_a6l0n")
 
-[node name="blocker_97" type="MeshInstance3D" parent="." unique_id=1340055494]
+[node name="blocker_97" type="MeshInstance3D" parent="." unique_id=1478671711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 520, 465, 1708)
 mesh = SubResource("BoxMesh_u6kk0")
 
-[node name="blocker_98" type="MeshInstance3D" parent="." unique_id=337538356]
+[node name="blocker_98" type="MeshInstance3D" parent="." unique_id=1609383430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 640, 2580)
 mesh = SubResource("BoxMesh_875eq")
 
-[node name="blocker_99" type="MeshInstance3D" parent="." unique_id=1173643548]
+[node name="blocker_99" type="MeshInstance3D" parent="." unique_id=941597924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1582, 315, 2580)
 mesh = SubResource("BoxMesh_rchwo")
 
-[node name="blocker_100" type="MeshInstance3D" parent="." unique_id=1829801821]
+[node name="blocker_100" type="MeshInstance3D" parent="." unique_id=826531234]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1534, 345, 2580)
 mesh = SubResource("BoxMesh_84mfc")
 
-[node name="blocker_101" type="MeshInstance3D" parent="." unique_id=1571464995]
+[node name="blocker_101" type="MeshInstance3D" parent="." unique_id=1731435411]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1534, 315, 2580)
 mesh = SubResource("BoxMesh_kpmbr")
 
-[node name="blocker_102" type="MeshInstance3D" parent="." unique_id=967772393]
+[node name="blocker_102" type="MeshInstance3D" parent="." unique_id=1438973178]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1486, 375, 2580)
 mesh = SubResource("BoxMesh_skl5g")
 
-[node name="blocker_103" type="MeshInstance3D" parent="." unique_id=595004335]
+[node name="blocker_103" type="MeshInstance3D" parent="." unique_id=843954828]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1486, 330, 2580)
 mesh = SubResource("BoxMesh_2uhr3")
 
-[node name="blocker_104" type="MeshInstance3D" parent="." unique_id=1129872549]
+[node name="blocker_104" type="MeshInstance3D" parent="." unique_id=1017537320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1438, 405, 2580)
 mesh = SubResource("BoxMesh_4whxw")
 
-[node name="blocker_105" type="MeshInstance3D" parent="." unique_id=1072608525]
+[node name="blocker_105" type="MeshInstance3D" parent="." unique_id=1667547074]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1438, 345, 2580)
 mesh = SubResource("BoxMesh_avtr5")
 
-[node name="blocker_106" type="MeshInstance3D" parent="." unique_id=2093904950]
+[node name="blocker_106" type="MeshInstance3D" parent="." unique_id=872202432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1390, 435, 2580)
 mesh = SubResource("BoxMesh_ek1e6")
 
-[node name="blocker_107" type="MeshInstance3D" parent="." unique_id=1682253459]
+[node name="blocker_107" type="MeshInstance3D" parent="." unique_id=2049621623]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1390, 360, 2580)
 mesh = SubResource("BoxMesh_unn5y")
 
-[node name="blocker_108" type="MeshInstance3D" parent="." unique_id=50886986]
+[node name="blocker_108" type="MeshInstance3D" parent="." unique_id=938074492]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1342, 465, 2580)
 mesh = SubResource("BoxMesh_pjjhu")
 
-[node name="blocker_109" type="MeshInstance3D" parent="." unique_id=684369680]
+[node name="blocker_109" type="MeshInstance3D" parent="." unique_id=36382513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1342, 375, 2580)
 mesh = SubResource("BoxMesh_560ec")
 
-[node name="blocker_110" type="MeshInstance3D" parent="." unique_id=1560118685]
+[node name="blocker_110" type="MeshInstance3D" parent="." unique_id=1504638589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1294, 495, 2580)
 mesh = SubResource("BoxMesh_kq8xh")
 
-[node name="blocker_111" type="MeshInstance3D" parent="." unique_id=536200106]
+[node name="blocker_111" type="MeshInstance3D" parent="." unique_id=745280812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1294, 390, 2580)
 mesh = SubResource("BoxMesh_ls1on")
 
-[node name="blocker_112" type="MeshInstance3D" parent="." unique_id=1708387798]
+[node name="blocker_112" type="MeshInstance3D" parent="." unique_id=1338332437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1246, 525, 2580)
 mesh = SubResource("BoxMesh_r7b41")
 
-[node name="blocker_113" type="MeshInstance3D" parent="." unique_id=1297496076]
+[node name="blocker_113" type="MeshInstance3D" parent="." unique_id=1189434896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1246, 405, 2580)
 mesh = SubResource("BoxMesh_1vfx7")
 
-[node name="blocker_114" type="MeshInstance3D" parent="." unique_id=995016975]
+[node name="blocker_114" type="MeshInstance3D" parent="." unique_id=13286773]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1198, 555, 2580)
 mesh = SubResource("BoxMesh_lqh0f")
 
-[node name="blocker_115" type="MeshInstance3D" parent="." unique_id=994890666]
+[node name="blocker_115" type="MeshInstance3D" parent="." unique_id=1375272192]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1198, 420, 2580)
 mesh = SubResource("BoxMesh_hn4i8")
 
-[node name="blocker_116" type="MeshInstance3D" parent="." unique_id=1522489095]
+[node name="blocker_116" type="MeshInstance3D" parent="." unique_id=787359181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1150, 585, 2580)
 mesh = SubResource("BoxMesh_p4ekw")
 
-[node name="blocker_117" type="MeshInstance3D" parent="." unique_id=626916079]
+[node name="blocker_117" type="MeshInstance3D" parent="." unique_id=1823980204]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1150, 435, 2580)
 mesh = SubResource("BoxMesh_betax")
 
-[node name="blocker_118" type="MeshInstance3D" parent="." unique_id=1462395838]
+[node name="blocker_118" type="MeshInstance3D" parent="." unique_id=1617573986]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1102, 615, 2580)
 mesh = SubResource("BoxMesh_72l0a")
 
-[node name="blocker_119" type="MeshInstance3D" parent="." unique_id=1141870965]
+[node name="blocker_119" type="MeshInstance3D" parent="." unique_id=679346627]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1102, 450, 2580)
 mesh = SubResource("BoxMesh_lr135")
 
-[node name="blocker_120" type="MeshInstance3D" parent="." unique_id=2098375205]
+[node name="blocker_120" type="MeshInstance3D" parent="." unique_id=455478310]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1054, 645, 2580)
 mesh = SubResource("BoxMesh_7yqf3")
 
-[node name="blocker_121" type="MeshInstance3D" parent="." unique_id=678905286]
+[node name="blocker_121" type="MeshInstance3D" parent="." unique_id=1590052230]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1054, 465, 2580)
 mesh = SubResource("BoxMesh_5xsh0")
 
-[node name="blocker_furniture_122" type="MeshInstance3D" parent="." unique_id=2128418571]
+[node name="blocker_furniture_122" type="MeshInstance3D" parent="." unique_id=782820253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1470, 415, 2350)
 mesh = SubResource("BoxMesh_xpti1")
 
-[node name="blocker_furniture_123" type="MeshInstance3D" parent="." unique_id=1585879376]
+[node name="blocker_furniture_123" type="MeshInstance3D" parent="." unique_id=1642357889]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1970, 360, 2360)
 mesh = SubResource("BoxMesh_pb7bc")
 
-[node name="blocker_furniture_124" type="MeshInstance3D" parent="." unique_id=2015473248]
+[node name="blocker_furniture_124" type="MeshInstance3D" parent="." unique_id=1456543654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2360, 360, 2190)
 mesh = SubResource("BoxMesh_pnmcb")
 
-[node name="blocker_furniture_125" type="MeshInstance3D" parent="." unique_id=1801427529]
+[node name="blocker_furniture_125" type="MeshInstance3D" parent="." unique_id=1815815367]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 360, 2110)
 mesh = SubResource("BoxMesh_fquxx")
 
-[node name="blocker_furniture_126" type="MeshInstance3D" parent="." unique_id=1026496178]
+[node name="blocker_furniture_126" type="MeshInstance3D" parent="." unique_id=356963012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2190, 360, 1600)
 mesh = SubResource("BoxMesh_15m0m")
 
-[node name="blocker_furniture_127" type="MeshInstance3D" parent="." unique_id=1376407671]
+[node name="blocker_furniture_127" type="MeshInstance3D" parent="." unique_id=1122750366]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1550, 360, 415)
 mesh = SubResource("BoxMesh_mgkd6")
 
-[node name="blocker_furniture_128" type="MeshInstance3D" parent="." unique_id=268857112]
+[node name="blocker_furniture_128" type="MeshInstance3D" parent="." unique_id=697976603]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1440, 405, 1350)
 mesh = SubResource("BoxMesh_1tmrq")
 
-[node name="blocker_furniture_129" type="MeshInstance3D" parent="." unique_id=1496989402]
+[node name="blocker_furniture_129" type="MeshInstance3D" parent="." unique_id=1884125303]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 360, 2375)
 mesh = SubResource("BoxMesh_2furj")
 
-[node name="blocker_furniture_130" type="MeshInstance3D" parent="." unique_id=772533700]
+[node name="blocker_furniture_130" type="MeshInstance3D" parent="." unique_id=1150793020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1260, 415, 1445)
 mesh = SubResource("BoxMesh_kvmf4")
 
-[node name="blocker_furniture_131" type="MeshInstance3D" parent="." unique_id=867818691]
+[node name="blocker_furniture_131" type="MeshInstance3D" parent="." unique_id=1066755355]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435, 360, 530)
 mesh = SubResource("BoxMesh_vyvga")
 
-[node name="blocker_furniture_132" type="MeshInstance3D" parent="." unique_id=1266329838]
+[node name="blocker_furniture_132" type="MeshInstance3D" parent="." unique_id=2137682417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1260, 415, 415)
 mesh = SubResource("BoxMesh_lcnc5")
 
-[node name="blocker_furniture_133" type="MeshInstance3D" parent="." unique_id=1134233893]
+[node name="blocker_furniture_133" type="MeshInstance3D" parent="." unique_id=1162156930]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 755, 410, 880)
 mesh = SubResource("BoxMesh_q1480")
 
-[node name="blocker_furniture_134" type="MeshInstance3D" parent="." unique_id=442347357]
+[node name="blocker_furniture_134" type="MeshInstance3D" parent="." unique_id=2088474046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1005, 410, 785)
 mesh = SubResource("BoxMesh_kv4mf")
 
-[node name="blocker_furniture_135" type="MeshInstance3D" parent="." unique_id=1227061496]
+[node name="blocker_furniture_135" type="MeshInstance3D" parent="." unique_id=1793084919]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1005, 410, 975)
 mesh = SubResource("BoxMesh_alpgt")
 
-[node name="blocker_furniture_136" type="MeshInstance3D" parent="." unique_id=170182258]
+[node name="blocker_furniture_136" type="MeshInstance3D" parent="." unique_id=70148399]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 410, 755)
 mesh = SubResource("BoxMesh_tuoi8")
 
-[node name="blocker_furniture_137" type="MeshInstance3D" parent="." unique_id=150863051]
+[node name="blocker_furniture_137" type="MeshInstance3D" parent="." unique_id=484495069]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 410, 1005)
 mesh = SubResource("BoxMesh_wdbat")
 
-[node name="blocker_furniture_138" type="MeshInstance3D" parent="." unique_id=1856276046]
+[node name="blocker_furniture_138" type="MeshInstance3D" parent="." unique_id=1053242625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1530, 775, 415)
 mesh = SubResource("BoxMesh_nn4bb")
 
-[node name="blocker_furniture_139" type="MeshInstance3D" parent="." unique_id=183316654]
+[node name="blocker_furniture_139" type="MeshInstance3D" parent="." unique_id=1341632180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 720, 2260)
 mesh = SubResource("BoxMesh_0c46l")
 
-[node name="blocker_furniture_140" type="MeshInstance3D" parent="." unique_id=1791071485]
+[node name="blocker_furniture_140" type="MeshInstance3D" parent="." unique_id=604364176]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2375, 775, 1600)
 mesh = SubResource("BoxMesh_34xo8")
 
-[node name="blocker_furniture_141" type="MeshInstance3D" parent="." unique_id=1071772966]
+[node name="blocker_furniture_141" type="MeshInstance3D" parent="." unique_id=140767298]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1450, 720, 1580)
 mesh = SubResource("BoxMesh_pd2r3")
 
-[node name="blocker_furniture_142" type="MeshInstance3D" parent="." unique_id=1146084873]
+[node name="blocker_furniture_142" type="MeshInstance3D" parent="." unique_id=900958363]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2340, 720, 2355)
 mesh = SubResource("BoxMesh_8uwv6")
 
-[node name="blocker_furniture_143" type="MeshInstance3D" parent="." unique_id=1627073969]
+[node name="blocker_furniture_143" type="MeshInstance3D" parent="." unique_id=198800739]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 720, 435)
 mesh = SubResource("BoxMesh_kikwi")
 
-[node name="blocker_furniture_144" type="MeshInstance3D" parent="." unique_id=534090020]
+[node name="blocker_furniture_144" type="MeshInstance3D" parent="." unique_id=1514794416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 540, 775, 1345)
 mesh = SubResource("BoxMesh_wmvdx")
 
-[node name="blocker_furniture_145" type="MeshInstance3D" parent="." unique_id=1874337069]
+[node name="blocker_furniture_145" type="MeshInstance3D" parent="." unique_id=764033836]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1310, 720, 435)
 mesh = SubResource("BoxMesh_q2tyy")
 
-[node name="blocker_furniture_146" type="MeshInstance3D" parent="." unique_id=736648960]
+[node name="blocker_furniture_146" type="MeshInstance3D" parent="." unique_id=1016024911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 720, 2375)
 mesh = SubResource("BoxMesh_s3676")
 
-[node name="blocker_furniture_147" type="MeshInstance3D" parent="." unique_id=1255916489]
+[node name="blocker_furniture_147" type="MeshInstance3D" parent="." unique_id=976218329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2950, 360, 1510)
 mesh = SubResource("BoxMesh_uk5uj")
 
-[node name="blocker_furniture_148" type="MeshInstance3D" parent="." unique_id=1535391217]
+[node name="blocker_furniture_148" type="MeshInstance3D" parent="." unique_id=575428994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 570, 415, 3340)
 mesh = SubResource("BoxMesh_8o1a8")
 
-[node name="blocker_furniture_149" type="MeshInstance3D" parent="." unique_id=1834933902]
+[node name="blocker_furniture_149" type="MeshInstance3D" parent="." unique_id=1346363547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2710, 360, 180)
 mesh = SubResource("BoxMesh_ixfv1")
 
-[node name="blocker_furniture_150" type="MeshInstance3D" parent="." unique_id=1834406786]
+[node name="blocker_furniture_150" type="MeshInstance3D" parent="." unique_id=1813434707]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 317, 360, 489)
 mesh = SubResource("BoxMesh_hry34")
 
-[node name="blocker_furniture_151" type="MeshInstance3D" parent="." unique_id=1002323262]
+[node name="blocker_furniture_151" type="MeshInstance3D" parent="." unique_id=259185666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 480, 970)
 mesh = SubResource("BoxMesh_ssrir")
 
-[node name="blocker_furniture_152" type="MeshInstance3D" parent="." unique_id=259935654]
+[node name="blocker_furniture_152" type="MeshInstance3D" parent="." unique_id=177745242]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 835, 702)
 mesh = SubResource("BoxMesh_u3b1q")
 
-[node name="blocker_furniture_153" type="MeshInstance3D" parent="." unique_id=1180633436]
+[node name="blocker_furniture_153" type="MeshInstance3D" parent="." unique_id=922786723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 202, 835, 1148)
 mesh = SubResource("BoxMesh_sfj1p")
 
-[node name="blocker_furniture_154" type="MeshInstance3D" parent="." unique_id=437450078]
+[node name="blocker_furniture_154" type="MeshInstance3D" parent="." unique_id=1288358954]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 835, 1238)
 mesh = SubResource("BoxMesh_75pkj")
 
-[node name="blocker_furniture_155" type="MeshInstance3D" parent="." unique_id=1697211167]
+[node name="blocker_furniture_155" type="MeshInstance3D" parent="." unique_id=973522010]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 277, 720, 1148)
 mesh = SubResource("BoxMesh_bc2mu")
 
-[node name="prop_a_0" type="Marker3D" parent="." unique_id=746029965]
+[node name="prop_a_0" type="Marker3D" parent="." unique_id=2102843786]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1470, 415, 2350)
 metadata/model = &"fridge"
 metadata/box = AABB(1410, 300, 2290, 120, 230, 120)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_1" type="Marker3D" parent="." unique_id=1229798828]
+[node name="prop_a_1" type="Marker3D" parent="." unique_id=817874267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1603.3334, 360, 2360)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(1530, 300, 2310, 146.66667, 120, 100)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_2" type="Marker3D" parent="." unique_id=130800787]
+[node name="prop_a_2" type="Marker3D" parent="." unique_id=1896171788]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1750, 360, 2360)
 metadata/model = &"kitchen_sink"
 metadata/box = AABB(1676.6666, 300, 2310, 146.66667, 120, 100)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_3" type="Marker3D" parent="." unique_id=372782518]
+[node name="prop_a_3" type="Marker3D" parent="." unique_id=1121809442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1896.6667, 360, 2360)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(1823.3334, 300, 2310, 146.66667, 120, 100)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_4" type="Marker3D" parent="." unique_id=931531755]
+[node name="prop_a_4" type="Marker3D" parent="." unique_id=493928022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2043.3334, 360, 2360)
 metadata/model = &"kitchen_stove"
 metadata/box = AABB(1970, 300, 2310, 146.66667, 120, 100)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_5" type="Marker3D" parent="." unique_id=737957922]
+[node name="prop_a_5" type="Marker3D" parent="." unique_id=1752174680]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2189.9998, 360, 2360)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(2116.6665, 300, 2310, 146.66667, 120, 100)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_6" type="Marker3D" parent="." unique_id=233854255]
+[node name="prop_a_6" type="Marker3D" parent="." unique_id=185245474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2336.6667, 360, 2360)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(2263.3335, 300, 2310, 146.66667, 120, 100)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_7" type="Marker3D" parent="." unique_id=595357796]
+[node name="prop_a_7" type="Marker3D" parent="." unique_id=2045982137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2360, 360, 2130)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(2310, 300, 2070, 100, 120, 120)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_8" type="Marker3D" parent="." unique_id=1707275824]
+[node name="prop_a_8" type="Marker3D" parent="." unique_id=1223975539]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2360, 360, 2250)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(2310, 300, 2190, 100, 120, 120)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_9" type="Marker3D" parent="." unique_id=838891808]
+[node name="prop_a_9" type="Marker3D" parent="." unique_id=1796253589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1840, 360, 2110)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(1770, 300, 2050, 140, 120, 120)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_10" type="Marker3D" parent="." unique_id=106890864]
+[node name="prop_a_10" type="Marker3D" parent="." unique_id=3873686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1980, 360, 2110)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(1910, 300, 2050, 140, 120, 120)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_11" type="Marker3D" parent="." unique_id=941692919]
+[node name="prop_a_11" type="Marker3D" parent="." unique_id=1291917707]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2190, 360, 1600)
 metadata/model = &"dining_table"
 metadata/box = AABB(2090, 300, 1530, 200, 120, 140)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_12" type="Marker3D" parent="." unique_id=1823235338]
+[node name="prop_a_12" type="Marker3D" parent="." unique_id=1005743291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2140, 300, 1498.2)
 metadata/model = &"dining_chair"
 metadata/box = AABB(2140, 300, 1498.2, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_13" type="Marker3D" parent="." unique_id=1455549438]
+[node name="prop_a_13" type="Marker3D" parent="." unique_id=1533453922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2140, 300, 1701.8)
 metadata/model = &"dining_chair"
 metadata/box = AABB(2140, 300, 1701.8, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_14" type="Marker3D" parent="." unique_id=2071475902]
+[node name="prop_a_14" type="Marker3D" parent="." unique_id=553734344]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2240, 300, 1498.2)
 metadata/model = &"dining_chair"
 metadata/box = AABB(2240, 300, 1498.2, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_15" type="Marker3D" parent="." unique_id=1712855745]
+[node name="prop_a_15" type="Marker3D" parent="." unique_id=1671326523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2240, 300, 1701.8)
 metadata/model = &"dining_chair"
 metadata/box = AABB(2240, 300, 1701.8, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_16" type="Marker3D" parent="." unique_id=2034968039]
+[node name="prop_a_16" type="Marker3D" parent="." unique_id=704700311]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2200, 420, 2360)
 metadata/model = &"microwave"
 metadata/box = AABB(2200, 420, 2360, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_17" type="Marker3D" parent="." unique_id=2064506165]
+[node name="prop_a_17" type="Marker3D" parent="." unique_id=1254309979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1610, 420, 2360)
 metadata/model = &"toaster"
 metadata/box = AABB(1610, 420, 2360, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_18" type="Marker3D" parent="." unique_id=832541805]
+[node name="prop_a_18" type="Marker3D" parent="." unique_id=2022439597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1990, 420, 2110)
 metadata/model = &"plant_pot"
 metadata/box = AABB(1990, 420, 2110, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_19" type="Marker3D" parent="." unique_id=169627441]
+[node name="prop_a_19" type="Marker3D" parent="." unique_id=971842271]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1550, 360, 415)
 metadata/model = &"console"
 metadata/box = AABB(1410, 300, 380, 280, 120, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_20" type="Marker3D" parent="." unique_id=154254862]
+[node name="prop_a_20" type="Marker3D" parent="." unique_id=1604271933]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1440, 405, 1350)
 metadata/model = &"coat_stand"
 metadata/box = AABB(1410, 300, 1320, 60, 210, 60)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_21" type="Marker3D" parent="." unique_id=971797305]
+[node name="prop_a_21" type="Marker3D" parent="." unique_id=1386063553]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 300, 430)
 metadata/model = &"doormat"
 metadata/box = AABB(1910, 300, 430, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_22" type="Marker3D" parent="." unique_id=1516000406]
+[node name="prop_a_22" type="Marker3D" parent="." unique_id=1616114420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1480, 420, 415)
 metadata/model = &"table_lamp"
 metadata/box = AABB(1480, 420, 415, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_23" type="Marker3D" parent="." unique_id=480769118]
+[node name="prop_a_23" type="Marker3D" parent="." unique_id=15845197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 360, 2375)
 metadata/model = &"tv_stand"
 metadata/box = AABB(1080, 300, 2340, 300, 120, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_24" type="Marker3D" parent="." unique_id=375403771]
+[node name="prop_a_24" type="Marker3D" parent="." unique_id=767366035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 420, 2375)
 metadata/model = &"screen"
 metadata/box = AABB(1230, 420, 2375, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_25" type="Marker3D" parent="." unique_id=1563123701]
+[node name="prop_a_25" type="Marker3D" parent="." unique_id=326382656]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1260, 415, 1445)
 metadata/model = &"display_shelves"
 metadata/box = AABB(1140, 300, 1410, 240, 230, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_26" type="Marker3D" parent="." unique_id=94645930]
+[node name="prop_a_26" type="Marker3D" parent="." unique_id=1905490142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 300, 2360)
 metadata/model = &"doormat"
 metadata/box = AABB(880, 300, 2360, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_27" type="Marker3D" parent="." unique_id=1821364655]
+[node name="prop_a_27" type="Marker3D" parent="." unique_id=23235581]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1373.7, 485, 2210)
 metadata/model = &"coat_rack"
 metadata/box = AABB(1373.7, 485, 2210, 0, 0, 0)
@@ -1821,196 +1821,196 @@ metadata/yaw_deg = 270.0
 metadata/fit = false
 metadata/wall = true
 
-[node name="prop_a_28" type="Marker3D" parent="." unique_id=354195169]
+[node name="prop_a_28" type="Marker3D" parent="." unique_id=134010951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435, 358, 606.5)
 metadata/model = &"washer"
 metadata/box = AABB(380, 300, 566.5, 110, 116, 80)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_29" type="Marker3D" parent="." unique_id=940050653]
+[node name="prop_a_29" type="Marker3D" parent="." unique_id=647011191]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435, 358, 518.5)
 metadata/model = &"dryer"
 metadata/box = AABB(380, 300, 473.5, 110, 116, 90)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_30" type="Marker3D" parent="." unique_id=1788177652]
+[node name="prop_a_30" type="Marker3D" parent="." unique_id=319824259]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435, 360, 530)
 metadata/model = &"worktop"
 metadata/box = AABB(380, 300, 410, 110, 120, 240)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_31" type="Marker3D" parent="." unique_id=464448867]
+[node name="prop_a_31" type="Marker3D" parent="." unique_id=1752891052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1199.25, 415, 415)
 metadata/model = &"shelf_open"
 metadata/box = AABB(1140, 300, 380, 118.5, 230, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_32" type="Marker3D" parent="." unique_id=822984718]
+[node name="prop_a_32" type="Marker3D" parent="." unique_id=601240116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1320.75, 415, 415)
 metadata/model = &"storage_cabinet"
 metadata/box = AABB(1261.5, 300, 380, 118.5, 230, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_33" type="Marker3D" parent="." unique_id=229810630]
+[node name="prop_a_33" type="Marker3D" parent="." unique_id=404303358]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 410, 880)
 metadata/model = &"jail_pen"
 metadata/box = AABB(750, 300, 750, 260, 220, 260)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_34" type="Marker3D" parent="." unique_id=263143741]
+[node name="prop_a_34" type="Marker3D" parent="." unique_id=983037118]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1530, 775, 415)
 metadata/model = &"bookcase_low"
 metadata/box = AABB(1410, 660, 380, 240, 230, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_35" type="Marker3D" parent="." unique_id=801754850]
+[node name="prop_a_35" type="Marker3D" parent="." unique_id=1331104368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 720, 2260)
 metadata/model = &"bed_double"
 metadata/box = AABB(1790, 660, 2110, 240, 120, 300)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_36" type="Marker3D" parent="." unique_id=801179239]
+[node name="prop_a_36" type="Marker3D" parent="." unique_id=1979671517]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2375, 775, 1600)
 metadata/model = &"wardrobe"
 metadata/box = AABB(2340, 660, 1502.5, 70, 230, 195)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_37" type="Marker3D" parent="." unique_id=390207322]
+[node name="prop_a_37" type="Marker3D" parent="." unique_id=1418128185]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1450, 720, 1580)
 metadata/model = &"chest_sifonyer"
 metadata/box = AABB(1410, 660, 1450, 80, 120, 260)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_38" type="Marker3D" parent="." unique_id=34900966]
+[node name="prop_a_38" type="Marker3D" parent="." unique_id=1137921680]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2340, 720, 2355)
 metadata/model = &"safe"
 metadata/box = AABB(2270, 660, 2300, 140, 120, 110)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_39" type="Marker3D" parent="." unique_id=698712349]
+[node name="prop_a_39" type="Marker3D" parent="." unique_id=795033094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1766.5, 660, 2393.5)
 metadata/model = &"nightstand"
 metadata/box = AABB(1766.5, 660, 2393.5, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_40" type="Marker3D" parent="." unique_id=1939897831]
+[node name="prop_a_40" type="Marker3D" parent="." unique_id=530949054]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1766.5, 714, 2392)
 metadata/model = &"table_lamp"
 metadata/box = AABB(1766.5, 714, 2392, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_41" type="Marker3D" parent="." unique_id=155457569]
+[node name="prop_a_41" type="Marker3D" parent="." unique_id=1818078978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2053.5, 660, 2393.5)
 metadata/model = &"nightstand"
 metadata/box = AABB(2053.5, 660, 2393.5, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_42" type="Marker3D" parent="." unique_id=1114698794]
+[node name="prop_a_42" type="Marker3D" parent="." unique_id=237968155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2053.5, 714, 2392)
 metadata/model = &"table_lamp"
 metadata/box = AABB(2053.5, 714, 2392, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_43" type="Marker3D" parent="." unique_id=395076670]
+[node name="prop_a_43" type="Marker3D" parent="." unique_id=1357897469]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 765, 720, 435)
 metadata/model = &"desk"
 metadata/box = AABB(650, 660, 380, 230, 120, 110)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_44" type="Marker3D" parent="." unique_id=2098990587]
+[node name="prop_a_44" type="Marker3D" parent="." unique_id=1491947518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 995, 720, 435)
 metadata/model = &"desk"
 metadata/box = AABB(880, 660, 380, 230, 120, 110)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_45" type="Marker3D" parent="." unique_id=1774484945]
+[node name="prop_a_45" type="Marker3D" parent="." unique_id=577961269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 459.25, 775, 1345)
 metadata/model = &"bookcase_tall"
 metadata/box = AABB(380, 660, 1310, 158.5, 230, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_46" type="Marker3D" parent="." unique_id=1172017892]
+[node name="prop_a_46" type="Marker3D" parent="." unique_id=533962628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 620.75, 775, 1345)
 metadata/model = &"bookcase_low"
 metadata/box = AABB(541.5, 660, 1310, 158.5, 230, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_47" type="Marker3D" parent="." unique_id=1277452760]
+[node name="prop_a_47" type="Marker3D" parent="." unique_id=245004159]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1310, 720, 435)
 metadata/model = &"safe"
 metadata/box = AABB(1240, 660, 380, 140, 120, 110)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_48" type="Marker3D" parent="." unique_id=1583953077]
+[node name="prop_a_48" type="Marker3D" parent="." unique_id=2099727309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 995, 780, 420)
 metadata/model = &"computer"
 metadata/box = AABB(995, 780, 420, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_49" type="Marker3D" parent="." unique_id=345776834]
+[node name="prop_a_49" type="Marker3D" parent="." unique_id=1493771628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 995, 660, 452)
 metadata/model = &"office_chair"
 metadata/box = AABB(995, 660, 452, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_50" type="Marker3D" parent="." unique_id=233575574]
+[node name="prop_a_50" type="Marker3D" parent="." unique_id=1795679757]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 710, 780, 412.55)
 metadata/model = &"desk_lamp"
 metadata/box = AABB(710, 780, 412.55, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_51" type="Marker3D" parent="." unique_id=1111841639]
+[node name="prop_a_51" type="Marker3D" parent="." unique_id=1052738259]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 820, 780.5, 442)
 metadata/model = &"papers"
 metadata/box = AABB(796, 780, 420, 48, 1, 44)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_52" type="Marker3D" parent="." unique_id=720524147]
+[node name="prop_a_52" type="Marker3D" parent="." unique_id=2078464491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 720, 2375)
 metadata/model = &"chest_dakota"
 metadata/box = AABB(1080, 660, 2340, 300, 120, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_53" type="Marker3D" parent="." unique_id=2003020801]
+[node name="prop_a_53" type="Marker3D" parent="." unique_id=992346817]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1130, 780, 2375)
 metadata/model = &"table_lamp"
 metadata/box = AABB(1130, 780, 2375, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_54" type="Marker3D" parent="." unique_id=934208022]
+[node name="prop_a_54" type="Marker3D" parent="." unique_id=1257463718]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1325, 780, 2375)
 metadata/model = &"plant_pot"
 metadata/box = AABB(1325, 780, 2375, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_55" type="Marker3D" parent="." unique_id=489255282]
+[node name="prop_a_55" type="Marker3D" parent="." unique_id=1209346975]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 394, 520, 1110)
 metadata/model = &"shelf/laundry"
 metadata/box = AABB(380, 500, 1000, 28, 40, 220)
@@ -2018,28 +2018,28 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_56" type="Marker3D" parent="." unique_id=1199139573]
+[node name="prop_a_56" type="Marker3D" parent="." unique_id=955222771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435, 420, 518.5)
 metadata/model = &"laundry_basket"
 metadata/box = AABB(435, 420, 518.5, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_a_57" type="Marker3D" parent="." unique_id=744306646]
+[node name="prop_a_57" type="Marker3D" parent="." unique_id=1806265846]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1260, 560, 415)
 metadata/model = &"boxes"
 metadata/box = AABB(1200, 530, 385, 120, 60, 60)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_58" type="Marker3D" parent="." unique_id=383734041]
+[node name="prop_a_58" type="Marker3D" parent="." unique_id=2024642445]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 535, 301, 530)
 metadata/model = &"rug/4"
 metadata/box = AABB(500, 300, 455, 70, 2, 150)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_59" type="Marker3D" parent="." unique_id=495985948]
+[node name="prop_a_59" type="Marker3D" parent="." unique_id=2097017926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 382, 505, 530)
 metadata/model = &"art/4"
 metadata/box = AABB(380, 450, 485, 4, 110, 90)
@@ -2047,7 +2047,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_60" type="Marker3D" parent="." unique_id=334114528]
+[node name="prop_a_60" type="Marker3D" parent="." unique_id=2012326669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 800, 522, 382.5)
 metadata/model = &"clock"
 metadata/box = AABB(778, 500, 380, 44, 44, 5)
@@ -2055,14 +2055,14 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_61" type="Marker3D" parent="." unique_id=651828167]
+[node name="prop_a_61" type="Marker3D" parent="." unique_id=1491828427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1140, 301, 1110)
 metadata/model = &"rug/4"
 metadata/box = AABB(1040, 300, 1040, 200, 2, 140)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_62" type="Marker3D" parent="." unique_id=1196753313]
+[node name="prop_a_62" type="Marker3D" parent="." unique_id=789821400]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 382, 452.5, 830)
 metadata/model = &"art/0"
 metadata/box = AABB(380, 370, 762.5, 4, 165, 135)
@@ -2070,7 +2070,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_63" type="Marker3D" parent="." unique_id=2071996389]
+[node name="prop_a_63" type="Marker3D" parent="." unique_id=556571773]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 640, 450, 382)
 metadata/model = &"art/2"
 metadata/box = AABB(565, 380, 380, 150, 140, 4)
@@ -2078,7 +2078,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_64" type="Marker3D" parent="." unique_id=1387298792]
+[node name="prop_a_64" type="Marker3D" parent="." unique_id=1239880339]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1550, 505, 385)
 metadata/model = &"wall_mirror"
 metadata/box = AABB(1510, 430, 380, 80, 150, 10)
@@ -2086,7 +2086,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_65" type="Marker3D" parent="." unique_id=1628047229]
+[node name="prop_a_65" type="Marker3D" parent="." unique_id=1721063010]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2403, 575, 1215)
 metadata/model = &"curtains/sage"
 metadata/box = AABB(2396, 544, 1117, 14, 62, 196)
@@ -2094,35 +2094,35 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_66" type="Marker3D" parent="." unique_id=1430656045]
+[node name="prop_a_66" type="Marker3D" parent="." unique_id=819521984]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1740, 300, 430)
 metadata/model = &"potted_plant"
 metadata/box = AABB(1740, 300, 430, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_67" type="Marker3D" parent="." unique_id=1600722430]
+[node name="prop_a_67" type="Marker3D" parent="." unique_id=866623601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2073.6, 300, 410)
 metadata/model = &"boot_right"
 metadata/box = AABB(2073.6, 300, 410, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_68" type="Marker3D" parent="." unique_id=1704164954]
+[node name="prop_a_68" type="Marker3D" parent="." unique_id=1053679074]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2086.4, 300, 410)
 metadata/model = &"boot_left"
 metadata/box = AABB(2086.4, 300, 410, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_a_69" type="Marker3D" parent="." unique_id=99505828]
+[node name="prop_a_69" type="Marker3D" parent="." unique_id=1809943456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1770, 301, 910)
 metadata/model = &"rug/3"
 metadata/box = AABB(1700, 300, 760, 140, 2, 300)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_70" type="Marker3D" parent="." unique_id=1557779978]
+[node name="prop_a_70" type="Marker3D" parent="." unique_id=595860622]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2398, 516, 1563)
 metadata/model = &"shelf/jars"
 metadata/box = AABB(2386, 500, 1473, 24, 32, 180)
@@ -2130,7 +2130,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_71" type="Marker3D" parent="." unique_id=196755098]
+[node name="prop_a_71" type="Marker3D" parent="." unique_id=1692770673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2408, 530, 2190)
 metadata/model = &"art/1"
 metadata/box = AABB(2406, 480, 2145, 4, 100, 90)
@@ -2138,7 +2138,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_72" type="Marker3D" parent="." unique_id=1027651695]
+[node name="prop_a_72" type="Marker3D" parent="." unique_id=1616314568]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2250, 522, 1412.5)
 metadata/model = &"clock"
 metadata/box = AABB(2228, 500, 1410, 44, 44, 5)
@@ -2146,28 +2146,28 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_73" type="Marker3D" parent="." unique_id=1027712145]
+[node name="prop_a_73" type="Marker3D" parent="." unique_id=644364457]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 301, 2240)
 metadata/model = &"rug/1"
 metadata/box = AABB(1790, 300, 2210, 240, 2, 60)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_74" type="Marker3D" parent="." unique_id=1650494264]
+[node name="prop_a_74" type="Marker3D" parent="." unique_id=811230542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2190, 426, 1600)
 metadata/model = &"fruit"
 metadata/box = AABB(2172, 420, 1582, 36, 12, 36)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_75" type="Marker3D" parent="." unique_id=1047742758]
+[node name="prop_a_75" type="Marker3D" parent="." unique_id=1167756816]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1870, 301, 1790)
 metadata/model = &"rug/2"
 metadata/box = AABB(1750, 300, 1710, 240, 2, 160)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_a_76" type="Marker3D" parent="." unique_id=708513485]
+[node name="prop_a_76" type="Marker3D" parent="." unique_id=713878462]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 540, 2408)
 metadata/model = &"art/5"
 metadata/box = AABB(1830, 480, 2406, 160, 120, 4)
@@ -2175,7 +2175,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_77" type="Marker3D" parent="." unique_id=426594850]
+[node name="prop_a_77" type="Marker3D" parent="." unique_id=1830796918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 387, 575, 1570)
 metadata/model = &"curtains/teal"
 metadata/box = AABB(380, 544, 1467.5, 14, 62, 205)
@@ -2183,7 +2183,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_78" type="Marker3D" parent="." unique_id=1274118265]
+[node name="prop_a_78" type="Marker3D" parent="." unique_id=1366585930]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 545, 2408)
 metadata/model = &"art/3"
 metadata/box = AABB(1175, 505, 2406, 110, 80, 4)
@@ -2191,35 +2191,35 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_79" type="Marker3D" parent="." unique_id=1120043019]
+[node name="prop_a_79" type="Marker3D" parent="." unique_id=365540343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1000, 301, 1910)
 metadata/model = &"rug/0"
 metadata/box = AABB(850, 300, 1840, 300, 2, 140)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_80" type="Marker3D" parent="." unique_id=1942677116]
+[node name="prop_a_80" type="Marker3D" parent="." unique_id=1603047625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1056.5, 300, 2387.5)
 metadata/model = &"floor_lamp"
 metadata/box = AABB(1056.5, 300, 2387.5, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_81" type="Marker3D" parent="." unique_id=1064281033]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 717.3, 300, 2370)
+[node name="prop_a_81" type="Marker3D" parent="." unique_id=1309817641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 717.3, 300, 2358)
 metadata/model = &"slipper_right"
-metadata/box = AABB(717.3, 300, 2370, 0, 0, 0)
+metadata/box = AABB(717.3, 300, 2358, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_82" type="Marker3D" parent="." unique_id=710554285]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 702.7, 300, 2370)
+[node name="prop_a_82" type="Marker3D" parent="." unique_id=663913774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 702.7, 300, 2358)
 metadata/model = &"slipper_left"
-metadata/box = AABB(702.7, 300, 2370, 0, 0, 0)
+metadata/box = AABB(702.7, 300, 2358, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_83" type="Marker3D" parent="." unique_id=885278273]
+[node name="prop_a_83" type="Marker3D" parent="." unique_id=1405117372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1865, 865, 382)
 metadata/model = &"art/0"
 metadata/box = AABB(1815, 805, 380, 100, 120, 4)
@@ -2227,7 +2227,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_84" type="Marker3D" parent="." unique_id=1952220879]
+[node name="prop_a_84" type="Marker3D" parent="." unique_id=1560603445]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2408, 865, 1240)
 metadata/model = &"art/1"
 metadata/box = AABB(2406, 810, 1195, 4, 110, 90)
@@ -2235,28 +2235,28 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_85" type="Marker3D" parent="." unique_id=477629]
+[node name="prop_a_85" type="Marker3D" parent="." unique_id=128682365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2355, 660, 1335)
 metadata/model = &"potted_plant"
 metadata/box = AABB(2355, 660, 1335, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_86" type="Marker3D" parent="." unique_id=223514554]
+[node name="prop_a_86" type="Marker3D" parent="." unique_id=37329064]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1770, 661, 910)
 metadata/model = &"rug/2"
 metadata/box = AABB(1700, 660, 760, 140, 2, 300)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_87" type="Marker3D" parent="." unique_id=1450895754]
+[node name="prop_a_87" type="Marker3D" parent="." unique_id=92054215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1930, 661, 620)
 metadata/model = &"rug/0"
 metadata/box = AABB(1800, 660, 535, 260, 2, 170)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_88" type="Marker3D" parent="." unique_id=1764162824]
+[node name="prop_a_88" type="Marker3D" parent="." unique_id=382838175]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1230, 885, 2408)
 metadata/model = &"art/5"
 metadata/box = AABB(1175, 840, 2406, 110, 90, 4)
@@ -2264,35 +2264,35 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_89" type="Marker3D" parent="." unique_id=1566252041]
+[node name="prop_a_89" type="Marker3D" parent="." unique_id=1354253296]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1335, 660, 1455)
 metadata/model = &"plant_clay_pot"
 metadata/box = AABB(1335, 660, 1455, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_90" type="Marker3D" parent="." unique_id=2141611341]
+[node name="prop_a_90" type="Marker3D" parent="." unique_id=516067858]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1335, 692, 1455)
 metadata/model = &"sorrel"
 metadata/box = AABB(1335, 692, 1455, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_91" type="Marker3D" parent="." unique_id=1748859508]
+[node name="prop_a_91" type="Marker3D" parent="." unique_id=784392201]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1050, 661, 1650)
 metadata/model = &"rug/5"
 metadata/box = AABB(900, 660, 1580, 300, 2, 140)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_92" type="Marker3D" parent="." unique_id=220961720]
+[node name="prop_a_92" type="Marker3D" parent="." unique_id=2068028468]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 970, 661, 2050)
 metadata/model = &"rug/1"
 metadata/box = AABB(840, 660, 1965, 260, 2, 170)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_93" type="Marker3D" parent="." unique_id=356137583]
+[node name="prop_a_93" type="Marker3D" parent="." unique_id=883725203]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 382, 810, 2000)
 metadata/model = &"art/4"
 metadata/box = AABB(380, 735, 1935, 4, 150, 130)
@@ -2300,7 +2300,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_94" type="Marker3D" parent="." unique_id=1969386274]
+[node name="prop_a_94" type="Marker3D" parent="." unique_id=1257578737]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1310, 872, 381.5)
 metadata/model = &"certificate"
 metadata/box = AABB(1248, 825, 380, 124, 94, 3)
@@ -2309,7 +2309,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_a"
 
-[node name="prop_a_95" type="Marker3D" parent="." unique_id=72215142]
+[node name="prop_a_95" type="Marker3D" parent="." unique_id=1377803335]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1250, 661, 605)
 metadata/model = &"rug/family"
 metadata/box = AABB(1135, 660, 500, 230, 2, 210)
@@ -2317,7 +2317,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/family = &"team_a"
 
-[node name="prop_a_96" type="Marker3D" parent="." unique_id=1570341510]
+[node name="prop_a_96" type="Marker3D" parent="." unique_id=2053657061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 392, 881, 1222)
 metadata/model = &"shelf/trophies"
 metadata/box = AABB(380, 860, 1137, 24, 42, 170)
@@ -2326,7 +2326,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_a"
 
-[node name="prop_a_97" type="Marker3D" parent="." unique_id=1528297602]
+[node name="prop_a_97" type="Marker3D" parent="." unique_id=235862579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 387, 935, 880)
 metadata/model = &"curtains/main"
 metadata/box = AABB(380, 904, 755, 14, 62, 250)
@@ -2335,7 +2335,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_a"
 
-[node name="prop_a_98" type="Marker3D" parent="." unique_id=1418946768]
+[node name="prop_a_98" type="Marker3D" parent="." unique_id=119487601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 910, 880, 382)
 metadata/model = &"art/3"
 metadata/box = AABB(870, 830, 380, 80, 100, 4)
@@ -2343,14 +2343,14 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_99" type="Marker3D" parent="." unique_id=25553146]
+[node name="prop_a_99" type="Marker3D" parent="." unique_id=258354489]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 435, 660, 435)
 metadata/model = &"potted_plant"
 metadata/box = AABB(435, 660, 435, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_a_100" type="Marker3D" parent="." unique_id=1589913274]
+[node name="prop_a_100" type="Marker3D" parent="." unique_id=1556096542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2340, 895, 2409)
 metadata/model = &"portrait"
 metadata/box = AABB(2284, 830, 2408, 112, 130, 2)
@@ -2359,7 +2359,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_a"
 
-[node name="prop_a_101" type="Marker3D" parent="." unique_id=1055039580]
+[node name="prop_a_101" type="Marker3D" parent="." unique_id=1183028389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2230, 661, 2180)
 metadata/model = &"rug/family"
 metadata/box = AABB(2070, 660, 2070, 320, 2, 220)
@@ -2367,7 +2367,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/family = &"team_a"
 
-[node name="prop_a_102" type="Marker3D" parent="." unique_id=639498719]
+[node name="prop_a_102" type="Marker3D" parent="." unique_id=1677930375]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 900, 2408)
 metadata/model = &"art/2"
 metadata/box = AABB(1840, 860, 2406, 140, 80, 4)
@@ -2375,7 +2375,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_103" type="Marker3D" parent="." unique_id=761610131]
+[node name="prop_a_103" type="Marker3D" parent="." unique_id=1390826926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2407.5, 872, 2030)
 metadata/model = &"clock"
 metadata/box = AABB(2405, 850, 2008, 5, 44, 44)
@@ -2383,21 +2383,21 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_104" type="Marker3D" parent="." unique_id=1013482403]
+[node name="prop_a_104" type="Marker3D" parent="." unique_id=52227332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1450, 780, 1670)
 metadata/model = &"plant_pot"
 metadata/box = AABB(1450, 780, 1670, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_a_105" type="Marker3D" parent="." unique_id=151588676]
+[node name="prop_a_105" type="Marker3D" parent="." unique_id=2068750142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1450, 785, 1540)
 metadata/model = &"books"
 metadata/box = AABB(1439, 780, 1525, 22, 10, 30)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_a_106" type="Marker3D" parent="." unique_id=103050684]
+[node name="prop_a_106" type="Marker3D" parent="." unique_id=1892637476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1415, 865, 1580)
 metadata/model = &"wall_mirror"
 metadata/box = AABB(1410, 790, 1540, 10, 150, 80)
@@ -2405,63 +2405,63 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_a_107" type="Marker3D" parent="." unique_id=872691710]
+[node name="prop_a_107" type="Marker3D" parent="." unique_id=2055679449]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1745, 300, 328)
 metadata/model = &"planter_pot"
 metadata/box = AABB(1745, 300, 328, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_108" type="Marker3D" parent="." unique_id=1926382164]
+[node name="prop_a_108" type="Marker3D" parent="." unique_id=1590081050]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1745, 318, 328)
 metadata/model = &"shrub_potted"
 metadata/box = AABB(1745, 318, 328, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_109" type="Marker3D" parent="." unique_id=698946553]
+[node name="prop_a_109" type="Marker3D" parent="." unique_id=300290959]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2075, 300, 328)
 metadata/model = &"planter_pot"
 metadata/box = AABB(2075, 300, 328, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_110" type="Marker3D" parent="." unique_id=1087568735]
+[node name="prop_a_110" type="Marker3D" parent="." unique_id=1237581865]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2075, 318, 328)
 metadata/model = &"shrub_potted"
 metadata/box = AABB(2075, 318, 328, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_111" type="Marker3D" parent="." unique_id=1398544800]
+[node name="prop_a_111" type="Marker3D" parent="." unique_id=1416255827]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 700, 300, 322)
 metadata/model = &"shrub"
 metadata/box = AABB(700, 300, 322, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_112" type="Marker3D" parent="." unique_id=1982705720]
+[node name="prop_a_112" type="Marker3D" parent="." unique_id=734572752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1150, 300, 322)
 metadata/model = &"shrub"
 metadata/box = AABB(1150, 300, 322, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_113" type="Marker3D" parent="." unique_id=2078423659]
+[node name="prop_a_113" type="Marker3D" parent="." unique_id=1830755151]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1600, 300, 322)
 metadata/model = &"shrub"
 metadata/box = AABB(1600, 300, 322, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_114" type="Marker3D" parent="." unique_id=650712713]
+[node name="prop_a_114" type="Marker3D" parent="." unique_id=1939557235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2250, 300, 322)
 metadata/model = &"shrub"
 metadata/box = AABB(2250, 300, 322, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_a_115" type="Marker3D" parent="." unique_id=1135941812]
+[node name="prop_a_115" type="Marker3D" parent="." unique_id=289310867]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2950, 360, 1510)
 metadata/model = &"yard_table"
 metadata/box = AABB(2850, 300, 1450, 200, 120, 120)
@@ -2469,7 +2469,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/family = &"team_a"
 
-[node name="prop_a_116" type="Marker3D" parent="." unique_id=1584214726]
+[node name="prop_a_116" type="Marker3D" parent="." unique_id=359475913]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 570, 415, 3340)
 metadata/model = &"yard_shed"
 metadata/box = AABB(450, 300, 3250, 240, 230, 180)
@@ -2477,7 +2477,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/family = &"team_a"
 
-[node name="prop_a_117" type="Marker3D" parent="." unique_id=1643160343]
+[node name="prop_a_117" type="Marker3D" parent="." unique_id=984317140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2710, 360, 180)
 metadata/model = &"yard_bin"
 metadata/box = AABB(2650, 300, 120, 120, 120, 120)
@@ -2485,63 +2485,63 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/family = &"team_a"
 
-[node name="prop_a_118" type="Marker3D" parent="." unique_id=929055913]
+[node name="prop_a_118" type="Marker3D" parent="." unique_id=1502367476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 303, 865)
 metadata/model = &"patio"
 metadata/box = AABB(-50, 300, 390, 400, 6, 950)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_119" type="Marker3D" parent="." unique_id=1786804784]
+[node name="prop_a_119" type="Marker3D" parent="." unique_id=297885043]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 317, 306, 489)
 metadata/model = &"patio_bench"
 metadata/box = AABB(317, 306, 489, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_120" type="Marker3D" parent="." unique_id=921027141]
+[node name="prop_a_120" type="Marker3D" parent="." unique_id=510547176]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 480, 970)
 metadata/model = &"balcony"
 metadata/box = AABB(200, 300, 700, 150, 360, 540)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_121" type="Marker3D" parent="." unique_id=595085488]
+[node name="prop_a_121" type="Marker3D" parent="." unique_id=2124304751]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 712.5, 702)
 metadata/model = &"railing"
 metadata/box = AABB(200, 660, 700, 150, 105, 4)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_122" type="Marker3D" parent="." unique_id=250293031]
+[node name="prop_a_122" type="Marker3D" parent="." unique_id=477421792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 202, 712.5, 1148)
 metadata/model = &"railing"
 metadata/box = AABB(200, 660, 1060, 4, 105, 176)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_123" type="Marker3D" parent="." unique_id=1946574523]
+[node name="prop_a_123" type="Marker3D" parent="." unique_id=273766738]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 712.5, 1238)
 metadata/model = &"railing"
 metadata/box = AABB(200, 660, 1236, 150, 105, 4)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_a_124" type="Marker3D" parent="." unique_id=2127417495]
+[node name="prop_a_124" type="Marker3D" parent="." unique_id=192724824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 286, 720, 1148)
 metadata/model = &"patio_set"
 metadata/box = AABB(238, 660, 1064, 96, 120, 168)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_a_125" type="Marker3D" parent="." unique_id=1086777326]
+[node name="prop_a_125" type="Marker3D" parent="." unique_id=275557964]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 316, 660, 1030)
 metadata/model = &"balcony_plant"
 metadata/box = AABB(316, 660, 1030, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_126" type="Marker3D" parent="." unique_id=220946744]
+[node name="prop_a_126" type="Marker3D" parent="." unique_id=528945157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 332.3, 850, 727)
 metadata/model = &"wall_lantern"
 metadata/box = AABB(332.3, 850, 727, 0, 0, 0)
@@ -2549,110 +2549,110 @@ metadata/yaw_deg = 270.0
 metadata/fit = false
 metadata/wall = true
 
-[node name="prop_a_127" type="Marker3D" parent="." unique_id=529091696]
+[node name="prop_a_127" type="Marker3D" parent="." unique_id=1658925197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 324, 770)
 metadata/model = &"bed_shrub"
 metadata/box = AABB(275, 324, 770, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_128" type="Marker3D" parent="." unique_id=2096177862]
+[node name="prop_a_128" type="Marker3D" parent="." unique_id=1213863354]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 324, 910)
 metadata/model = &"bed_sorrel"
 metadata/box = AABB(275, 324, 910, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_129" type="Marker3D" parent="." unique_id=608613818]
+[node name="prop_a_129" type="Marker3D" parent="." unique_id=2014688776]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 324, 1040)
 metadata/model = &"bed_shrub"
 metadata/box = AABB(275, 324, 1040, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_a_130" type="Marker3D" parent="." unique_id=1326863130]
+[node name="prop_a_130" type="Marker3D" parent="." unique_id=1347867849]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 324, 1150)
 metadata/model = &"bed_sorrel"
 metadata/box = AABB(275, 324, 1150, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="doorway_a_0" type="Marker3D" parent="." unique_id=1255782757]
+[node name="doorway_a_0" type="Marker3D" parent="." unique_id=1597866185]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 420, 1575)
 metadata/box = AABB(350, 300, 1455, 30, 240, 240)
 metadata/kind = &"window"
 
-[node name="doorway_a_1" type="Marker3D" parent="." unique_id=1725488301]
+[node name="doorway_a_1" type="Marker3D" parent="." unique_id=1580672077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 420, 1910)
 metadata/box = AABB(2410, 300, 1790, 30, 240, 240)
 metadata/kind = &"outer"
 
-[node name="doorway_a_2" type="Marker3D" parent="." unique_id=1782858404]
+[node name="doorway_a_2" type="Marker3D" parent="." unique_id=580481373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2425, 420, 1215)
 metadata/box = AABB(2410, 300, 1095, 30, 240, 240)
 metadata/kind = &"window"
 
-[node name="doorway_a_3" type="Marker3D" parent="." unique_id=976165929]
+[node name="doorway_a_3" type="Marker3D" parent="." unique_id=1101807831]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 420, 365)
 metadata/box = AABB(1790, 300, 350, 240, 240, 30)
 metadata/kind = &"front"
 
-[node name="doorway_a_4" type="Marker3D" parent="." unique_id=778307796]
+[node name="doorway_a_4" type="Marker3D" parent="." unique_id=876503320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 420, 2425)
 metadata/box = AABB(760, 300, 2410, 240, 240, 30)
 metadata/kind = &"outer"
 
-[node name="doorway_a_5" type="Marker3D" parent="." unique_id=1420733614]
+[node name="doorway_a_5" type="Marker3D" parent="." unique_id=986681214]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 420, 1910)
 metadata/box = AABB(1380, 300, 1790, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_a_6" type="Marker3D" parent="." unique_id=106617449]
+[node name="doorway_a_6" type="Marker3D" parent="." unique_id=700249983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 420, 1395)
 metadata/box = AABB(1790, 300, 1380, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="doorway_a_7" type="Marker3D" parent="." unique_id=151167760]
+[node name="doorway_a_7" type="Marker3D" parent="." unique_id=1114344463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 420, 880)
 metadata/box = AABB(1380, 300, 760, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_a_8" type="Marker3D" parent="." unique_id=480733265]
+[node name="doorway_a_8" type="Marker3D" parent="." unique_id=1714700972]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 420, 1395)
 metadata/box = AABB(760, 300, 1380, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="doorway_a_9" type="Marker3D" parent="." unique_id=736650786]
+[node name="doorway_a_9" type="Marker3D" parent="." unique_id=1695853644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 365, 780, 880)
 metadata/box = AABB(350, 660, 760, 30, 240, 240)
 metadata/kind = &"window"
 
-[node name="doorway_a_10" type="Marker3D" parent="." unique_id=1442748465]
+[node name="doorway_a_10" type="Marker3D" parent="." unique_id=1057223718]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 780, 2425)
 metadata/box = AABB(760, 660, 2410, 240, 240, 30)
 metadata/kind = &"outer"
 
-[node name="doorway_a_11" type="Marker3D" parent="." unique_id=768911302]
+[node name="doorway_a_11" type="Marker3D" parent="." unique_id=402677495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 780, 1910)
 metadata/box = AABB(1380, 660, 1790, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_a_12" type="Marker3D" parent="." unique_id=1372603237]
+[node name="doorway_a_12" type="Marker3D" parent="." unique_id=468308275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 780, 1395)
 metadata/box = AABB(1790, 660, 1380, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="doorway_a_13" type="Marker3D" parent="." unique_id=1289383192]
+[node name="doorway_a_13" type="Marker3D" parent="." unique_id=1082626998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1395, 780, 880)
 metadata/box = AABB(1380, 660, 760, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_a_14" type="Marker3D" parent="." unique_id=384345583]
+[node name="doorway_a_14" type="Marker3D" parent="." unique_id=1323561122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 780, 1395)
 metadata/box = AABB(760, 660, 1380, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="zone_front_hall_a" type="MeshInstance3D" parent="." unique_id=182067040]
+[node name="zone_front_hall_a" type="MeshInstance3D" parent="." unique_id=821486618]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 480, 880)
 mesh = SubResource("BoxMesh_raorw")
 script = ExtResource("1_d6sr5")
@@ -2661,7 +2661,7 @@ role = 1
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_kitchen_a" type="MeshInstance3D" parent="." unique_id=2114167869]
+[node name="zone_kitchen_a" type="MeshInstance3D" parent="." unique_id=2043486407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 480, 1910)
 mesh = SubResource("BoxMesh_pwggg")
 script = ExtResource("1_d6sr5")
@@ -2670,7 +2670,7 @@ role = 1
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_back_hall_a" type="MeshInstance3D" parent="." unique_id=1740296101]
+[node name="zone_back_hall_a" type="MeshInstance3D" parent="." unique_id=1943238438]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 480, 1910)
 mesh = SubResource("BoxMesh_tu76t")
 script = ExtResource("1_d6sr5")
@@ -2679,7 +2679,7 @@ role = 1
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_jail_a" type="MeshInstance3D" parent="." unique_id=937598042]
+[node name="zone_jail_a" type="MeshInstance3D" parent="." unique_id=893413581]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 480, 880)
 mesh = SubResource("BoxMesh_7v2pc")
 script = ExtResource("1_d6sr5")
@@ -2688,7 +2688,7 @@ role = 3
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_landing_a_a" type="MeshInstance3D" parent="." unique_id=1634770774]
+[node name="zone_landing_a_a" type="MeshInstance3D" parent="." unique_id=1671004264]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 840, 880)
 mesh = SubResource("BoxMesh_r5l2w")
 script = ExtResource("1_d6sr5")
@@ -2697,7 +2697,7 @@ role = 1
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_bedroom_a" type="MeshInstance3D" parent="." unique_id=1627672720]
+[node name="zone_bedroom_a" type="MeshInstance3D" parent="." unique_id=1083090817]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1910, 840, 1910)
 mesh = SubResource("BoxMesh_ghuxu")
 script = ExtResource("1_d6sr5")
@@ -2706,7 +2706,7 @@ role = 2
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_landing_b_a" type="MeshInstance3D" parent="." unique_id=1311456110]
+[node name="zone_landing_b_a" type="MeshInstance3D" parent="." unique_id=1589117764]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 840, 1910)
 mesh = SubResource("BoxMesh_n0ms2")
 script = ExtResource("1_d6sr5")
@@ -2715,7 +2715,7 @@ role = 1
 owner_team = &"team_a"
 priority = 1
 
-[node name="zone_study_a" type="MeshInstance3D" parent="." unique_id=1904968732]
+[node name="zone_study_a" type="MeshInstance3D" parent="." unique_id=601158945]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 880, 840, 880)
 mesh = SubResource("BoxMesh_8ecg0")
 script = ExtResource("1_d6sr5")
@@ -2724,836 +2724,836 @@ role = 2
 owner_team = &"team_a"
 priority = 1
 
-[node name="spawn_team_a_0" type="Marker3D" parent="." unique_id=2034434027]
+[node name="spawn_team_a_0" type="Marker3D" parent="." unique_id=1498584443]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 650, 320, 200)
 
-[node name="spawn_team_a_1" type="Marker3D" parent="." unique_id=1591795421]
+[node name="spawn_team_a_1" type="Marker3D" parent="." unique_id=1564987631]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 900, 320, 200)
 
-[node name="spawn_team_a_2" type="Marker3D" parent="." unique_id=1105194035]
+[node name="spawn_team_a_2" type="Marker3D" parent="." unique_id=62938588]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1150, 320, 200)
 
-[node name="spawn_team_a_3" type="Marker3D" parent="." unique_id=209855535]
+[node name="spawn_team_a_3" type="Marker3D" parent="." unique_id=1955516718]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1400, 320, 200)
 
-[node name="cash_team_a_0" type="Marker3D" parent="." unique_id=475198175]
+[node name="cash_team_a_0" type="Marker3D" parent="." unique_id=34101580]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1660, 680, 1910)
 
-[node name="cash_team_a_1" type="Marker3D" parent="." unique_id=1997259582]
+[node name="cash_team_a_1" type="Marker3D" parent="." unique_id=506002385]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2060, 680, 1910)
 
-[node name="cash_team_a_2" type="Marker3D" parent="." unique_id=787989532]
+[node name="cash_team_a_2" type="Marker3D" parent="." unique_id=781382683]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 630, 680, 880)
 
-[node name="cash_team_a_3" type="Marker3D" parent="." unique_id=2040290464]
+[node name="cash_team_a_3" type="Marker3D" parent="." unique_id=348013653]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1030, 680, 880)
 
-[node name="blocker_156" type="MeshInstance3D" parent="." unique_id=123990686]
+[node name="blocker_156" type="MeshInstance3D" parent="." unique_id=838940371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 460, 2817.5)
 mesh = SubResource("BoxMesh_2m868")
 
-[node name="blocker_157" type="MeshInstance3D" parent="." unique_id=871882645]
+[node name="blocker_157" type="MeshInstance3D" parent="." unique_id=1729175215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 580, 2145)
 mesh = SubResource("BoxMesh_ixt4d")
 
-[node name="blocker_158" type="MeshInstance3D" parent="." unique_id=372015866]
+[node name="blocker_158" type="MeshInstance3D" parent="." unique_id=46532745]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 460, 1652.5)
 mesh = SubResource("BoxMesh_rs5l1")
 
-[node name="blocker_159" type="MeshInstance3D" parent="." unique_id=1800680426]
+[node name="blocker_159" type="MeshInstance3D" parent="." unique_id=1098725772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 460, 2997.5)
 mesh = SubResource("BoxMesh_jw4jr")
 
-[node name="blocker_160" type="MeshInstance3D" parent="." unique_id=1655827199]
+[node name="blocker_160" type="MeshInstance3D" parent="." unique_id=845686789]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 580, 2505)
 mesh = SubResource("BoxMesh_l4t5e")
 
-[node name="blocker_161" type="MeshInstance3D" parent="." unique_id=510610591]
+[node name="blocker_161" type="MeshInstance3D" parent="." unique_id=1820487139]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 460, 2157.5)
 mesh = SubResource("BoxMesh_12rax")
 
-[node name="blocker_162" type="MeshInstance3D" parent="." unique_id=1199677065]
+[node name="blocker_162" type="MeshInstance3D" parent="." unique_id=1519067014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 580, 1810)
 mesh = SubResource("BoxMesh_7qyet")
 
-[node name="blocker_163" type="MeshInstance3D" parent="." unique_id=951180471]
+[node name="blocker_163" type="MeshInstance3D" parent="." unique_id=216767372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 460, 1485)
 mesh = SubResource("BoxMesh_6ctpi")
 
-[node name="blocker_164" type="MeshInstance3D" parent="." unique_id=1582253690]
+[node name="blocker_164" type="MeshInstance3D" parent="." unique_id=2045695025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6195, 460, 3355)
 mesh = SubResource("BoxMesh_knk5n")
 
-[node name="blocker_165" type="MeshInstance3D" parent="." unique_id=885010854]
+[node name="blocker_165" type="MeshInstance3D" parent="." unique_id=84390243]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 580, 3355)
 mesh = SubResource("BoxMesh_0otpy")
 
-[node name="blocker_166" type="MeshInstance3D" parent="." unique_id=1825578054]
+[node name="blocker_166" type="MeshInstance3D" parent="." unique_id=265691195]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5060, 460, 3355)
 mesh = SubResource("BoxMesh_fffjt")
 
-[node name="blocker_167" type="MeshInstance3D" parent="." unique_id=1642950501]
+[node name="blocker_167" type="MeshInstance3D" parent="." unique_id=842949919]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6710, 460, 1295)
 mesh = SubResource("BoxMesh_hjeqa")
 
-[node name="blocker_168" type="MeshInstance3D" parent="." unique_id=423857602]
+[node name="blocker_168" type="MeshInstance3D" parent="." unique_id=2033863952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 580, 1295)
 mesh = SubResource("BoxMesh_uoe2k")
 
-[node name="blocker_169" type="MeshInstance3D" parent="." unique_id=1629142074]
+[node name="blocker_169" type="MeshInstance3D" parent="." unique_id=1344960188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5575, 460, 1295)
 mesh = SubResource("BoxMesh_6xjax")
 
-[node name="blocker_170" type="MeshInstance3D" parent="." unique_id=1745495329]
+[node name="blocker_170" type="MeshInstance3D" parent="." unique_id=1674385844]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 460, 3150)
 mesh = SubResource("BoxMesh_lxfhj")
 
-[node name="blocker_171" type="MeshInstance3D" parent="." unique_id=1142776593]
+[node name="blocker_171" type="MeshInstance3D" parent="." unique_id=1953377089]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 580, 2840)
 mesh = SubResource("BoxMesh_qrqyi")
 
-[node name="blocker_172" type="MeshInstance3D" parent="." unique_id=1874679962]
+[node name="blocker_172" type="MeshInstance3D" parent="." unique_id=372633975]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 460, 2325)
 mesh = SubResource("BoxMesh_g8d4w")
 
-[node name="blocker_173" type="MeshInstance3D" parent="." unique_id=1227299866]
+[node name="blocker_173" type="MeshInstance3D" parent="." unique_id=1193688891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 580, 1810)
 mesh = SubResource("BoxMesh_kh5jt")
 
-[node name="blocker_174" type="MeshInstance3D" parent="." unique_id=1093624684]
+[node name="blocker_174" type="MeshInstance3D" parent="." unique_id=862103041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 460, 1500)
 mesh = SubResource("BoxMesh_ci8ti")
 
-[node name="blocker_175" type="MeshInstance3D" parent="." unique_id=2145134168]
+[node name="blocker_175" type="MeshInstance3D" parent="." unique_id=1721111059]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6710, 460, 2325)
 mesh = SubResource("BoxMesh_eg6i4")
 
-[node name="blocker_176" type="MeshInstance3D" parent="." unique_id=944055717]
+[node name="blocker_176" type="MeshInstance3D" parent="." unique_id=1750347695]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 580, 2325)
 mesh = SubResource("BoxMesh_dc0j6")
 
-[node name="blocker_177" type="MeshInstance3D" parent="." unique_id=323232077]
+[node name="blocker_177" type="MeshInstance3D" parent="." unique_id=1448902314]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 460, 2325)
 mesh = SubResource("BoxMesh_yj1bw")
 
-[node name="blocker_178" type="MeshInstance3D" parent="." unique_id=967315218]
+[node name="blocker_178" type="MeshInstance3D" parent="." unique_id=771466401]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 580, 2325)
 mesh = SubResource("BoxMesh_t7dwc")
 
-[node name="blocker_179" type="MeshInstance3D" parent="." unique_id=1918385218]
+[node name="blocker_179" type="MeshInstance3D" parent="." unique_id=1193612829]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5060, 460, 2325)
 mesh = SubResource("BoxMesh_u8ubw")
 
-[node name="blocker_180" type="MeshInstance3D" parent="." unique_id=1120301958]
+[node name="blocker_180" type="MeshInstance3D" parent="." unique_id=883365383]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 820, 3165)
 mesh = SubResource("BoxMesh_2qhfd")
 
-[node name="blocker_181" type="MeshInstance3D" parent="." unique_id=573833073]
+[node name="blocker_181" type="MeshInstance3D" parent="." unique_id=738708949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 940, 2840)
 mesh = SubResource("BoxMesh_dbj1d")
 
-[node name="blocker_182" type="MeshInstance3D" parent="." unique_id=568158668]
+[node name="blocker_182" type="MeshInstance3D" parent="." unique_id=796014916]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 820, 2000)
 mesh = SubResource("BoxMesh_nrhtt")
 
-[node name="blocker_183" type="MeshInstance3D" parent="." unique_id=1861028600]
+[node name="blocker_183" type="MeshInstance3D" parent="." unique_id=389718646]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 820, 2325)
 mesh = SubResource("BoxMesh_ccrl1")
 
-[node name="blocker_184" type="MeshInstance3D" parent="." unique_id=1042284746]
+[node name="blocker_184" type="MeshInstance3D" parent="." unique_id=828542628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 820, 3355)
 mesh = SubResource("BoxMesh_rva40")
 
-[node name="blocker_185" type="MeshInstance3D" parent="." unique_id=1614054625]
+[node name="blocker_185" type="MeshInstance3D" parent="." unique_id=1699890319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6710, 820, 1295)
 mesh = SubResource("BoxMesh_rkxvo")
 
-[node name="blocker_186" type="MeshInstance3D" parent="." unique_id=1553998666]
+[node name="blocker_186" type="MeshInstance3D" parent="." unique_id=1037891807]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 940, 1295)
 mesh = SubResource("BoxMesh_84tcj")
 
-[node name="blocker_187" type="MeshInstance3D" parent="." unique_id=1262173219]
+[node name="blocker_187" type="MeshInstance3D" parent="." unique_id=1279454211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5575, 820, 1295)
 mesh = SubResource("BoxMesh_axejv")
 
-[node name="blocker_188" type="MeshInstance3D" parent="." unique_id=1829342077]
+[node name="blocker_188" type="MeshInstance3D" parent="." unique_id=717788549]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 820, 3150)
 mesh = SubResource("BoxMesh_mf5du")
 
-[node name="blocker_189" type="MeshInstance3D" parent="." unique_id=1367998623]
+[node name="blocker_189" type="MeshInstance3D" parent="." unique_id=1452240316]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 940, 2840)
 mesh = SubResource("BoxMesh_ifeuf")
 
-[node name="blocker_190" type="MeshInstance3D" parent="." unique_id=1890740156]
+[node name="blocker_190" type="MeshInstance3D" parent="." unique_id=1661955555]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 820, 2325)
 mesh = SubResource("BoxMesh_cbtwq")
 
-[node name="blocker_191" type="MeshInstance3D" parent="." unique_id=1132206425]
+[node name="blocker_191" type="MeshInstance3D" parent="." unique_id=61675096]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 940, 1810)
 mesh = SubResource("BoxMesh_wcvxc")
 
-[node name="blocker_192" type="MeshInstance3D" parent="." unique_id=908879219]
+[node name="blocker_192" type="MeshInstance3D" parent="." unique_id=1120668283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 820, 1500)
 mesh = SubResource("BoxMesh_pp1bx")
 
-[node name="blocker_193" type="MeshInstance3D" parent="." unique_id=1412895181]
+[node name="blocker_193" type="MeshInstance3D" parent="." unique_id=1164009308]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6710, 820, 2325)
 mesh = SubResource("BoxMesh_qb2qo")
 
-[node name="blocker_194" type="MeshInstance3D" parent="." unique_id=732516785]
+[node name="blocker_194" type="MeshInstance3D" parent="." unique_id=944550971]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 940, 2325)
 mesh = SubResource("BoxMesh_kc2sw")
 
-[node name="blocker_195" type="MeshInstance3D" parent="." unique_id=698977512]
+[node name="blocker_195" type="MeshInstance3D" parent="." unique_id=511647247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 820, 2325)
 mesh = SubResource("BoxMesh_m40l7")
 
-[node name="blocker_196" type="MeshInstance3D" parent="." unique_id=1852500191]
+[node name="blocker_196" type="MeshInstance3D" parent="." unique_id=85514819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 940, 2325)
 mesh = SubResource("BoxMesh_m0mr6")
 
-[node name="blocker_197" type="MeshInstance3D" parent="." unique_id=2138029298]
+[node name="blocker_197" type="MeshInstance3D" parent="." unique_id=1342343944]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5060, 820, 2325)
 mesh = SubResource("BoxMesh_7xxwl")
 
-[node name="blocker_198" type="MeshInstance3D" parent="." unique_id=610972115]
+[node name="blocker_198" type="MeshInstance3D" parent="." unique_id=119356732]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 640, 3350)
 mesh = SubResource("BoxMesh_6l3d6")
 
-[node name="blocker_199" type="MeshInstance3D" parent="." unique_id=1617432578]
+[node name="blocker_199" type="MeshInstance3D" parent="." unique_id=515445264]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 640, 2972)
 mesh = SubResource("BoxMesh_2fiwg")
 
-[node name="blocker_200" type="MeshInstance3D" parent="." unique_id=1437342666]
+[node name="blocker_200" type="MeshInstance3D" parent="." unique_id=2506070]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 640, 2972)
 mesh = SubResource("BoxMesh_ekc3w")
 
-[node name="blocker_201" type="MeshInstance3D" parent="." unique_id=1507876192]
+[node name="blocker_201" type="MeshInstance3D" parent="." unique_id=27973215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 640, 2325)
 mesh = SubResource("BoxMesh_8i5ux")
 
-[node name="blocker_202" type="MeshInstance3D" parent="." unique_id=1990446379]
+[node name="blocker_202" type="MeshInstance3D" parent="." unique_id=508056731]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 640, 1678)
 mesh = SubResource("BoxMesh_rbej0")
 
-[node name="blocker_203" type="MeshInstance3D" parent="." unique_id=1362250547]
+[node name="blocker_203" type="MeshInstance3D" parent="." unique_id=2101107320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5720, 640, 1678)
 mesh = SubResource("BoxMesh_fge5r")
 
-[node name="blocker_204" type="MeshInstance3D" parent="." unique_id=1708378391]
+[node name="blocker_204" type="MeshInstance3D" parent="." unique_id=2067500121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 640, 1300)
 mesh = SubResource("BoxMesh_lw040")
 
-[node name="blocker_205" type="MeshInstance3D" parent="." unique_id=14278388]
+[node name="blocker_205" type="MeshInstance3D" parent="." unique_id=525336873]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 1000, 2325)
 mesh = SubResource("BoxMesh_w22xe")
 
-[node name="blocker_206" type="MeshInstance3D" parent="." unique_id=871998340]
+[node name="blocker_206" type="MeshInstance3D" parent="." unique_id=331407343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 315, 3166)
 mesh = SubResource("BoxMesh_l7ie6")
 
-[node name="blocker_207" type="MeshInstance3D" parent="." unique_id=348197639]
+[node name="blocker_207" type="MeshInstance3D" parent="." unique_id=612882756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 345, 3118)
 mesh = SubResource("BoxMesh_jd40i")
 
-[node name="blocker_208" type="MeshInstance3D" parent="." unique_id=1085215480]
+[node name="blocker_208" type="MeshInstance3D" parent="." unique_id=1020513573]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 315, 3118)
 mesh = SubResource("BoxMesh_tc5lg")
 
-[node name="blocker_209" type="MeshInstance3D" parent="." unique_id=968378716]
+[node name="blocker_209" type="MeshInstance3D" parent="." unique_id=1981831767]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 375, 3070)
 mesh = SubResource("BoxMesh_evppq")
 
-[node name="blocker_210" type="MeshInstance3D" parent="." unique_id=1415401413]
+[node name="blocker_210" type="MeshInstance3D" parent="." unique_id=1170530748]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 330, 3070)
 mesh = SubResource("BoxMesh_kj0c3")
 
-[node name="blocker_211" type="MeshInstance3D" parent="." unique_id=1188023283]
+[node name="blocker_211" type="MeshInstance3D" parent="." unique_id=2082530275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 405, 3022)
 mesh = SubResource("BoxMesh_65wyk")
 
-[node name="blocker_212" type="MeshInstance3D" parent="." unique_id=1576809267]
+[node name="blocker_212" type="MeshInstance3D" parent="." unique_id=997495048]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 345, 3022)
 mesh = SubResource("BoxMesh_4v5jr")
 
-[node name="blocker_213" type="MeshInstance3D" parent="." unique_id=1835564792]
+[node name="blocker_213" type="MeshInstance3D" parent="." unique_id=1953429948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 435, 2974)
 mesh = SubResource("BoxMesh_fibbi")
 
-[node name="blocker_214" type="MeshInstance3D" parent="." unique_id=925470983]
+[node name="blocker_214" type="MeshInstance3D" parent="." unique_id=1656159382]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 360, 2974)
 mesh = SubResource("BoxMesh_1jrwu")
 
-[node name="blocker_215" type="MeshInstance3D" parent="." unique_id=1435031996]
+[node name="blocker_215" type="MeshInstance3D" parent="." unique_id=1809822779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 465, 2926)
 mesh = SubResource("BoxMesh_cvj1b")
 
-[node name="blocker_216" type="MeshInstance3D" parent="." unique_id=1731893453]
+[node name="blocker_216" type="MeshInstance3D" parent="." unique_id=1955177821]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 375, 2926)
 mesh = SubResource("BoxMesh_f5xmq")
 
-[node name="blocker_217" type="MeshInstance3D" parent="." unique_id=1701783083]
+[node name="blocker_217" type="MeshInstance3D" parent="." unique_id=1104859174]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 495, 2878)
 mesh = SubResource("BoxMesh_tcqji")
 
-[node name="blocker_218" type="MeshInstance3D" parent="." unique_id=886889815]
+[node name="blocker_218" type="MeshInstance3D" parent="." unique_id=76135189]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 390, 2878)
 mesh = SubResource("BoxMesh_b4vj1")
 
-[node name="blocker_219" type="MeshInstance3D" parent="." unique_id=2066383599]
+[node name="blocker_219" type="MeshInstance3D" parent="." unique_id=1992661005]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 525, 2830)
 mesh = SubResource("BoxMesh_rckad")
 
-[node name="blocker_220" type="MeshInstance3D" parent="." unique_id=544743066]
+[node name="blocker_220" type="MeshInstance3D" parent="." unique_id=63542648]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 405, 2830)
 mesh = SubResource("BoxMesh_1v8db")
 
-[node name="blocker_221" type="MeshInstance3D" parent="." unique_id=267021446]
+[node name="blocker_221" type="MeshInstance3D" parent="." unique_id=669068682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 555, 2782)
 mesh = SubResource("BoxMesh_cft4v")
 
-[node name="blocker_222" type="MeshInstance3D" parent="." unique_id=1571490144]
+[node name="blocker_222" type="MeshInstance3D" parent="." unique_id=214874200]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 420, 2782)
 mesh = SubResource("BoxMesh_usvpt")
 
-[node name="blocker_223" type="MeshInstance3D" parent="." unique_id=542908851]
+[node name="blocker_223" type="MeshInstance3D" parent="." unique_id=599961038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 585, 2734)
 mesh = SubResource("BoxMesh_as70q")
 
-[node name="blocker_224" type="MeshInstance3D" parent="." unique_id=1530585287]
+[node name="blocker_224" type="MeshInstance3D" parent="." unique_id=116138686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 435, 2734)
 mesh = SubResource("BoxMesh_282cs")
 
-[node name="blocker_225" type="MeshInstance3D" parent="." unique_id=2077533092]
+[node name="blocker_225" type="MeshInstance3D" parent="." unique_id=1187070859]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 615, 2686)
 mesh = SubResource("BoxMesh_ym1gr")
 
-[node name="blocker_226" type="MeshInstance3D" parent="." unique_id=2138404449]
+[node name="blocker_226" type="MeshInstance3D" parent="." unique_id=476115345]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 450, 2686)
 mesh = SubResource("BoxMesh_2r0h7")
 
-[node name="blocker_227" type="MeshInstance3D" parent="." unique_id=304762722]
+[node name="blocker_227" type="MeshInstance3D" parent="." unique_id=119628256]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 645, 2638)
 mesh = SubResource("BoxMesh_2vmyi")
 
-[node name="blocker_228" type="MeshInstance3D" parent="." unique_id=1518943774]
+[node name="blocker_228" type="MeshInstance3D" parent="." unique_id=683793669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5010, 465, 2638)
 mesh = SubResource("BoxMesh_eoa3k")
 
-[node name="blocker_229" type="MeshInstance3D" parent="." unique_id=1737046303]
+[node name="blocker_229" type="MeshInstance3D" parent="." unique_id=684904524]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 315, 1484)
 mesh = SubResource("BoxMesh_mbxc3")
 
-[node name="blocker_230" type="MeshInstance3D" parent="." unique_id=1244462461]
+[node name="blocker_230" type="MeshInstance3D" parent="." unique_id=662139420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 345, 1532)
 mesh = SubResource("BoxMesh_7rx75")
 
-[node name="blocker_231" type="MeshInstance3D" parent="." unique_id=892997037]
+[node name="blocker_231" type="MeshInstance3D" parent="." unique_id=1478041965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 315, 1532)
 mesh = SubResource("BoxMesh_8wb02")
 
-[node name="blocker_232" type="MeshInstance3D" parent="." unique_id=1616326371]
+[node name="blocker_232" type="MeshInstance3D" parent="." unique_id=163304407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 375, 1580)
 mesh = SubResource("BoxMesh_aj8hs")
 
-[node name="blocker_233" type="MeshInstance3D" parent="." unique_id=1006267793]
+[node name="blocker_233" type="MeshInstance3D" parent="." unique_id=1553874180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 330, 1580)
 mesh = SubResource("BoxMesh_nw21g")
 
-[node name="blocker_234" type="MeshInstance3D" parent="." unique_id=1835830122]
+[node name="blocker_234" type="MeshInstance3D" parent="." unique_id=1071316903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 405, 1628)
 mesh = SubResource("BoxMesh_a3y10")
 
-[node name="blocker_235" type="MeshInstance3D" parent="." unique_id=2126888634]
+[node name="blocker_235" type="MeshInstance3D" parent="." unique_id=1214514242]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 345, 1628)
 mesh = SubResource("BoxMesh_g4u1i")
 
-[node name="blocker_236" type="MeshInstance3D" parent="." unique_id=456887111]
+[node name="blocker_236" type="MeshInstance3D" parent="." unique_id=970184184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 435, 1676)
 mesh = SubResource("BoxMesh_idxyn")
 
-[node name="blocker_237" type="MeshInstance3D" parent="." unique_id=2070711785]
+[node name="blocker_237" type="MeshInstance3D" parent="." unique_id=1125834599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 360, 1676)
 mesh = SubResource("BoxMesh_we4d5")
 
-[node name="blocker_238" type="MeshInstance3D" parent="." unique_id=18604450]
+[node name="blocker_238" type="MeshInstance3D" parent="." unique_id=1713241945]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 465, 1724)
 mesh = SubResource("BoxMesh_gjtdj")
 
-[node name="blocker_239" type="MeshInstance3D" parent="." unique_id=1541435132]
+[node name="blocker_239" type="MeshInstance3D" parent="." unique_id=339739063]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 375, 1724)
 mesh = SubResource("BoxMesh_8phwh")
 
-[node name="blocker_240" type="MeshInstance3D" parent="." unique_id=854823460]
+[node name="blocker_240" type="MeshInstance3D" parent="." unique_id=894374365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 495, 1772)
 mesh = SubResource("BoxMesh_fhx38")
 
-[node name="blocker_241" type="MeshInstance3D" parent="." unique_id=1710918752]
+[node name="blocker_241" type="MeshInstance3D" parent="." unique_id=1699787208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 390, 1772)
 mesh = SubResource("BoxMesh_i25y5")
 
-[node name="blocker_242" type="MeshInstance3D" parent="." unique_id=324931462]
+[node name="blocker_242" type="MeshInstance3D" parent="." unique_id=2143955405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 525, 1820)
 mesh = SubResource("BoxMesh_fb8gp")
 
-[node name="blocker_243" type="MeshInstance3D" parent="." unique_id=1978309770]
+[node name="blocker_243" type="MeshInstance3D" parent="." unique_id=2080658337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 405, 1820)
 mesh = SubResource("BoxMesh_eounf")
 
-[node name="blocker_244" type="MeshInstance3D" parent="." unique_id=1505264803]
+[node name="blocker_244" type="MeshInstance3D" parent="." unique_id=1420949925]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 555, 1868)
 mesh = SubResource("BoxMesh_y205u")
 
-[node name="blocker_245" type="MeshInstance3D" parent="." unique_id=1874438905]
+[node name="blocker_245" type="MeshInstance3D" parent="." unique_id=1980191939]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 420, 1868)
 mesh = SubResource("BoxMesh_6qrj5")
 
-[node name="blocker_246" type="MeshInstance3D" parent="." unique_id=247105967]
+[node name="blocker_246" type="MeshInstance3D" parent="." unique_id=714318291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 585, 1916)
 mesh = SubResource("BoxMesh_745bm")
 
-[node name="blocker_247" type="MeshInstance3D" parent="." unique_id=1825091621]
+[node name="blocker_247" type="MeshInstance3D" parent="." unique_id=2074108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 435, 1916)
 mesh = SubResource("BoxMesh_1l8yq")
 
-[node name="blocker_248" type="MeshInstance3D" parent="." unique_id=1406231932]
+[node name="blocker_248" type="MeshInstance3D" parent="." unique_id=414573469]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 615, 1964)
 mesh = SubResource("BoxMesh_dxojl")
 
-[node name="blocker_249" type="MeshInstance3D" parent="." unique_id=1938314737]
+[node name="blocker_249" type="MeshInstance3D" parent="." unique_id=1356953819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 450, 1964)
 mesh = SubResource("BoxMesh_3lpij")
 
-[node name="blocker_250" type="MeshInstance3D" parent="." unique_id=1080143530]
+[node name="blocker_250" type="MeshInstance3D" parent="." unique_id=1959985400]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 645, 2012)
 mesh = SubResource("BoxMesh_vgpap")
 
-[node name="blocker_251" type="MeshInstance3D" parent="." unique_id=1784784081]
+[node name="blocker_251" type="MeshInstance3D" parent="." unique_id=1306904947]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6760, 465, 2012)
 mesh = SubResource("BoxMesh_04ngu")
 
-[node name="blocker_252" type="MeshInstance3D" parent="." unique_id=1300421613]
+[node name="blocker_252" type="MeshInstance3D" parent="." unique_id=1297062305]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 640, 1140)
 mesh = SubResource("BoxMesh_31anh")
 
-[node name="blocker_253" type="MeshInstance3D" parent="." unique_id=1643088655]
+[node name="blocker_253" type="MeshInstance3D" parent="." unique_id=759815318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5698, 315, 1140)
 mesh = SubResource("BoxMesh_jii6e")
 
-[node name="blocker_254" type="MeshInstance3D" parent="." unique_id=1601789187]
+[node name="blocker_254" type="MeshInstance3D" parent="." unique_id=1787769442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5746, 345, 1140)
 mesh = SubResource("BoxMesh_mbwqd")
 
-[node name="blocker_255" type="MeshInstance3D" parent="." unique_id=1231560004]
+[node name="blocker_255" type="MeshInstance3D" parent="." unique_id=2010185409]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5746, 315, 1140)
 mesh = SubResource("BoxMesh_mhu1c")
 
-[node name="blocker_256" type="MeshInstance3D" parent="." unique_id=700704574]
+[node name="blocker_256" type="MeshInstance3D" parent="." unique_id=1392914796]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5794, 375, 1140)
 mesh = SubResource("BoxMesh_8xu45")
 
-[node name="blocker_257" type="MeshInstance3D" parent="." unique_id=614253900]
+[node name="blocker_257" type="MeshInstance3D" parent="." unique_id=843923099]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5794, 330, 1140)
 mesh = SubResource("BoxMesh_ywt68")
 
-[node name="blocker_258" type="MeshInstance3D" parent="." unique_id=658089831]
+[node name="blocker_258" type="MeshInstance3D" parent="." unique_id=1515648893]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5842, 405, 1140)
 mesh = SubResource("BoxMesh_oe7yk")
 
-[node name="blocker_259" type="MeshInstance3D" parent="." unique_id=1842850045]
+[node name="blocker_259" type="MeshInstance3D" parent="." unique_id=1058804624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5842, 345, 1140)
 mesh = SubResource("BoxMesh_uc5lf")
 
-[node name="blocker_260" type="MeshInstance3D" parent="." unique_id=985390703]
+[node name="blocker_260" type="MeshInstance3D" parent="." unique_id=931190907]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5890, 435, 1140)
 mesh = SubResource("BoxMesh_nrrg6")
 
-[node name="blocker_261" type="MeshInstance3D" parent="." unique_id=1215909995]
+[node name="blocker_261" type="MeshInstance3D" parent="." unique_id=1285666972]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5890, 360, 1140)
 mesh = SubResource("BoxMesh_qvs6x")
 
-[node name="blocker_262" type="MeshInstance3D" parent="." unique_id=753736133]
+[node name="blocker_262" type="MeshInstance3D" parent="." unique_id=1844046160]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5938, 465, 1140)
 mesh = SubResource("BoxMesh_ss4ss")
 
-[node name="blocker_263" type="MeshInstance3D" parent="." unique_id=1569433220]
+[node name="blocker_263" type="MeshInstance3D" parent="." unique_id=1764101752]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5938, 375, 1140)
 mesh = SubResource("BoxMesh_jcdk2")
 
-[node name="blocker_264" type="MeshInstance3D" parent="." unique_id=85246530]
+[node name="blocker_264" type="MeshInstance3D" parent="." unique_id=1047259258]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5986, 495, 1140)
 mesh = SubResource("BoxMesh_r5kp8")
 
-[node name="blocker_265" type="MeshInstance3D" parent="." unique_id=1766959216]
+[node name="blocker_265" type="MeshInstance3D" parent="." unique_id=272503895]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5986, 390, 1140)
 mesh = SubResource("BoxMesh_uwp0w")
 
-[node name="blocker_266" type="MeshInstance3D" parent="." unique_id=1409526722]
+[node name="blocker_266" type="MeshInstance3D" parent="." unique_id=110882492]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6034, 525, 1140)
 mesh = SubResource("BoxMesh_b1p0l")
 
-[node name="blocker_267" type="MeshInstance3D" parent="." unique_id=777124083]
+[node name="blocker_267" type="MeshInstance3D" parent="." unique_id=1713824883]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6034, 405, 1140)
 mesh = SubResource("BoxMesh_ely45")
 
-[node name="blocker_268" type="MeshInstance3D" parent="." unique_id=949558163]
+[node name="blocker_268" type="MeshInstance3D" parent="." unique_id=675720849]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6082, 555, 1140)
 mesh = SubResource("BoxMesh_br4ck")
 
-[node name="blocker_269" type="MeshInstance3D" parent="." unique_id=1811987003]
+[node name="blocker_269" type="MeshInstance3D" parent="." unique_id=493791369]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6082, 420, 1140)
 mesh = SubResource("BoxMesh_2c70q")
 
-[node name="blocker_270" type="MeshInstance3D" parent="." unique_id=324748924]
+[node name="blocker_270" type="MeshInstance3D" parent="." unique_id=19089863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6130, 585, 1140)
 mesh = SubResource("BoxMesh_7j6g7")
 
-[node name="blocker_271" type="MeshInstance3D" parent="." unique_id=1582175687]
+[node name="blocker_271" type="MeshInstance3D" parent="." unique_id=169140071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6130, 435, 1140)
 mesh = SubResource("BoxMesh_a6nkh")
 
-[node name="blocker_272" type="MeshInstance3D" parent="." unique_id=1431290207]
+[node name="blocker_272" type="MeshInstance3D" parent="." unique_id=1376550417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6178, 615, 1140)
 mesh = SubResource("BoxMesh_14cvm")
 
-[node name="blocker_273" type="MeshInstance3D" parent="." unique_id=746673338]
+[node name="blocker_273" type="MeshInstance3D" parent="." unique_id=1216703406]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6178, 450, 1140)
 mesh = SubResource("BoxMesh_kr4cq")
 
-[node name="blocker_274" type="MeshInstance3D" parent="." unique_id=1978556339]
+[node name="blocker_274" type="MeshInstance3D" parent="." unique_id=434427459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6226, 645, 1140)
 mesh = SubResource("BoxMesh_u0pa4")
 
-[node name="blocker_275" type="MeshInstance3D" parent="." unique_id=236222397]
+[node name="blocker_275" type="MeshInstance3D" parent="." unique_id=1238540664]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6226, 465, 1140)
 mesh = SubResource("BoxMesh_odpu5")
 
-[node name="blocker_furniture_276" type="MeshInstance3D" parent="." unique_id=1271647250]
+[node name="blocker_furniture_276" type="MeshInstance3D" parent="." unique_id=129053574]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5810, 415, 1370)
 mesh = SubResource("BoxMesh_opawx")
 
-[node name="blocker_furniture_277" type="MeshInstance3D" parent="." unique_id=1390206907]
+[node name="blocker_furniture_277" type="MeshInstance3D" parent="." unique_id=676988404]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5310, 360, 1360)
 mesh = SubResource("BoxMesh_n1vsh")
 
-[node name="blocker_furniture_278" type="MeshInstance3D" parent="." unique_id=1397333686]
+[node name="blocker_furniture_278" type="MeshInstance3D" parent="." unique_id=919202142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4920, 360, 1530)
 mesh = SubResource("BoxMesh_6rle0")
 
-[node name="blocker_furniture_279" type="MeshInstance3D" parent="." unique_id=1090986361]
+[node name="blocker_furniture_279" type="MeshInstance3D" parent="." unique_id=1930610789]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 360, 1610)
 mesh = SubResource("BoxMesh_jwhg2")
 
-[node name="blocker_furniture_280" type="MeshInstance3D" parent="." unique_id=1244965134]
+[node name="blocker_furniture_280" type="MeshInstance3D" parent="." unique_id=1247638176]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5090, 360, 2120)
 mesh = SubResource("BoxMesh_7ryqh")
 
-[node name="blocker_furniture_281" type="MeshInstance3D" parent="." unique_id=1934676341]
+[node name="blocker_furniture_281" type="MeshInstance3D" parent="." unique_id=982148063]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5730, 360, 3305)
 mesh = SubResource("BoxMesh_jwvbr")
 
-[node name="blocker_furniture_282" type="MeshInstance3D" parent="." unique_id=875617704]
+[node name="blocker_furniture_282" type="MeshInstance3D" parent="." unique_id=1919797157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5840, 405, 2370)
 mesh = SubResource("BoxMesh_piygm")
 
-[node name="blocker_furniture_283" type="MeshInstance3D" parent="." unique_id=859528679]
+[node name="blocker_furniture_283" type="MeshInstance3D" parent="." unique_id=468071888]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 360, 1345)
 mesh = SubResource("BoxMesh_gl2ty")
 
-[node name="blocker_furniture_284" type="MeshInstance3D" parent="." unique_id=1198582557]
+[node name="blocker_furniture_284" type="MeshInstance3D" parent="." unique_id=1397677340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6020, 415, 2275)
 mesh = SubResource("BoxMesh_0ty7f")
 
-[node name="blocker_furniture_285" type="MeshInstance3D" parent="." unique_id=2081643989]
+[node name="blocker_furniture_285" type="MeshInstance3D" parent="." unique_id=1550791951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6845, 360, 3190)
 mesh = SubResource("BoxMesh_bm8g1")
 
-[node name="blocker_furniture_286" type="MeshInstance3D" parent="." unique_id=169458500]
+[node name="blocker_furniture_286" type="MeshInstance3D" parent="." unique_id=1065139812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6020, 415, 3305)
 mesh = SubResource("BoxMesh_l07j0")
 
-[node name="blocker_furniture_287" type="MeshInstance3D" parent="." unique_id=1426302724]
+[node name="blocker_furniture_287" type="MeshInstance3D" parent="." unique_id=300162356]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6525, 410, 2840)
 mesh = SubResource("BoxMesh_bkgw1")
 
-[node name="blocker_furniture_288" type="MeshInstance3D" parent="." unique_id=1930366470]
+[node name="blocker_furniture_288" type="MeshInstance3D" parent="." unique_id=1752760156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6275, 410, 2935)
 mesh = SubResource("BoxMesh_jg146")
 
-[node name="blocker_furniture_289" type="MeshInstance3D" parent="." unique_id=354268922]
+[node name="blocker_furniture_289" type="MeshInstance3D" parent="." unique_id=905148394]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6275, 410, 2745)
 mesh = SubResource("BoxMesh_f2u5w")
 
-[node name="blocker_furniture_290" type="MeshInstance3D" parent="." unique_id=1121489723]
+[node name="blocker_furniture_290" type="MeshInstance3D" parent="." unique_id=368037261]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 410, 2965)
 mesh = SubResource("BoxMesh_st7s2")
 
-[node name="blocker_furniture_291" type="MeshInstance3D" parent="." unique_id=1471177351]
+[node name="blocker_furniture_291" type="MeshInstance3D" parent="." unique_id=730304274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 410, 2715)
 mesh = SubResource("BoxMesh_713pv")
 
-[node name="blocker_furniture_292" type="MeshInstance3D" parent="." unique_id=332508782]
+[node name="blocker_furniture_292" type="MeshInstance3D" parent="." unique_id=1904827699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5750, 775, 3305)
 mesh = SubResource("BoxMesh_liaeo")
 
-[node name="blocker_furniture_293" type="MeshInstance3D" parent="." unique_id=362911609]
+[node name="blocker_furniture_293" type="MeshInstance3D" parent="." unique_id=1816745562]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 720, 1460)
 mesh = SubResource("BoxMesh_0rjxu")
 
-[node name="blocker_furniture_294" type="MeshInstance3D" parent="." unique_id=1222321597]
+[node name="blocker_furniture_294" type="MeshInstance3D" parent="." unique_id=1271334519]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4905, 775, 2120)
 mesh = SubResource("BoxMesh_g2363")
 
-[node name="blocker_furniture_295" type="MeshInstance3D" parent="." unique_id=1056615689]
+[node name="blocker_furniture_295" type="MeshInstance3D" parent="." unique_id=311206204]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5830, 720, 2140)
 mesh = SubResource("BoxMesh_fl7k0")
 
-[node name="blocker_furniture_296" type="MeshInstance3D" parent="." unique_id=1699445175]
+[node name="blocker_furniture_296" type="MeshInstance3D" parent="." unique_id=1388161707]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4940, 720, 1365)
 mesh = SubResource("BoxMesh_abuox")
 
-[node name="blocker_furniture_297" type="MeshInstance3D" parent="." unique_id=588398714]
+[node name="blocker_furniture_297" type="MeshInstance3D" parent="." unique_id=263386981]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 720, 3285)
 mesh = SubResource("BoxMesh_u4qd4")
 
-[node name="blocker_furniture_298" type="MeshInstance3D" parent="." unique_id=992345108]
+[node name="blocker_furniture_298" type="MeshInstance3D" parent="." unique_id=1702488539]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6740, 775, 2375)
 mesh = SubResource("BoxMesh_cnx1t")
 
-[node name="blocker_furniture_299" type="MeshInstance3D" parent="." unique_id=1427330805]
+[node name="blocker_furniture_299" type="MeshInstance3D" parent="." unique_id=2024138072]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5970, 720, 3285)
 mesh = SubResource("BoxMesh_kcuq1")
 
-[node name="blocker_furniture_300" type="MeshInstance3D" parent="." unique_id=648772011]
+[node name="blocker_furniture_300" type="MeshInstance3D" parent="." unique_id=1623988396]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 720, 1345)
 mesh = SubResource("BoxMesh_7aocf")
 
-[node name="blocker_furniture_301" type="MeshInstance3D" parent="." unique_id=1987072795]
+[node name="blocker_furniture_301" type="MeshInstance3D" parent="." unique_id=1273065297]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4330, 360, 2210)
 mesh = SubResource("BoxMesh_6ag2g")
 
-[node name="blocker_furniture_302" type="MeshInstance3D" parent="." unique_id=1576437431]
+[node name="blocker_furniture_302" type="MeshInstance3D" parent="." unique_id=1725748571]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6710, 415, 380)
 mesh = SubResource("BoxMesh_i008e")
 
-[node name="blocker_furniture_303" type="MeshInstance3D" parent="." unique_id=2124806474]
+[node name="blocker_furniture_303" type="MeshInstance3D" parent="." unique_id=1687497527]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4570, 360, 3540)
 mesh = SubResource("BoxMesh_t5s66")
 
-[node name="blocker_furniture_304" type="MeshInstance3D" parent="." unique_id=1843929758]
+[node name="blocker_furniture_304" type="MeshInstance3D" parent="." unique_id=1191395665]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6963, 360, 3231)
 mesh = SubResource("BoxMesh_p10d4")
 
-[node name="blocker_furniture_305" type="MeshInstance3D" parent="." unique_id=654348114]
+[node name="blocker_furniture_305" type="MeshInstance3D" parent="." unique_id=2110406662]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 480, 2750)
 mesh = SubResource("BoxMesh_wwjv6")
 
-[node name="blocker_furniture_306" type="MeshInstance3D" parent="." unique_id=1652547182]
+[node name="blocker_furniture_306" type="MeshInstance3D" parent="." unique_id=633551237]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 835, 3018)
 mesh = SubResource("BoxMesh_dflav")
 
-[node name="blocker_furniture_307" type="MeshInstance3D" parent="." unique_id=242117689]
+[node name="blocker_furniture_307" type="MeshInstance3D" parent="." unique_id=351273585]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7078, 835, 2572)
 mesh = SubResource("BoxMesh_nlh3x")
 
-[node name="blocker_furniture_308" type="MeshInstance3D" parent="." unique_id=1587172154]
+[node name="blocker_furniture_308" type="MeshInstance3D" parent="." unique_id=467266068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 835, 2482)
 mesh = SubResource("BoxMesh_swsst")
 
-[node name="blocker_furniture_309" type="MeshInstance3D" parent="." unique_id=1835392953]
+[node name="blocker_furniture_309" type="MeshInstance3D" parent="." unique_id=177288384]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7003, 720, 2572)
 mesh = SubResource("BoxMesh_dkhqh")
 
-[node name="prop_b_0" type="Marker3D" parent="." unique_id=1831298945]
+[node name="prop_b_0" type="Marker3D" parent="." unique_id=1189062625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5810, 415, 1370)
 metadata/model = &"fridge"
 metadata/box = AABB(5750, 300, 1310, 120, 230, 120)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_1" type="Marker3D" parent="." unique_id=861793523]
+[node name="prop_b_1" type="Marker3D" parent="." unique_id=901615754]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5676.667, 360, 1360)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(5603.3335, 300, 1310, 146.66667, 120, 100)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_2" type="Marker3D" parent="." unique_id=1908641826]
+[node name="prop_b_2" type="Marker3D" parent="." unique_id=2026595982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5530, 360, 1360)
 metadata/model = &"kitchen_sink"
 metadata/box = AABB(5456.6665, 300, 1310, 146.66667, 120, 100)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_3" type="Marker3D" parent="." unique_id=2070296058]
+[node name="prop_b_3" type="Marker3D" parent="." unique_id=402394926]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5383.3335, 360, 1360)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(5310, 300, 1310, 146.66667, 120, 100)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_4" type="Marker3D" parent="." unique_id=1741316427]
+[node name="prop_b_4" type="Marker3D" parent="." unique_id=1621495716]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5236.667, 360, 1360)
 metadata/model = &"kitchen_stove"
 metadata/box = AABB(5163.3335, 300, 1310, 146.66667, 120, 100)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_5" type="Marker3D" parent="." unique_id=1304149298]
+[node name="prop_b_5" type="Marker3D" parent="." unique_id=1622426229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5090, 360, 1360)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(5016.6665, 300, 1310, 146.66667, 120, 100)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_6" type="Marker3D" parent="." unique_id=257663947]
+[node name="prop_b_6" type="Marker3D" parent="." unique_id=1222729597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4943.3335, 360, 1360)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(4870, 300, 1310, 146.66667, 120, 100)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_7" type="Marker3D" parent="." unique_id=149738901]
+[node name="prop_b_7" type="Marker3D" parent="." unique_id=97037013]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4920, 360, 1590)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(4870, 300, 1530, 100, 120, 120)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_8" type="Marker3D" parent="." unique_id=1575735753]
+[node name="prop_b_8" type="Marker3D" parent="." unique_id=267549155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4920, 360, 1470)
 metadata/model = &"kitchen_counter"
 metadata/box = AABB(4870, 300, 1410, 100, 120, 120)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_9" type="Marker3D" parent="." unique_id=199413262]
+[node name="prop_b_9" type="Marker3D" parent="." unique_id=1202862353]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5440, 360, 1610)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(5370, 300, 1550, 140, 120, 120)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_10" type="Marker3D" parent="." unique_id=17211098]
+[node name="prop_b_10" type="Marker3D" parent="." unique_id=42649472]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5300, 360, 1610)
 metadata/model = &"kitchen_drawers"
 metadata/box = AABB(5230, 300, 1550, 140, 120, 120)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_11" type="Marker3D" parent="." unique_id=1328727488]
+[node name="prop_b_11" type="Marker3D" parent="." unique_id=1508207557]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5090, 360, 2120)
 metadata/model = &"dining_table"
 metadata/box = AABB(4990, 300, 2050, 200, 120, 140)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_12" type="Marker3D" parent="." unique_id=2123704857]
+[node name="prop_b_12" type="Marker3D" parent="." unique_id=729031109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5140, 300, 2221.8)
 metadata/model = &"dining_chair"
 metadata/box = AABB(5140, 300, 2221.8, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_13" type="Marker3D" parent="." unique_id=1481830199]
+[node name="prop_b_13" type="Marker3D" parent="." unique_id=24915609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5140, 300, 2018.2)
 metadata/model = &"dining_chair"
 metadata/box = AABB(5140, 300, 2018.2, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_14" type="Marker3D" parent="." unique_id=581286307]
+[node name="prop_b_14" type="Marker3D" parent="." unique_id=539882030]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5040, 300, 2221.8)
 metadata/model = &"dining_chair"
 metadata/box = AABB(5040, 300, 2221.8, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_15" type="Marker3D" parent="." unique_id=665327814]
+[node name="prop_b_15" type="Marker3D" parent="." unique_id=466552769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5040, 300, 2018.2)
 metadata/model = &"dining_chair"
 metadata/box = AABB(5040, 300, 2018.2, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_16" type="Marker3D" parent="." unique_id=426553962]
+[node name="prop_b_16" type="Marker3D" parent="." unique_id=1952568746]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5080, 420, 1360)
 metadata/model = &"microwave"
 metadata/box = AABB(5080, 420, 1360, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_17" type="Marker3D" parent="." unique_id=1585763432]
+[node name="prop_b_17" type="Marker3D" parent="." unique_id=198002493]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5670, 420, 1360)
 metadata/model = &"toaster"
 metadata/box = AABB(5670, 420, 1360, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_18" type="Marker3D" parent="." unique_id=1315931585]
+[node name="prop_b_18" type="Marker3D" parent="." unique_id=241860802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5290, 420, 1610)
 metadata/model = &"plant_pot"
 metadata/box = AABB(5290, 420, 1610, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_19" type="Marker3D" parent="." unique_id=1278995739]
+[node name="prop_b_19" type="Marker3D" parent="." unique_id=1442400397]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5730, 360, 3305)
 metadata/model = &"console"
 metadata/box = AABB(5590, 300, 3270, 280, 120, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_20" type="Marker3D" parent="." unique_id=1247630616]
+[node name="prop_b_20" type="Marker3D" parent="." unique_id=1755536140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5840, 405, 2370)
 metadata/model = &"coat_stand"
 metadata/box = AABB(5810, 300, 2340, 60, 210, 60)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_21" type="Marker3D" parent="." unique_id=945735232]
+[node name="prop_b_21" type="Marker3D" parent="." unique_id=1279169631]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 300, 3290)
 metadata/model = &"doormat"
 metadata/box = AABB(5370, 300, 3290, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_22" type="Marker3D" parent="." unique_id=1486022351]
+[node name="prop_b_22" type="Marker3D" parent="." unique_id=413022132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5800, 420, 3305)
 metadata/model = &"table_lamp"
 metadata/box = AABB(5800, 420, 3305, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_23" type="Marker3D" parent="." unique_id=1069125817]
+[node name="prop_b_23" type="Marker3D" parent="." unique_id=313618959]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 360, 1345)
 metadata/model = &"tv_stand"
 metadata/box = AABB(5900, 300, 1310, 300, 120, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_24" type="Marker3D" parent="." unique_id=1374136600]
+[node name="prop_b_24" type="Marker3D" parent="." unique_id=594264245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 420, 1345)
 metadata/model = &"screen"
 metadata/box = AABB(6050, 420, 1345, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_25" type="Marker3D" parent="." unique_id=164407217]
+[node name="prop_b_25" type="Marker3D" parent="." unique_id=1440081204]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6020, 415, 2275)
 metadata/model = &"display_shelves"
 metadata/box = AABB(5900, 300, 2240, 240, 230, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_26" type="Marker3D" parent="." unique_id=1429976958]
+[node name="prop_b_26" type="Marker3D" parent="." unique_id=118741706]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 300, 1360)
 metadata/model = &"doormat"
 metadata/box = AABB(6400, 300, 1360, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_27" type="Marker3D" parent="." unique_id=2031848906]
+[node name="prop_b_27" type="Marker3D" parent="." unique_id=2027636003]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5906.3, 485, 1510)
 metadata/model = &"coat_rack"
 metadata/box = AABB(5906.3, 485, 1510, 0, 0, 0)
@@ -3561,196 +3561,196 @@ metadata/yaw_deg = 90.0
 metadata/fit = false
 metadata/wall = true
 
-[node name="prop_b_28" type="Marker3D" parent="." unique_id=1412672005]
+[node name="prop_b_28" type="Marker3D" parent="." unique_id=753091238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6845, 358, 3113.5)
 metadata/model = &"washer"
 metadata/box = AABB(6790, 300, 3073.5, 110, 116, 80)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_29" type="Marker3D" parent="." unique_id=367657008]
+[node name="prop_b_29" type="Marker3D" parent="." unique_id=1029648819]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6845, 358, 3201.5)
 metadata/model = &"dryer"
 metadata/box = AABB(6790, 300, 3156.5, 110, 116, 90)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_30" type="Marker3D" parent="." unique_id=256000411]
+[node name="prop_b_30" type="Marker3D" parent="." unique_id=183814187]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6845, 360, 3190)
 metadata/model = &"worktop"
 metadata/box = AABB(6790, 300, 3070, 110, 120, 240)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_31" type="Marker3D" parent="." unique_id=1983494588]
+[node name="prop_b_31" type="Marker3D" parent="." unique_id=2064900731]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6080.75, 415, 3305)
 metadata/model = &"shelf_open"
 metadata/box = AABB(6021.5, 300, 3270, 118.5, 230, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_32" type="Marker3D" parent="." unique_id=935190811]
+[node name="prop_b_32" type="Marker3D" parent="." unique_id=516033113]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5959.25, 415, 3305)
 metadata/model = &"storage_cabinet"
 metadata/box = AABB(5900, 300, 3270, 118.5, 230, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_33" type="Marker3D" parent="." unique_id=584814826]
+[node name="prop_b_33" type="Marker3D" parent="." unique_id=746674130]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 410, 2840)
 metadata/model = &"jail_pen"
 metadata/box = AABB(6270, 300, 2710, 260, 220, 260)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_34" type="Marker3D" parent="." unique_id=164004410]
+[node name="prop_b_34" type="Marker3D" parent="." unique_id=2145658616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5750, 775, 3305)
 metadata/model = &"bookcase_low"
 metadata/box = AABB(5630, 660, 3270, 240, 230, 70)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_35" type="Marker3D" parent="." unique_id=1793677807]
+[node name="prop_b_35" type="Marker3D" parent="." unique_id=1188937112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 720, 1460)
 metadata/model = &"bed_double"
 metadata/box = AABB(5250, 660, 1310, 240, 120, 300)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_36" type="Marker3D" parent="." unique_id=1684838380]
+[node name="prop_b_36" type="Marker3D" parent="." unique_id=1998731856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4905, 775, 2120)
 metadata/model = &"wardrobe"
 metadata/box = AABB(4870, 660, 2022.5, 70, 230, 195)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_37" type="Marker3D" parent="." unique_id=2133907198]
+[node name="prop_b_37" type="Marker3D" parent="." unique_id=1050380405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5830, 720, 2140)
 metadata/model = &"chest_sifonyer"
 metadata/box = AABB(5790, 660, 2010, 80, 120, 260)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_38" type="Marker3D" parent="." unique_id=654860003]
+[node name="prop_b_38" type="Marker3D" parent="." unique_id=1458198772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4940, 720, 1365)
 metadata/model = &"safe"
 metadata/box = AABB(4870, 660, 1310, 140, 120, 110)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_39" type="Marker3D" parent="." unique_id=1317169680]
+[node name="prop_b_39" type="Marker3D" parent="." unique_id=384158306]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5513.5, 660, 1326.5)
 metadata/model = &"nightstand"
 metadata/box = AABB(5513.5, 660, 1326.5, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_40" type="Marker3D" parent="." unique_id=1844476507]
+[node name="prop_b_40" type="Marker3D" parent="." unique_id=165676068]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5513.5, 714, 1328)
 metadata/model = &"table_lamp"
 metadata/box = AABB(5513.5, 714, 1328, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_41" type="Marker3D" parent="." unique_id=707531829]
+[node name="prop_b_41" type="Marker3D" parent="." unique_id=1209860309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5226.5, 660, 1326.5)
 metadata/model = &"nightstand"
 metadata/box = AABB(5226.5, 660, 1326.5, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_42" type="Marker3D" parent="." unique_id=1654558882]
+[node name="prop_b_42" type="Marker3D" parent="." unique_id=740927158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5226.5, 714, 1328)
 metadata/model = &"table_lamp"
 metadata/box = AABB(5226.5, 714, 1328, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_43" type="Marker3D" parent="." unique_id=1883481926]
+[node name="prop_b_43" type="Marker3D" parent="." unique_id=1662988014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6515, 720, 3285)
 metadata/model = &"desk"
 metadata/box = AABB(6400, 660, 3230, 230, 120, 110)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_44" type="Marker3D" parent="." unique_id=1552656625]
+[node name="prop_b_44" type="Marker3D" parent="." unique_id=794284362]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6285, 720, 3285)
 metadata/model = &"desk"
 metadata/box = AABB(6170, 660, 3230, 230, 120, 110)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_45" type="Marker3D" parent="." unique_id=1031749448]
+[node name="prop_b_45" type="Marker3D" parent="." unique_id=2144292183]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6820.75, 775, 2375)
 metadata/model = &"bookcase_tall"
 metadata/box = AABB(6741.5, 660, 2340, 158.5, 230, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_46" type="Marker3D" parent="." unique_id=2066873456]
+[node name="prop_b_46" type="Marker3D" parent="." unique_id=1947155814]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6659.25, 775, 2375)
 metadata/model = &"bookcase_low"
 metadata/box = AABB(6580, 660, 2340, 158.5, 230, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_47" type="Marker3D" parent="." unique_id=608325811]
+[node name="prop_b_47" type="Marker3D" parent="." unique_id=1460635156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5970, 720, 3285)
 metadata/model = &"safe"
 metadata/box = AABB(5900, 660, 3230, 140, 120, 110)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_48" type="Marker3D" parent="." unique_id=1064789953]
+[node name="prop_b_48" type="Marker3D" parent="." unique_id=452404840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6285, 780, 3300)
 metadata/model = &"computer"
 metadata/box = AABB(6285, 780, 3300, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_49" type="Marker3D" parent="." unique_id=470436905]
+[node name="prop_b_49" type="Marker3D" parent="." unique_id=594886628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6285, 660, 3268)
 metadata/model = &"office_chair"
 metadata/box = AABB(6285, 660, 3268, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_50" type="Marker3D" parent="." unique_id=1127888253]
+[node name="prop_b_50" type="Marker3D" parent="." unique_id=834846639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6570, 780, 3307.45)
 metadata/model = &"desk_lamp"
 metadata/box = AABB(6570, 780, 3307.45, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_51" type="Marker3D" parent="." unique_id=2113735718]
+[node name="prop_b_51" type="Marker3D" parent="." unique_id=1289963285]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6460, 780.5, 3278)
 metadata/model = &"papers"
 metadata/box = AABB(6436, 780, 3256, 48, 1, 44)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_52" type="Marker3D" parent="." unique_id=669432773]
+[node name="prop_b_52" type="Marker3D" parent="." unique_id=1203394736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 720, 1345)
 metadata/model = &"chest_dakota"
 metadata/box = AABB(5900, 660, 1310, 300, 120, 70)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_53" type="Marker3D" parent="." unique_id=1562816470]
+[node name="prop_b_53" type="Marker3D" parent="." unique_id=1095191456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6150, 780, 1345)
 metadata/model = &"table_lamp"
 metadata/box = AABB(6150, 780, 1345, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_54" type="Marker3D" parent="." unique_id=2097593982]
+[node name="prop_b_54" type="Marker3D" parent="." unique_id=216232300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5955, 780, 1345)
 metadata/model = &"plant_pot"
 metadata/box = AABB(5955, 780, 1345, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_55" type="Marker3D" parent="." unique_id=300676166]
+[node name="prop_b_55" type="Marker3D" parent="." unique_id=1276652563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6886, 520, 2610)
 metadata/model = &"shelf/laundry"
 metadata/box = AABB(6872, 500, 2500, 28, 40, 220)
@@ -3758,28 +3758,28 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_56" type="Marker3D" parent="." unique_id=1047740944]
+[node name="prop_b_56" type="Marker3D" parent="." unique_id=140588571]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6845, 420, 3201.5)
 metadata/model = &"laundry_basket"
 metadata/box = AABB(6845, 420, 3201.5, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_b_57" type="Marker3D" parent="." unique_id=827076600]
+[node name="prop_b_57" type="Marker3D" parent="." unique_id=448390560]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6020, 560, 3305)
 metadata/model = &"boxes"
 metadata/box = AABB(5960, 530, 3275, 120, 60, 60)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_58" type="Marker3D" parent="." unique_id=154459937]
+[node name="prop_b_58" type="Marker3D" parent="." unique_id=803220548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6745, 301, 3190)
 metadata/model = &"rug/4"
 metadata/box = AABB(6710, 300, 3115, 70, 2, 150)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_59" type="Marker3D" parent="." unique_id=476705566]
+[node name="prop_b_59" type="Marker3D" parent="." unique_id=1585235038]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6898, 505, 3190)
 metadata/model = &"art/4"
 metadata/box = AABB(6896, 450, 3145, 4, 110, 90)
@@ -3787,7 +3787,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_60" type="Marker3D" parent="." unique_id=1091586502]
+[node name="prop_b_60" type="Marker3D" parent="." unique_id=972314754]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6480, 522, 3337.5)
 metadata/model = &"clock"
 metadata/box = AABB(6458, 500, 3335, 44, 44, 5)
@@ -3795,14 +3795,14 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_61" type="Marker3D" parent="." unique_id=382998203]
+[node name="prop_b_61" type="Marker3D" parent="." unique_id=762574366]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6140, 301, 2610)
 metadata/model = &"rug/4"
 metadata/box = AABB(6040, 300, 2540, 200, 2, 140)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_62" type="Marker3D" parent="." unique_id=307740875]
+[node name="prop_b_62" type="Marker3D" parent="." unique_id=1004561132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6898, 452.5, 2890)
 metadata/model = &"art/0"
 metadata/box = AABB(6896, 370, 2822.5, 4, 165, 135)
@@ -3810,7 +3810,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_63" type="Marker3D" parent="." unique_id=297268873]
+[node name="prop_b_63" type="Marker3D" parent="." unique_id=1690387173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6640, 450, 3338)
 metadata/model = &"art/2"
 metadata/box = AABB(6565, 380, 3336, 150, 140, 4)
@@ -3818,7 +3818,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_64" type="Marker3D" parent="." unique_id=1820643549]
+[node name="prop_b_64" type="Marker3D" parent="." unique_id=504707833]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5730, 505, 3335)
 metadata/model = &"wall_mirror"
 metadata/box = AABB(5690, 430, 3330, 80, 150, 10)
@@ -3826,7 +3826,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_65" type="Marker3D" parent="." unique_id=930923197]
+[node name="prop_b_65" type="Marker3D" parent="." unique_id=292099311]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4877, 575, 2505)
 metadata/model = &"curtains/sage"
 metadata/box = AABB(4870, 544, 2407, 14, 62, 196)
@@ -3834,35 +3834,35 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_66" type="Marker3D" parent="." unique_id=419961300]
+[node name="prop_b_66" type="Marker3D" parent="." unique_id=828659658]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5540, 300, 3290)
 metadata/model = &"potted_plant"
 metadata/box = AABB(5540, 300, 3290, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_67" type="Marker3D" parent="." unique_id=1753953181]
+[node name="prop_b_67" type="Marker3D" parent="." unique_id=1133308316]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5206.4, 300, 3310)
 metadata/model = &"boot_right"
 metadata/box = AABB(5206.4, 300, 3310, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_68" type="Marker3D" parent="." unique_id=378296515]
+[node name="prop_b_68" type="Marker3D" parent="." unique_id=1274068756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5193.6, 300, 3310)
 metadata/model = &"boot_left"
 metadata/box = AABB(5193.6, 300, 3310, 0, 0, 0)
 metadata/yaw_deg = 180.0
 metadata/fit = false
 
-[node name="prop_b_69" type="Marker3D" parent="." unique_id=526590679]
+[node name="prop_b_69" type="Marker3D" parent="." unique_id=967723157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5510, 301, 2810)
 metadata/model = &"rug/3"
 metadata/box = AABB(5440, 300, 2660, 140, 2, 300)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_70" type="Marker3D" parent="." unique_id=1081484687]
+[node name="prop_b_70" type="Marker3D" parent="." unique_id=1112516200]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4882, 516, 2157)
 metadata/model = &"shelf/jars"
 metadata/box = AABB(4870, 500, 2067, 24, 32, 180)
@@ -3870,7 +3870,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_71" type="Marker3D" parent="." unique_id=848947081]
+[node name="prop_b_71" type="Marker3D" parent="." unique_id=1471604589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4872, 530, 1530)
 metadata/model = &"art/1"
 metadata/box = AABB(4870, 480, 1485, 4, 100, 90)
@@ -3878,7 +3878,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_72" type="Marker3D" parent="." unique_id=2002553548]
+[node name="prop_b_72" type="Marker3D" parent="." unique_id=1983379908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5030, 522, 2307.5)
 metadata/model = &"clock"
 metadata/box = AABB(5008, 500, 2305, 44, 44, 5)
@@ -3886,28 +3886,28 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_73" type="Marker3D" parent="." unique_id=956579859]
+[node name="prop_b_73" type="Marker3D" parent="." unique_id=12850911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 301, 1480)
 metadata/model = &"rug/1"
 metadata/box = AABB(5250, 300, 1450, 240, 2, 60)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_74" type="Marker3D" parent="." unique_id=1014946266]
+[node name="prop_b_74" type="Marker3D" parent="." unique_id=511964813]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5090, 426, 2120)
 metadata/model = &"fruit"
 metadata/box = AABB(5072, 420, 2102, 36, 12, 36)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_75" type="Marker3D" parent="." unique_id=623872047]
+[node name="prop_b_75" type="Marker3D" parent="." unique_id=707488568]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5410, 301, 1930)
 metadata/model = &"rug/2"
 metadata/box = AABB(5290, 300, 1850, 240, 2, 160)
 metadata/yaw_deg = 0.0
 metadata/fit = true
 
-[node name="prop_b_76" type="Marker3D" parent="." unique_id=1079558633]
+[node name="prop_b_76" type="Marker3D" parent="." unique_id=825162046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 540, 1312)
 metadata/model = &"art/5"
 metadata/box = AABB(5290, 480, 1310, 160, 120, 4)
@@ -3915,7 +3915,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_77" type="Marker3D" parent="." unique_id=1608648288]
+[node name="prop_b_77" type="Marker3D" parent="." unique_id=617731368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6893, 575, 2150)
 metadata/model = &"curtains/teal"
 metadata/box = AABB(6886, 544, 2047.5, 14, 62, 205)
@@ -3923,7 +3923,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_78" type="Marker3D" parent="." unique_id=2070709058]
+[node name="prop_b_78" type="Marker3D" parent="." unique_id=1277463482]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 545, 1312)
 metadata/model = &"art/3"
 metadata/box = AABB(5995, 505, 1310, 110, 80, 4)
@@ -3931,35 +3931,35 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_79" type="Marker3D" parent="." unique_id=478080610]
+[node name="prop_b_79" type="Marker3D" parent="." unique_id=1275781680]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6280, 301, 1810)
 metadata/model = &"rug/0"
 metadata/box = AABB(6130, 300, 1740, 300, 2, 140)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_80" type="Marker3D" parent="." unique_id=611081733]
+[node name="prop_b_80" type="Marker3D" parent="." unique_id=1961369214]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6223.5, 300, 1332.5)
 metadata/model = &"floor_lamp"
 metadata/box = AABB(6223.5, 300, 1332.5, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_81" type="Marker3D" parent="." unique_id=1197488559]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6562.7, 300, 1350)
+[node name="prop_b_81" type="Marker3D" parent="." unique_id=129661057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6562.7, 300, 1362)
 metadata/model = &"slipper_right"
-metadata/box = AABB(6562.7, 300, 1350, 0, 0, 0)
+metadata/box = AABB(6562.7, 300, 1362, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_82" type="Marker3D" parent="." unique_id=1877124618]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6577.3, 300, 1350)
+[node name="prop_b_82" type="Marker3D" parent="." unique_id=1670647480]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6577.3, 300, 1362)
 metadata/model = &"slipper_left"
-metadata/box = AABB(6577.3, 300, 1350, 0, 0, 0)
+metadata/box = AABB(6577.3, 300, 1362, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_83" type="Marker3D" parent="." unique_id=2081388227]
+[node name="prop_b_83" type="Marker3D" parent="." unique_id=1498422598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5415, 865, 3338)
 metadata/model = &"art/0"
 metadata/box = AABB(5365, 805, 3336, 100, 120, 4)
@@ -3967,7 +3967,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_84" type="Marker3D" parent="." unique_id=742692311]
+[node name="prop_b_84" type="Marker3D" parent="." unique_id=2097387258]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4872, 865, 2480)
 metadata/model = &"art/1"
 metadata/box = AABB(4870, 810, 2435, 4, 110, 90)
@@ -3975,28 +3975,28 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_85" type="Marker3D" parent="." unique_id=1548156314]
+[node name="prop_b_85" type="Marker3D" parent="." unique_id=810997150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4925, 660, 2385)
 metadata/model = &"potted_plant"
 metadata/box = AABB(4925, 660, 2385, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_86" type="Marker3D" parent="." unique_id=743635278]
+[node name="prop_b_86" type="Marker3D" parent="." unique_id=269808921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5510, 661, 2810)
 metadata/model = &"rug/2"
 metadata/box = AABB(5440, 660, 2660, 140, 2, 300)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_87" type="Marker3D" parent="." unique_id=877065348]
+[node name="prop_b_87" type="Marker3D" parent="." unique_id=596091450]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5350, 661, 3100)
 metadata/model = &"rug/0"
 metadata/box = AABB(5220, 660, 3015, 260, 2, 170)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_88" type="Marker3D" parent="." unique_id=62418908]
+[node name="prop_b_88" type="Marker3D" parent="." unique_id=1590746902]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6050, 885, 1312)
 metadata/model = &"art/5"
 metadata/box = AABB(5995, 840, 1310, 110, 90, 4)
@@ -4004,35 +4004,35 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_89" type="Marker3D" parent="." unique_id=82762162]
+[node name="prop_b_89" type="Marker3D" parent="." unique_id=1322267848]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5945, 660, 2265)
 metadata/model = &"plant_clay_pot"
 metadata/box = AABB(5945, 660, 2265, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_90" type="Marker3D" parent="." unique_id=311232623]
+[node name="prop_b_90" type="Marker3D" parent="." unique_id=797908770]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5945, 692, 2265)
 metadata/model = &"sorrel"
 metadata/box = AABB(5945, 692, 2265, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_91" type="Marker3D" parent="." unique_id=1679321902]
+[node name="prop_b_91" type="Marker3D" parent="." unique_id=253843799]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6230, 661, 2070)
 metadata/model = &"rug/5"
 metadata/box = AABB(6080, 660, 2000, 300, 2, 140)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_92" type="Marker3D" parent="." unique_id=139515768]
+[node name="prop_b_92" type="Marker3D" parent="." unique_id=254886014]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6310, 661, 1670)
 metadata/model = &"rug/1"
 metadata/box = AABB(6180, 660, 1585, 260, 2, 170)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_93" type="Marker3D" parent="." unique_id=474781552]
+[node name="prop_b_93" type="Marker3D" parent="." unique_id=598814131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6898, 810, 1720)
 metadata/model = &"art/4"
 metadata/box = AABB(6896, 735, 1655, 4, 150, 130)
@@ -4040,7 +4040,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_94" type="Marker3D" parent="." unique_id=1838446069]
+[node name="prop_b_94" type="Marker3D" parent="." unique_id=1042350705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5970, 872, 3338.5)
 metadata/model = &"certificate"
 metadata/box = AABB(5908, 825, 3337, 124, 94, 3)
@@ -4049,7 +4049,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_b"
 
-[node name="prop_b_95" type="Marker3D" parent="." unique_id=753709256]
+[node name="prop_b_95" type="Marker3D" parent="." unique_id=1708294547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6030, 661, 3115)
 metadata/model = &"rug/family"
 metadata/box = AABB(5915, 660, 3010, 230, 2, 210)
@@ -4057,7 +4057,7 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/family = &"team_b"
 
-[node name="prop_b_96" type="Marker3D" parent="." unique_id=2012032901]
+[node name="prop_b_96" type="Marker3D" parent="." unique_id=985062203]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6888, 881, 2498)
 metadata/model = &"shelf/trophies"
 metadata/box = AABB(6876, 860, 2413, 24, 42, 170)
@@ -4066,7 +4066,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_b"
 
-[node name="prop_b_97" type="Marker3D" parent="." unique_id=584919973]
+[node name="prop_b_97" type="Marker3D" parent="." unique_id=16721596]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6893, 935, 2840)
 metadata/model = &"curtains/main"
 metadata/box = AABB(6886, 904, 2715, 14, 62, 250)
@@ -4075,7 +4075,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_b"
 
-[node name="prop_b_98" type="Marker3D" parent="." unique_id=1043052951]
+[node name="prop_b_98" type="Marker3D" parent="." unique_id=381326339]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6370, 880, 3338)
 metadata/model = &"art/3"
 metadata/box = AABB(6330, 830, 3336, 80, 100, 4)
@@ -4083,14 +4083,14 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_99" type="Marker3D" parent="." unique_id=687726338]
+[node name="prop_b_99" type="Marker3D" parent="." unique_id=2018917863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6845, 660, 3285)
 metadata/model = &"potted_plant"
 metadata/box = AABB(6845, 660, 3285, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_b_100" type="Marker3D" parent="." unique_id=47275341]
+[node name="prop_b_100" type="Marker3D" parent="." unique_id=1014804535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4940, 895, 1311)
 metadata/model = &"portrait"
 metadata/box = AABB(4884, 830, 1310, 112, 130, 2)
@@ -4099,7 +4099,7 @@ metadata/fit = true
 metadata/wall = true
 metadata/family = &"team_b"
 
-[node name="prop_b_101" type="Marker3D" parent="." unique_id=1644480005]
+[node name="prop_b_101" type="Marker3D" parent="." unique_id=1548585740]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5050, 661, 1540)
 metadata/model = &"rug/family"
 metadata/box = AABB(4890, 660, 1430, 320, 2, 220)
@@ -4107,7 +4107,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/family = &"team_b"
 
-[node name="prop_b_102" type="Marker3D" parent="." unique_id=137976747]
+[node name="prop_b_102" type="Marker3D" parent="." unique_id=917827485]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 900, 1312)
 metadata/model = &"art/2"
 metadata/box = AABB(5300, 860, 1310, 140, 80, 4)
@@ -4115,7 +4115,7 @@ metadata/yaw_deg = 0.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_103" type="Marker3D" parent="." unique_id=1954700195]
+[node name="prop_b_103" type="Marker3D" parent="." unique_id=715985101]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4872.5, 872, 1690)
 metadata/model = &"clock"
 metadata/box = AABB(4870, 850, 1668, 5, 44, 44)
@@ -4123,21 +4123,21 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_104" type="Marker3D" parent="." unique_id=438863143]
+[node name="prop_b_104" type="Marker3D" parent="." unique_id=1816209083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5830, 780, 2050)
 metadata/model = &"plant_pot"
 metadata/box = AABB(5830, 780, 2050, 0, 0, 0)
 metadata/yaw_deg = 270.0
 metadata/fit = false
 
-[node name="prop_b_105" type="Marker3D" parent="." unique_id=528957025]
+[node name="prop_b_105" type="Marker3D" parent="." unique_id=426574573]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5830, 785, 2180)
 metadata/model = &"books"
 metadata/box = AABB(5819, 780, 2165, 22, 10, 30)
 metadata/yaw_deg = 270.0
 metadata/fit = true
 
-[node name="prop_b_106" type="Marker3D" parent="." unique_id=1254470371]
+[node name="prop_b_106" type="Marker3D" parent="." unique_id=919820830]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5865, 865, 2140)
 metadata/model = &"wall_mirror"
 metadata/box = AABB(5860, 790, 2100, 10, 150, 80)
@@ -4145,63 +4145,63 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/wall = true
 
-[node name="prop_b_107" type="Marker3D" parent="." unique_id=632734017]
+[node name="prop_b_107" type="Marker3D" parent="." unique_id=169243202]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5535, 300, 3392)
 metadata/model = &"planter_pot"
 metadata/box = AABB(5535, 300, 3392, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_108" type="Marker3D" parent="." unique_id=209407474]
+[node name="prop_b_108" type="Marker3D" parent="." unique_id=2145210060]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5535, 318, 3392)
 metadata/model = &"shrub_potted"
 metadata/box = AABB(5535, 318, 3392, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_109" type="Marker3D" parent="." unique_id=1311513510]
+[node name="prop_b_109" type="Marker3D" parent="." unique_id=1597661343]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5205, 300, 3392)
 metadata/model = &"planter_pot"
 metadata/box = AABB(5205, 300, 3392, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_110" type="Marker3D" parent="." unique_id=2072759846]
+[node name="prop_b_110" type="Marker3D" parent="." unique_id=1271128687]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5205, 318, 3392)
 metadata/model = &"shrub_potted"
 metadata/box = AABB(5205, 318, 3392, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_111" type="Marker3D" parent="." unique_id=2131571123]
+[node name="prop_b_111" type="Marker3D" parent="." unique_id=1295982180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6580, 300, 3398)
 metadata/model = &"shrub"
 metadata/box = AABB(6580, 300, 3398, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_112" type="Marker3D" parent="." unique_id=403556681]
+[node name="prop_b_112" type="Marker3D" parent="." unique_id=1887982581]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6130, 300, 3398)
 metadata/model = &"shrub"
 metadata/box = AABB(6130, 300, 3398, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_113" type="Marker3D" parent="." unique_id=780289317]
+[node name="prop_b_113" type="Marker3D" parent="." unique_id=1344271657]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5680, 300, 3398)
 metadata/model = &"shrub"
 metadata/box = AABB(5680, 300, 3398, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_114" type="Marker3D" parent="." unique_id=966648746]
+[node name="prop_b_114" type="Marker3D" parent="." unique_id=181676902]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5030, 300, 3398)
 metadata/model = &"shrub"
 metadata/box = AABB(5030, 300, 3398, 0, 0, 0)
 metadata/yaw_deg = 0.0
 metadata/fit = false
 
-[node name="prop_b_115" type="Marker3D" parent="." unique_id=317028800]
+[node name="prop_b_115" type="Marker3D" parent="." unique_id=1340314403]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4330, 360, 2210)
 metadata/model = &"yard_table"
 metadata/box = AABB(4230, 300, 2150, 200, 120, 120)
@@ -4209,7 +4209,7 @@ metadata/yaw_deg = 90.0
 metadata/fit = true
 metadata/family = &"team_b"
 
-[node name="prop_b_116" type="Marker3D" parent="." unique_id=2100848992]
+[node name="prop_b_116" type="Marker3D" parent="." unique_id=670059589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6710, 415, 380)
 metadata/model = &"yard_shed"
 metadata/box = AABB(6590, 300, 290, 240, 230, 180)
@@ -4217,7 +4217,7 @@ metadata/yaw_deg = 270.0
 metadata/fit = true
 metadata/family = &"team_b"
 
-[node name="prop_b_117" type="Marker3D" parent="." unique_id=1986562572]
+[node name="prop_b_117" type="Marker3D" parent="." unique_id=1161334543]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4570, 360, 3540)
 metadata/model = &"yard_bin"
 metadata/box = AABB(4510, 300, 3480, 120, 120, 120)
@@ -4225,63 +4225,63 @@ metadata/yaw_deg = 180.0
 metadata/fit = true
 metadata/family = &"team_b"
 
-[node name="prop_b_118" type="Marker3D" parent="." unique_id=2077127202]
+[node name="prop_b_118" type="Marker3D" parent="." unique_id=1508648981]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7130, 303, 2855)
 metadata/model = &"patio"
 metadata/box = AABB(6930, 300, 2380, 400, 6, 950)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_119" type="Marker3D" parent="." unique_id=13362697]
+[node name="prop_b_119" type="Marker3D" parent="." unique_id=947692052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6963, 306, 3231)
 metadata/model = &"patio_bench"
 metadata/box = AABB(6963, 306, 3231, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_120" type="Marker3D" parent="." unique_id=959428093]
+[node name="prop_b_120" type="Marker3D" parent="." unique_id=1310663610]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 480, 2750)
 metadata/model = &"balcony"
 metadata/box = AABB(6930, 300, 2480, 150, 360, 540)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_121" type="Marker3D" parent="." unique_id=770607435]
+[node name="prop_b_121" type="Marker3D" parent="." unique_id=397868712]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 712.5, 3018)
 metadata/model = &"railing"
 metadata/box = AABB(6930, 660, 3016, 150, 105, 4)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_122" type="Marker3D" parent="." unique_id=806310367]
+[node name="prop_b_122" type="Marker3D" parent="." unique_id=1283912693]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7078, 712.5, 2572)
 metadata/model = &"railing"
 metadata/box = AABB(7076, 660, 2484, 4, 105, 176)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_123" type="Marker3D" parent="." unique_id=626842064]
+[node name="prop_b_123" type="Marker3D" parent="." unique_id=135592575]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 712.5, 2482)
 metadata/model = &"railing"
 metadata/box = AABB(6930, 660, 2480, 150, 105, 4)
 metadata/yaw_deg = 90.0
 metadata/fit = true
 
-[node name="prop_b_124" type="Marker3D" parent="." unique_id=1057057475]
+[node name="prop_b_124" type="Marker3D" parent="." unique_id=1073256988]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6994, 720, 2572)
 metadata/model = &"patio_set"
 metadata/box = AABB(6946, 660, 2488, 96, 120, 168)
 metadata/yaw_deg = 180.0
 metadata/fit = true
 
-[node name="prop_b_125" type="Marker3D" parent="." unique_id=689176660]
+[node name="prop_b_125" type="Marker3D" parent="." unique_id=682264218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6964, 660, 2690)
 metadata/model = &"balcony_plant"
 metadata/box = AABB(6964, 660, 2690, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_126" type="Marker3D" parent="." unique_id=1255074274]
+[node name="prop_b_126" type="Marker3D" parent="." unique_id=1269020155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6947.7, 850, 2993)
 metadata/model = &"wall_lantern"
 metadata/box = AABB(6947.7, 850, 2993, 0, 0, 0)
@@ -4289,110 +4289,110 @@ metadata/yaw_deg = 90.0
 metadata/fit = false
 metadata/wall = true
 
-[node name="prop_b_127" type="Marker3D" parent="." unique_id=1995336582]
+[node name="prop_b_127" type="Marker3D" parent="." unique_id=947497721]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 324, 2950)
 metadata/model = &"bed_shrub"
 metadata/box = AABB(7005, 324, 2950, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_128" type="Marker3D" parent="." unique_id=1653514898]
+[node name="prop_b_128" type="Marker3D" parent="." unique_id=1316023229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 324, 2810)
 metadata/model = &"bed_sorrel"
 metadata/box = AABB(7005, 324, 2810, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_129" type="Marker3D" parent="." unique_id=1416947460]
+[node name="prop_b_129" type="Marker3D" parent="." unique_id=1911824661]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 324, 2680)
 metadata/model = &"bed_shrub"
 metadata/box = AABB(7005, 324, 2680, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="prop_b_130" type="Marker3D" parent="." unique_id=276969895]
+[node name="prop_b_130" type="Marker3D" parent="." unique_id=1105786320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7005, 324, 2570)
 metadata/model = &"bed_sorrel"
 metadata/box = AABB(7005, 324, 2570, 0, 0, 0)
 metadata/yaw_deg = 90.0
 metadata/fit = false
 
-[node name="doorway_b_0" type="Marker3D" parent="." unique_id=1176460866]
+[node name="doorway_b_0" type="Marker3D" parent="." unique_id=1871556627]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 420, 2145)
 metadata/box = AABB(6900, 300, 2025, 30, 240, 240)
 metadata/kind = &"window"
 
-[node name="doorway_b_1" type="Marker3D" parent="." unique_id=998857317]
+[node name="doorway_b_1" type="Marker3D" parent="." unique_id=859439712]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 420, 1810)
 metadata/box = AABB(4840, 300, 1690, 30, 240, 240)
 metadata/kind = &"outer"
 
-[node name="doorway_b_2" type="Marker3D" parent="." unique_id=1036641166]
+[node name="doorway_b_2" type="Marker3D" parent="." unique_id=779596608]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4855, 420, 2505)
 metadata/box = AABB(4840, 300, 2385, 30, 240, 240)
 metadata/kind = &"window"
 
-[node name="doorway_b_3" type="Marker3D" parent="." unique_id=895233122]
+[node name="doorway_b_3" type="Marker3D" parent="." unique_id=1288596615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 420, 3355)
 metadata/box = AABB(5250, 300, 3340, 240, 240, 30)
 metadata/kind = &"front"
 
-[node name="doorway_b_4" type="Marker3D" parent="." unique_id=1326813199]
+[node name="doorway_b_4" type="Marker3D" parent="." unique_id=1367089318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 420, 1295)
 metadata/box = AABB(6280, 300, 1280, 240, 240, 30)
 metadata/kind = &"outer"
 
-[node name="doorway_b_5" type="Marker3D" parent="." unique_id=1774091251]
+[node name="doorway_b_5" type="Marker3D" parent="." unique_id=317014283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 420, 1810)
 metadata/box = AABB(5870, 300, 1690, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_b_6" type="Marker3D" parent="." unique_id=42289397]
+[node name="doorway_b_6" type="Marker3D" parent="." unique_id=1153671596]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 420, 2325)
 metadata/box = AABB(5250, 300, 2310, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="doorway_b_7" type="Marker3D" parent="." unique_id=279826726]
+[node name="doorway_b_7" type="Marker3D" parent="." unique_id=396700901]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 420, 2840)
 metadata/box = AABB(5870, 300, 2720, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_b_8" type="Marker3D" parent="." unique_id=1124514985]
+[node name="doorway_b_8" type="Marker3D" parent="." unique_id=374104122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 420, 2325)
 metadata/box = AABB(6280, 300, 2310, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="doorway_b_9" type="Marker3D" parent="." unique_id=1563658011]
+[node name="doorway_b_9" type="Marker3D" parent="." unique_id=1142111476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6915, 780, 2840)
 metadata/box = AABB(6900, 660, 2720, 30, 240, 240)
 metadata/kind = &"window"
 
-[node name="doorway_b_10" type="Marker3D" parent="." unique_id=407540668]
+[node name="doorway_b_10" type="Marker3D" parent="." unique_id=297612475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 780, 1295)
 metadata/box = AABB(6280, 660, 1280, 240, 240, 30)
 metadata/kind = &"outer"
 
-[node name="doorway_b_11" type="Marker3D" parent="." unique_id=816487603]
+[node name="doorway_b_11" type="Marker3D" parent="." unique_id=849875338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 780, 1810)
 metadata/box = AABB(5870, 660, 1690, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_b_12" type="Marker3D" parent="." unique_id=1697844638]
+[node name="doorway_b_12" type="Marker3D" parent="." unique_id=340445935]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 780, 2325)
 metadata/box = AABB(5250, 660, 2310, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="doorway_b_13" type="Marker3D" parent="." unique_id=273628392]
+[node name="doorway_b_13" type="Marker3D" parent="." unique_id=30508281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5885, 780, 2840)
 metadata/box = AABB(5870, 660, 2720, 30, 240, 240)
 metadata/kind = &"interior"
 
-[node name="doorway_b_14" type="Marker3D" parent="." unique_id=1243032258]
+[node name="doorway_b_14" type="Marker3D" parent="." unique_id=970145487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 780, 2325)
 metadata/box = AABB(6280, 660, 2310, 240, 240, 30)
 metadata/kind = &"interior"
 
-[node name="zone_front_hall_b" type="MeshInstance3D" parent="." unique_id=426692234]
+[node name="zone_front_hall_b" type="MeshInstance3D" parent="." unique_id=84293581]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 480, 2840)
 mesh = SubResource("BoxMesh_xyqfh")
 script = ExtResource("1_d6sr5")
@@ -4401,7 +4401,7 @@ role = 1
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_kitchen_b" type="MeshInstance3D" parent="." unique_id=445662556]
+[node name="zone_kitchen_b" type="MeshInstance3D" parent="." unique_id=1434244217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 480, 1810)
 mesh = SubResource("BoxMesh_28wxe")
 script = ExtResource("1_d6sr5")
@@ -4410,7 +4410,7 @@ role = 1
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_back_hall_b" type="MeshInstance3D" parent="." unique_id=659073667]
+[node name="zone_back_hall_b" type="MeshInstance3D" parent="." unique_id=592554597]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 480, 1810)
 mesh = SubResource("BoxMesh_asf0c")
 script = ExtResource("1_d6sr5")
@@ -4419,7 +4419,7 @@ role = 1
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_jail_b" type="MeshInstance3D" parent="." unique_id=931979516]
+[node name="zone_jail_b" type="MeshInstance3D" parent="." unique_id=769543371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 480, 2840)
 mesh = SubResource("BoxMesh_p80yu")
 script = ExtResource("1_d6sr5")
@@ -4428,7 +4428,7 @@ role = 3
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_landing_a_b" type="MeshInstance3D" parent="." unique_id=865986862]
+[node name="zone_landing_a_b" type="MeshInstance3D" parent="." unique_id=2138454094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 840, 2840)
 mesh = SubResource("BoxMesh_7svq6")
 script = ExtResource("1_d6sr5")
@@ -4437,7 +4437,7 @@ role = 1
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_bedroom_b" type="MeshInstance3D" parent="." unique_id=892763182]
+[node name="zone_bedroom_b" type="MeshInstance3D" parent="." unique_id=900603516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5370, 840, 1810)
 mesh = SubResource("BoxMesh_pvq08")
 script = ExtResource("1_d6sr5")
@@ -4446,7 +4446,7 @@ role = 2
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_landing_b_b" type="MeshInstance3D" parent="." unique_id=27923069]
+[node name="zone_landing_b_b" type="MeshInstance3D" parent="." unique_id=2027514907]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 840, 1810)
 mesh = SubResource("BoxMesh_nwefx")
 script = ExtResource("1_d6sr5")
@@ -4455,7 +4455,7 @@ role = 1
 owner_team = &"team_b"
 priority = 1
 
-[node name="zone_study_b" type="MeshInstance3D" parent="." unique_id=1842743220]
+[node name="zone_study_b" type="MeshInstance3D" parent="." unique_id=480824208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6400, 840, 2840)
 mesh = SubResource("BoxMesh_xb4ue")
 script = ExtResource("1_d6sr5")
@@ -4464,31 +4464,31 @@ role = 2
 owner_team = &"team_b"
 priority = 1
 
-[node name="spawn_team_b_0" type="Marker3D" parent="." unique_id=1463931459]
+[node name="spawn_team_b_0" type="Marker3D" parent="." unique_id=2129783764]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6630, 320, 3520)
 
-[node name="spawn_team_b_1" type="Marker3D" parent="." unique_id=934090395]
+[node name="spawn_team_b_1" type="Marker3D" parent="." unique_id=1172138853]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6380, 320, 3520)
 
-[node name="spawn_team_b_2" type="Marker3D" parent="." unique_id=2032740267]
+[node name="spawn_team_b_2" type="Marker3D" parent="." unique_id=2030697769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6130, 320, 3520)
 
-[node name="spawn_team_b_3" type="Marker3D" parent="." unique_id=1961252618]
+[node name="spawn_team_b_3" type="Marker3D" parent="." unique_id=263727090]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5880, 320, 3520)
 
-[node name="cash_team_b_0" type="Marker3D" parent="." unique_id=822172968]
+[node name="cash_team_b_0" type="Marker3D" parent="." unique_id=933544269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5620, 680, 1810)
 
-[node name="cash_team_b_1" type="Marker3D" parent="." unique_id=90443960]
+[node name="cash_team_b_1" type="Marker3D" parent="." unique_id=1645743688]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5220, 680, 1810)
 
-[node name="cash_team_b_2" type="Marker3D" parent="." unique_id=1032798238]
+[node name="cash_team_b_2" type="Marker3D" parent="." unique_id=1374250405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6650, 680, 2840)
 
-[node name="cash_team_b_3" type="Marker3D" parent="." unique_id=696176180]
+[node name="cash_team_b_3" type="Marker3D" parent="." unique_id=1828068706]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6250, 680, 2840)
 
-[node name="zone_yard_a" type="MeshInstance3D" parent="." unique_id=486992652]
+[node name="zone_yard_a" type="MeshInstance3D" parent="." unique_id=122500653]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1660, 680, 1860)
 mesh = SubResource("BoxMesh_cb8yt")
 script = ExtResource("1_d6sr5")
@@ -4497,7 +4497,7 @@ role = 1
 outdoor = true
 owner_team = &"team_a"
 
-[node name="zone_yard_b" type="MeshInstance3D" parent="." unique_id=355827954]
+[node name="zone_yard_b" type="MeshInstance3D" parent="." unique_id=938085240]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5620, 680, 1860)
 mesh = SubResource("BoxMesh_popn7")
 script = ExtResource("1_d6sr5")
@@ -4506,18 +4506,18 @@ role = 1
 outdoor = true
 owner_team = &"team_b"
 
-[node name="blocker_furniture_fence_310" type="MeshInstance3D" parent="." unique_id=1526654057]
+[node name="blocker_furniture_fence_310" type="MeshInstance3D" parent="." unique_id=754593639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3640, 415, 110)
 mesh = SubResource("BoxMesh_pk614")
 
-[node name="blocker_furniture_fence_311" type="MeshInstance3D" parent="." unique_id=756869828]
+[node name="blocker_furniture_fence_311" type="MeshInstance3D" parent="." unique_id=460047513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3640, 415, 1020)
 mesh = SubResource("BoxMesh_nx5mt")
 
-[node name="blocker_furniture_fence_312" type="MeshInstance3D" parent="." unique_id=2136496198]
+[node name="blocker_furniture_fence_312" type="MeshInstance3D" parent="." unique_id=315949546]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3640, 415, 2700)
 mesh = SubResource("BoxMesh_wgmud")
 
-[node name="blocker_furniture_fence_313" type="MeshInstance3D" parent="." unique_id=1014390983]
+[node name="blocker_furniture_fence_313" type="MeshInstance3D" parent="." unique_id=1396426041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3640, 415, 3610)
 mesh = SubResource("BoxMesh_jx8my")

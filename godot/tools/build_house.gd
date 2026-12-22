@@ -803,8 +803,11 @@ func _dress_rooms() -> void:
 	# PT19-2 (REVIEW): a floor lamp in the corner west of the sideboard, flush on
 	# the north wall, clear of the back door (410-650).
 	_decor(&"floor_lamp", Vector3(730.0 - FLOOR_LAMP * 0.5 - 2.0, g, HIGH - FLOOR_LAMP * 0.5 - 1.0), FACE_S)
-	# PT22-1 (REVIEW): a pair of house slippers where the box shoes were.
-	_shoe_pair(&"slipper", Vector3(360.0, g, 2020.0), FACE_S)
+	# PT22-1 (REVIEW): a pair of house slippers where the box shoes were, 12 cm
+	# further from the wall: a point-placed piece counts LevelDef.DOORWAY_POINT_REACH
+	# round its point, and at 2020 that reached the back door's west panel rest
+	# strip (z 2040-2060), which then went unused (both panels stacked east).
+	_shoe_pair(&"slipper", Vector3(360.0, g, 2008.0), FACE_S)
 
 	# Landing A (SE, upstairs): two pictures on the south wall, one on the east
 	# wall past the stairwell, a floor plant in the corner by the bedroom.

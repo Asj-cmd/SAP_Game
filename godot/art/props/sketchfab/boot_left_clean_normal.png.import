@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://evnggr18gijv"
-path="res://.godot/imported/boot_left_clean_normal.png-ee0ae14b6180f00d678498b7f52f156a.ctex"
+path.s3tc="res://.godot/imported/boot_left_clean_normal.png-ee0ae14b6180f00d678498b7f52f156a.s3tc.ctex"
+path.etc2="res://.godot/imported/boot_left_clean_normal.png-ee0ae14b6180f00d678498b7f52f156a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "010ed2fcf03a78cb9d8a4fefa3f087a5"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/sketchfab/boot_left_clean_normal.png"
-dest_files=["res://.godot/imported/boot_left_clean_normal.png-ee0ae14b6180f00d678498b7f52f156a.ctex"]
+dest_files=["res://.godot/imported/boot_left_clean_normal.png-ee0ae14b6180f00d678498b7f52f156a.s3tc.ctex", "res://.godot/imported/boot_left_clean_normal.png-ee0ae14b6180f00d678498b7f52f156a.etc2.ctex"]
 
 [params]
 

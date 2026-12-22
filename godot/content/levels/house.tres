@@ -226,7 +226,7 @@ fit = false
 [sub_resource type="Resource" id="Resource_bif7n"]
 script = ExtResource("2_0y5oh")
 model = &"slipper_left"
-box = AABB(702.7, 300, 2370, 0, 0, 0)
+box = AABB(702.7, 300, 2358, 0, 0, 0)
 yaw_deg = 180.0
 fit = false
 
@@ -239,7 +239,7 @@ fit = false
 [sub_resource type="Resource" id="Resource_qs0nl"]
 script = ExtResource("2_0y5oh")
 model = &"slipper_right"
-box = AABB(717.3, 300, 2370, 0, 0, 0)
+box = AABB(717.3, 300, 2358, 0, 0, 0)
 yaw_deg = 180.0
 fit = false
 
@@ -1448,7 +1448,7 @@ wall = true
 [sub_resource type="Resource" id="Resource_5jf3l"]
 script = ExtResource("2_0y5oh")
 model = &"slipper_right"
-box = AABB(6562.7, 300, 1350, 0, 0, 0)
+box = AABB(6562.7, 300, 1362, 0, 0, 0)
 fit = false
 
 [sub_resource type="Resource" id="Resource_fqi2n"]
@@ -1468,7 +1468,7 @@ fit = false
 [sub_resource type="Resource" id="Resource_fnihn"]
 script = ExtResource("2_0y5oh")
 model = &"slipper_left"
-box = AABB(6577.3, 300, 1350, 0, 0, 0)
+box = AABB(6577.3, 300, 1362, 0, 0, 0)
 fit = false
 
 [sub_resource type="Resource" id="Resource_ls3yc"]

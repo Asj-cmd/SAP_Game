@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bepqvi2g6l1vn"
-path="res://.godot/imported/slipper_right_voylok_normal.png-d8c80269f7ba351f5e9a7807bdf30d7b.ctex"
+path.s3tc="res://.godot/imported/slipper_right_voylok_normal.png-d8c80269f7ba351f5e9a7807bdf30d7b.s3tc.ctex"
+path.etc2="res://.godot/imported/slipper_right_voylok_normal.png-d8c80269f7ba351f5e9a7807bdf30d7b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "08f0cf97bc5c24e4cd59fb2989ac1327"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/sketchfab/slipper_right_voylok_normal.png"
-dest_files=["res://.godot/imported/slipper_right_voylok_normal.png-d8c80269f7ba351f5e9a7807bdf30d7b.ctex"]
+dest_files=["res://.godot/imported/slipper_right_voylok_normal.png-d8c80269f7ba351f5e9a7807bdf30d7b.s3tc.ctex", "res://.godot/imported/slipper_right_voylok_normal.png-d8c80269f7ba351f5e9a7807bdf30d7b.etc2.ctex"]
 
 [params]
 
