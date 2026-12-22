@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: No open tasks left
+**State:** running
 
-- Doing: loop ended
-- Task: PT21-10
+- Doing: loop started
+- Task: PT22-1
 - Model: opus
-- Session: 11
-- Usage: 5-hour 7%, weekly 13%
-- Last commit: PT21-10: full clip audit and speed check
-- Updated: 2026-12-22T11:11:57.442Z (Tue, Dec 22, 6:11 AM, New York)
+- Session: -
+- Usage: 5-hour 16%, weekly 15%
+- Last commit: Plan: playtest 22
+- Updated: 2026-12-22T15:27:50.876Z (Tue, Dec 22, 10:27 AM, New York)
