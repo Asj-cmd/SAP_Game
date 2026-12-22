@@ -237,16 +237,22 @@ static func _is_hall(room: ZoneDef) -> bool:
 ## in it (flat things may: rugs, mats, the patio's own floor).
 const LANDING_DEPTH: float = 200.0
 const LANDING_SIDE: float = 60.0
+## PT21-4 (REVIEW): every drop window opens onto a balcony this deep (build_house
+## `_balcony`), so the drop starts at the balcony's front edge, a gap in its
+## railing, and the landing zone starts there too, not at the wall's face.
+const DROP_BALCONY_DEPTH: float = 150.0
 
 ## The landing zone of `opening` on its side `out_sign` (+1 / -1 along the wall's
-## thin axis), down to `ground`.
+## thin axis), down to `ground`: from DROP_BALCONY_DEPTH out of the wall's face,
+## LANDING_DEPTH deep.
 static func landing_zone(opening: AABB, ground: float, out_sign: float) -> AABB:
 	var thin: int = 0 if opening.size.x < opening.size.z else 2
 	var along: int = 2 - thin
 	var zone: AABB = opening
 	zone.position[along] -= LANDING_SIDE
 	zone.size[along] += LANDING_SIDE * 2.0
-	zone.position[thin] = opening.end[thin] if out_sign > 0.0 else opening.position[thin] - LANDING_DEPTH
+	zone.position[thin] = opening.end[thin] + DROP_BALCONY_DEPTH if out_sign > 0.0 \
+		else opening.position[thin] - DROP_BALCONY_DEPTH - LANDING_DEPTH
 	zone.size[thin] = LANDING_DEPTH
 	zone.position.y = ground
 	zone.size.y = opening.end.y - ground

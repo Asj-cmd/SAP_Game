@@ -1,0 +1,11 @@
+{
+  "src": "autobuild/Incoming/polyhaven/painted_wooden_bench/gltf/painted_wooden_bench_1k.gltf",
+  "url": "https://polyhaven.com/a/painted_wooden_bench",
+  "licence": "CC0",
+  "flags": [
+    "--out=res://art/props/polyhaven/painted_wooden_bench.glb",
+    "--units=m",
+    "--keep-textures",
+    "--atlas"
+  ]
+}

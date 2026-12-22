@@ -218,6 +218,10 @@ func _check_props() -> void:
 	for placement: PropPlacement in _level.level.props:
 		if placement.model == FurnitureDresser.PATIO:
 			_patios.append(placement.box)
+		# PT21-4: the planting bed's soil under a balcony holds its plants.
+		if placement.model == FurnitureDresser.BALCONY:
+			_patios.append(AABB(placement.box.position, Vector3(placement.box.size.x, ExteriorBuilder.BED_SOIL,
+				placement.box.size.z)))
 		var built: Node3D = FurnitureDresser.build([placement] as Array[PropPlacement], _theme, false, ground_y)
 		var tris: PackedVector3Array = PackedVector3Array()
 		_tris(built, Transform3D.IDENTITY, tris)

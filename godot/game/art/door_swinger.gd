@@ -48,10 +48,10 @@ const MODEL_DEPTH: float = 14.0
 const TRACK_LIFT: float = 2.0
 const PANEL_OVERLAP: float = 4.0
 const STACK_GAP: float = 1.0
-## How much of the wall behind a panel its glass hides.
-const SLIDE_GLASS_ALPHA: float = 0.3
-const SLIDE_GLASS_SPECULAR: float = 0.5
-const SLIDE_GLASS_ROUGHNESS: float = 0.2
+## PT21-4 REDO: the pane's look (a dark cool tint, alpha 0.2, a faint diagonal
+## sheen): at 0.3 alpha in the street glass's light grey the parked panels read
+## as opaque boards.
+const SLIDE_GLASS_SHADER: Shader = preload("res://game/art/slide_glass.gdshader")
 ## An inside door's hinge line stands this far off its rest face: the casing's
 ## depth plus half the leaf's depth across its handles (22 x LEAF_DEPTH_SCALE),
 ## so a leaf at rest lies flat on the wall with its handles clear of it.
@@ -161,7 +161,7 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 	if front_mesh != null:
 		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))
 	var defs: LevelDef = level.level
-	_slide_parts(theme)
+	_slide_parts()
 	for i: int in defs.doorways.size():
 		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
 		if kind == &"window" or kind == &"outer":
@@ -301,23 +301,17 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 ## PT21-3: the sliding door's pieces, once: the sliding leaf (capped), and from
 ## the frame model only its head track and its two jambs (its fixed leaf and its
 ## floor track are dropped: neither may cross the walkable gap).
-func _slide_parts(theme: ArtTheme) -> void:
+func _slide_parts() -> void:
 	var panel: Mesh = _first_mesh(SLIDE_PANEL_MODEL)
 	var frame: Mesh = _first_mesh(SLIDE_FRAME_MODEL)
 	if panel == null or frame == null:
 		return
 	# The theme's glass is opaque (car and street windows); a panel parked over a
-	# wall must show the wall through it: the same glass, see-through.
-	var glass: StandardMaterial3D = theme.glass.duplicate() as StandardMaterial3D if theme.glass != null \
-		else StandardMaterial3D.new()
+	# wall must show the wall through it. The pane is two facing quads: the
+	# shader culls back faces, so a view crosses two layers of alpha (not four).
+	var glass: ShaderMaterial = ShaderMaterial.new()
 	glass.resource_name = "slide_glass"
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(glass.albedo_color, SLIDE_GLASS_ALPHA)
-	# The pane is two facing quads: culled, a view crosses two layers of alpha (not
-	# four), and a softer sheen than the street glass's mirror lets the wall show.
-	glass.cull_mode = BaseMaterial3D.CULL_BACK
-	glass.metallic_specular = SLIDE_GLASS_SPECULAR
-	glass.roughness = SLIDE_GLASS_ROUGHNESS
+	glass.shader = SLIDE_GLASS_SHADER
 	_glass = glass
 	_panel = ModelLod.reduced(panel, PANEL_TRIS)
 	# Cut from a reduced frame: the full one's track and jambs are ~2,200 triangles.

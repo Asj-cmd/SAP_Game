@@ -267,6 +267,118 @@ func _patios() -> void:
 		# The slabs (warm sandstone, theme `patio`), a hair lower than the border
 		# so the two never fight.
 		_box(f, &"ground", &"patio", b, a1 - b, 0.0, rise - 0.3, b, o1 - b, F_UP)
+	_balconies()
+
+## PT21-4 (REVIEW): the study's balcony (build_house `_balcony`). Its blocker is
+## a full column from the lawn to the study floor; drawn, it is a stone slab
+## BALCONY_SLAB thick on dark steel brackets, over a raised planting bed (a low
+## brick kerb round soil; the shrubs in it are props) that fills the column's
+## foot, so the space under the slab reads as a bed nobody walks into. The
+## railings (`railing` props, one per run) are slim dark steel: posts, a top and
+## a bottom rail, balusters. Everything is in `solid` (it casts shadows).
+const BALCONY_SLAB: float = 20.0
+const BED_KERB: float = 32.0
+const BED_KERB_THICK: float = 12.0
+const BED_SOIL: float = 24.0
+const BRACKET_DROP: float = 110.0
+const RAIL_POST: float = 2.6
+const RAIL_BAR: float = 0.9
+const RAIL_EVERY: float = 11.0
+func _balconies() -> void:
+	for placement: PropPlacement in _level.level.props:
+		if placement.model == FurnitureDresser.RAILING:
+			_railing(placement.box)
+			continue
+		if placement.model != FurnitureDresser.BALCONY:
+			continue
+		var box: AABB = placement.box
+		var out: Vector3 = Vector3.BACK.rotated(Vector3.UP, deg_to_rad(placement.yaw_deg)).round()
+		var thin: int = 0 if absf(out.x) > 0.5 else 2
+		var along: int = 2 - thin
+		# A frame from the wall's face at the low end of the run, outward.
+		var origin: Vector3 = Vector3.ZERO
+		origin[thin] = box.end[thin] if out[thin] < 0.0 else box.position[thin]
+		origin[along] = box.position[along]
+		var dir: Vector3 = Vector3.ZERO
+		dir[along] = 1.0
+		var f: Frame = _frame(origin, dir, out, box.size[along])
+		var length: float = box.size[along]
+		var depth: float = box.size[thin]
+		var floor_y: float = box.end.y
+		var g: float = box.position.y
+		# The slab: stone on top, its edges a darker stone.
+		_box(f, &"solid", &"patio", 0.0, length, floor_y - BALCONY_SLAB, floor_y, 0.0, depth, F_UP)
+		_box(f, &"solid", &"patio_edge", 0.0, length, floor_y - BALCONY_SLAB, floor_y, 0.0, depth,
+			F_DOWN | F_OUT | F_ALONG_LO | F_ALONG_HI)
+		# Brackets: a plate on the wall, an arm under the slab, a strut between.
+		var steel: Color = street_colour(_theme, &"street_metal")
+		for at: float in [55.0, length * 0.5, length - 55.0]:
+			_box(f, &"solid", &"fence_steel", at - 4.0, at + 4.0, floor_y - BALCONY_SLAB - BRACKET_DROP,
+				floor_y - BALCONY_SLAB, 0.0, 2.0, F_SIDES | F_DOWN)
+			_box(f, &"solid", &"fence_steel", at - 3.0, at + 3.0, floor_y - BALCONY_SLAB - 8.0,
+				floor_y - BALCONY_SLAB, 0.0, depth - 12.0, F_SIDES | F_DOWN)
+			_strut(f.at(at, floor_y - BALCONY_SLAB - BRACKET_DROP + 10.0, 2.0),
+				f.at(at, floor_y - BALCONY_SLAB - 6.0, depth - 30.0), 2.4, steel)
+		# The bed: a brick kerb on three sides (the wall is the fourth), soil in it.
+		_box(f, &"solid", &"brick", 0.0, length, g, g + BED_KERB, depth - BED_KERB_THICK, depth,
+			F_OUT | F_IN | F_ALONG_LO | F_ALONG_HI)
+		_box(f, &"solid", &"brick", 0.0, BED_KERB_THICK, g, g + BED_KERB, 0.0, depth - BED_KERB_THICK,
+			F_ALONG_LO | F_ALONG_HI)
+		_box(f, &"solid", &"brick", length - BED_KERB_THICK, length, g, g + BED_KERB, 0.0,
+			depth - BED_KERB_THICK, F_ALONG_LO | F_ALONG_HI)
+		_box(f, &"solid", &"cap", -1.0, length + 1.0, g + BED_KERB, g + BED_KERB + 3.0, depth - BED_KERB_THICK - 1.0,
+			depth + 1.0, F_ALL)
+		_box(f, &"solid", &"cap", -1.0, BED_KERB_THICK + 1.0, g + BED_KERB, g + BED_KERB + 3.0, 0.0,
+			depth - BED_KERB_THICK - 1.0, F_UP | F_ALONG_LO | F_ALONG_HI)
+		_box(f, &"solid", &"cap", length - BED_KERB_THICK - 1.0, length + 1.0, g + BED_KERB, g + BED_KERB + 3.0,
+			0.0, depth - BED_KERB_THICK - 1.0, F_UP | F_ALONG_LO | F_ALONG_HI)
+		_box(f, &"solid", &"soil", BED_KERB_THICK, length - BED_KERB_THICK, g, g + BED_SOIL, 0.0,
+			depth - BED_KERB_THICK, F_UP)
+
+## One run of balcony railing filling `box` (its long side along the run, its
+## height the drawn height): a post at each end and about every metre, a top and
+## a bottom rail, balusters RAIL_EVERY apart.
+func _railing(box: AABB) -> void:
+	var along: int = 0 if box.size.x >= box.size.z else 2
+	var thin: int = 2 - along
+	var dir: Vector3 = Vector3.ZERO
+	dir[along] = 1.0
+	var side: Vector3 = Vector3.ZERO
+	side[thin] = 1.0
+	var length: float = box.size[along]
+	var mid: Vector3 = box.get_center()
+	var start: Vector3 = mid - dir * length * 0.5
+	var steel: Color = street_colour(_theme, &"street_metal")
+	var h: float = box.size.y
+	var y0: float = box.position.y
+	var posts: int = maxi(1, int(round(length / 100.0)))
+	for i: int in posts + 1:
+		var at: float = clampf(length * float(i) / float(posts), RAIL_POST, length - RAIL_POST)
+		var c: Vector3 = start + dir * at
+		c.y = y0 + h * 0.5
+		_paint_box(c, dir, side, Vector3(RAIL_POST, h * 0.5, RAIL_POST), steel)
+	for rail: Array in [[h - 2.0, 2.0, 3.0], [9.0, 1.2, 1.6]]:
+		var r: Vector3 = mid
+		r.y = y0 + float(rail[0])
+		_paint_box(r, dir, side, Vector3(length * 0.5, float(rail[1]), float(rail[2])), steel)
+	var bar: float = RAIL_EVERY
+	while bar < length - RAIL_EVERY * 0.5:
+		var b: Vector3 = start + dir * bar
+		b.y = y0 + (9.0 + h - 2.0) * 0.5
+		_paint_box(b, dir, side, Vector3(RAIL_BAR, (h - 11.0) * 0.5, RAIL_BAR), steel)
+		bar += RAIL_EVERY
+
+## A square bar of half width `half` from `a` to `b` (any slope), in the street
+## paint.
+func _strut(a: Vector3, b: Vector3, half: float, colour: Color) -> void:
+	var axis: Vector3 = (b - a).normalized()
+	var u: Vector3 = axis.cross(Vector3.UP if absf(axis.y) < 0.95 else Vector3.RIGHT).normalized() * half
+	var v: Vector3 = axis.cross(u).normalized() * half
+	var corners: Array[Vector3] = [u + v, -u + v, -u - v, u - v]
+	for i: int in 4:
+		var p: Vector3 = corners[i]
+		var q: Vector3 = corners[(i + 1) % 4]
+		_paint_quad([a + p, a + q, b + q, b + p], ((p + q) * 0.5).normalized(), colour)
 
 ## The boundary fence between the two yards (P3-8): the territory line. Drawn
 ## from its own collision boxes (tall furniture boxes on the lot's x middle,

@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 145
+const EXPECTED_CHECKS: int = 156
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -268,6 +268,79 @@ func _test_doorway_zones() -> void:
 	_check("doorways/a planted box is seen", LevelDef.doorway_clash(&"blocker", planted, zones), 0)
 	_test_door_leaves(level.level, zones)
 	_test_landing_zones(level.level)
+	_test_balconies(level)
+
+## PT21-4: each house's study balcony (a `balcony` prop over its blocker column):
+## a body on it reaches the landing zone (the drop through the railing's gap),
+## nothing walked from the landing zone gets back onto it, and no stance beside
+## it (the lawn, the bench's top) is within a jump of its floor. A spot planted a
+## step under a jump below the floor beside it must be seen.
+func _test_balconies(level: MatchLevel) -> void:
+	var surface: WalkableSurface = WalkableSurface.from_def(level.surface, level.collision)
+	var landings: Array[AABB] = level.level.landing_zones()
+	var jump: float = level.tuning.jump_height()
+	var balconies: Array[AABB] = []
+	for placement: PropPlacement in level.level.props:
+		if placement.model == FurnitureDresser.BALCONY:
+			balconies.append(placement.box)
+	_check("balcony/one per house, one landing zone each", [balconies.size(), landings.size()], [2, 2])
+	# A stance is a resting body's centre: its feet are a radius under it.
+	var feet: Array[Vector3] = []
+	for n: Vector3 in surface.nodes:
+		feet.append(n - Vector3(0.0, surface.radius, 0.0))
+	for balcony: AABB in balconies:
+		var on: int = -1
+		for i: int in feet.size():
+			if absf(feet[i].y - balcony.end.y) < 5.0 and _within(balcony, feet[i], 0.0):
+				on = i
+				break
+		var landing: AABB = landings[0] if landings[0].intersects(balcony.grow(5.0)) else landings[1]
+		var below: int = surface.stance_under(landing.get_center(), 400.0)
+		var name: String = "balcony/%.0f,%.0f" % [balcony.position.x, balcony.position.z]
+		_check(name + " has a stance, its landing zone one", [on >= 0, below >= 0], [true, true])
+		if on < 0 or below < 0:
+			continue
+		var down: Dictionary[int, bool] = surface.component_from(on)
+		var lands: bool = false
+		for i: int in down:
+			if landing.has_point(surface.nodes[i] + Vector3(0.0, 1.0, 0.0)):
+				lands = true
+				break
+		_check(name + " drops into its landing zone", lands, true)
+		# Onto the balcony only from its own floor's height (the study, through
+		# the window): no edge leads up onto it from anything lower.
+		var back: PackedStringArray = PackedStringArray()
+		for i: int in feet.size():
+			if absf(feet[i].y - balcony.end.y) >= 5.0 or not _within(balcony, feet[i], 0.0):
+				continue
+			for from: int in surface.neighbours_into(i):
+				if feet[from].y < balcony.end.y - 5.0:
+					back.append("%s -> %s" % [feet[from], feet[i]])
+		_check(name + " no way up onto it from below", ", ".join(back), "")
+		_check(name + " nothing beside it within a jump of its floor",
+			", ".join(_climb_spots(feet, balcony, jump)), "")
+		var planted: Vector3 = Vector3(balcony.position.x - 40.0, balcony.end.y - jump + 20.0, balcony.get_center().z)
+		_check(name + " a spot planted a jump under it is seen",
+			_climb_spots([planted] as Array[Vector3], balcony, jump).size(), 1)
+
+## Horizontal reach (cm) from a balcony's footprint within which a stance could
+## jump onto it: a body's radius past the edge and a stride.
+const CLIMB_REACH: float = 150.0
+
+## Stances lower than `balcony`'s floor, outside its footprint and within
+## CLIMB_REACH of it, whose height under the floor is a jump or less.
+static func _climb_spots(spots: Array[Vector3], balcony: AABB, jump: float) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for p: Vector3 in spots:
+		var under: float = balcony.end.y - p.y
+		if under < 1.0 or under > jump or _within(balcony, p, 0.0) or not _within(balcony, p, CLIMB_REACH):
+			continue
+		found.append("%.0f,%.0f,%.0f" % [p.x, p.y, p.z])
+	return found
+
+static func _within(box: AABB, p: Vector3, reach: float) -> bool:
+	return p.x > box.position.x - reach and p.x < box.end.x + reach \
+		and p.z > box.position.z - reach and p.z < box.end.z + reach
 
 ## PT20-4: each house's drop window (the study's U4) has a landing zone on the
 ## ground outside it; it lies outdoors, no blocker and no standing prop is in it
@@ -321,9 +394,10 @@ func _test_door_leaves(def: LevelDef, zones: Array[AABB]) -> void:
 					outside.append("%s side %d" % [opening, int(side)])
 	_check("doorways/door leaves sweep and rest inside the clear zone", ", ".join(outside), "")
 	# 2 per inside door; a window's or outside door's only where its panels go
-	# (per house: the study window 2, the two back doors 1 each, the rest 0).
+	# (per house: the study window 2, the two back doors and, since PT21-4, the
+	# kitchen side door 1 each, the rest 0).
 	_check("doorways/rest strips (inside doors 2, sliding doors where their panels lie)",
-		rests.size(), 40)
+		rests.size(), 42)
 	for house: Array in [["a", 0.0, LOT_CENTRE.x], ["b", LOT_CENTRE.x, INF]]:
 		var blocked: PackedStringArray = PackedStringArray()
 		for box: AABB in def.furniture:

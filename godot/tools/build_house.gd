@@ -329,10 +329,17 @@ func _doorways_clear() -> bool:
 	print("doorways: %d openings, %d pieces in a clear zone" % [_doorways.size(), clashes])
 	# PT20-1: nor in the wall strips a window's open leaves rest against
 	# (LevelDef.doorway_rest_zones; `owner` is each strip's opening).
+	# PT21-4: a window's panels lie on its INSIDE face only (PT21-3), so only
+	# that face's strips (every window is in an outer wall: inside is toward the
+	# house's middle); the balcony's railings stand against the outside face.
 	var rests: Array[AABB] = []
 	var owner: Array[int] = []
 	for i: int in _doorways.size():
-		for strip: AABB in LevelDef.doorway_rest_zones(_doorways[i], _doorway_kinds[i]):
+		var inside: float = 0.0
+		if _doorway_kinds[i] == &"window":
+			var across: int = 0 if _doorways[i].size.x < _doorways[i].size.z else 2
+			inside = 1.0 if _doorways[i].get_center()[across] < HOUSE * 0.5 else -1.0
+		for strip: AABB in LevelDef.doorway_rest_zones(_doorways[i], _doorway_kinds[i], inside):
 			rests.append(strip)
 			owner.append(i)
 	var rest_clashes: int = 0
@@ -415,24 +422,26 @@ func _yard() -> void:
 
 # ---- PT20-4 the back patio, under the study's window (U4) ----
 #
-# The study is upstairs, so a patio level with its window cannot be built (and
-# a balcony would block the escape drop): the patio lies on the lawn right under
-# the window, where the drop lands, PATIO_RISE proud of the lawn, which is its
-# one step down. House-local: west of the west wall (x < 0), in the strip the
-# lot gained (GARDEN_EXTRA). The window's landing zone (LevelDef.landing_zone,
-# z 350-710 out to x -200) stays clear: the table set stands north of it, the
-# pot and the lantern south of it.
-const PATIO_DEPTH: float = 300.0
-const PATIO_Z0: float = 150.0
+# PT21-4: the user replaced PT20-4's "no balcony" (2026-12-20). The study's
+# escape window opens onto a balcony (`_balcony`), and the drop starts at a gap
+# in its front railing; the patio lies on the lawn under and round it,
+# PATIO_RISE proud of the lawn, which is its one step down. House-local: west of
+# the west wall (x < 0), in the strip the lot gained (GARDEN_EXTRA). The
+# window's landing zone (LevelDef.landing_zone, z 350-710, x -150 out to -350)
+# stays clear; the patio's seat (a bench, not the balcony's table set) stands
+# flush on the wall south of the balcony, PATIO_BENCH_CLEAR from it.
+const PATIO_DEPTH: float = 400.0
+const PATIO_Z0: float = 40.0
 const PATIO_Z1: float = 990.0
 ## The patio's slabs over the lawn (drawn only; the sim's ground stays flat).
 const PATIO_RISE: float = 6.0
-## The table and chairs: one TOP blocker (a table is a 120 surface, §12),
-## 120 clear of the wall like every free-standing piece.
-const PATIO_SET: Rect2 = Rect2(-270.0, 760.0, 100.0, 200.0)
-## The lantern's bottom over the lawn, beside the window's landing zone.
+## The bench (Poly Haven painted_wooden_bench, drawn at its theme decor scale
+## 1.3, 151 x 116 x 65): its back on the wall, facing out; one TOP blocker (a
+## seat is not a threshold height, §12, so the box is the 120 you get onto, as
+## the tables' are).
+const PATIO_BENCH: Rect2 = Rect2(-66.0, 63.0, 66.0, 152.0)
+## The lantern's bottom over the balcony floor, beside the window.
 const LANTERN_UP: float = 190.0
-const LANTERN_Z: float = 300.0
 ## Half the model's 25.2 depth at its theme scale (furniture_decor_scale 1.4):
 ## its back on the wall.
 const LANTERN_OUT: float = 17.7
@@ -442,18 +451,84 @@ func _patio() -> void:
 	# The floor: flat, drawn by ExteriorBuilder from this box (no collision).
 	_lay(&"patio", Vector3(-PATIO_DEPTH * 0.5, g, (PATIO_Z0 + PATIO_Z1) * 0.5),
 		Vector2(PATIO_DEPTH, PATIO_Z1 - PATIO_Z0), PATIO_RISE, FACE_W)
-	# The set: its blocker from the lawn, its drawing from the slabs' top, so
-	# its feet stand on the paving and the table top is still at TOP.
-	_furniture.append(AABB(Vector3(PATIO_SET.position.x, g, PATIO_SET.position.y),
-		Vector3(PATIO_SET.size.x, TOP, PATIO_SET.size.y)))
+	# The bench: its blocker from the lawn, its drawing from the slabs' top.
+	_furniture.append(AABB(Vector3(PATIO_BENCH.position.x, g, PATIO_BENCH.position.y),
+		Vector3(PATIO_BENCH.size.x, TOP, PATIO_BENCH.size.y)))
+	_decor(&"patio_bench", Vector3(PATIO_BENCH.get_center().x, g + PATIO_RISE,
+		PATIO_BENCH.get_center().y), FACE_W)
+	_balcony()
+
+# ---- PT21-4 the study's balcony (REVIEW) ----
+#
+# Outside U4, BALCONY_DEPTH deep (LevelDef.DROP_BALCONY_DEPTH: the drop's edge),
+# from the window's south jamb - BALCONY_SOUTH to its north jamb + BALCONY_NORTH
+# (the extra length takes the table set). Collision, all level blockers:
+# - the balcony is a full column from the lawn up to the study floor, so the
+#   sim has no overhang to walk under; it is drawn as a slab on brackets over a
+#   raised planting bed (ExteriorBuilder `_balconies`), which is why nobody walks
+#   under it;
+# - a thin railing on both sides and the front, RAIL_TALL over the balcony floor
+#   (§12: what stops you), drawn RAIL_DRAWN high; the front railing has a gap of
+#   the window's width + LANDING_SIDE each side, where the escape drop goes. The
+#   runs beside the table set are RAIL_BY_TABLE tall: from the table's top a body
+#   could otherwise jump onto a 230 rail;
+# - the table set, TOP, flush on the house wall, the north railing and the front
+#   railing, north of the gap.
+# The balcony floor is 360 over the lawn: from the lawn, or the bench (TOP), a
+# body cannot get onto it (no jump reaches 240), so the drop stays one-way.
+const BALCONY_DEPTH: float = LevelDef.DROP_BALCONY_DEPTH
+const BALCONY_SOUTH: float = 60.0
+const BALCONY_NORTH: float = 240.0
+const BALCONY_Z0: float = NEAR_MID - WINDOW * 0.5 - BALCONY_SOUTH ## 350
+const BALCONY_Z1: float = NEAR_MID + WINDOW * 0.5 + BALCONY_NORTH ## 890
+## The gap in the front railing: the landing zone's width along the wall.
+const BALCONY_GAP_Z1: float = NEAR_MID + WINDOW * 0.5 + LevelDef.LANDING_SIDE ## 710
+const RAIL_THICK: float = 4.0
+const RAIL_TALL: float = TALL
+const RAIL_BY_TABLE: float = TALL + TOP
+const RAIL_DRAWN: float = 105.0
+## The table set's drawing inside its blocker (the model at its own 2:1 shape;
+## the blocker fills the corner to the railings, so no strip a body wedges in).
+const BALCONY_SET_DRAWN: Rect2 = Rect2(-112.0, 714.0, 96.0, 168.0)
+
+func _balcony() -> void:
+	var g: float = GROUND
+	var u: float = UPPER
+	var x0: float = -BALCONY_DEPTH
+	_furniture.append(AABB(Vector3(x0, g, BALCONY_Z0), Vector3(BALCONY_DEPTH, u - g, BALCONY_Z1 - BALCONY_Z0)))
+	_props.append({"model": &"balcony", "face": FACE_W, "fit": true,
+		"box": AABB(Vector3(x0, g, BALCONY_Z0), Vector3(BALCONY_DEPTH, u - g, BALCONY_Z1 - BALCONY_Z0))})
+	# The railing: south side, the front north of the gap, north side.
+	var runs: Array[Array] = [
+		[Rect2(x0, BALCONY_Z0, BALCONY_DEPTH, RAIL_THICK), RAIL_TALL],
+		[Rect2(x0, BALCONY_GAP_Z1, RAIL_THICK, BALCONY_Z1 - RAIL_THICK - BALCONY_GAP_Z1), RAIL_BY_TABLE],
+		[Rect2(x0, BALCONY_Z1 - RAIL_THICK, BALCONY_DEPTH, RAIL_THICK), RAIL_BY_TABLE],
+	]
+	for run: Array in runs:
+		var rect: Rect2 = run[0]
+		_furniture.append(AABB(Vector3(rect.position.x, u, rect.position.y),
+			Vector3(rect.size.x, float(run[1]), rect.size.y)))
+		_props.append({"model": &"railing", "face": FACE_W, "fit": true,
+			"box": AABB(Vector3(rect.position.x, u, rect.position.y), Vector3(rect.size.x, RAIL_DRAWN, rect.size.y))})
+	# The table set: north of the gap, in the corner of the wall and the railings.
+	var set_from: float = x0 + RAIL_THICK
+	_furniture.append(AABB(Vector3(set_from, u, BALCONY_GAP_Z1),
+		Vector3(-set_from, TOP, BALCONY_Z1 - RAIL_THICK - BALCONY_GAP_Z1)))
 	_props.append({"model": &"patio_set", "face": FACE_N, "fit": true,
-		"box": AABB(Vector3(PATIO_SET.position.x, g + PATIO_RISE, PATIO_SET.position.y),
-			Vector3(PATIO_SET.size.x, TOP - PATIO_RISE, PATIO_SET.size.y))})
-	# A potted plant by the wall at the south end (the house's monstera; the
-	# front door's little clay pot read as empty at this distance).
-	_decor(&"potted_plant", Vector3(-55.0, g + PATIO_RISE, 215.0), FACE_W)
-	# The lantern on the wall beside the window, over the patio.
-	_decor(&"wall_lantern", Vector3(-LANTERN_OUT, g + LANTERN_UP, LANTERN_Z), FACE_W, true)
+		"box": AABB(Vector3(BALCONY_SET_DRAWN.position.x, u, BALCONY_SET_DRAWN.position.y),
+			Vector3(BALCONY_SET_DRAWN.size.x, TOP, BALCONY_SET_DRAWN.size.y))})
+	# Beside the window, between its north jamb and the table: a clay pot with a
+	# shrub, and the lantern on the wall over it.
+	var beside: float = (NEAR_MID + WINDOW * 0.5 + BALCONY_GAP_Z1) * 0.5
+	_decor(&"planter_pot", Vector3(-34.0, u, beside), FACE_W)
+	_decor(&"shrub_potted", Vector3(-34.0, u + 18.0, beside), FACE_W)
+	_decor(&"wall_lantern", Vector3(-LANTERN_OUT, u + LANTERN_UP, beside), FACE_W, true)
+	# The planting bed under it (its kerb and soil are ExteriorBuilder's): shrubs
+	# and sorrel, each model 100+ apart (the copy rule).
+	var plants: Array[Array] = [[&"shrub", 420.0], [&"bed_sorrel", 545.0], [&"shrub", 690.0],
+		[&"bed_sorrel", 820.0]]
+	for plant: Array in plants:
+		_decor(plant[0], Vector3(x0 * 0.5, g + ExteriorBuilder.BED_SOIL, float(plant[1])), FACE_W)
 
 func _yard_piece(slot: StringName, rect: Rect2, base: float, height: float, face: float) -> void:
 	var box: AABB = AABB(Vector3(rect.position.x, base, rect.position.y),
@@ -701,10 +776,13 @@ func _dress_rooms() -> void:
 	# cm into them): they swapped places with the big picture over the table
 	# (120 off the wall, out of reach from its top), and the book shelf over the
 	# counters is gone.
-	_hang(&"shelf/jars", FACE_W, Vector2(HIGH, 1290.0), g + 200.0, 220.0, 32.0, 24.0)
+	# PT21-4 REDO: 1290 -> 1213 and 220 -> 180 wide, between the east window's
+	# rest strip (to z 1115) and the side door's south one (from z 1310), so the
+	# side door's sliding panels stack there; the clock moved to the south wall
+	# over the table to make room.
+	_hang(&"shelf/jars", FACE_W, Vector2(HIGH, 1213.0), g + 200.0, 180.0, 32.0, 24.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 1840.0), g + 180.0, 90.0, 100.0, 4.0)
-	# PT20-1: off the east window's leaf (its rest strip runs to z 1115).
-	_hang(&"clock", FACE_W, Vector2(HIGH, 1150.0), g + 200.0, 44.0, 44.0, 5.0)
+	_hang(&"clock", FACE_N, Vector2(1900.0, MID_HIGH), g + 200.0, 44.0, 44.0, 5.0)
 	_lay(&"rug/1", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
 	_lay(&"fruit", Vector3(1840.0, g + TOP, 1250.0), Vector2(36.0, 36.0), 12.0, FACE_S)
 	# PT6-14 REDO: a centre rug between the island and the table, and a big

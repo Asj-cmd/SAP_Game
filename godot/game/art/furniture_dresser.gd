@@ -47,8 +47,8 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 		var piece: Node3D = null
 		if not small_props and is_small_decor(placement):
 			continue
-		if placement.model == PATIO:
-			continue # PT20-4: the patio's floor is ExteriorBuilder's (`_patios`)
+		if EXTERIOR_DRAWN.has(placement.model):
+			continue # PT20-4 / PT21-4: ExteriorBuilder draws these (`_patios`, `_balconies`)
 		if is_dressing(placement.model):
 			dressing.append(placement)
 			continue
@@ -101,6 +101,11 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 
 ## PT20-4: the back patio's floor, a flat marker the furniture never draws.
 const PATIO: StringName = &"patio"
+## PT21-4: the study's balcony (its box: the footprint, from the lawn up to its
+## floor) and each run of its railing (its box: the run, its drawn height).
+const BALCONY: StringName = &"balcony"
+const RAILING: StringName = &"railing"
+const EXTERIOR_DRAWN: Array[StringName] = [PATIO, BALCONY, RAILING]
 
 ## PT18-9: the small decor the Low preset leaves out: pieces that block nothing
 ## (placed unfitted by build_house.gd's `_decor`) and that no room needs to be
@@ -111,7 +116,8 @@ const PATIO: StringName = &"patio"
 ## PT21-2: plus the new plants, the arm desk lamp and the dining chairs.
 const SMALL_DECOR: Array[StringName] = [&"plant_pot", &"sorrel", &"plant_clay_pot", &"potted_plant",
 	&"table_lamp", &"desk_lamp", &"toaster", &"microwave", &"office_chair", &"dining_chair",
-	&"wall_mirror", &"floor_lamp", &"shrub", &"shrub_potted", &"planter_pot", &"laundry_basket"]
+	&"wall_mirror", &"floor_lamp", &"shrub", &"shrub_potted", &"planter_pot", &"laundry_basket",
+	&"bed_sorrel"]
 
 ## PT19-4: the base drawn under a fitted platform bed (`_plinth`), as a dressing
 ## piece in the bed's box, so it merges with the house's dressing.
