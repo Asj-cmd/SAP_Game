@@ -2049,6 +2049,225 @@ The characters stay as they are.
   `autobuild/clip_audit.mjs` with `godot/tools/clip_audit.gd` and must end with zero findings; anything it
   cannot fix goes to the user as a list in `PROGRESS.md`.
 
+## Playtest 22 (user, 2026-12-22): do these next, in this order
+
+Written from the user's twenty-first playtest. **Order: PT22-1 first (it needs the Downloads files), then
+PT22-2 to PT22-9**, which is the order they are listed in below (the loop takes the first open line). The
+task text is the user's; the "Plan notes" under a task were added at the plan update (2026-12-22, quick
+lookups, file:line as of then) and the planner's brief reads the code again. Planner and workers are Opus;
+no task is tagged with a worker model. **Never tick a task the user would still see broken.**
+**Pictures (the user, 2026-12-22):** only PT22-1, PT22-3, PT22-4, PT22-5, PT22-6, PT22-7 and PT22-8 may
+capture them: one set at the end plus up to two redo rounds each (`PROMPT.md` says which views). PT22-2
+(sound and timing) and PT22-9 (credits, audit, speed) take none. Where a task compares the houses, take the
+same camera spot in both houses (mirrored), as in PT18-8. Save each task's final pictures in
+`autobuild/slice/pt22/<task id>/` (committed) and list every path in `PROGRESS.md`. Every other PT22 task is
+checked by tests, numbers and the clip audit. Where a task needs tests, add the checks to the existing test
+files and raise their counts in `autobuild/test_baseline.json`. **Refresh the class list before each
+commit**, as in PT18 to PT21: run `"$GODOT_BIN" --headless --path godot --import`, so a new or renamed
+`class_name` is in `godot/.godot/global_script_class_cache.cfg` before the commit. Run the full `verify.mjs`
+once at the end of each task.
+
+**Assets:** CC0 first; CC-BY 4.0 with credit (the 2 new Sketchfab models, the user's choice; PT22-9 has the
+credit lines); log every file in `ASSETS.md`; nothing paid, nothing behind a login (if a source needs one,
+write exact steps in `BLOCKED.md` and carry on). Stay inside the P1-1 budgets on the GT 730M, High and Low
+presets (PT22-9 measures it). Presentation never writes to the simulation and art never carries collision.
+Files that go out of use stay in the repository (nothing is deleted); say in `ASSETS.md` that they are
+unused. The characters stay as they are.
+
+- [ ] **PT22-1 Real shoes.** In C:\Users\Jampa\Downloads there are 2 .glb files from 22 Dec 2026: ankle
+  boots and house slippers. Copy them (don't move) into the incoming folder and import them with the usual
+  rules. Replace the four box "shoes" by the front door with the boots and the ones by the back door with
+  the slippers, set neatly side by side on the floor beside each mat.
+  Plan notes: done at the plan update (2026-12-22): both files were in Downloads, none missing, and
+  they are copied (the originals left in place) into the git-ignored `autobuild/Incoming/sketchfab22/` as
+  `ankle_boots.glb` and `house_slippers.glb` (each starts with the glTF header). Import each with
+  `node autobuild/import_asset.mjs <src> --out=res://art/props/sketchfab/<name>.glb`, as in PT19-1 and
+  PT21-1 (1 unit = 1 cm, textures at most 1024, triangle caps with `ModelLod`, real-world scale; write each
+  one's triangle count, texture sizes and fitted box in `PROGRESS.md`). The source may be one shoe or a
+  pair: place a left and a right (mirror one if need be), side by side, toes to the same side, resting on
+  the floor (PT19-4's resting-contact check). The code-built boxes are `_shoes` in
+  `game/art/furniture_dresser.gd` (about line 353), placed with `_lay(&"shoes", ...)` at the Front Hall
+  (`build_house.gd` about line 770) and the Back Hall (about line 805); they sit beside the welcome mats
+  (PT21-2) and must stay out of the doorway zones and the door swing and rest areas. Pictures: the front
+  hall and the back hall in both houses from the same spots, plus a close-up of each pair.
+
+- [ ] **PT22-2 Stamp sync, like the newspaper.** The receipt's WINNER stamp sound still feels out of sync;
+  the newspaper's "RICH!" stamp is right.
+  - Make the receipt stamp work exactly like the newspaper's: the same drop time (STAMP_DROP 0.12 s),
+    fully visible almost at once, the same sound file (page_stamp), and the sound on the frame it reaches
+    full size.
+  - Prepare the stamp when the receipt opens (draw it once invisibly), so its first real frame can't
+    stall while the sound has already started.
+  - Log frame times around the landing in a normal run on the GT 730M. If any frame near it takes over
+    40 ms, find out why and fix it.
+  Plan notes: the newspaper is `game/match/front_page.gd` (`STAMP_DROP` 0.12 at line 51; `_animate`,
+  about lines 493-506: scale from `STAMP_FROM` to 1 over `STAMP_DROP`, alpha `clampf(u * 3.0, 0.0, 1.0)`,
+  and `&"page_stamp"` appended on the frame `u` reaches 1). The receipt is `game/match/results_panel.gd`:
+  `STAMP_SECONDS` 0.2 (line 86), `STAMP_FROM_SCALE` 1.6, `STAMP_AIR_ALPHA` 0.45 (PT21-8; the face is
+  half-visible while it comes down), the cue `&"stamp"` (`cues_between`) played by `GameAudio` as
+  `stamp_thunk` (`game/audio/game_audio.gd` about line 125), whereas the newspaper's `page_stamp` entry is
+  at about line 103 (`res://art/audio/music/page_stamp.ogg`, -2 dB). Use the same numbers, the same shape
+  and the same sound entry for the receipt (keep PT21-8's rule that the sound, the ink and the shake fall on
+  the same frame, and its test at 30 and 60 FPS, updated to the new numbers). Leave `stamp_thunk` in place,
+  unused. "Prepare the stamp": the first draw of the large scaled stamp text rasterises its glyphs and the
+  first play of a sound loads its stream, so draw the stamp once invisibly (alpha 0, or off-screen) when the
+  panel opens, and load the stream then (`GameAudio` preload) so neither happens on the landing frame.
+  Measure with the windowed run on the GT 730M (`autobuild/render_stats.mjs` or a pilot that logs `delta`
+  each frame from 0.5 s before to 0.5 s after the landing, in a real results screen after a match, not a
+  frozen one); write the numbers in `PROGRESS.md`, and for any frame over 40 ms find the cause (font, shader
+  or material compile, stream load, a mesh or texture first use, the end-of-match work on the same frame)
+  and fix it. No pictures (sound and timing): it is checked by the test and the frame log.
+
+- [ ] **PT22-3 Receipt, more room.** It now feels small and cramped. Keep the same lines and wording, but
+  make the paper taller and calmer:
+  - about 1.5x the line spacing;
+  - a blank line between each section;
+  - wider side margins and slightly larger type;
+  - more space around the stamp.
+  It must still fit fully on screen at 1280x720, with the buttons visible.
+  Plan notes: `game/match/results_panel.gd` (PT21-7's receipt) and its torn edges, rules and barcode
+  (about lines 260-290 as of PT21). PT20-3's and PT21-7's rules still hold (black ink, the red stamp over
+  the gap after TOTAL, the two team squares, the OFL monospace, "…" for long names, the same lines and
+  wording, the buttons unchanged); the paper is taller, so the width may stay and the height is what grows.
+  At 1280x720 the taller paper plus the buttons must fit: if it does not at 1.5x, scale the whole receipt to
+  fit the screen (one scale for paper, type and stamp) rather than cut a line, and say what scale it ended
+  at. Check 1366x768, 1600x900, 1920x1080 and 2560x1440 and the Retina 2x scale too, with a long family name
+  and three raids (the longest case). Pictures: the receipt at 1280x720, 1366x768 and 1920x1080, and once
+  with a long family name and three raids.
+
+- [ ] **PT22-4 Same world in the menu and on the street.**
+  - The menu's passing car and some parked cars are still the old Kenney models (STREET_CARS /
+    ALL_CARS in exterior_builder.gd). Every car, parked or driving, becomes the Sketchfab car in the four
+    paints. Remove the Kenney cars from use.
+  - The menu backdrop must show exactly the same exterior as a match: hedges, shrubs, doors, patio,
+    balcony, bins, mailbox.
+  - List anything that still differs in PROGRESS.md.
+  Plan notes: `ExteriorBuilder.STREET_CARS` and `ALL_CARS` (`exterior_builder.gd` about lines 760-765,
+  the Kenney sedan, van, SUV and hatchback) are still read by the parked cars (about lines 865-873: the
+  slots, and the near car's mesh) and by `MenuBackdrop._build_car` (`menu_backdrop.gd` about lines 195-220,
+  which picks one of `ALL_CARS` at random and paints it with the same function as the parked ones). The
+  Sketchfab car is `SILVER_CAR` (about line 773), drawn with `car_paint.gdshader` in silver, deep blue, dark
+  green and maroon (PT20-6; `_car_paint`). Make one list of paints and one way to draw a car; the menu's
+  driving car picks one of the four paints from the seed and uses the same material. The match builds its
+  exterior in `GameMain` (the shell, `ExteriorBuilder`, the dressing, `DoorSwinger`, the patio and balcony
+  from PT20-4 and PT21-4, the bins and mailbox) and `MenuBackdrop.build(level, make_figure)` (line 72)
+  builds its own: compare the two step by step and make the menu run the same builders with the same inputs
+  (one function if it can be), so a change to a match exterior shows in the menu with no second edit; lights
+  and sky may differ only if listed. A test that no code under `godot/game` loads
+  `res://art/props/kenney/car_*`, and a test that the menu and a match produce the same exterior parts
+  (counts and names). The Kenney car files stay in place, unused. Pictures: the menu view and a match view
+  of the back garden and of the street, from the same camera spots, and each of the four paints.
+
+- [ ] **PT22-5 Hedges and shrubs, take two.** The PT21-5 change is too subtle to notice. The tall hedges
+  must clearly read as clipped leafy hedges, not green walls:
+  - a visibly bumpy, rounded top line and soft, uneven corners;
+  - leaves breaking the outline along the top and edges, using the shrub or tree leaf textures on
+    cards;
+  - clearly darker shading lower down and deeper inside, a lighter sunlit top, and a dark strip of
+    soil or stems at the base;
+  - small colour variation along the length.
+  Do the same for the low shrubs along the fences (varied size and rotation, no identical blobs).
+  Collision unchanged; FPS within the limit. Take before-and-after pictures from the same spots, including
+  the menu view and a match view of the back garden.
+  Plan notes: PT21-5's work is in `exterior_builder.gd` (`_hedge`, about line 938 as of PT19;
+  `HEDGE_HEIGHT` 380, `HEDGE_DEPTH` 160; the leaf texture `hedge_leaves.png` from `tools/make_foliage.gd`;
+  the fence shrubs from `shrub_03` and `shrub_sorrel_01` in `res://art/props/polyhaven/`); read what PT21-5
+  left and its notes in `PROGRESS.md` before changing it. Take the "before" pictures FIRST, at the start of
+  the task, from the spots listed below. Make the change big enough to see from the player's chase camera at
+  normal distance (judge from that distance, not from a close-up): the outline should be broken by leaf
+  cards, with a clear value range (a light sunlit top, a dark base and inside) rather than a flat tint.
+  PT21-5's cap was a few hundred leaf cards; keep within what the P1-1 budgets and PT21-10's FPS numbers
+  allow (Low must not drop below PT21-10's) and use fewer or none on Low if need be, with the draw call and
+  triangle counts written in `PROGRESS.md`. A fixed seed, so both machines and every run look the same.
+  Pictures: before and after, same spots: the back garden in a match and in the menu view, the street side
+  hedge and the fence shrubs, in both houses.
+
+- [ ] **PT22-6 Doors fit their frames.** There's a visible gap between the wooden doors, their frames and
+  the wall openings. Size every frame to its opening exactly and every leaf to its frame, checked from both
+  sides. Add an audit check: no gap over 0.5 cm between leaf, frame and wall.
+  Plan notes: the frames are the shell's casing (`shell_builder.gd`, drawn round every opening) and
+  the leaves are `game/art/door_swinger.gd`, which fits each leaf with its own gaps (`FLOOR_GAP` 1.5,
+  `HEAD_GAP` 1.0, `EDGE_GAP` 1.0 cm, `MEET_OVERLAP`, `MEET_OFFSET`, and the front model's `FRONT_JAMB_X`
+  cuts, about lines 28-60), so by construction a gap of 1 cm shows at the head and each jamb, and the wall
+  opening and the casing are two further sizes. Measure first (from both sides, closed, at every doorway
+  kind: interior, front, outer, and the sliding frames), write the gaps found in `PROGRESS.md`, then size
+  the casing to the opening and the leaf to the casing so each gap is at most 0.5 cm (the leaf still must
+  not clip the casing when it swings, or the floor). The new audit check goes in `autobuild/clip_audit.mjs`
+  with `godot/tools/clip_audit.gd` (gap between leaf, frame and wall, closed, every doorway, both houses,
+  both sides) and ends at zero findings. Pictures: each kind of door from both sides, shut, with close-ups
+  at a jamb, the head and the meeting edge, in both houses.
+
+- [ ] **PT22-7 Real outside doors that open as you come.** The back door and the kitchen side door get real
+  half-glazed hinged doors that swing INTO the room by themselves when anyone is within about 1.5 m, then
+  close again after, like the inside doors (door_swinger).
+  - Presentation only, no collision, the opening always passable, and the light patch fades with the
+    door as before.
+  - Remove the sliding glass panels that were parked over the staircase. Keep sliding glass doors only
+    where both panels can park on clear wall.
+  - No panel may overlap a stair, the furniture or another opening.
+  Plan notes: PT21-3 gave every full-height climb-through opening and the back and side doors the
+  sliding glass door (`door_swinger.gd`: `SLIDE_FRAME_MODEL`, `SLIDE_PANEL_MODEL`, about lines 28-44 and
+  144-210; the printed line counts "sliding glass doors, n with both panels on one side, n frame only"); the
+  back door is at `BACK_DOOR_X` (north wall) and the kitchen side door is G4 (`build_house.gd` about lines
+  786-790), kinds `outer`. Find which panels park over a staircase (check every doorway against
+  `build_house.gd`'s stair flights) and which sliding doors have a panel on a doorway, a window or
+  furniture; the audit finds them (PT22-9 runs it again). A half-glazed hinged door: first look for a CC0
+  model (Poly Haven, or Kenney), then the interior door model with its upper panel replaced by a glass
+  surface (a window cut in code, with a thin frame round it), made so it shares the interior doors'
+  materials and LODs. It swings INTO the room like `door_swinger`'s interior doors, using PT20-1's swing and
+  rest areas (the clip audit), the same 1.5 m reach, spring and close timing; one leaf for a single door.
+  The light patch follows the door as PT21-6 made it. The opening is never blocked (no collision; the sim is
+  untouched). Say in `PROGRESS.md` which sliding doors are left and why each has clear wall for both panels.
+  Check the guest sees the same doors. Pictures: the back door and the kitchen side door shut, half open and
+  open, from inside and outside, in both houses, and every room where a sliding door was removed or kept.
+
+- [ ] **PT22-8 Kitchen colour pass.** The kitchen's colours fight each other. Use one scheme:
+  - charcoal-grey cabinet doors with brushed steel handles;
+  - white stone worktops, with the island in the same finish and an oak top on its seating end;
+  - pale grey large-format floor tiles instead of the terracotta ones;
+  - a stainless-look fridge;
+  - warm white walls and a neutral rug.
+  Replace the plaid-cloth dining table with a plain wooden table (Poly Haven round_wooden_table_01 or
+  wooden_table_02), keeping its blocker box, with the four dining chairs. Pictures of both kitchens from the
+  same spots.
+  Plan notes: the kitchen run and island are the kitchen-set pieces from PT21-2
+  (`res://art/props/sketchfab/kitchen_set.glb`, `build_house.gd` `_furnish` about lines 595-610); their
+  materials (matt doors, stone top, steel handles) are the set's own, so recolour them there (a material per
+  surface, shared by every unit, one set for both houses). The floor is the theme's `floor_tile`
+  (`art/theme/default_theme.tres` about line 691, `&"kitchen"`; the finish per room kind is in
+  `art_theme.gd` about line 117): make a pale grey large-format tile (a texture made by a tool or a CC0
+  texture from ambientCG or Poly Haven, with its normal map at most 1024, mipmapped) and use it for the
+  kitchen only. The fridge is `res://art/props/sketchfab/fridge.glb`: a brushed stainless material
+  (metallic, rough, a faint brushed normal) with a darker handle. The wall finish for the kitchen: warm
+  white, as the rest of that room's dressing needs. The dining table is `dining_table` (`default_theme.tres`
+  about line 720: the Poly Haven `dining_table.glb`, with its cloth) and is placed in `build_house.gd`
+  (about line 602, blocker `Rect2(1740, 1180, 200, 140)`): replace it with `round_wooden_table_01` or
+  `wooden_table_02` from Poly Haven (CC0: fetch with `node autobuild/fetch_polyhaven.mjs <slug> --res=1k`,
+  import with `autobuild/import_asset.mjs` into `res://art/props/polyhaven/`; the cached file list says
+  `wooden_table_02` exists; pick whichever fits the box without stretching), keep the blocker box exactly,
+  and keep the four `dining_chair_02` round it. The kitchen rug is the one PT21-2 placed: make it neutral (a
+  plain pale or oatmeal weave; the vault rugs are not in the kitchen and stay as they are). Keep the PT20-2
+  duplicate rule, the PT19-3 doorway zones and the PT20-1 swing areas. Pictures: both kitchens from the same
+  camera spots (PT18-8's), and one close-up of the island and the fridge.
+
+- [ ] **PT22-9 Credits, audit, speed.** Add to CREDITS.md and the in-game credits (CC BY 4.0):
+  1. "Lace Up Ankle Boots (Retopologized)" by billionlioe -
+  https://sketchfab.com/3d-models/lace-up-ankle-boots-retopologized-a1e79294805a475695ec08abb626f12f
+  2. "house slippers" by headless_christ -
+  https://sketchfab.com/3d-models/house-slippers-ac25fc96e7ff4c138d8503b1072b7ea3
+  Run the full clipping audit and the FPS check (Low must not drop), and update the "Still low-poly"
+  list.
+  Plan notes: as PT21-9 and PT19-11: `ASSETS.md`, `CREDITS.md`, `content/credits.md` and the in-game
+  credits screen; mark either "(modified)" if the import changed it (mirrored, recoloured or cut). The Poly
+  Haven table from PT22-8 and any other new CC0 piece are logged in `ASSETS.md`. The audit is
+  `autobuild/clip_audit.mjs` with `godot/tools/clip_audit.gd` and now includes PT22-6's gaps and PT22-7's
+  panel overlaps (a panel over a stair, the furniture or another opening); it must end with zero findings,
+  and anything it cannot fix goes to the user as a list in `PROGRESS.md`. PT21-10's numbers are at the top
+  of `PROGRESS.md`; measure as there (`render_stats.mjs` or `godot/tools/perf_probe.gd` against
+  `autobuild/render_budget.json`, the busiest rooms, the kitchens, the back garden and the street, High and
+  Low); Low must not fall below PT21-10's. If Low drops: LODs, hide small props or leaf cards on Low, share
+  materials. Update the "Still low-poly" list in `PROGRESS.md` (and `godot/PLAYTEST.md`). No pictures.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
