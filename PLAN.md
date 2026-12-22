@@ -2135,7 +2135,7 @@ unused. The characters stay as they are.
   and three raids (the longest case). Pictures: the receipt at 1280x720, 1366x768 and 1920x1080, and once
   with a long family name and three raids.
 
-- [ ] **PT22-4 Same world in the menu and on the street.**
+- [x] **PT22-4 Same world in the menu and on the street.**
   - The menu's passing car and some parked cars are still the old Kenney models (STREET_CARS /
     ALL_CARS in exterior_builder.gd). Every car, parked or driving, becomes the Sketchfab car in the four
     paints. Remove the Kenney cars from use.

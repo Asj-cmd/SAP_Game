@@ -235,10 +235,12 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## PT20-6: the parked Sketchfab cars' paint (sRGB), by street: [near, far 1,
 ## far 2] for the south street, then the same for the north one. Silver, deep
 ## blue, maroon / silver, dark green, maroon. Glossy, a touch metallic
-## (ExteriorBuilder.paint_material). REVIEW. PT22-4: its distinct colours are
+## (ExteriorBuilder.paint_material). REVIEW. PT22-4: the green (0.09, 0.33,
+## 0.18) drew dark teal beside the blue (the clear coat's blue sky outweighed
+## so dark a paint), so it is lighter and leans yellow now. Also: its distinct colours are
 ## also the menu's passing car's paints (ExteriorBuilder.car_paints).
 @export var parked_car_paints: Array[Color] = [Color(0.62, 0.64, 0.66), Color(0.1, 0.2, 0.5),
-	Color(0.55, 0.08, 0.1), Color(0.62, 0.64, 0.66), Color(0.09, 0.33, 0.18), Color(0.55, 0.08, 0.1)]
+	Color(0.55, 0.08, 0.1), Color(0.62, 0.64, 0.66), Color(0.16, 0.42, 0.14), Color(0.55, 0.08, 0.1)]
 ## PT20-6: the green garden-waste wheelie bin by House A's front railings (sRGB).
 @export var garden_bin_paint: Color = Color(0.24, 0.55, 0.26)
 ## PT9-6: the street furniture's and the cars' fixed colours (sRGB), by name:

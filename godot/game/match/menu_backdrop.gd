@@ -68,6 +68,7 @@ var _car_wait: float = CAR_FIRST
 var _car_dir: float = 1.0
 var _car_from: float = 0.0
 var _car_to: float = 0.0
+var _parked: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 ## PT22-4: a part's own `visibility_range_end`, kept while the menu draws it at
@@ -260,6 +261,17 @@ func _build_car(level: MatchLevel) -> void:
 	_car.position = Vector3(0.0, _centre.y + ExteriorBuilder.ROAD_LIFT,
 		back_z + outward * (ExteriorBuilder.PAVEMENT_WIDTH + ExteriorBuilder.ROAD_WIDTH * 0.5))
 	add_child(_car)
+	# PT22-4, debug: `--menu-car=paint,x` parks the passing car at x, nose +x, in
+	# paint `paint` of ExteriorBuilder.car_paints (a capture of each paint).
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--menu-car="):
+			var bits: PackedStringArray = arg.trim_prefix("--menu-car=").split(",")
+			var paints: Array[Color] = ExteriorBuilder.car_paints(ArtTheme.current())
+			if paint_car_with(paints[clampi(int(bits[0]), 0, paints.size() - 1)]):
+				_car.position.x = float(bits[1]) if bits.size() > 1 else _centre.x
+				_car.rotation.y = PI * 0.5
+				_car.visible = true
+				_parked = true
 
 ## A new car for the next pass: the parked cars' car (ExteriorBuilder.car_pieces)
 ## in one of their paints, from the fixed seed. False if the model is missing.
@@ -278,7 +290,7 @@ func paint_car_with(paint: Color) -> bool:
 	return not pieces.is_empty()
 
 func _drive(delta: float) -> void:
-	if _car == null:
+	if _car == null or _parked:
 		return
 	if not _car.visible:
 		_car_wait -= delta

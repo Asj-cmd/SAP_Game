@@ -269,7 +269,6 @@ Sketchfab sliding glass doors inside (PT21-3).
   dustbin and the lounge chair (Kenney); the noodle cups and the sign
   (primitives). **Winners' lawn:** the armchairs, the potted plants and the gold
   bathtub (Kenney); the pool (code-built).
-- **Title screen:** the passing car (one of four Kenney cars).
 - **Not placed:** the wall hose reel (7,016 triangles at best, over the 6,000
   limit; PT19-1).
 
