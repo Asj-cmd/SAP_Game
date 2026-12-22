@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**Unfinished (2026-12-22):** PT21-10 (full audit and speed check) not started; the session was wrapped up for usage right after reading the docs. Nothing changed; follow its brief in `autobuild/BRIEF.md` from step 1.
+
 ## 2026-12-22 — PT21-9 Credits (done)
 - **CREDITS.md** "Models under CC BY 4.0": 11 new CC BY lines in the existing format (`"Title" by Author - link - Licensed under CC BY 4.0`): Antique Iron Safe (modified: maker's lettering removed; a family-colour plaque added), Wooden Bookcases with Books (modified: split into separate bookcases), Desktop Computer (modified: new screen), Reclaimed TV Stand / Furniture, Sifonyer, Dakota 3-Drawer Chest / Modern Dresser, English Console 02, Plastic Storage Cabinet | Crafted by jerovdl, Wooden hook rack, Welcome mat, Sliding Door (modified: split into frame and sliding panel, fitted to the openings). Then "CC0 - Coat Hanger" by plaggy on its own line with its true licence, CC0 1.0. "(modified: ...)" goes after the link, as on the older lines (the brief said after the title; the existing format wins). The Kenney sound line now names the receipt's stamp (PT21-8).
 - **Not credited:** "File Cabinets-Freepoly.org": imported but placed nowhere (checked: no reference in the theme, the level or the game code; the other 12 are in `default_theme.tres`'s furniture map or `DoorSwinger`).
