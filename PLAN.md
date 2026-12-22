@@ -2182,7 +2182,7 @@ unused. The characters stay as they are.
   Pictures: before and after, same spots: the back garden in a match and in the menu view, the street side
   hedge and the fence shrubs, in both houses.
 
-- [ ] **PT22-6 Doors fit their frames.** There's a visible gap between the wooden doors, their frames and
+- [x] **PT22-6 Doors fit their frames.** There's a visible gap between the wooden doors, their frames and
   the wall openings. Size every frame to its opening exactly and every leaf to its frame, checked from both
   sides. Add an audit check: no gap over 0.5 cm between leaf, frame and wall.
   Plan notes: the frames are the shell's casing (`shell_builder.gd`, drawn round every opening) and

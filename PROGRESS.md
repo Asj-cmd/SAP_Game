@@ -2,6 +2,82 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-22 — PT22-6 Doors fit their frames (done)
+- **New audit section `gaps`** (`node autobuild/clip_audit.mjs --only=gaps`, about 25 s; `godot/tools/clip_audit.gd` `_check_gaps`): every doorway in both houses (30), shut, rays square to the wall through what is drawn, from both sides. It measures:
+  - `through`: a sight line past a shut leaf at a jamb, the head and the meeting edge.
+  - `slot`: air behind the nearest leaf before the frame or wall.
+  - `casing`: wall showing between an opening and its casing.
+  - `swing`: a leaf in a wall, casing or stop on its way open, 20 steps, every side it may open to.
+  - `frame-*-off-wall`: how far a sliding frame's pieces stand off the wall.
+
+  One `GAP <door> <where> <cm>` line per measure over 0.05; over 0.5 is a finding. The floor gap under a leaf (1.5) is excluded (brief). Scratch probe `godot/tools/door_probe.gd` prints the leaf models' boxes and bands.
+- **Before (the old code): 101 findings over 30 doorways.**
+
+  | Door kind | Where | Before (cm) | After (cm) |
+  |---|---|---|---|
+  | Inside double (16) | head, straight through | 1.00 every one | 0 (the leaf laps the head by 5) |
+  | Inside double | meeting edge, through | 2.70 | 0 |
+  | Inside double | jamb slot behind the lap, rest face | 5.04-5.96 | 0.25 (the new stop, `STOP_CLEAR`) |
+  | Inside double | jamb slot, the chamfered leaf | 0.95 (found mid-fix) | 0.25 |
+  | Front double (2) | jambs, through | 1.10-1.20 | 0.3-0.4 |
+  | Front double | head, through | 1.10 | 0.3 |
+  | Front double | meeting edge slot | 1.69-1.71 | 0.36-0.40 |
+  | Front double | swing into the reveal | 1.29-1.35 past the 0.5 | 0 |
+  | Sliding frames | head track and jambs off the wall | 2.0 (the casing's depth) | 0.05 or less |
+  | All | casing vs opening, lintel box vs opening | 0 | 0 |
+
+  The first slider run also read 14-31 cm "slots": the track and jamb profiles are hollow and open at the back, so a square ray meets only their faces. The slider check now measures how far each piece's back stands off the wall instead.
+- **Fix, drawn geometry only** (`game/art/door_swinger.gd`; the level's openings, blockers, zones and content are untouched, no rebake):
+  - **Front leaves:** `EDGE_GAP`/`HEAD_GAP` 1.0 -> 0.2. `FRONT_MEET_OVERLAP` 0.3 and `FRONT_MEET_OFFSET` 0.3 (at 2.0/0.6 the halves' proud meeting stiles crossed and left a 1.7 slot). Each leaf turns about the furthest point its hinge stile reaches toward the side it opens (`Leaf.pivot_for`).
+  - **Inside leaves:**
+    - `HEAD_LAP` 5 over the head (they stopped 1 cm under it).
+    - Fitted by their faces, `LEAF_FACE_END` 39.3: the model's box ran 3.3 cm past them, which left 2.7 cm open down the meeting edge.
+    - The model's flat face goes to the wall, because its other face is chamfered at the hinge edge. So one leaf of each pair draws a mirrored copy of the mesh, `_mirror_z`, with its tangents' w flipped and its winding reversed.
+    - A **stop** behind each lap on the rest face (jambs and head, trim colour, its face 0.25 short of the leaf's back): 64 pieces in two meshes, about 550 triangles a house.
+  - **Sliding frames:** the head track and jambs reach back into the wall (`FRAME_SINK` 0.4).
+- **Tries not kept:**
+  - A sloped stop: it was extrapolated through the chamfer, giving 4 cm slots and a 1.8 swing clip.
+  - A mirroring transform on the chamfered leaf: it lit the normal map blue.
+  - A half turn about its width: it put that leaf's handle 9 cm under its partner's (seen in the redo-1 `inner_rest_a`).
+- **After:**
+  - `node autobuild/clip_audit.mjs --only=doors,gaps`: **CLIP_AUDIT total=0 doors=0 gaps=0** (134 s), with 30 doorways measured and 64 stops.
+  - `--only=gaps` was re-run after the final mesh change: total=0. The doors section only measures the shell, which this task did not change.
+- **Frames** (one set, 1600x900, High, clean; `node autobuild/logs/shoot_pt22_6.mjs [--house=a|b] [names]`; B from the mirrored spot). All in `autobuild/slice/pt22/PT22-6/`:
+  - **Redo rounds:** redo 1 moved the inside close-ups to the side that shows the lap and stop. Redo 2 reshot every `inner_*` frame on the final `_mirror_z` code.
+  - `inner_rest_a.png`, `inner_rest_b.png` (inside double door, rest face, 3.3 m):
+    - Both leaves are the same dark wood with no blue sheen.
+    - The two levers are level and mirror each other at the middle.
+    - The thin white casing is tight on both jambs and the head; no stone shows between leaf and casing.
+    - The only opening is the floor gap.
+  - `inner_far_a.png`, `inner_far_b.png` (the same doors from the far room): white casing tight to the opening. The reveal is lined with the wall's own stone face, and the leaves are shut at its far side, edge to edge. No light shows past them.
+  - `inner_jamb_a.png`, `inner_jamb_b.png` (close-up at the hinge jamb, rest face): the leaf's edge, then the white stop and casing, then the stone wall. There is no slot or line of light between any of them.
+  - `inner_head_a.png`, `inner_head_b.png` (looking up at the head): the white casing head with the leaves' top edges tucked under it along its whole length, and no stone showing between them. The two leaves meet in a hairline at the middle.
+  - `inner_meet_a.png`, `inner_meet_b.png` (meeting edge at the levers, 0.5 m): the two stiles meet in a hairline with no light. The far lever looks shorter only because the leaf turns away from the camera.
+  - `inner_jamb_far_a.png`, `inner_jamb_far_b.png` (the jamb from the reveal side): the far room's casing, the stone reveal, a white strip, then the leaf's face. Nothing shows through.
+  - `front_out_a.png`, `front_out_b.png` (front double door from the path):
+    - The recessed wood-and-leaded-glass pair inside the casing (green on A, terracotta on B), tight in the pale reveal on both jambs and the head.
+    - The stiles meet in one dark line.
+    - A pale threshold strip at the foot.
+  - `front_in_a.png`, `front_in_b.png` (from the hall): the leaves fill the opening inside the white casing. A small dark notch at the floor at the meeting edge is the floor gap.
+  - `front_jamb_a.png`, `front_jamb_b.png` (close-up at a jamb): the hinge stile against the pale reveal, then the casing, then the brick. No light.
+  - `front_head_a.png`, `front_head_b.png` (looking up): the leaves' top rails meet the soffit with no line of sky.
+  - `front_meet_a.png`, `front_meet_b.png` (the brass levers at the meeting edge): the stiles meet in a thin dark line with no light.
+  - `back_in_a.png`, `back_in_b.png` (sliding door from inside):
+    - The navy frame sits flush on the wall round the opening, with the track over the head.
+    - Both glass panels are stacked to one side, and the yard shows through the open half.
+    - The white casing is inside the frame.
+  - `back_out_a.png`, `back_out_b.png` (sliding door from the yard): the casing round the opening, the navy frame jambs inside it, and an inside double door shut in the distance.
+  - `back_track_a.png`, `back_track_b.png` (the track from below): the navy track along the head with the white casing under it, and no gap to the wall.
+- **Verify** (full, once): one problem, the 3v3 tick budget at **6 of 600** ticks over (limit 5; p99 33.9 ms).
+  - Everything else passed. Every suite is at its count (match_level 161, match_status 1220, carry_pose 90), and symmetry is 191/191.
+  - The bot matches are identical to PT22-5's: 3v3 team_b, 43 captures in 401 s, stall 30 s; 1v1 stall 13 s, no winner (a note).
+  - Tick 1v1 0 of 600; 4v4 14 (not gated).
+  - Network all ok: net_smoke 1509 ticks agree, 1464 at 3 % loss.
+  - Render: approach 352 draws / 225,555 triangles; cam_railing_backed 395 / **278,808** (limit 280,000; the stops added about 500); kitchen 310 / 187,941.
+  - The sim is unchanged (the doors are drawn only), so per the tick-budget note I reran the 3v3 probe alone once (`run_tool perf_probe --team-size=3`): **1 of 600** over, p99 31.7 ms. The first reading was machine load.
+- **Left:** the floor gap under the leaves (1.5 cm, out of the rule) shows as a small dark notch at the front door's meeting edge. The sliding doors themselves are PT22-7.
+- Log: DECISIONS has two PT22-6 rows: the gaps section, and the door-fit constants. BRIEF: the PT22-6 section removed. No new assets, no new test file.
+
 ## 2026-12-22 — PT22-5 Hedges and shrubs, take two (done)
 - **Why PT21-5 was too subtle:** the hedge's vertex colour multiplies the LINEAR colour, so its foot at 0.6 of the top showed as about 0.8; and its round leaf-spray tufts (the tree texture) were off the garden hedges altogether.
 - **Hedge mesh** (`ExteriorBuilder._hedge`, collision, `HEDGE_HEIGHT` 380, `HEDGE_DEPTH` 160 and `HEDGE_STEP` 160 unchanged): top bulge -26..+20 (was -18..+12), sides 0..+14 outward only; still 15 section points, the side ones moved to 0 / 35 / 170 / 334 so the foot has its own dark stem band; rounded ends (an extra section 45 in from each end, the end section pulled in 30). New `_hedge_colour`: stems 0.07, foot 0.22, side 0.44, upper side 0.7, top 1 (linear shares of `hedge_body`), hollows 0.5 of a bump, a +-18 % value and hue wobble along the length; `hedge_body` albedo up about 8 % so the sunlit top is lighter; the ground strip at the foot 0.42 -> 0.62.

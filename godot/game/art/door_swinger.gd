@@ -196,6 +196,8 @@ var _glass: Material = null
 ## reads them.
 var _stop_boxes: Array[AABB] = []
 var _stop_prisms: Array[PackedVector3Array] = []
+## PT22-6: the interior leaf mirrored through its middle plane (z), as a mesh.
+var _leaf_mirror: Mesh = null
 var _sliders: int = 0
 var _stacked: int = 0
 var _bare: int = 0
@@ -219,6 +221,7 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 	var leaf_mesh: Mesh = _first_mesh(LEAF_MODEL)
 	if leaf_mesh != null:
 		leaf_mesh = ModelLod.reduced(leaf_mesh, LEAF_TRIS)
+		_leaf_mirror = _mirror_z(leaf_mesh)
 	var front_mesh: Mesh = _first_mesh(FRONT_MODEL)
 	var front_halves: Array[Mesh] = []
 	if front_mesh != null:
@@ -339,13 +342,16 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var scale: Vector3 = Vector3(leaf.width / fitted, height / bounds.size.y,
 		LEAF_DEPTH_SCALE if not front else 1.0)
 	var model: Basis = Basis.from_scale(scale)
-	if face != 0.0:
+	var flipped: bool = false
+	if face != 0.0 and _leaf_mirror != null:
 		# PT22-6: the interior model's -z face runs flat to its hinge edge, its +z
 		# face is chamfered there (1.8 cm): the flat one goes on the wall side, so
 		# the leaf's back lies even over its stop (the chamfer left a 1 cm slot).
+		# Where +z would face the wall the leaf is drawn from a mirrored copy of
+		# the mesh (`_mirror_z`), not a mirroring transform (that lit its normal
+		# map blue) or a half turn (that put its handle 9 cm under its partner's).
 		var plus_z: Vector3 = Basis(Vector3.UP, leaf.base) * model * Vector3.BACK
-		if plus_z[door.thin] * face > 0.0:
-			model = model * Basis.from_scale(Vector3(1.0, 1.0, -1.0))
+		flipped = plus_z[door.thin] * face > 0.0
 	if front:
 		# The model's face (+z) as the pivot carries it, out of the left leaf's yaw.
 		var model_face: Vector3 = Basis(Vector3.UP, left_base) * Vector3.BACK
@@ -363,7 +369,7 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	# 3.65 cm deeper in the opening and the head's soffit showed over it as a band.
 	var hinge_point: Vector3 = Vector3(hinge_x, bounds.position.y, 0.0 if front else bounds.get_center().z)
 	var view: MeshInstance3D = MeshInstance3D.new()
-	view.mesh = mesh
+	view.mesh = _leaf_mirror if flipped else mesh
 	view.transform = Transform3D(model, -(model * hinge_point))
 	# PT21-6: the front door's leaves stop the sun (it lit the hall floor through
 	# the shut door); the inside doors never stand in it.
@@ -470,6 +476,40 @@ func _stop_piece(along: int, thin: int, face: float, near: float, a0: float, a1:
 		box = AABB(p, Vector3.ZERO) if c == 0 else box.expand(p)
 	_stop_prisms.append(corners)
 	_stop_boxes.append(box)
+
+## PT22-6: `mesh` mirrored through the middle of its box along z, as its own
+## mesh: positions and normals mirrored, each tangent mirrored with its sign
+## turned (so its normal map still reads right), each triangle wound back.
+static func _mirror_z(mesh: Mesh) -> ArrayMesh:
+	var mid: float = mesh.get_aabb().get_center().z
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for k: int in verts.size():
+			verts[k].z = mid * 2.0 - verts[k].z
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		if arrays[Mesh.ARRAY_NORMAL] != null:
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			for k: int in normals.size():
+				normals[k].z = -normals[k].z
+			arrays[Mesh.ARRAY_NORMAL] = normals
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+			for k: int in range(0, tangents.size(), 4):
+				tangents[k + 2] = -tangents[k + 2]
+				tangents[k + 3] = -tangents[k + 3]
+			arrays[Mesh.ARRAY_TANGENT] = tangents
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+			else PackedInt32Array(range(verts.size()))
+		for t: int in range(0, index.size(), 3):
+			var keep: int = index[t + 1]
+			index[t + 1] = index[t + 2]
+			index[t + 2] = keep
+		arrays[Mesh.ARRAY_INDEX] = index
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	return out
 
 ## How far off the wall plane `plane` (outward `face`) the nearest of `tris` is
 ## along the ray square to the wall at (`a` along, `y`), or INF.
