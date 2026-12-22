@@ -252,8 +252,8 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 ## models, the old lumpy blobs.
 const FENCE_SHRUBS: Array[Array] = [
 	# [path, base scale, near triangles, far triangles]
-	["res://art/props/polyhaven/shrub_03.glb", 1.4, 533, 94],
-	["res://art/props/polyhaven/shrub_sorrel_01.glb", 2.4, 625, 160],
+	["res://art/props/polyhaven/shrub_03.glb", 2.8, 533, 94],
+	["res://art/props/polyhaven/shrub_sorrel_01.glb", 4.4, 625, 160],
 ]
 const FENCE_SHRUB_SCALE: Vector2 = Vector2(0.7, 1.3)
 const SHRUB_CHUNK: float = 400.0
@@ -1356,19 +1356,21 @@ func _place_fringe() -> void:
 		for end_spot: float in [a0 + 8.0, a0 + 30.0, a1 - 30.0, a1 - 8.0]:
 			spots.append(end_spot)
 		for along: float in spots:
-			# On the rounded top edge, a little in from the face.
-			var at: Vector3 = f.at(along, HEDGE_HEIGHT - 6.0 + rng.randf_range(-8.0, 8.0),
-				edge - side * rng.randf_range(4.0, 16.0))
-			var half: float = rng.randf_range(30.0, 44.0)
-			var lean: Vector3 = (f.out * side * 0.5 + Vector3.UP * 0.85).normalized()
-			var facing: Vector3 = (lean + f.dir * rng.randf_range(-0.6, 0.6)
-				+ Vector3.UP * rng.randf_range(-0.2, 0.3)).normalized()
+			# On the rounded top edge, a little in from the face. A card faces mostly
+			# out from the hedge (a body on the ground looks up at the edge: a card
+			# facing up was seen edge-on, a flat sliver), lit as the hedge's top.
+			var at: Vector3 = f.at(along, HEDGE_HEIGHT - 12.0 + rng.randf_range(-8.0, 6.0),
+				edge - side * rng.randf_range(2.0, 10.0))
+			var half: float = rng.randf_range(20.0, 32.0)
+			var lean: Vector3 = (f.out * side * 0.75 + Vector3.UP * 0.65).normalized()
+			var facing: Vector3 = (f.out * side * 0.9 + Vector3.UP * 0.42 + f.dir * rng.randf_range(-0.5, 0.5)
+				+ Vector3.UP * rng.randf_range(-0.15, 0.15)).normalized()
 			var u0: Vector3 = facing.cross(Vector3.UP).normalized()
 			var v0: Vector3 = u0.cross(facing).normalized()
 			var roll: float = rng.randf() * TAU
 			var u: Vector3 = u0 * cos(roll) + v0 * sin(roll)
 			var v: Vector3 = facing.cross(u).normalized()
-			var shade: float = rng.randf_range(0.88, 1.0)
+			var shade: float = rng.randf_range(0.7, 0.86)
 			var corners: Array[Vector3] = [at - u * half - v * half, at + u * half - v * half,
 				at + u * half + v * half, at - u * half + v * half]
 			var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
@@ -1776,9 +1778,9 @@ func _material(group: StringName, key: StringName) -> Material:
 		cards.shader = FRINGE
 		var body: StandardMaterial3D = _theme.exterior_materials.get(&"hedge_body", null)
 		var leaves: StandardMaterial3D = _theme.exterior_materials.get(&"leaves", null)
-		# The leaf cards' own colour (it suits their texture), else the hedge's.
+		# The hedge's own green (the trees' leaf colour read paler than the hedge).
 		var green: Color = body.albedo_color if body != null else FALLBACK[&"hedge_body"]
-		cards.set_shader_parameter(&"albedo", leaves.albedo_color if leaves != null else green)
+		cards.set_shader_parameter(&"albedo", green)
 		if leaves != null:
 			cards.set_shader_parameter(&"albedo_texture", leaves.albedo_texture)
 		_materials[id] = cards
