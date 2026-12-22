@@ -5,60 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-22 (playtest 22): top PROGRESS entry is PT21-10 (not a picture task), so no frames
 judged and no REDO. Briefed PT22-1, PT22-2, PT22-3. Earlier planner notes are in git history. -->
 
-## PT22-1 — Real shoes
-
-**Approach**
-1. The two files are already copied: `autobuild/Incoming/sketchfab22/ankle_boots.glb` and `house_slippers.glb`
-   (git-ignored). Open each one's node tree first: is it one shoe or a pair, and which way do the toes point?
-2. Import each: `node autobuild/import_asset.mjs autobuild/Incoming/sketchfab22/<file> --out=res://art/props/sketchfab/<name>.glb`
-   (1 unit = 1 cm, real size, textures at most 1024, a `ModelLod` cap). Then run a headless `--import` (node spawnSync)
-   and restore `project.godot` afterwards (see the memory note on MCP autoloads). Restore the licence in `<name>.source.json` if the importer wipes it.
-3. Add two keys to the furniture map in `art/theme/default_theme.tres` (next to `&"doormat"` at about line 731):
-   `&"shoes/boots"` and `&"shoes/slippers"`, each pointing at its glb.
-4. In `tools/build_house.gd`, replace the two `_lay(&"shoes", ...)` lines (about 770 Front Hall, 805 Back Hall)
-   with the imported pair, placed at real size (not stretched into the old 60x28 box), beside the mat
-   (the mats are the `_decor(&"doormat", ...)` lines at about 616/627). If the source is one shoe, place a left and a mirrored right.
-5. Check the placement keeps out of the doorway zones and the door swing and rest areas. The level's
-   `DOORWAY_FLAT_KINDS` don't cover shoes, so keep them clear of the doorway the same way the boxes were.
-6. Re-bake the house (`house.tscn` and `content/levels/house.tres`, as earlier furniture tasks did) and check
-   the resting contact (PT19-4): the soles sit on the floor, with no float and no sinking.
-7. Write each model's triangle count, texture sizes and fitted box in `PROGRESS.md`. Log both files in `ASSETS.md` as CC-BY 4.0,
-   "(credit: PT22-9)". Leave `_shoes` in `furniture_dresser.gd` in place, unused (nothing is deleted).
-
-**Already decided**
-- One pair per door (a left and a right side by side, toes facing the same way, about 2-4 cm apart, toes
-  pointing into the room, away from the door). Boots at the front door, slippers at the back door. Log as REVIEW
-  (the user said "the four box shoes", so we are going from two pairs to one; easy to add a second pair).
-- The pair sits on the mat's latch side, in the spot the old boxes used, moved only as far as it must go to
-  clear the swing and doorway zones.
-- No collision: the shoes are dressing, as the boxes were. Collision, zones and blocker count are unchanged.
-- The same placement code for both houses (House B mirrors through the usual build). No per-house numbers.
-
-**Files likely touched**
-- `godot/tools/build_house.gd` (lines ~770, ~805)
-- `godot/art/theme/default_theme.tres` (furniture map ~730)
-- `godot/art/props/sketchfab/ankle_boots.glb`, `house_slippers.glb` + textures, `.source.json` (new)
-- `godot/content/levels/house.tres`, `godot/.../house.tscn` (re-bake)
-- `ASSETS.md`, `PROGRESS.md`, `DECISIONS.md`
-- maybe `godot/game/art/furniture_dresser.gd` (only if imported props need a resting rule like the doormat's at ~1028)
-
-**Done means**
-- `node autobuild/clip_audit.mjs --only=props` ends with 0 findings (about 8 min). Doors section: 0.
-- Blocker and zone counts are unchanged, `match_level_test` is at its count, and symmetry is 191/191.
-- The full `node autobuild/verify.mjs` runs ONCE, at the end, just before committing. If the 3v3 tick budget is the
-  only fail and the bot match is identical, rerun `perf_probe` once (machine load).
-- **Pictures, ONE capture set at the end:** the front hall and the back hall in House A and House B from
-  the same (mirrored) spots, plus a close-up of the boots and one of the slippers. Each must show a real pair
-  resting flat on the floor beside the mat, the same size as real shoes next to the doors (not tiny, not oversized),
-  out of the door's path, and no box shoes left. At most two redo rounds. Save the final pictures in
-  `autobuild/slice/pt22/PT22-1/` and list every path in `PROGRESS.md` with what each actually shows.
-
-**Do NOT**
-- Don't stretch the model to the old `_lay` box, and don't add collision or a blocker.
-- Don't move the mats, doors, coat rack or anything else in the halls.
-- Don't decimate far under the source (memory note: it deletes parts), and don't commit `autobuild/Incoming/`.
-- No bot-balance work and no new test files. Don't edit CREDITS.md (that is PT22-9's job).
-
 ## PT22-2 — Stamp sync, like the newspaper
 
 **Approach**

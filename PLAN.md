@@ -2074,7 +2074,7 @@ presets (PT22-9 measures it). Presentation never writes to the simulation and ar
 Files that go out of use stay in the repository (nothing is deleted); say in `ASSETS.md` that they are
 unused. The characters stay as they are.
 
-- [ ] **PT22-1 Real shoes.** In C:\Users\Jampa\Downloads there are 2 .glb files from 22 Dec 2026: ankle
+- [x] **PT22-1 Real shoes.** In C:\Users\Jampa\Downloads there are 2 .glb files from 22 Dec 2026: ankle
   boots and house slippers. Copy them (don't move) into the incoming folder and import them with the usual
   rules. Replace the four box "shoes" by the front door with the boots and the ones by the back door with
   the slippers, set neatly side by side on the floor beside each mat.

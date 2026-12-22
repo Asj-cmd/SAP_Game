@@ -46,6 +46,10 @@ var _ground: AABB = AABB()
 ## PT20-4: the patios' boxes (flat `patio` props, drawn by ExteriorBuilder): a
 ## floor pieces stand on.
 var _patios: Array[AABB] = []
+## PT22-1: the ground-floor rooms (indoor zones standing on the lot ground),
+## where the floor drawn is the shell's finish, ShellBuilder.GROUND_LIFT over
+## the ground blocker's top: a piece stood on that finish rests, not floats.
+var _indoor_ground: Array[AABB] = []
 var _frame: int = 0
 var _section: String = ""
 
@@ -70,6 +74,9 @@ func _run() -> void:
 		if not furniture.has(box):
 			_walls.append(box)
 	_ground = WorldBackdrop.widest_blocker(_blockers)
+	for zone: ZoneDef in _level.level.zones:
+		if not zone.outdoor and absf(zone.bounds.position.y - _ground.end.y) < 0.5:
+			_indoor_ground.append(zone.bounds)
 	if OS.get_cmdline_user_args().has("--write-reach"):
 		_write_reach()
 	for section: String in SECTIONS:
@@ -540,7 +547,13 @@ func _support_top(p: Vector3, piece: Dictionary, pieces: Array[Dictionary]) -> f
 		if p.x < blocker.position.x or p.x > blocker.end.x or p.z < blocker.position.z \
 				or p.z > blocker.end.z or blocker.end.y > p.y + PROP_TOL:
 			continue
-		top = maxf(top, blocker.end.y)
+		var lift: float = 0.0
+		if blocker == _ground:
+			for room: AABB in _indoor_ground:
+				if p.x >= room.position.x and p.x <= room.end.x and p.z >= room.position.z and p.z <= room.end.z:
+					lift = ShellBuilder.GROUND_LIFT
+					break
+		top = maxf(top, blocker.end.y + lift)
 	# PT20-4: the patios' drawn slabs (ExteriorBuilder; no blocker, no piece).
 	for patio: AABB in _patios:
 		if p.x < patio.position.x or p.x > patio.end.x or p.z < patio.position.z \
