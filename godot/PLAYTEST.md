@@ -235,12 +235,15 @@ Please look at:
    shot as well as the close one? Too busy, or about right? The title screen's families
    taunt each other the same way.
 
-### Still low-poly (2026-12-20, PT21-2)
+### Still low-poly (2026-12-22, PT21-10)
 
 After PT21-2 no Kenney furniture is left in either house (rugs included). The
 blocky or plain pieces left, by place (both houses the same, mirrored). The house
 has no bathroom and no living room: the mirrors hang over the front-hall console
-and the bedroom chest, and the floor lamp stands in the back hall.
+and the bedroom chest, and the floor lamp stands in the back hall. Since PT21-2:
+the hedges are a leafy swept mesh (PT21-5, off the list), the fence borders are
+Poly Haven shrubs (PT21-5), and the windows and back/side doors have the
+Sketchfab sliding glass doors inside (PT21-3).
 
 - **Kitchen:** the units are code-built boxes in the kitchen set's look (matt
   doors, stone top, steel handles) with the set's own basin and hob set in.
@@ -252,11 +255,14 @@ and the bedroom chest, and the floor lamp stands in the back hall.
   (code-built; PT19-4). The basket on it is the imported Sketchfab one.
 - **Bedroom / back hall:** the bed's plinth and the TV's foot (code-built
   charcoal boxes, PT19-4; the TV moved from the study to the back hall).
-- **Yards:** House A's shed, House B's barbecue, outhouse and planter (Kenney).
-  House A's bin is the green wheelie bin (PT20-6).
+- **Yards:** House A's shed, House B's barbecue, outhouse and planter
+  (code-built boxes filling their collision boxes, P3-8). House A's bin is the
+  green wheelie bin (PT20-6).
+- **Study balcony (PT21-4):** the stone slab, its three steel brackets, the
+  slim steel railing and the brick kerb of the bed under it (code-built). The
+  table set, bench, plant and lantern on and round it are Poly Haven models.
 - **Street:** the street sign (Kenney); the fire hydrant and the lamp posts
-  (code-built); the hedges (textured boxes). Every parked car is now the
-  realistic car in its own paint (PT20-6).
+  (code-built). Every parked car is the realistic car in its own paint (PT20-6).
 - **Garden trees:** the belts are the low-poly realistic trees; the maple
   stands only at the lane ends and is thin (a sparse young tree even whole).
 - **Ending, losers' kerb:** the sofa, the teddy bear, the open box, the

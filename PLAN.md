@@ -2040,7 +2040,7 @@ The characters stay as they are.
   fit) is marked "(modified)" too. Kenney's impact sounds (PT21-8) and any new Poly Haven piece are CC0:
   logged in `ASSETS.md`.
 
-- [ ] **PT21-10 Full audit and speed check.** Run the clipping audit (doorways, door swings, landing spot,
+- [x] **PT21-10 Full audit and speed check.** *(Done 2026-12-22: clip audit props 0, doors 0, lineup 0, ending 4v4 0 / 2v2 0; bundles 12 and bodies 11 are PT19-12's leftovers (bundles 14 -> 12), re-listed for the user; Low -0.2 to +0.2 ms from PT20-6 on every view (no cut); High faster everywhere; "Still low-poly" updated in PROGRESS.md and PLAYTEST.md.)* Run the clipping audit (doorways, door swings, landing spot,
   resting contact, duplicates) and fix everything it finds. Low FPS must not drop below the PT20 numbers.
   Update the "Still low-poly" list in PROGRESS.md.
   Plan notes: PT20-6's numbers are at the top of `PROGRESS.md`; measure as there (`render_stats.mjs` /

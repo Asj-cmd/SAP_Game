@@ -2,7 +2,35 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**Unfinished (2026-12-22):** PT21-10 (full audit and speed check) not started; the session was wrapped up for usage right after reading the docs. Nothing changed; follow its brief in `autobuild/BRIEF.md` from step 1.
+## 2026-12-22 — PT21-10 Full audit and speed check (done)
+- **Clip audit**, in three runs (each under 10 minutes; full outputs in gitignored `autobuild/logs/pt21_10_{props,tool,ending}.txt`):
+  - `--only=props`: `CLIP_SUMMARY total=0 props=0 seconds=492` (10 same-model pairs within 100 cm in one room, all 10 allowed sets).
+  - `--only=doors,bundles,bodies,lineup`: `CLIP_SUMMARY total=23 doors=0 bundles=12 bodies=11 lineup=0 seconds=363`.
+  - `--only=ending`: `ending4v4: CLIP_SUMMARY total=0 ending=0 samples=128`, `ending2v2: CLIP_SUMMARY total=0 ending=0 samples=68` (412 s).
+  - **No NEW findings**: nothing from PT21-2..7 (furniture, doors, balcony and patio, hedges and shrubs, wall glow and jamb lap, receipt) shows up. So nothing was fixed and no allow-list entry was added.
+- **Left for the user** (OLD, the same kinds as PT19-12; see its entry for why each was left):
+  - **Bodies 11**, exactly PT19-12's lines. 3 where the pose is wider than the gap between two blockers: dad crouch_idle at House A (2090, 1431), 5.3 cm; dad and mom emote_shrug at (5190, 2290), 6.0 and 3.2 cm. 8 head-room lines: mom crouch-walking on the tall tops at (420-540, 910, 1300-1340), 12.9 cm into the 90 ceiling.
+  - **Bundles 12** (PT19-12 had 14): 6 falling past a landing's edge down a stairwell (23.9 cm), 2 under an upstairs door head (11.1 cm), 3 down House B's outside wall from an upstairs window (28.2 / 48.0 / 31.6 cm), and one more thrown from House B's upper floor at (5488, 2361), down to (4870, 446, 2979) (30.0 cm). PT19-12 didn't keep its lines, so I can't say which two went. The level changed since then only at the balcony (PT21-4), a likely cause: a bundle thrown from the study now lands on the slab.
+- **FPS** (`render_stats.mjs`, windowed, GT 730M, 120 timed frames, median; ms / GPU ms / draws / tris), against PT20-6's "Now" column. Low twice, High once:
+
+  | View | Preset | PT20-6 | Now |
+  |---|---|---|---|
+  | approach_from_south | Low | 7.8 / 5.0 / 245 / 161k | 7.7, 7.7 / 4.9 / 188 / 126k |
+  | room_a_gf_kitchen | Low | 8.8 / 6.0 / 198 / 120k | 8.7, 9.0 / 5.9 / 178 / 106k |
+  | room_a_up_bedroom | Low | 8.5 / 5.7 / 203 / 122k | 8.5, 8.5 / 5.7 / 183 / 109k |
+  | room_b_gf_kitchen | Low | 8.9 / 6.0 / 198 / 122k | 8.8, 8.8 / 6.0 / 177 / 109k |
+  | ext_street_along | Low | 8.5 / 5.5-5.6 / 239 / 158k | 8.3, 8.3 / 5.5 / 210 / 145k |
+  | approach_from_south | High | 10.3 / 7.3 / 452 / 296k | 9.9 / 7.0 / 346 / 224k |
+  | room_a_gf_kitchen | High | 12.3 / 9.4 / 349 / 191k | 12.1 / 9.3 / 307 / 181k |
+  | room_a_up_bedroom | High | 11.7 / 8.9 / 354 / 194k | 11.5 / 8.7 / 314 / 186k |
+  | room_b_gf_kitchen | High | 12.8 / 9.5 / 349 / 197k | 12.1 / 9.3 / 306 / 187k |
+  | ext_street_along | High | 10.9 / 8.1 / 372 / 253k | 10.7 / 7.9 / 317 / 223k |
+
+  **Low did not drop anywhere**: -0.2 to +0.2 ms against PT20-6 on both runs, inside the 0.5 ms noise line. So no Low cut, LOD or material change. Draws and triangles are down on every view since PT20-6. Of the PT21 changes, only PT21-5's coarser hedge sweep was measured on its own (about 25k triangles off the street views). At High the two kitchens are still over the 9 ms per-view GPU budget (9.3), as they have been since PT18-8; that budget isn't gated.
+- **"Still low-poly" list**, updated here and in `godot/PLAYTEST.md`: **Kitchen:** the units are code-built boxes in the kitchen set's look, with the set's own basin and hob. **Every room:** the picture frames, wall clock, trophy shelf and certificate (code-built), the ceiling lights (flat discs), and the rugs (drawn flat with CC0 fabric). **Cash rooms:** the vault rugs (kept on purpose). **Laundry:** the pen's bars and the worktop (code-built). **Bedroom and back hall:** the bed's plinth and the TV's foot (code-built). **Yards:** House A's shed and House B's barbecue, outhouse and planter, all code-built boxes; the old list wrongly said Kenney. **Study balcony (new):** the slab, brackets, railing and the bed's brick kerb (code-built). **Street:** the street sign (Kenney); the hydrant and lamp posts (code-built). **Garden trees:** the low-poly realistic trees, and the thin maple at the lane ends. **Ending:** the losers' sofa, teddy, box, dustbin and lounge chair, and the winners' armchairs, potted plants and gold tub (Kenney); the noodle cups and sign (primitives); the pool (code-built). **Title screen:** the passing car (Kenney). Not placed: the wall hose reel. **Off the list:** the hedges, now a leafy swept mesh (PT21-5).
+- **Verify** (full, once): 1 problem, the 3v3 tick budget (6 of 600, p99 33.7 ms). This session changed only docs, and the bot match is identical to PT21-9's (3v3 team_b 43 captures / 401 s, stall 30 s; 1v1 stall 13 s, no winner, a note). So `perf_probe` 3v3 was rerun once: 5 of 600 (p99 32.8 ms), a pass. That makes it machine load. Everything else ok: every suite at its count (match_status 1220, match_level 156, bot_director 134), symmetry 191/191, tick 1v1 0 and 4v4 14 (not gated), network all ok (net_smoke 1530 ticks agree, 1473 at 3 % loss). Render: approach 346 / 224,391, railing 390 / 277,492, kitchen B 306 / 187,277.
+- **Left:** the 23 old audit lines above (the user's call). **PLAN.md has no open task left**: every line is ticked, `[B]` or `[-]`, so the next session has nothing to take until the user adds tasks.
+- No frames (the brief). Log: DECISIONS (one PT21-10 row).
 
 ## 2026-12-22 — PT21-9 Credits (done)
 - **CREDITS.md** "Models under CC BY 4.0": 11 new CC BY lines in the existing format (`"Title" by Author - link - Licensed under CC BY 4.0`): Antique Iron Safe (modified: maker's lettering removed; a family-colour plaque added), Wooden Bookcases with Books (modified: split into separate bookcases), Desktop Computer (modified: new screen), Reclaimed TV Stand / Furniture, Sifonyer, Dakota 3-Drawer Chest / Modern Dresser, English Console 02, Plastic Storage Cabinet | Crafted by jerovdl, Wooden hook rack, Welcome mat, Sliding Door (modified: split into frame and sliding panel, fitted to the openings). Then "CC0 - Coat Hanger" by plaggy on its own line with its true licence, CC0 1.0. "(modified: ...)" goes after the link, as on the older lines (the brief said after the title; the existing format wins). The Kenney sound line now names the receipt's stamp (PT21-8).
