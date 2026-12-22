@@ -68,6 +68,11 @@ var _stall_log: bool = false
 ## `--why-idle` prints, for the first four bots that stand still this long, every
 ## errand open to them and what each scored (see _print_options).
 var _why_idle: bool = false
+## `--trace=<actor id>,<from tick>,<to tick>` prints that body's place, leg and
+## leg target every 10 ticks in the window.
+var _trace_id: int = -1
+var _trace_from: int = 0
+var _trace_to: int = 0
 const WHY_IDLE_AFTER: int = 20
 ## Floor-to-floor height, to tell a body on a flight from one on a floor.
 const STOREY: float = 360.0
@@ -96,6 +101,11 @@ func _initialize() -> void:
 			_bot_overrides[pair[0]] = pair[1]
 		if arg.begins_with("--seed="):
 			_seed = int(arg.trim_prefix("--seed="))
+		if arg.begins_with("--trace="):
+			var trace_parts: PackedStringArray = arg.trim_prefix("--trace=").split(",")
+			_trace_id = int(trace_parts[0])
+			_trace_from = int(trace_parts[1])
+			_trace_to = int(trace_parts[2])
 		if arg.begins_with("--bot-difficulty="):
 			_bot_difficulty = MatchLevel.bot_difficulty_named(arg.trim_prefix("--bot-difficulty="))
 	_once = OS.get_cmdline_user_args().has("--once")
@@ -371,6 +381,17 @@ func _play(stop_at: int = -1) -> Dictionary:
 					if _crossed(watching, pair, apart, SIGHT_RANGE):
 						sightings += 1
 
+		if _trace_id >= 0 and ticks >= _trace_from and ticks <= _trace_to and (ticks % 10 == 0 or _trace_to - _trace_from <= 40):
+			var traced: SimEntity = world.get_entity(_trace_id)
+			if traced != null:
+				var trace_dir: BotDirector = crew.director_for(_trace_id)
+				var trace_line: PackedVector3Array = trace_dir.route()
+				var trace_task: BotTask = trace_dir.current_task()
+				print("trace t%d  %s %s v%s g%s  leg %d/%d  to %s  %s" % [ticks, traced.position,
+					SimEntity.MotionState.keys()[traced.motion_state], traced.velocity.round(), traced.is_grounded,
+					trace_dir.leg(), trace_line.size(),
+					trace_line[trace_dir.leg()].round() if trace_dir.leg() < trace_line.size() else Vector3.ZERO,
+					BotTask.Kind.keys()[trace_task.kind] if trace_task != null else "-"])
 		# Sampled on a fixed cadence rather than every tick: a bot pausing to
 		# think is not stuck, and a second of no progress while holding a task is.
 		if world.is_live() and ticks % STALL_WINDOW == 0:
@@ -428,6 +449,13 @@ func _play(stop_at: int = -1) -> Dictionary:
 						print("stall t%d  #%d %s  %s  %s %s leg %d/%d  %s" % [ticks, actor_id, body.team,
 							body.position.round(), BotTask.Kind.keys()[task.kind], task.zone_id,
 							walking.leg(), line.size(), why])
+						if _stall_log:
+							var near_legs: Array[String] = []
+							for k: int in range(maxi(walking.leg() - 1, 0), mini(walking.leg() + 2, line.size())):
+								near_legs.append(str(line[k]))
+							print("      at %s  legs %s" % [body.position, " -> ".join(near_legs)])
+							if OS.get_cmdline_user_args().has("--stall-route"):
+								print("      route %s" % [line])
 					if stall_spots.size() < 6:
 						# The position alone says WHERE but not WHY. A bot with
 						# no route is a routing failure; one with a route it is

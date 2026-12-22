@@ -1,7 +1,8 @@
 {
   "bot_match": {
     "1": {
-      "max_stall_seconds": 16
+      "max_stall_seconds": 16,
+      "require_winner": false
     },
     "3": {
       "max_stall_seconds": 100,

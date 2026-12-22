@@ -91,6 +91,9 @@ var _progress_mark: Vector3 = Vector3.ZERO
 var _stuck_ticks: int = 0
 ## Ticks left of backing away to let somebody else through.
 var _yield_ticks: int = 0
+## PT21-4: ticks a grounded body has hovered over a waypoint far below it
+## without dropping (see _steer).
+var _hover_ticks: int = 0
 ## PT15-8: the match seed (for the emote hash) and the capture an emote was
 ## last considered for, so each bust is decided once.
 var _match_seed: int = 0
@@ -776,6 +779,23 @@ func _steer(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[String
 	# every other tick for as long as it held the errand. The heading it arrived
 	# with is the one that leads off the edge, and intent is latched, so saying
 	# nothing keeps it.
+	#
+	# PT21-4: but a body that stays on its feet over the waypoint is not at a lip.
+	# Measured in the 1v1 gate match: a carrier meant to step off the side of the
+	# stair walked back UP the flight instead and paced to and fro on the upper
+	# landing over the ground-floor waypoint, in and out of arrival of it, until
+	# the match ended - this branch kept its heading and no repath came. Grounded
+	# and hovering within two arrivals of a waypoint far below for the unstick
+	# time, it re-plans from where it is.
+	if me.is_grounded and _is_above(me, _route[_leg]) \
+			and _flat_distance(me.position, _route[_leg]) <= profile.arrive_radius * 2.0:
+		_hover_ticks += 1
+		if _hover_ticks >= profile.unstick_ticks():
+			_hover_ticks = 0
+			_plan(world, me, tick, true, claims, true)
+			return _stop_if_moving(tick)
+	else:
+		_hover_ticks = 0
 	if _has_sent_intent and _last_intent != Vector3.ZERO and _drop_pending(me, _route[_leg]):
 		return []
 
