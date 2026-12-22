@@ -5,54 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-22 (playtest 22): top PROGRESS entry is PT21-10 (not a picture task), so no frames
 judged and no REDO. Briefed PT22-1, PT22-2, PT22-3. Earlier planner notes are in git history. -->
 
-## PT22-2 — Stamp sync, like the newspaper
-
-**Approach**
-1. Read the newspaper's stamp first: `game/match/front_page.gd`. `STAMP_DROP` 0.12 (~line 51), `STAMP_FROM` 1.6.
-   `_animate` (~493-506) sets the scale to `lerpf(STAMP_FROM, 1.0, u*u)` and the alpha to `clampf(u*3, 0, 1)`, and cues `&"page_stamp"` on the frame where u reaches 1.
-2. In `game/match/results_panel.gd` make the receipt's stamp the same: `STAMP_SECONDS` 0.2 -> 0.12, the same
-   u*u scale curve from 1.6, and the alpha `clampf(u*3, 0, 1)`. Drop the `STAMP_AIR_ALPHA` 0.45 cap
-   (leave the const if tests read it, otherwise remove its use). The work is in `state_at` (~781), the row
-   alpha (~848), `cue_time` (~756) and `cues_between` (~767).
-3. The sound: the `&"stamp"` cue now plays the newspaper's entry. Either emit `&"page_stamp"` from the receipt
-   or point the `&"stamp"` entry in `game/audio/game_audio.gd` (~125) at `page_stamp`'s file and dB. Do the first
-   (one sound entry, as the task says). Leave the `stamp_thunk` file and entry in place, unused.
-4. Keep PT21-8's rule: the sound, the first ink and the shake start on the same frame, the first frame at or after the landing.
-5. Prepare it: when `show_for` (~928) opens the panel, build the stamp node (`UiTheme.stamp`, ~1046) at
-   once and draw it one frame at alpha 0 (not hidden: `visible=false` skips the glyph rasterising), and make
-   `GameAudio` load `page_stamp`'s stream then (its loader logs `load <file>` through `FrameLog` at ~570-578).
-6. Measure: run a real match to its results screen on the GT 730M, windowed, and log every frame's delta from 0.5 s
-   before to 0.5 s after the landing (`game/debug/frame_log.gd` / a small `--stamp-frame-log` flag, or `render_stats.mjs`).
-   Write the numbers in `PROGRESS.md`. If any frame is over 40 ms, find the cause (glyphs, shader compile,
-   stream load, end-of-match work on the same frame) and fix it, then measure once more.
-
-**Already decided**
-- The numbers: drop 0.12 s, from 1.6x, scale curve u*u, alpha min(1, 3u). Sound: `page_stamp` at -2 dB, the same
-  entry as the newspaper. The shake (3 px, 0.12 s) stays. Log one DECISIONS row (not REVIEW: the user named the target).
-- Space past the landing still plays no stamp sound. The till bells are unchanged.
-- The measurement uses a real match end (bots, short `--team-size`), not `--capture-screen=results`'s frozen state.
-
-**Files likely touched**
-- `godot/game/match/results_panel.gd`
-- `godot/game/audio/game_audio.gd` (preload / entry use)
-- `godot/tests/match_status_test.gd` (`_test_stamp_sync`, new numbers at 30 and 60 FPS) + `autobuild/test_baseline.json` if the count changes
-- maybe `godot/game/debug/frame_log.gd` or a debug flag for the frame log
-- `PROGRESS.md`, `DECISIONS.md`
-
-**Done means**
-- `match_status_test` passes with the stamp-sync checks updated to 0.12 s and the new alpha: at 30 and
-  60 FPS there is exactly one stamp sound, on the same frame as the first ink, the first shake and full alpha.
-  Its count is pinned in the test and in `test_baseline.json`.
-- The frame log around the landing is in `PROGRESS.md`, with no frame over 40 ms (or the cause found and fixed, with before and after numbers).
-- The full `node autobuild/verify.mjs` runs ONCE, at the end, just before committing.
-- No frames, sheets, sweeps or probes for this task.
-
-**Do NOT**
-- Don't touch the receipt's layout, spacing or sizes (that's PT22-3, next).
-- Don't change the newspaper. Don't delete `stamp_thunk.ogg`.
-- Don't add a new test file. Don't chase sound tone, and don't go looking for other sounds.
-- No captures. No bot or sim work.
-
 ## PT22-3 — Receipt, more room
 
 **Approach**

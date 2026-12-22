@@ -2091,7 +2091,7 @@ unused. The characters stay as they are.
   (PT21-2) and must stay out of the doorway zones and the door swing and rest areas. Pictures: the front
   hall and the back hall in both houses from the same spots, plus a close-up of each pair.
 
-- [ ] **PT22-2 Stamp sync, like the newspaper.** The receipt's WINNER stamp sound still feels out of sync;
+- [x] **PT22-2 Stamp sync, like the newspaper.** The receipt's WINNER stamp sound still feels out of sync;
   the newspaper's "RICH!" stamp is right.
   - Make the receipt stamp work exactly like the newspaper's: the same drop time (STAMP_DROP 0.12 s),
     fully visible almost at once, the same sound file (page_stamp), and the sound on the frame it reaches
