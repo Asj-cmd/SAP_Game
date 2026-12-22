@@ -238,10 +238,12 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 			_flat(&"soil", Rect2(x0, yard.position.y, 46.0, yard.size.y), PAVING_LIFT)
 			_fence_shrubs(x_edge, inward, yard)
 
-## PT21-5 (REVIEW): the shrubs along a soil border: shrub_03 and
-## shrub_sorrel_01 (Poly Haven, CC0) about half and half, at FENCE_SHRUB_SCALE of
-## their base size, turned any way, in the spots the P3-4 blobs stood (40 in from
-## the yard's end, then every 55-95). The walk starts at the yard's west-edge end
+## PT21-5 (REVIEW): the shrubs along a soil border: a shrub_03 (Poly Haven, CC0)
+## in every spot the P3-4 blobs stood (40 in from the yard's end, then every
+## 55-95), at FENCE_SHRUB_SCALE of its base size, turned any way, and at about
+## half of them (UNDERPLANT_SHARE) a shrub_sorrel_01 at its foot, a little along
+## and out toward the lawn (the sorrel is a flat 6 cm rosette: alone it read as
+## an empty spot). The walk starts at the yard's west-edge end
 ## for a west border and at the opposite end for an east one, from the same seed,
 ## and the turn is taken from the inward direction, so the other house's border
 ## is this one turned half a circle. ~95 shrubs merged whole would be ~90k
@@ -251,11 +253,13 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 ## middle, `_group_origin`, so its range is measured from there). Without the
 ## models, the old lumpy blobs.
 const FENCE_SHRUBS: Array[Array] = [
-	# [path, base scale, near triangles, far triangles]
+	# [path, base scale, near triangles, far triangles]: the shrub, the underplant
 	["res://art/props/polyhaven/shrub_03.glb", 2.8, 533, 94],
-	["res://art/props/polyhaven/shrub_sorrel_01.glb", 4.4, 625, 160],
+	["res://art/props/polyhaven/shrub_sorrel_01.glb", 3.6, 625, 160],
 ]
 const FENCE_SHRUB_SCALE: Vector2 = Vector2(0.7, 1.3)
+const UNDERPLANT_SCALE: Vector2 = Vector2(0.8, 1.2)
+const UNDERPLANT_SHARE: float = 0.5
 const SHRUB_CHUNK: float = 400.0
 const SHRUB_NEAR: float = 1200.0
 const SHRUB_FAR: float = 4500.0
@@ -269,19 +273,30 @@ func _fence_shrubs(x_edge: float, inward: float, yard: Rect2) -> void:
 	while walked < yard.size.y - 30.0:
 		var z: float = yard.position.y + walked if inward > 0.0 else yard.end.y - walked
 		var spot: Vector3 = Vector3(x_edge + inward * rng.randf_range(18.0, 28.0), _ground + LAWN_LIFT, z)
-		var row: Array = FENCE_SHRUBS[rng.randi() % FENCE_SHRUBS.size()]
-		var grow: float = float(row[1]) * rng.randf_range(FENCE_SHRUB_SCALE.x, FENCE_SHRUB_SCALE.y)
+		var grow: float = rng.randf_range(FENCE_SHRUB_SCALE.x, FENCE_SHRUB_SCALE.y)
 		var yaw: float = rng.randf() * TAU + (0.0 if inward > 0.0 else PI)
+		# The underplant's draws are taken whether it is planted or not, so the
+		# walk's spacing never depends on the share.
+		var under: bool = rng.randf() < UNDERPLANT_SHARE
+		var under_grow: float = rng.randf_range(UNDERPLANT_SCALE.x, UNDERPLANT_SCALE.y)
+		var under_yaw: float = rng.randf() * TAU + (0.0 if inward > 0.0 else PI)
+		var under_along: float = rng.randf_range(12.0, 28.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var under_spot: Vector3 = Vector3(spot.x + inward * rng.randf_range(4.0, 10.0), spot.y, spot.z + under_along * inward)
 		var chunk: int = floori(walked / SHRUB_CHUNK)
 		var middle: float = (float(chunk) + 0.5) * SHRUB_CHUNK
 		var origin: Vector3 = Vector3(x_edge + inward * 23.0, _ground,
 			yard.position.y + middle if inward > 0.0 else yard.end.y - middle)
-		var turn: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * grow)
 		var placed: bool = false
 		for far: int in 2:
 			var group: StringName = StringName("%s_%d_%d" % ["shrubsfar" if far == 1 else "shrubs", _shrub_borders, chunk])
 			_group_origin[group] = origin
-			placed = _append_textured(group, row[0], Transform3D(turn, spot - origin), row[2 + far])
+			var shrub: Array = FENCE_SHRUBS[0]
+			var turn: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * float(shrub[1]) * grow)
+			placed = _append_textured(group, shrub[0], Transform3D(turn, spot - origin), shrub[2 + far])
+			if placed and under:
+				var plant: Array = FENCE_SHRUBS[1]
+				var low: Basis = Basis(Vector3.UP, under_yaw) * Basis.from_scale(Vector3.ONE * float(plant[1]) * under_grow)
+				_append_textured(group, plant[0], Transform3D(low, under_spot - origin), plant[2 + far])
 		if not placed:
 			var size: float = rng.randf_range(11.0, 19.0)
 			_blob(&"solid", &"crown", spot + Vector3.UP * size * 0.25, Vector3(size, size * 0.8, size),
@@ -1323,7 +1338,7 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 	if fringe != 0:
 		var span: Vector2 = Vector2(a0, a1) if fringe_span == Vector2.ZERO else fringe_span
 		_fringe_runs.append([f, span.x, span.y, o0 if fringe < 0 else o1, fringe,
-			_cut if group == &"fence" else Vector2.ZERO])
+			_cut if group == &"fence" else Vector2.ZERO, group == &"fence"])
 
 ## PT21-5: the leafy fringe along the hedges' seen top edges: at most
 ## FRINGE_CARDS leaf-spray cards (theme `leaves` texture) over every queued edge,
@@ -1347,6 +1362,13 @@ func _place_fringe() -> void:
 		var edge: float = run[3]
 		var side: float = float(run[4])
 		var cut: Vector2 = run[5]
+		# The garden hedge is seen from the yard with its top edge against the
+		# sky, where full-size cards read as pale pom-poms: smaller, darker cards
+		# sunk lower into its rounded edge (the street hedges keep theirs).
+		var garden: bool = run[6]
+		var sink: float = 20.0 if garden else 12.0
+		var card_size: Vector2 = Vector2(14.0, 24.0) if garden else Vector2(20.0, 32.0)
+		var tone: Vector2 = Vector2(0.55, 0.68) if garden else Vector2(0.7, 0.86)
 		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 		rng.seed = absi(hash(Vector2i(roundi(a0), roundi(edge))))
 		var spots: Array[float] = []
@@ -1359,9 +1381,9 @@ func _place_fringe() -> void:
 			# On the rounded top edge, a little in from the face. A card faces mostly
 			# out from the hedge (a body on the ground looks up at the edge: a card
 			# facing up was seen edge-on, a flat sliver), lit as the hedge's top.
-			var at: Vector3 = f.at(along, HEDGE_HEIGHT - 12.0 + rng.randf_range(-8.0, 6.0),
+			var at: Vector3 = f.at(along, HEDGE_HEIGHT - sink + rng.randf_range(-8.0, 6.0),
 				edge - side * rng.randf_range(2.0, 10.0))
-			var half: float = rng.randf_range(20.0, 32.0)
+			var half: float = rng.randf_range(card_size.x, card_size.y)
 			var lean: Vector3 = (f.out * side * 0.75 + Vector3.UP * 0.65).normalized()
 			var facing: Vector3 = (f.out * side * 0.9 + Vector3.UP * 0.42 + f.dir * rng.randf_range(-0.5, 0.5)
 				+ Vector3.UP * rng.randf_range(-0.15, 0.15)).normalized()
@@ -1370,7 +1392,7 @@ func _place_fringe() -> void:
 			var roll: float = rng.randf() * TAU
 			var u: Vector3 = u0 * cos(roll) + v0 * sin(roll)
 			var v: Vector3 = facing.cross(u).normalized()
-			var shade: float = rng.randf_range(0.7, 0.86)
+			var shade: float = rng.randf_range(tone.x, tone.y)
 			var corners: Array[Vector3] = [at - u * half - v * half, at + u * half - v * half,
 				at + u * half + v * half, at - u * half + v * half]
 			var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
