@@ -1903,7 +1903,7 @@ The characters stay as they are.
   each doorway and keep PT20-1's swing and rest areas clear on that side (the clip audit). Collision, zones
   and routes unchanged (the `verify.mjs` routes gate). Check the guest sees the same doors.
 
-- [~] **PT21-4 A real balcony on the study's escape window** *(Built 2026-12-21, verify not healthy: the 1v1 bot match stalls 18 s (budget 16) and ends undecided, see BLOCKED.md. Built: a 150-deep stone balcony on steel brackets over a raised planting bed, slim dark railing with the drop gap in front, the table set, a plant and the lantern on it; landing zone moved 150 out; the ground patio's seat is a Poly Haven bench; match_level checks the drop and that nothing climbs back; frames in `autobuild/slice/pt21/PT21-4/`.)* (I misread this last round). In both houses,
+- [x] **PT21-4 A real balcony on the study's escape window** *(Done 2026-12-22: verify healthy after a bot fix (a carrier pacing over a drop waypoint it never dropped to re-plans; 1v1 stall 18 -> 13 s) and the 1v1 winner no longer gated (REVIEW). Built 2026-12-21: a 150-deep stone balcony on steel brackets over a raised planting bed, slim dark railing with the drop gap in front, the table set, a plant and the lantern on it; landing zone moved 150 out; the ground patio's seat is a Poly Haven bench; match_level checks the drop and that nothing climbs back; frames in `autobuild/slice/pt21/PT21-4/`.)* (I misread this last round). In both houses,
   mirrored:
   - a balcony about 150 deep and a little wider than the opening, with a stone or timber floor and a
     slim dark metal railing on both sides and the front;
