@@ -75,7 +75,7 @@ static func build(props: Array[PropPlacement], theme: ArtTheme, merge: bool = tr
 			if merge:
 				_no_shadow(piece)
 				_lod_bias(piece, lod_bias)
-				_range(piece, OWN_RANGE)
+				_range(piece, SHOE_RANGE if SHOES.has(placement.model) else OWN_RANGE)
 			root.add_child(piece)
 			continue
 		var centre: Vector3 = placement.box.get_center() if placement.box.size.x > 0.0 else placement.box.position
@@ -117,7 +117,7 @@ const EXTERIOR_DRAWN: Array[StringName] = [PATIO, BALCONY, RAILING]
 const SMALL_DECOR: Array[StringName] = [&"plant_pot", &"sorrel", &"plant_clay_pot", &"potted_plant",
 	&"table_lamp", &"desk_lamp", &"toaster", &"microwave", &"office_chair", &"dining_chair",
 	&"wall_mirror", &"floor_lamp", &"shrub", &"shrub_potted", &"planter_pot", &"laundry_basket",
-	&"bed_sorrel", &"balcony_plant", &"bed_shrub"]
+	&"bed_sorrel", &"balcony_plant", &"bed_shrub", &"boot_left", &"boot_right", &"slipper_left", &"slipper_right"]
 
 ## PT19-4: the base drawn under a fitted platform bed (`_plinth`), as a dressing
 ## piece in the bed's box, so it merges with the house's dressing.
@@ -164,7 +164,15 @@ const MERGED_ANYWAY: Array[StringName] = [&"shrub", &"shrub_potted", &"planter_p
 const DECOR_TRIS: Dictionary[StringName, int] = {&"shrub": 150, &"shrub_potted": 150,
 	&"planter_pot": 80, &"plant_pot": 1200, &"sorrel": 700, &"plant_clay_pot": 300, &"potted_plant": 1000,
 	&"table_lamp": 350, &"microwave": 500, &"toaster": 500, &"nightstand": 400,
-	&"wall_mirror": 250, &"floor_lamp": 400}
+	&"wall_mirror": 250, &"floor_lamp": 400, &"slipper_left": 1000, &"slipper_right": 1000}
+## PT22-1 (REVIEW): the real shoes by the doors (build_house.gd `_shoe_pair`):
+## a left and a right ankle boot by the front door, a left and a right slipper by
+## the back door, each its own model at real size. Drawn only within SHOE_RANGE
+## (a shoe is a few pixels past it, and the street views have no triangles to
+## spare), left out on Low like the other small decor, and stood on the floor
+## drawn over the lot ground (`floor_lift`).
+const SHOES: Array[StringName] = [&"boot_left", &"boot_right", &"slipper_left", &"slipper_right"]
+const SHOE_RANGE: float = 1500.0
 
 static func _keeps_own_lods(placement: PropPlacement, theme: ArtTheme) -> bool:
 	if MERGED_ANYWAY.has(placement.model):
@@ -1025,6 +1033,9 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 		var want: Vector3 = Vector3(box.size.z, box.size.y, box.size.x) if quarter else box.size
 		basis = turn * Basis.from_scale(Vector3(want.x / bounds.size.x,
 			want.y / maxf(top - bounds.position.y, 0.01), want.z / bounds.size.z))
+	if SHOES.has(placement.model):
+		# PT22-1: the sole on the floor drawn under it, not 1.2 cm in it.
+		target.y += floor_lift(box.position.y, ground_y)
 	if placement.model == &"doormat":
 		# PT10-6: a mat's top clear of the floor drawn under it.
 		target.y += mat_raise(bounds.size.y, floor_lift(box.position.y, ground_y))

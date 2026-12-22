@@ -767,7 +767,8 @@ func _dress_rooms() -> void:
 	# valance over the opening (VALANCE_BOTTOM).
 	_hang(&"curtains/sage", FACE_W, Vector2(HIGH, 865.0), g + VALANCE_BOTTOM, 196.0, VALANCE, 14.0)
 	_decor(&"potted_plant", Vector3(1390.0, g, 80.0), FACE_N)
-	_lay(&"shoes", Vector3(1730.0, g, 60.0), Vector2(60.0, 28.0), 8.0, FACE_N)
+	# PT22-1 (REVIEW): a pair of ankle boots where the box shoes were.
+	_shoe_pair(&"boot", Vector3(1730.0, g, 60.0), FACE_N)
 	# The runner where the Kenney rug was (it drew too small to see).
 	_lay(&"rug/3", Vector3(1420.0, g, 560.0), Vector2(140.0, 300.0), 2.0, FACE_E)
 
@@ -802,7 +803,8 @@ func _dress_rooms() -> void:
 	# PT19-2 (REVIEW): a floor lamp in the corner west of the sideboard, flush on
 	# the north wall, clear of the back door (410-650).
 	_decor(&"floor_lamp", Vector3(730.0 - FLOOR_LAMP * 0.5 - 2.0, g, HIGH - FLOOR_LAMP * 0.5 - 1.0), FACE_S)
-	_lay(&"shoes", Vector3(360.0, g, 2020.0), Vector2(60.0, 28.0), 8.0, FACE_S)
+	# PT22-1 (REVIEW): a pair of house slippers where the box shoes were.
+	_shoe_pair(&"slipper", Vector3(360.0, g, 2020.0), FACE_S)
 
 	# Landing A (SE, upstairs): two pictures on the south wall, one on the east
 	# wall past the stairwell, a floor plant in the corner by the bedroom.
@@ -903,6 +905,20 @@ func _lay(model: StringName, at: Vector3, size: Vector2, height: float, face: fl
 		family: bool = false) -> void:
 	_props.append({"model": model, "face": face, "fit": true, "family": family,
 		"box": AABB(Vector3(at.x - size.x * 0.5, at.y, at.z - size.y * 0.5), Vector3(size.x, height, size.y))})
+
+## PT22-1: a left and a right shoe (`<kind>_left` / `<kind>_right`, each its own
+## model at real size, toes toward its front) side by side, centred on `at`,
+## toes toward `face`, SHOE_GAP apart at the widest. Facing that way, the
+## wearer's right is to the left of the toe line. Dressing: blocks nothing.
+const SHOE_GAP: float = 3.0
+const SHOE_WIDTH: Dictionary[StringName, float] = {&"boot": 9.8, &"slipper": 11.6}
+
+func _shoe_pair(kind: StringName, at: Vector3, face: float) -> void:
+	var turn: Basis = Basis(Vector3.UP, deg_to_rad(face))
+	var right: Vector3 = turn * Vector3.LEFT
+	var apart: float = (float(SHOE_WIDTH[kind]) + SHOE_GAP) * 0.5
+	_decor(StringName("%s_right" % kind), at + right * apart, face)
+	_decor(StringName("%s_left" % kind), at - right * apart, face)
 
 ## One blocking piece filling `rect` (x, z, width, depth) from `base` up to
 ## `base + height`; its model is fitted to that box.

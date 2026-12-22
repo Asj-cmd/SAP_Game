@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab22/house_slippers.glb",
+  "url": "https://sketchfab.com/3d-models/house-slippers-ac25fc96e7ff4c138d8503b1072b7ea3",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--part-side=1,0,-0.5",
+    "--yaw=160.8",
+    "--units=4.62",
+    "--out=res://art/props/sketchfab/slipper_right.glb",
+    "--keep-textures"
+  ]
+}

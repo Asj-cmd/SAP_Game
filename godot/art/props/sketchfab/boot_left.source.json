@@ -1,0 +1,12 @@
+{
+  "src": "autobuild/Incoming/sketchfab22/ankle_boots.glb",
+  "url": "https://sketchfab.com/3d-models/lace-up-ankle-boots-retopologized-a1e79294805a475695ec08abb626f12f",
+  "licence": "CC-BY-4.0",
+  "flags": [
+    "--node=clean_left",
+    "--yaw=-64.4",
+    "--units=2.1",
+    "--out=res://art/props/sketchfab/boot_left.glb",
+    "--keep-textures"
+  ]
+}

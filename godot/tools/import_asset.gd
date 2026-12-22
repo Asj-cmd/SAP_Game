@@ -45,6 +45,7 @@ extends SceneTree
 ##        --atlas (PT18-7) --lift=SPLIT,BELOW,ABOVE (PT18-8)
 ##        PT19-1: --list[=dir] (print the mesh nodes; dir: write the colour maps)
 ##        --node=a|b --skip-node=c|d (keep / drop nodes whose path contains a name)
+##        PT22-1: --part-side=nx,nz,d (keep connected parts whose centre has x*nx+z*nz >= d)
 ##        --thin=<material>:<n>[:<max tris>][|...] (keep 1 of every n such nodes)
 ##        --paint=u0,v0,u1,v1[,#rrggbb][,material][;...] (paint out a logo or text)
 ##        --box-slack=<fraction> (decimation's part-loss check, default 0.02)
@@ -138,6 +139,8 @@ func _run() -> int:
 	if _opts.has("list"):
 		_list(pieces)
 	pieces = _filter_nodes(pieces)
+	if _opts.has("part-side"):
+		pieces = _part_side(pieces)
 	if pieces.is_empty():
 		print("FAIL %s has no mesh%s" % [src, " left after --node/--skip-node" if _opts.has("node") or _opts.has("skip-node") else ""])
 		return 1
@@ -394,6 +397,101 @@ func _filter_nodes(pieces: Array[Array]) -> Array[Array]:
 	for material: String in thins:
 		_notes.append("thinned %s: kept 1 of every %d of its %d nodes" % [material, thins[material][0], thins[material][2]])
 	return out
+
+## PT22-1 `--part-side=nx,nz,d`: keeps only the connected parts (triangles
+## joined by shared or coincident vertices) whose centre, in the source's own
+## placed coordinates (before --yaw and the scale), has x*nx + z*nz >= d. Splits
+## a pair of shoes modelled in one mesh into one shoe.
+func _part_side(pieces: Array[Array]) -> Array[Array]:
+	var rule: PackedStringArray = String(_opts["part-side"]).split(",")
+	var normal: Vector2 = Vector2(float(rule[0]), float(rule[1]))
+	var limit: float = float(rule[2])
+	var out: Array[Array] = []
+	var kept_parts: int = 0
+	var all_parts: int = 0
+	for piece: Array in pieces:
+		var mesh: Mesh = piece[0]
+		var node: Transform3D = piece[1]
+		var cut: ArrayMesh = ArrayMesh.new()
+		for surface: int in mesh.get_surface_count():
+			var arrays: Array = mesh.surface_get_arrays(surface)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			if index.is_empty():
+				index.resize(verts.size())
+				for i: int in verts.size():
+					index[i] = i
+			var parent: PackedInt32Array = PackedInt32Array()
+			parent.resize(verts.size())
+			for i: int in verts.size():
+				parent[i] = i
+			var weld: Dictionary = {}
+			for i: int in verts.size():
+				var key: Vector3i = Vector3i((verts[i] * 10000.0).round())
+				if weld.has(key):
+					_union(parent, i, int(weld[key]))
+				else:
+					weld[key] = i
+			for t: int in range(0, index.size(), 3):
+				_union(parent, index[t], index[t + 1])
+				_union(parent, index[t], index[t + 2])
+			var sums: Dictionary = {}  # root -> [sum of placed points, count]
+			for i: int in verts.size():
+				var r: int = _root(parent, i)
+				var s: Array = sums.get(r, [Vector3.ZERO, 0])
+				sums[r] = [(s[0] as Vector3) + node * verts[i], int(s[1]) + 1]
+			var keep_root: Dictionary = {}
+			for r: int in sums:
+				var centre: Vector3 = (sums[r][0] as Vector3) / float(sums[r][1])
+				keep_root[r] = centre.x * normal.x + centre.z * normal.y >= limit
+				all_parts += 1
+				kept_parts += 1 if keep_root[r] else 0
+			var kept: PackedInt32Array = PackedInt32Array()
+			for t: int in range(0, index.size(), 3):
+				if keep_root[_root(parent, index[t])]:
+					kept.append_array([index[t], index[t + 1], index[t + 2]])
+			if kept.is_empty():
+				continue
+			# Only the vertices the kept triangles use, so the bounds are the part's.
+			var remap: Dictionary = {}
+			var order: PackedInt32Array = PackedInt32Array()
+			for i: int in kept:
+				if not remap.has(i):
+					remap[i] = order.size()
+					order.append(i)
+			for k: int in kept.size():
+				kept[k] = int(remap[kept[k]])
+			var count: int = verts.size()
+			for slot: int in Mesh.ARRAY_MAX:
+				if slot == Mesh.ARRAY_INDEX or arrays[slot] == null:
+					continue
+				var data: Variant = arrays[slot]
+				var size: int = (data as Array).size() if data is Array else data.size()
+				if size == 0:
+					continue
+				var stride: int = size / count
+				var picked: Variant = data.duplicate()
+				picked.resize(order.size() * stride)
+				for n: int in order.size():
+					for c: int in stride:
+						picked[n * stride + c] = data[order[n] * stride + c]
+				arrays[slot] = picked
+			arrays[Mesh.ARRAY_INDEX] = kept
+			cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			cut.surface_set_material(cut.get_surface_count() - 1, mesh.surface_get_material(surface))
+		if cut.get_surface_count() > 0:
+			out.append([cut, piece[1], piece[2], piece[3]])
+	_notes.append("part-side %s: kept %d of %d connected parts" % [_opts["part-side"], kept_parts, all_parts])
+	return out
+
+func _root(parent: PackedInt32Array, i: int) -> int:
+	while parent[i] != i:
+		parent[i] = parent[parent[i]]
+		i = parent[i]
+	return i
+
+func _union(parent: PackedInt32Array, a: int, b: int) -> void:
+	parent[_root(parent, a)] = _root(parent, b)
 
 func _drop(what: String) -> void:
 	_dropped[what] = _dropped.get(what, 0) + 1
