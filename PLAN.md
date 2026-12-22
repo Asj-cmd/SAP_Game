@@ -2158,7 +2158,7 @@ unused. The characters stay as they are.
   (counts and names). The Kenney car files stay in place, unused. Pictures: the menu view and a match view
   of the back garden and of the street, from the same camera spots, and each of the four paints.
 
-- [ ] **PT22-5 Hedges and shrubs, take two.** The PT21-5 change is too subtle to notice. The tall hedges
+- [x] **PT22-5 Hedges and shrubs, take two.** The PT21-5 change is too subtle to notice. The tall hedges
   must clearly read as clipped leafy hedges, not green walls:
   - a visibly bumpy, rounded top line and soft, uneven corners;
   - leaves breaking the outline along the top and edges, using the shrub or tree leaf textures on

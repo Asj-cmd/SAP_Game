@@ -1224,9 +1224,10 @@ func _timber_fence(f: Frame) -> void:
 ## only outward (0..HEDGE_SIDE_BULGE: never into the space a body is in), the top
 ## by HEDGE_TOP_BULGE. The noise is read in the frame (along, round the section,
 ## the hedge's own offset), so a hedge and its twin across the lot are the same.
-## Vertex colour (theme `hedge_body` is the sunlit top's colour): darker toward
-## the foot (about 0.65) and in the hollows, a gentle low-frequency wobble of
-## value and hue. Flat ends. A soft dark strip on the ground along each foot
+## Vertex colour (theme `hedge_body` is the sunlit top's colour; PT22-5,
+## `_hedge_colour`): dark stems at the foot, darker toward the foot and in the
+## hollows, a slow wobble of value and hue along the length. Rounded ends
+## (PT22-5). A soft dark strip on the ground along each foot
 ## (`strip_in`, `strip_out` wide; 0 = none), and the leafy fringe is queued for
 ## the top edge named by `fringe` (-1 the o0 side, 1 the o1 side, 0 none).
 const HEDGE_STEP: float = 160.0
@@ -1249,11 +1250,12 @@ const HEDGE_CREST_POINT: int = 5
 ## colour by height: the stems and soil at the foot, the foot, the side, the
 ## upper side; the top is 1. Bluer in the shade, as leaves are. Vertex colour
 ## multiplies the LINEAR colour, so these are about the square of what shows
-## (the foot's 0.16 shows as about 0.45 of the top; PT21-5's 0.6 showed as 0.8).
-const HEDGE_STEM: Color = Color(0.05, 0.06, 0.055)
-const HEDGE_FOOT: Color = Color(0.15, 0.18, 0.2)
-const HEDGE_SIDE: Color = Color(0.33, 0.38, 0.42)
-const HEDGE_UPPER: Color = Color(0.62, 0.67, 0.7)
+## (the foot's 0.22 shows as about 0.5 of the top; PT21-5's 0.6 showed as 0.8).
+## Redo 1: 0.15 / 0.33 drew the hedge in shade (House B's street) near black.
+const HEDGE_STEM: Color = Color(0.07, 0.08, 0.075)
+const HEDGE_FOOT: Color = Color(0.22, 0.25, 0.27)
+const HEDGE_SIDE: Color = Color(0.44, 0.49, 0.52)
+const HEDGE_UPPER: Color = Color(0.7, 0.75, 0.78)
 const HEDGE_STRIP_ALPHA: float = 0.62
 ## The ends are rounded: an extra section HEDGE_END_ROUND in from each end, and
 ## the end's own section pulled in by HEDGE_END_INSET (sides and top).
@@ -1396,7 +1398,7 @@ func _hedge_colour(height: float, top: float, swell: float, wobble: float, hue: 
 	var side: Color = HEDGE_STEM.lerp(HEDGE_FOOT, smoothstep(0.0, 35.0, height)).lerp(HEDGE_SIDE,
 		smoothstep(35.0, 170.0, height)).lerp(HEDGE_UPPER, smoothstep(170.0, 334.0, height))
 	var tint: Color = side.lerp(Color.WHITE, pow(top, 1.5))
-	var value: float = lerpf(lerpf(0.42, 1.06, swell), lerpf(0.72, 1.06, swell), top) * (1.0 + 0.18 * wobble)
+	var value: float = lerpf(lerpf(0.5, 1.06, swell), lerpf(0.72, 1.06, swell), top) * (1.0 + 0.18 * wobble)
 	tint = Color(tint.r * value * (1.0 - 0.16 * hue), tint.g * value * (1.0 + 0.08 * hue),
 		tint.b * value * (1.0 - 0.1 * hue))
 	return Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0))

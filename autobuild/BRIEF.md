@@ -9,65 +9,6 @@ receipt_long (three raids, names cut with "…", stamp "WINNER · FEATHERSTONEHA
 in its box; the stamp's name is the stored name, which FamilyNames caps at MAX_TYPED when typed, so not
 a missing "…"). Nothing wrong: no REDO. Briefed PT22-4, PT22-5, PT22-6. Earlier notes are in git history. -->
 
-## PT22-5 — Hedges and shrubs, take two
-
-**Approach**
-1. Read PT21-5's entries in `PROGRESS.md` (lines ~128-158) and `ExteriorBuilder._hedge` (~1197-1400:
-   `HEDGE_PROFILE`, `HEDGE_STEP` 160, bulges, `HEDGE_FOOT/SIDE/UPPER`, the fringe cards from
-   `hedge_fringe.gdshader`), the fence shrubs (`FENCE_SHRUBS`, ~243-300, merged per `SHRUB_CHUNK`).
-2. Shoot the "before" set FIRST from the PT21-5 spots (shooter `autobuild/logs/shoot_pt21_5.mjs`,
-   spots in PROGRESS line ~155; B = (7280-x, y, 3720-z)) plus a menu-view shot of the back garden.
-3. Hedge outline: a bumpier top: stronger, shorter-wavelength top bulge (lumps every ~60-120 cm, ±20-25
-   cm) and rounded, uneven ends/corners (taper the last section points rather than a flat end cap).
-   Do it with the profile and noise, not by cutting `HEDGE_STEP` finer (triangles are the limit, see below).
-4. Leaves breaking the outline: alpha-cut leaf cards (2 triangles each, the existing fringe shader or the
-   shrub/tree leaf texture), along the top AND the vertical edges/ends, on street and garden hedges,
-   facing mostly outward, in the hedge's own green (PT21-5's lesson: pale or evenly spaced tufts read as
-   pom-poms, so vary size, spacing and tilt by the fixed seed).
-5. Value range: darken the foot and the inside clearly (foot ~0.45 of the top), a lighter sunlit top
-   (~1.0-1.05), a dark soil/stem strip at the base (raise `HEDGE_STRIP_ALPHA` or add a dark base band in
-   vertex colour), and a low-frequency hue/value wobble along the length that is visible (±8 %).
-6. Fence shrubs: per-plant scale 0.6-1.4, random yaw, some tilt (±8°), mix shrub_03 and sorrel, spacing
-   jitter, so no two neighbours look alike.
-7. Measure `render_stats` (counters) for approach / railing / kitchen B and Low FPS on the street views;
-   on Low, fewer or no cards.
-8. Shoot the "after" set from the same spots, judge, up to two redo rounds, verify once, commit.
-
-**Already decided**
-- Fixed seed (as now), both houses mirror-identical, collision/`HEDGE_HEIGHT` 380/`HEDGE_DEPTH` 160 unchanged;
-  bulges never push a side inward into walkable space (keep PT21-5's outward-only sides).
-- Card cap: ~600 total on High (twice PT21-5's 300), 0 on Low. Judge from the chase camera at normal
-  distance, not close-ups.
-- Triangle budget is the hard limit: `cam_railing_backed` is at 277,576 of 280,000. If the hedges need
-  more, pay for it inside the hedge (coarser straight sides, fewer section points, cards instead of
-  geometry), never by raising the budget.
-- Log in DECISIONS as REVIEW: the new hedge look (update PT21-5's rows), the card counts per preset, the
-  shrub variation.
-
-**Files likely touched**
-- `godot/game/art/exterior_builder.gd`
-- `godot/game/art/hedge_fringe.gdshader` (check it exists; Grep `hedge_fringe`)
-- `godot/tools/make_foliage.gd` (only if the leaf texture needs another variant)
-- `DECISIONS.md`, `PROGRESS.md`
-
-**Done means**
-- Draw calls and triangles for approach / railing / kitchen B written in `PROGRESS.md` before and after;
-  railing ≤ 280,000; Low ms on the street views not worse than PT21-10's numbers (PROGRESS ~line 56).
-- Full `node autobuild/verify.mjs` once at the end, just before commit (symmetry 191/191 must hold:
-  art must not change it).
-- **Capture (one "before" set at the start, one "after" set at the end, same spots, 1600x900, High,
-  clean):** `hedge_close`, `hedge_garden`, `street_far`, `street_corner`, `shrubs`, `shrubs_wide` in A
-  and B, plus the menu view of the back garden and a match chase view of the back garden. The after set
-  must show: a visibly lumpy, rounded top line against the sky; leaves breaking the top and side
-  outlines; a clearly dark foot and dark soil strip, a lighter top; colour changing along the length;
-  shrubs of different sizes and turns, no identical blobs. Describe each in `PROGRESS.md`. At most two
-  redo rounds. Final pictures in `autobuild/slice/pt22/PT22-5/` (before in `before/`).
-
-**Do NOT**
-- Change hedge collision, the fence, the zones or the lot bounds; no bot or sim work.
-- Halve `HEDGE_STEP` again (PT21-5 measured ~37k triangles for that and broke the budget).
-- Use particles, a new shader model, or textures over 1024; copy a specific game's hedge look.
-
 ## PT22-6 — Doors fit their frames
 
 **Approach**
