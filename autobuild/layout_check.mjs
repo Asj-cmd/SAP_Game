@@ -37,7 +37,8 @@ for (const size of sizes) {
       { encoding: "utf8", timeout: 120000, killSignal: "SIGKILL", maxBuffer: 1 << 26 });
     const lines = `${r.stdout ?? ""}`.split("\n");
     const summary = lines.find((l) => l.startsWith("LAYOUT texts=")) ?? "LAYOUT (no report)";
-    const head = lines.find((l) => l.startsWith("LAYOUT window=")) ?? "";
+    const head = (lines.find((l) => l.startsWith("LAYOUT window=")) ?? "")
+      + (lines.find((l) => l.startsWith("LAYOUT receipt_scale=")) ?? "").replace("LAYOUT", "");
     const flagged = lines.filter((l) => /OFF-SCREEN|OVERLAP/.test(l));
     const n = Number((summary.match(/problems=(\d+)/) ?? [0, 0])[1]);
     const small = lines.filter((l) => /SMALL/.test(l)).length;

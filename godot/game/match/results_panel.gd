@@ -33,7 +33,9 @@ signal sound(event: StringName)
 ## is loaded on the frame it plays (GameAudio.prepare).
 signal prepare_sounds(events: Array[StringName])
 
-const CARD_WIDTH: float = 540.0
+## PT22-3 (REVIEW): wide enough for the grid at ITEM_SIZE (38 x 0.6 x 22 = 502 px)
+## plus PAPER_MARGIN each side.
+const CARD_WIDTH: float = 590.0
 ## The bill's column centre, as a share of the screen width.
 const RECEIPT_CENTRE: float = 0.5
 ## PT20-3 (REVIEW): off-white thermal paper with a faint grain, near-black ink.
@@ -43,7 +45,10 @@ const INK: Color = Color(0.10, 0.10, 0.10)
 const GRAIN_ALPHA: float = 0.07
 const GRAIN_SIZE: int = 128
 ## Between the paper's edge and the print, left and right.
-const PAPER_MARGIN: float = 30.0
+const PAPER_MARGIN: float = 44.0
+## PT22-3: above the shop name and below the barcode.
+const PAPER_TOP: float = 20.0
+const PAPER_BOTTOM: float = 12.0
 ## The receipt is a grid this many characters wide (the user's layout).
 const RECEIPT_COLUMNS: int = 38
 ## The table: one value column per family, right-aligned, this wide; the label
@@ -59,19 +64,27 @@ const LEADER_DOTS: int = 2
 ## The family colour squares stand in for this character in the head's text.
 const SQUARE: String = "■"
 const ELLIPSIS: String = "…"
-## The lines' print, and one step smaller when the bill would not fit the screen.
-## Courier Prime advances 0.6 em: 20 px prints 38 characters in 456 of the 480 px.
-const ITEM_SIZE: int = 20
-const ITEM_SIZE_SMALL: int = 17
+## The lines' print. Courier Prime advances 0.6 em: 22 px prints 38 characters in
+## 502 px. PT22-3: when the bill would not fit the screen the WHOLE receipt is
+## scaled down (`fit_scale`), never the type alone.
+const ITEM_SIZE: int = 22
+## PT22-3 (REVIEW): rows print this many line heights apart (was 1.0), and every
+## rule has one blank line's height round it (half above, half below).
+const LINE_PITCH: float = 1.5
+## The dashed rule's own height, without the blank line.
+const RULE_HEIGHT: float = 12.0
+## The fit leaves this much screen above and below the receipt and its buttons.
+const FIT_MARGIN: float = 12.0
 const TOOTH: float = 9.0
-const SHOP_SIZE: int = 32
-const STAMP_SIZE: int = 26
-const STAMP_WIDTH: float = 380.0
+const SHOP_SIZE: int = 34
+## PT22-3: 26 -> 28 and 380 -> 420 with the larger print and wider card.
+const STAMP_SIZE: int = 28
+const STAMP_WIDTH: float = 420.0
 const STAMP_TILT_DEG: float = -8.0
 ## The gap after TOTAL that the stamp is pressed over: the tilted one-line label
 ## spans about ±40 px about its centre at -8° (only the box's corners reach the
-## rules either side).
-const STAMP_GAP: float = 82.0
+## rules either side). PT22-3: 82 -> 120, clear room round it.
+const STAMP_GAP: float = 120.0
 ## The stamp's words on one line: its type shrinks for a long name, to this least.
 const STAMP_SIZE_LEAST: int = 14
 ## Courier Prime's advance, a share of the font size.
@@ -191,8 +204,10 @@ var _stamp_holder: Control = null
 var _rows: Array[Dictionary] = []
 var _row_nodes: Array[Control] = []
 var _row_values: Array[Array] = []
-## The lines' print size (ITEM_SIZE, or ITEM_SIZE_SMALL when it would not fit).
+## The lines' print size.
 var _item_size: int = ITEM_SIZE
+## PT22-3: the whole receipt's scale (1, or less when it would not fit the screen).
+var _fit: float = 1.0
 ## The timeline: its steps, the time into it, and a frozen time (capture only, -1 none).
 var _steps: Array[Dictionary] = []
 var _elapsed: float = 0.0
@@ -211,14 +226,18 @@ func _ready() -> void:
 	_root.add_child(shade)
 
 	_receipt = _column(RECEIPT_CENTRE, CARD_WIDTH, 0)
+	# PT22-3: taller than the screen it grows both ways from the middle, and the fit
+	# scale shrinks it about its own centre.
+	_receipt.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_receipt.resized.connect(func() -> void: _receipt.pivot_offset = _receipt.size * 0.5)
 	_receipt.add_child(_torn_edge(true))
 	var paper: PanelContainer = PanelContainer.new()
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = PAPER
 	style.content_margin_left = PAPER_MARGIN
 	style.content_margin_right = PAPER_MARGIN
-	style.content_margin_top = 10.0
-	style.content_margin_bottom = 6.0
+	style.content_margin_top = PAPER_TOP
+	style.content_margin_bottom = PAPER_BOTTOM
 	paper.add_theme_stylebox_override("panel", style)
 	# PT20-3: the thermal paper's faint grain over the plain fill, under the print.
 	paper.draw.connect(func() -> void:
@@ -234,9 +253,10 @@ func _ready() -> void:
 	_receipt.add_child(paper)
 	_receipt.add_child(_torn_edge(false))
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 14)
 	paper.add_child(column)
 	_blocks = VBoxContainer.new()
+	# PT22-3: the gap between rows (LINE_PITCH), set in `_build` from the print size.
 	_blocks.add_theme_constant_override("separation", 0)
 	# As wide as the print's grid, centred on the paper (the rules span the grid).
 	_blocks.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -335,10 +355,15 @@ func _torn_edge(top: bool) -> Control:
 		edge.draw_colored_polygon(points, PAPER))
 	return edge
 
-## A dashed rule across the print's width (`double`: two, for the "=" rules).
+## One printed line's height at the print size.
+func _line_height() -> float:
+	return UiTheme.mono_font().get_height(_item_size)
+
+## A dashed rule across the print's width (`double`: two, for the "=" rules), in
+## the middle of one blank line's height (PT22-3: a blank line between sections).
 func _dashed(double: bool = false) -> Control:
 	var rule: Control = Control.new()
-	rule.custom_minimum_size = Vector2(0.0, 12.0)
+	rule.custom_minimum_size = Vector2(0.0, RULE_HEIGHT + roundf(_line_height()))
 	rule.draw.connect(func() -> void:
 		var y: float = rule.size.y * 0.5
 		var ys: Array[float] = [y]
@@ -979,9 +1004,6 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 	_shown_key = key
 	_item_size = ITEM_SIZE
 	_build(rows)
-	if is_inside_tree() and _receipt.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y:
-		_item_size = ITEM_SIZE_SMALL
-		_build(rows)
 	_steps = print_steps(rows)
 	if not visible:
 		visible = true
@@ -1000,7 +1022,22 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 func root() -> Control:
 	return _root
 
+## PT22-3: the one scale for the whole receipt (paper, print, stamp, teeth and
+## buttons) so that `need` (its unscaled size) fits `screen` with FIT_MARGIN above
+## and below (and at the sides); 1 when it fits as it is.
+static func fit_scale(need: Vector2, screen: Vector2) -> float:
+	if need.x <= 0.0 or need.y <= 0.0:
+		return 1.0
+	var room: Vector2 = screen - Vector2.ONE * FIT_MARGIN * 2.0
+	return clampf(minf(room.x / need.x, room.y / need.y), 0.1, 1.0)
+
+## The receipt's scale as built (fit_scale; layout checks read it).
+func receipt_scale() -> float:
+	return _fit
+
 func _build(rows: Array[Dictionary]) -> void:
+	# PT22-3: rows LINE_PITCH line heights apart.
+	_blocks.add_theme_constant_override("separation", roundi(_line_height() * (LINE_PITCH - 1.0)))
 	for child: Node in _blocks.get_children():
 		_blocks.remove_child(child)
 		child.queue_free()
@@ -1177,6 +1214,10 @@ func _apply(state: Dictionary) -> void:
 	var eased: float = 1.0 - pow(1.0 - paper, 3.0)
 	var drop: float = (1.0 - eased) * get_viewport().get_visible_rect().size.y if is_inside_tree() else 0.0
 	var jolt: Vector2 = shake_offset(float(state.get(&"shake", 0.0)))
+	# PT22-3: every frame, so the stamp's late-set height and a resized window count.
+	_fit = fit_scale(_receipt.get_combined_minimum_size(), get_viewport().get_visible_rect().size) \
+		if is_inside_tree() else 1.0
+	_receipt.scale = Vector2(_fit, _fit)
 	_receipt.offset_top = drop + jolt.y
 	_receipt.offset_bottom = drop + jolt.y
 	_receipt.offset_left = -CARD_WIDTH * 0.5 + jolt.x

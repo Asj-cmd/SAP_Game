@@ -54,6 +54,11 @@ func _report() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"seat_viewport"):
 		var seat: SubViewport = node as SubViewport
 		print("LAYOUT seat_viewport size=%s scaling_3d_scale=%.3f" % [seat.size, seat.scaling_3d_scale])
+	# PT22-3: the receipt's fit scale (one scale for the whole receipt).
+	for node: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		var panel: ResultsPanel = node as ResultsPanel
+		if panel != null and panel.visible:
+			print("LAYOUT receipt_scale=%.3f" % panel.receipt_scale())
 	var texts: Array[Control] = []
 	_collect(get_tree().root, texts)
 	var smallest: float = INF
