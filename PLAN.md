@@ -2118,7 +2118,7 @@ unused. The characters stay as they are.
   or material compile, stream load, a mesh or texture first use, the end-of-match work on the same frame)
   and fix it. No pictures (sound and timing): it is checked by the test and the frame log.
 
-- [ ] **PT22-3 Receipt, more room.** It now feels small and cramped. Keep the same lines and wording, but
+- [x] **PT22-3 Receipt, more room.** It now feels small and cramped. Keep the same lines and wording, but
   make the paper taller and calmer:
   - about 1.5x the line spacing;
   - a blank line between each section;
