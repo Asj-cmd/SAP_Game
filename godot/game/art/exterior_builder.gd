@@ -753,16 +753,10 @@ func _street(f: Frame) -> void:
 
 # ---- a street's dressing: parked cars and street furniture (PT9-6) ----
 
-## The parked cars by slot: two nose to tail along the far kerb, one on the
-## near side. Each is a Kenney car-kit model (CC0, imported by
-## tools/import_asset.gd with its surfaces named car_paint / car_glass /
-## car_tyre / car_trim), painted `ArtTheme.car_colours[slot]`.
-const STREET_CARS: Array[String] = ["res://art/props/kenney/car_sedan.glb",
-	"res://art/props/kenney/car_van.glb", "res://art/props/kenney/car_suv.glb"]
-## Every car model, for the menu's passing car.
-const ALL_CARS: Array[String] = ["res://art/props/kenney/car_sedan.glb",
-	"res://art/props/kenney/car_van.glb", "res://art/props/kenney/car_suv.glb",
-	"res://art/props/kenney/car_hatchback.glb"]
+## PT22-4: every car in the game, parked or driving (the menu's passing car),
+## is the Sketchfab car below in one of the four PT20-6 paints (`car_paints`),
+## drawn by `car_pieces`. The Kenney car-kit models (art/props/kenney/car_*)
+## are no longer used.
 const STREET_SIGN: String = "res://art/props/kenney/street_sign.glb"
 ## PT19-2: the near parked car, the mailbox and the wheelie bins (Sketchfab, CC
 ## BY 4.0, badges / plate / lettering painted out in PT19-1), each cut to the
@@ -816,8 +810,55 @@ static func paint_material(source: BaseMaterial3D, colour: Color, bin: bool) -> 
 func _car_paint(street: int, slot: int) -> Color:
 	var paints: Array[Color] = _theme.parked_car_paints
 	if paints.is_empty():
-		return Color(0.6, 0.62, 0.64)
+		return car_paints(_theme)[0]
 	return paints[(street * 3 + slot) % paints.size()]
+
+## PT22-4: the car paints, each once, in the theme's order: silver, deep blue,
+## maroon, dark green (the distinct colours of `ArtTheme.parked_car_paints`).
+## The menu's passing car picks from these.
+static func car_paints(theme: ArtTheme) -> Array[Color]:
+	var out: Array[Color] = []
+	if theme != null:
+		for paint: Color in theme.parked_car_paints:
+			if not out.has(paint):
+				out.append(paint)
+	if out.is_empty():
+		out.append(Color(0.62, 0.64, 0.66))
+	return out
+
+## PT22-4: the one way to draw a car. The Sketchfab car's pieces (each its own
+## instance, so the importer's LODs apply), placed by `place` in the car's own
+## frame: the middle of its footprint at the origin, its wheels on y = 0, its
+## nose along +z. The body in `paint` (`paint_material`). Not drawn past
+## `range_end` (0 = always drawn). Empty when the file is missing.
+static func car_pieces(paint: Color, place: Transform3D, range_end: float = SINGLE_RANGE) -> Array[MeshInstance3D]:
+	var bounds: AABB = ModelLod.bounds(SILVER_CAR)
+	var middle: Vector3 = Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+	return single_pieces(SILVER_CAR, place * Transform3D(Basis.IDENTITY, -middle), paint, range_end)
+
+## PT19-2: the model at `path` as its own instances (one per mesh of the scene,
+## its own materials), so the importer's LODs still apply. PT20-6: given
+## `paint`, the surfaces whose material is `PAINT_SURFACE` are repainted with it.
+static func single_pieces(path: String, place: Transform3D, paint: Color = Color(-1, 0, 0),
+		range_end: float = SINGLE_RANGE) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for piece: Array in ModelLod.pieces(path):
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.mesh = piece[0]
+		if paint.r >= 0.0:
+			for s: int in view.mesh.get_surface_count():
+				var source: BaseMaterial3D = view.mesh.surface_get_material(s) as BaseMaterial3D
+				if source != null and source.resource_name == PAINT_SURFACE:
+					view.set_surface_override_material(s, paint_material(source, paint, false))
+		view.transform = place * (piece[1] as Transform3D)
+		view.layers = WorldBackdrop.OUTDOOR_LAYER
+		# Coarser LODs sooner, and not drawn past the range: the other street's
+		# car is that far off and behind a house (the approach view drew both
+		# whole: 305.6k triangles of the 300k cap).
+		view.lod_bias = SINGLE_LOD_BIAS
+		view.visibility_range_end = range_end
+		out.append(view)
+	return out
 const MAILBOX_MODEL: String = "res://art/props/sketchfab/mailbox.glb"
 const MAILBOX_TRIS: int = 300
 const BIN_MODEL: String = "res://art/props/sketchfab/wheelie_bin.glb"
@@ -849,37 +890,22 @@ func _street_dressing(f: Frame, gates: Array[Vector2], street: int = 0) -> void:
 	var along: float = gate + away * (gate_half + 520.0)
 	# PT20-6: every parked car is the Sketchfab car, drawn whole as its own
 	# instance with its LODs, in the theme's glossy paints (silver near, two
-	# colours on the far kerb). The Kenney sedan and van only without the file.
+	# colours on the far kerb). PT22-4: no car at all without the file.
 	var silver: AABB = ModelLod.bounds(SILVER_CAR)
-	var middle: Vector3 = Vector3(silver.get_center().x, silver.position.y, silver.get_center().z)
-	for slot: int in 2:
-		if silver.size.x > 0.0:
+	if silver.size.x <= 0.0:
+		push_warning("exterior: %s is missing, no parked cars" % SILVER_CAR)
+	else:
+		for slot: int in 2:
 			along += away * silver.size.z * 0.5
 			# A far-kerb car faces the way traffic on that side drives (on the right).
 			var far_turn: Basis = Basis(Vector3.UP, atan2(-f.dir.x, -f.dir.z))
 			var far_at: Vector3 = f.at(along, ROAD_LIFT, far_kerb - PARK_GAP - silver.size.x * 0.5)
-			_add_single(SILVER_CAR, Transform3D(far_turn, far_at - far_turn * middle),
-				_car_paint(street, 1 + slot))
+			_add_car(Transform3D(far_turn, far_at), _car_paint(street, 1 + slot))
 			along += away * (silver.size.z * 0.5 + 130.0)
-			continue
-		var mesh: Mesh = street_model(STREET_CARS[slot])
-		if mesh == null:
-			continue
-		var size: Vector3 = mesh.get_aabb().size
-		along += away * size.z * 0.5
-		_park(f, mesh, along, far_kerb - PARK_GAP - size.x * 0.5, -f.dir, slot)
-		along += away * (size.z * 0.5 + 130.0)
-	# PT19-2: the near car (on the house's side, the one a player sees most).
-	var near: Mesh = street_model(STREET_CARS[2])
-	if silver.size.x > 0.0:
+		# PT19-2: the near car (on the house's side, the one a player sees most).
 		var at: Vector3 = f.at(gate - away * (gate_half + 480.0 + silver.size.z * 0.5), ROAD_LIFT,
 			PAVEMENT_WIDTH + PARK_GAP + silver.size.x * 0.5)
-		var turn: Basis = Basis(Vector3.UP, atan2(f.dir.x, f.dir.z))
-		_add_single(SILVER_CAR, Transform3D(turn, at - turn * middle), _car_paint(street, 0))
-	elif near != null:
-		var size: Vector3 = near.get_aabb().size
-		_park(f, near, gate - away * (gate_half + 480.0 + size.z * 0.5),
-			PAVEMENT_WIDTH + PARK_GAP + size.x * 0.5, f.dir, 2)
+		_add_car(Transform3D(Basis(Vector3.UP, atan2(f.dir.x, f.dir.z)), at), _car_paint(street, 0))
 
 	# Street furniture on the near pavement, between the railings (0 .. 34 out
 	# with the piers) and the kerb (206 .. 220).
@@ -900,12 +926,6 @@ func _street_dressing(f: Frame, gates: Array[Vector2], street: int = 0) -> void:
 		# At the street's open end (along-low), by the kerb.
 		_append_model(street_sign, Transform3D(Basis(Vector3.UP, atan2(f.out.x, f.out.z)),
 			f.at(140.0, pave, by_kerb)), Color.WHITE)
-
-func _park(f: Frame, mesh: Mesh, along: float, outward: float, facing: Vector3, slot: int) -> void:
-	var colours: Array[Color] = _theme.car_colours
-	var paint: Color = colours[slot % colours.size()] if not colours.is_empty() else Color(0.6, 0.6, 0.6)
-	_append_model(mesh, Transform3D(Basis(Vector3.UP, atan2(facing.x, facing.z)),
-		f.at(along, ROAD_LIFT, outward)), paint)
 
 func _append_model(mesh: Mesh, place: Transform3D, paint: Color) -> void:
 	append_street_model(mesh, place, paint, _theme, _tool(&"street", &"street_paint"),
@@ -980,26 +1000,6 @@ static func append_street_model(mesh: Mesh, place: Transform3D, paint_colour: Co
 			into.set_normal((turn * norms[i]).normalized() if i < norms.size() else Vector3.UP)
 			into.set_uv(Vector2.ZERO)
 			into.add_vertex(place * verts[i])
-
-## One car on its own (the menu's passing car, the end set's): `mesh` placed by
-## `place`, its body in `paint_colour`, as paint, glass and gloss surfaces.
-static func car_mesh(mesh: Mesh, place: Transform3D, paint_colour: Color, theme: ArtTheme) -> ArrayMesh:
-	var tools: Array[SurfaceTool] = []
-	for i: int in 3:
-		var tool: SurfaceTool = SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tools.append(tool)
-	append_street_model(mesh, place, paint_colour, theme, tools[0], tools[1], tools[2])
-	var built: ArrayMesh = ArrayMesh.new()
-	var keys: Array[StringName] = [&"street_paint", &"street_glass", &"street_gloss"]
-	for i: int in 3:
-		var arrays: Array = tools[i].commit_to_arrays()
-		var points: Variant = arrays[Mesh.ARRAY_VERTEX]
-		if points == null or (points as PackedVector3Array).is_empty():
-			continue
-		built.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		built.surface_set_material(built.get_surface_count() - 1, street_material(keys[i], theme))
-	return built
 
 const WATER: Shader = preload("res://game/art/water.gdshader")
 const POOL_TILE_TEXTURE: String = "res://art/textures/interior_tiles/interior_tiles_diff_1k.jpg"
@@ -1651,22 +1651,15 @@ func _append_textured(group: StringName, path: String, place: Transform3D, max_t
 ## PT20-6: given `paint`, the surfaces whose material is `PAINT_SURFACE` are
 ## repainted with it (`paint_material`).
 func _add_single(path: String, place: Transform3D, paint: Color = Color(-1, 0, 0)) -> void:
-	for piece: Array in ModelLod.pieces(path):
-		var view: MeshInstance3D = MeshInstance3D.new()
+	_keep_singles(single_pieces(path, place, paint), path)
+
+## PT22-4: a parked car (`car_pieces`), committed with the groups.
+func _add_car(place: Transform3D, paint: Color) -> void:
+	_keep_singles(car_pieces(paint, place), SILVER_CAR)
+
+func _keep_singles(views: Array[MeshInstance3D], path: String) -> void:
+	for view: MeshInstance3D in views:
 		view.name = "exterior_%s_%d" % [path.get_file().get_basename(), _singles.size()]
-		view.mesh = piece[0]
-		if paint.r >= 0.0:
-			for s: int in view.mesh.get_surface_count():
-				var source: BaseMaterial3D = view.mesh.surface_get_material(s) as BaseMaterial3D
-				if source != null and source.resource_name == PAINT_SURFACE:
-					view.set_surface_override_material(s, paint_material(source, paint, false))
-		view.transform = place * (piece[1] as Transform3D)
-		view.layers = WorldBackdrop.OUTDOOR_LAYER
-		# Coarser LODs sooner, and not drawn past SINGLE_RANGE: the other
-		# street's car is that far off and behind a house (the approach view drew
-		# both whole: 305.6k triangles of the 300k cap).
-		view.lod_bias = SINGLE_LOD_BIAS
-		view.visibility_range_end = SINGLE_RANGE
 		_singles.append(view)
 
 func _tool(group: StringName, key: StringName) -> SurfaceTool:

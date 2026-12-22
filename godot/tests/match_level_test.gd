@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 156
+const EXPECTED_CHECKS: int = 161
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_rug_gaps()
 	_test_real_sizes()
 	_test_doorway_zones()
+	_test_menu_world()
 
 	if _passed + _failed != EXPECTED_CHECKS:
 		_failed += 1
@@ -422,6 +423,58 @@ func _test_door_leaves(def: LevelDef, zones: Array[AABB]) -> void:
 	hung.size.y = 40.0
 	_check("doorways/a shelf planted in a rest strip is seen",
 		LevelDef.doorway_clash(&"shelf/trophies", hung, rests), 0)
+
+## PT22-4: the menu shows the match's world. (a) No game script loads a Kenney
+## car: every car is ExteriorBuilder.car_pieces. (b) The exterior parts and the
+## doors built for the menu's level (menu_flow: variant B at the menu's team
+## size) are the same, by name and count, as for a match's levels (either
+## variant, any size).
+func _test_menu_world() -> void:
+	var kenney_cars: PackedStringArray = PackedStringArray()
+	var folders: Array[String] = ["res://game"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(sub))
+		for file: String in DirAccess.get_files_at(folder):
+			if file.get_extension() == "gd" and FileAccess.get_file_as_string(folder.path_join(file)) \
+					.contains("res://art/props/kenney/car_"):
+				kenney_cars.append(folder.path_join(file))
+	_check("menu world/no game script loads a Kenney car", ", ".join(kenney_cars), "")
+	var theme: ArtTheme = ArtTheme.current()
+	var menu: Array[String] = _world_parts(MatchLevel.new(MatchLevel.SafeVariant.B,
+		MatchLevel.LEVEL_PATH, 3), theme)
+	_check("menu world/the exterior has parked cars", menu.has("exterior_car_silver x6"), true)
+	for case: Array in [[MatchLevel.SafeVariant.B, 3], [MatchLevel.SafeVariant.A, 2],
+			[MatchLevel.SafeVariant.B, 4]]:
+		var label: String = "%s %dv%d" % ["A" if case[0] == MatchLevel.SafeVariant.A else "B", case[1], case[1]]
+		_check("menu world/same parts as a match, %s" % label,
+			_world_parts(MatchLevel.new(case[0], MatchLevel.LEVEL_PATH, case[1]), theme), menu)
+
+## The exterior's parts and the door set as "name xcount" lines, names without
+## their trailing numbers, sorted.
+func _world_parts(level: MatchLevel, theme: ArtTheme) -> Array[String]:
+	var counts: Dictionary[String, int] = {}
+	var ground_y: float = WorldBackdrop.widest_blocker(level.collision.blockers).end.y
+	var roots: Array[Node] = []
+	for part: Node3D in ExteriorBuilder.build(level, theme, ground_y):
+		roots.append(part)
+	var doors: Node3D = GameMain.DOOR_SWINGER.build(level, theme) as Node3D
+	if doors != null:
+		roots.append(doors)
+	var parts: Array[Node] = roots.duplicate()
+	if doors != null:
+		parts.append_array(doors.find_children("*", "GeometryInstance3D", true, false))
+	for part: Node in parts:
+		var key: String = String(part.name).rstrip("0123456789_")
+		counts[key] = counts.get(key, 0) + 1
+	var lines: Array[String] = []
+	for key: String in counts:
+		lines.append("%s x%d" % [key, counts[key]])
+	lines.sort()
+	for root: Node in roots:
+		root.free()
+	return lines
 
 func _check(case_name: String, actual: Variant, expected: Variant) -> void:
 	if actual == expected:

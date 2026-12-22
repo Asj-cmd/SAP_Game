@@ -12,8 +12,11 @@ extends Node3D
 ##   to side round them (a full orbit this close would pass through the
 ##   houses), aimed so the families stand to the right of the menu's buttons.
 ## - A few flat, unshaded clouds drifting along the horizon, and a car driving
-##   along the back street, seen through the gap, every 20 to 40 s: one of the
-##   street's Kenney cars (PT9-6) at random, in a random theme car colour.
+##   along the back street, seen through the gap, every 20 to 40 s: the same
+##   car the street's parked ones are (PT22-4: ExteriorBuilder.car_pieces), in
+##   one of their four paints, picked from the fixed seed.
+## The houses and everything round them are NOT built here: the menu shows
+## GameMain._build_geometry, the match's own builders with the match's inputs.
 ## The warm low sun and ambient light are WorldBackdrop.apply_mood (Mood.MENU).
 
 const MEMBERS: int = 4
@@ -60,12 +63,64 @@ var _centre: Vector3 = Vector3.ZERO
 var _sway: float = 0.0
 var _time: float = 0.0
 var _clouds: Array[Node3D] = []
-var _car: MeshInstance3D = null
+var _car: Node3D = null
 var _car_wait: float = CAR_FIRST
 var _car_dir: float = 1.0
 var _car_from: float = 0.0
 var _car_to: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+## PT22-4: a part's own `visibility_range_end`, kept while the menu draws it at
+## every distance.
+const RANGE_META: StringName = &"menu_range_end"
+const DOORS: GDScript = preload("res://game/art/door_swinger.gd")
+
+## PT22-4: the menu camera stands 30-45 m from most of the lot, past the
+## distances a match stops drawing small pieces at (furniture 30 m, cars 30 m,
+## the outer doors and sliding doors 40 m, the far shrubs 45 m), which a player
+## in a match is always near enough to see. So while the menu is up, every
+## part of `geometry` (GameMain._build_geometry, the match's own) that stands
+## OUTDOORS (patio, yard and balcony pieces, wall lanterns, bed shrubs, cars,
+## the fence shrubs' far version) or is an outer door is drawn at any
+## distance; the near shrubs keep handing over to their far version, and indoor
+## pieces keep their range. `on` false puts every range back. Returns how many
+## parts it changed.
+static func draw_outdoors_whole(geometry: Node3D, level: MatchLevel, on: bool) -> int:
+	if geometry == null:
+		return 0
+	var changed: int = 0
+	var zones: Array[ZoneDef] = ZoneDef.sorted_for_resolution(level.zones) if level != null \
+		else ([] as Array[ZoneDef])
+	for node: Node in geometry.find_children("*", "GeometryInstance3D", true, false):
+		var shown: GeometryInstance3D = node as GeometryInstance3D
+		if not on:
+			if shown.has_meta(RANGE_META):
+				shown.visibility_range_end = float(shown.get_meta(RANGE_META))
+				shown.remove_meta(RANGE_META)
+				changed += 1
+			continue
+		if shown.visibility_range_end <= 0.0 or shown.has_meta(RANGE_META):
+			continue
+		var name: String = String(shown.name)
+		if name.begins_with("exterior_shrubs") and not name.begins_with("exterior_shrubsfar"):
+			continue
+		var outer_door: bool = is_equal_approx(shown.visibility_range_end, DOORS.OUTSIDE_RANGE)
+		var middle: Vector3 = shown.global_transform * shown.get_aabb().get_center() \
+			if shown.is_inside_tree() else shown.transform * shown.get_aabb().get_center()
+		if not outer_door and not _outdoors(zones, middle):
+			continue
+		shown.set_meta(RANGE_META, shown.visibility_range_end)
+		shown.visibility_range_end = 0.0
+		changed += 1
+	return changed
+
+## Whether `point` is outdoors: the first zone holding it, in resolution order,
+## says so; a point in no zone (the street, the neighbours) is outdoors.
+static func _outdoors(zones: Array[ZoneDef], point: Vector3) -> bool:
+	for zone: ZoneDef in zones:
+		if zone.contains_point(point):
+			return zone.outdoor
+	return true
 
 ## Stands both families and builds the sky dressing for `level`. `make_figure`
 ## is MatchRender._figure_instance (team, model, slot) -> holder, or null.
@@ -199,27 +254,28 @@ func _build_car(level: MatchLevel) -> void:
 	var outward: float = 1.0
 	_car_from = lot.position.x - 1500.0
 	_car_to = lot.end.x + 1500.0
-	_car = MeshInstance3D.new()
+	_car = Node3D.new()
+	_car.name = "menu_car"
 	_car.visible = false
-	_car.layers = WorldBackdrop.OUTDOOR_LAYER
 	_car.position = Vector3(0.0, _centre.y + ExteriorBuilder.ROAD_LIFT,
 		back_z + outward * (ExteriorBuilder.PAVEMENT_WIDTH + ExteriorBuilder.ROAD_WIDTH * 0.5))
 	add_child(_car)
 
-## A new car for the next pass: a random model in a random theme car colour,
-## painted the way ExteriorBuilder paints the parked ones. False if no model.
+## A new car for the next pass: the parked cars' car (ExteriorBuilder.car_pieces)
+## in one of their paints, from the fixed seed. False if the model is missing.
 func _paint_car() -> bool:
-	var theme: ArtTheme = ArtTheme.current()
-	var mesh: Mesh = ExteriorBuilder.street_model(
-		ExteriorBuilder.ALL_CARS[_rng.randi() % ExteriorBuilder.ALL_CARS.size()])
-	if mesh == null:
-		return false
-	var colours: Array[Color] = theme.car_colours
-	var paint_colour: Color = colours[_rng.randi() % colours.size()] if not colours.is_empty() \
-		else Color(0.6, 0.6, 0.6)
-	var built: ArrayMesh = ExteriorBuilder.car_mesh(mesh, Transform3D.IDENTITY, paint_colour, theme)
-	_car.mesh = built
-	return built.get_surface_count() > 0
+	var paints: Array[Color] = ExteriorBuilder.car_paints(ArtTheme.current())
+	return paint_car_with(paints[_rng.randi() % paints.size()])
+
+## PT22-4: the passing car redrawn in `paint` (also the capture's paint check).
+func paint_car_with(paint: Color) -> bool:
+	for old: Node in _car.get_children():
+		old.queue_free()
+	# Always drawn: the back street is far from the menu camera.
+	var pieces: Array[MeshInstance3D] = ExteriorBuilder.car_pieces(paint, Transform3D.IDENTITY, 0.0)
+	for piece: MeshInstance3D in pieces:
+		_car.add_child(piece)
+	return not pieces.is_empty()
 
 func _drive(delta: float) -> void:
 	if _car == null:
@@ -233,7 +289,7 @@ func _drive(delta: float) -> void:
 			_car = null
 			return
 		_car.position.x = _car_from if _car_dir > 0.0 else _car_to
-		# The models face +z.
+		# The car's nose is along +z (car_pieces).
 		_car.rotation.y = PI * 0.5 * _car_dir
 		_car.visible = true
 		return

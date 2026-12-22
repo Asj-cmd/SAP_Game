@@ -71,6 +71,10 @@ func _arm_capture() -> void:
 		await main.get_tree().process_frame
 	if request.screen != "":
 		await _pose_screen(request.screen)
+	if OS.get_cmdline_user_args().has("--capture-no-menu") and main._menu != null:
+		# PT22-4: the menu's world without its buttons, to compare with a match.
+		main._menu.visible = false
+		await main.get_tree().process_frame
 	for i: int in request.figures.size():
 		var spot: Vector4 = request.figures[i]
 		# The fifth field is a model path, or a family member's id (P2-1).
@@ -176,8 +180,42 @@ func _arm_capture() -> void:
 			await _capture_from(request)
 		if not request.chase_feet.is_empty():
 			await _capture_chase(request)
+	if OS.get_cmdline_user_args().has("--geometry-dump"):
+		_dump_geometry()
 	if request.quit_after:
 		main.get_tree().quit()
+
+## PT22-4: `--geometry-dump` prints every drawn part under GameMain's geometry by
+## name (trailing digits dropped) with its count, then the ones the current
+## camera's distance hides (visibility range). Run it on the menu and in a match
+## and diff the two lists.
+func _dump_geometry() -> void:
+	if main._geometry == null:
+		print("geometry: none built")
+		return
+	var camera: Camera3D = main.get_viewport().get_camera_3d()
+	var counts: Dictionary[String, int] = {}
+	var hidden: Dictionary[String, int] = {}
+	for node: Node in main._geometry.find_children("*", "GeometryInstance3D", true, false):
+		var shown: GeometryInstance3D = node as GeometryInstance3D
+		var key: String = "%s/%s" % [shown.get_parent().name.rstrip("0123456789_"),
+			String(shown.name).rstrip("0123456789_")]
+		counts[key] = counts.get(key, 0) + 1
+		if camera != null and shown.is_visible_in_tree():
+			var far: float = camera.global_position.distance_to(shown.global_transform * shown.get_aabb().get_center())
+			if (shown.visibility_range_end > 0.0 and far > shown.visibility_range_end) \
+					or far < shown.visibility_range_begin:
+				hidden[key] = hidden.get(key, 0) + 1
+	var keys: Array[String] = counts.keys()
+	keys.sort()
+	for key: String in keys:
+		print("geometry: %s x%d" % [key, counts[key]])
+	var gone: Array[String] = hidden.keys()
+	gone.sort()
+	for key: String in gone:
+		print("geometry hidden by distance: %s x%d" % [key, hidden[key]])
+	print("geometry: %d kinds, %d parts" % [keys.size(), main._geometry.find_children("*",
+		"GeometryInstance3D", true, false).size()])
 
 ## `--capture-stage=jail:team_a:1,carry:team_b:0` (PT6-8). Debug, solo capture
 ## runs only, never in play: seizes that roster slot into its jail through
@@ -337,12 +375,17 @@ func _pose_screen(screen: String) -> void:
 ## would render past all of them.
 func _capture_from(request: FrameCapture) -> void:
 	var host: Viewport = main._active_camera().get_viewport() if main._active_camera() != null else null
+	if host == null and request.screen == "menu":
+		# PT22-4: on the menu (no seats) the camera goes in the root viewport.
+		host = main.get_viewport()
 	if host == null:
 		push_error("frame capture: no viewport to place a camera in")
 		return
 	var eye: Camera3D = Camera3D.new()
 	eye.near = ChaseCamera.NEAR_PLANE
 	eye.far = ChaseCamera.FAR_PLANE
+	# PT22-4: `--capture-fov=deg` matches another camera (the menu's is 40).
+	eye.fov = float(main._argument("--capture-fov=", str(eye.fov)))
 	host.add_child(eye)
 	main._capture_camera = eye
 	eye.current = true
@@ -619,7 +662,11 @@ func _capture_frame(to_path: String) -> void:
 	if written == "":
 		return
 	print("frame capture: %s" % written)
-	print("  %s" % FrameCapture.describe(main._active_camera(), main._actor_views.size()))
+	# PT22-4: on the menu no seat camera exists; the menu camera is the current one.
+	var camera: Camera3D = main._active_camera()
+	if camera == null:
+		camera = main.get_viewport().get_camera_3d()
+	print("  %s" % FrameCapture.describe(camera, main._actor_views.size()))
 	if _capture_stats:
 		# Read now: the counters describe the frame just saved, and the timing
 		# below draws more frames over them.

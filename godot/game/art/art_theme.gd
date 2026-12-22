@@ -228,15 +228,15 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## Both boundary fences stand this tall: over the 210 "blocks, looks tall"
 ## threshold (WORLD_AUTHORING §12), because the level's bounds stop a body there.
 @export var fence_height: float = 210.0
-## PT9-6: the parked cars' paint (sRGB), muted real-car colours. A street's
-## cars take them in slot order (the same in both streets and on every
-## machine); the menu's passing car picks one at random.
+## PT9-6: the Kenney cars' paint (sRGB). Unused since PT22-4 (every car is the
+## Sketchfab car in `parked_car_paints`); kept so old theme files still load.
 @export var car_colours: Array[Color] = [Color(0.66, 0.67, 0.68), Color(0.86, 0.86, 0.84),
 	Color(0.14, 0.18, 0.3), Color(0.26, 0.27, 0.28), Color(0.48, 0.15, 0.13), Color(0.72, 0.66, 0.55)]
 ## PT20-6: the parked Sketchfab cars' paint (sRGB), by street: [near, far 1,
 ## far 2] for the south street, then the same for the north one. Silver, deep
 ## blue, maroon / silver, dark green, maroon. Glossy, a touch metallic
-## (ExteriorBuilder.paint_material). REVIEW.
+## (ExteriorBuilder.paint_material). REVIEW. PT22-4: its distinct colours are
+## also the menu's passing car's paints (ExteriorBuilder.car_paints).
 @export var parked_car_paints: Array[Color] = [Color(0.62, 0.64, 0.66), Color(0.1, 0.2, 0.5),
 	Color(0.55, 0.08, 0.1), Color(0.62, 0.64, 0.66), Color(0.09, 0.33, 0.18), Color(0.55, 0.08, 0.1)]
 ## PT20-6: the green garden-waste wheelie bin by House A's front railings (sRGB).

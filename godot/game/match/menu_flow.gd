@@ -328,6 +328,7 @@ var _menu_backdrop: MenuBackdrop = null
 func _show_menu_backdrop(on: bool) -> void:
 	_set_menu_haze(on)
 	if not on:
+		MenuBackdrop.draw_outdoors_whole(main._geometry, main.level, false)
 		if _menu_camera != null:
 			_menu_camera.queue_free()
 			_menu_camera = null
@@ -341,6 +342,9 @@ func _show_menu_backdrop(on: bool) -> void:
 			main.level = null
 			return
 		main._build_geometry()
+	# PT22-4: the same world as a match, seen from further off (MenuBackdrop).
+	print("menu: %d outdoor parts drawn at any distance"
+		% MenuBackdrop.draw_outdoors_whole(main._geometry, main.level, true))
 	# The last match's seat views would cover the root viewport, and keep rendering.
 	if main._seats != null:
 		main._seats.visible = false

@@ -350,8 +350,9 @@ static func save(viewport: Viewport, to_path: String) -> String:
 static func describe(camera: Camera3D, actors: int) -> String:
 	if camera == null:
 		return "no camera - nothing was rendering"
-	return "camera at %s looking %s, %d bodies" % [
+	return "camera at %s looking %s, fov %.0f, %d bodies" % [
 		camera.global_position.round(),
-		(-camera.global_transform.basis.z).round(),
+		(-camera.global_transform.basis.z).snapped(Vector3.ONE * 0.001),
+		camera.fov,
 		actors,
 	]
