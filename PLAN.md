@@ -1926,7 +1926,9 @@ The characters stay as they are.
   PT20-1's swing and rest rules and PT21-3's sliding door apply at the window. Write a `DECISIONS.md` row
   that the user replaced PT20-4's "no balcony".
 
-- [ ] **PT21-5 Hedges and shrubs.** The tall hedges look like flat green walls. Make them read as real
+- [~] **PT21-5 Hedges and shrubs.** *(2026-12-22: built and shot, two redo rounds used; the street hedges
+  look right. Two things still look wrong, see the REDO items in `autobuild/BRIEF.md`: the garden hedge's
+  fringe and the sorrel.)* The tall hedges look like flat green walls. Make them read as real
   clipped hedges:
   - slightly rounded and irregular tops and sides, with a fringe of leafy cards along the top edge and
     corners;

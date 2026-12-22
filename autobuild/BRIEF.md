@@ -9,6 +9,27 @@ from PT21-3 go at the top of PT21-4. Briefed PT21-4, PT21-5, PT21-6. Earlier pla
 
 ## PT21-5 — Hedges and shrubs
 
+**State (2026-12-22, session 2):** everything below is built (commits b20c5c8, 9e7ef7f and the one after).
+The current picture set is `autobuild/slice/pt21/PT21-5/r4/` (12 frames; scratch shooter
+`node autobuild/logs/shoot_pt21_5.mjs --dir=<name> [prefix ...]`, gitignored, its source is quoted in
+PROGRESS.md). The street hedges (close and far) look right. A new session gets a fresh capture budget:
+fix the two REDO items, shoot ONE set, judge, copy the finals to `autobuild/slice/pt21/PT21-5/` (delete
+`r4/`), run the full verify once, tick, delete this section.
+
+**REDO:**
+1. **Garden hedge fringe** (`hedge_garden_*`, seen from the yard over the timber fence): the cards read as
+   pale, evenly spaced pom-poms sitting on the top edge, lighter than the hedge face, one every ~85 cm.
+   On the street hedges the same cards blend in. Try, in this order: shade the garden run's cards darker
+   than the street's (e.g. 0.55-0.7; the card shade is in `_place_fringe`), drop their size (half 14-24)
+   and sink them lower into the rounded edge (`HEDGE_HEIGHT - 20`); if they still read as blobs, give the
+   garden run no cards (its `fringe` argument 0 in `_garden_hedge`) and spend the 300 on the street hedges.
+2. **Sorrel** (`shrubs_*`): shrub_sorrel_01 is a flat ground rosette, 35 x 5.8 x 15 cm (GLB bounds), so
+   even at 4.4x it shows only as a few scattered low leaves; half the border's spots look empty. Keep the
+   one-for-one spots, but make the mix read as planted: e.g. every spot gets a shrub_03 (varied 0.7-1.3)
+   and about half of them a sorrel at its foot (the sorrel as an underplant, not alone). The near/far
+   chunk triangles (`FENCE_SHRUBS`) then grow by the sorrels' count; keep an eye on the street and yard
+   render rows in verify. Log the change of the "half and half" mix in DECISIONS (the PT21-5 shrub row).
+
 **Approach**
 1. Read `exterior_builder.gd` `_hedge` (about line 1021: a chamfered box, `HEDGE_HEIGHT` 380, `HEDGE_DEPTH` 160), its callers
    `_street` (about lines 557-560) and `_garden_hedge` (about line 1042), and the fence blobs (`_blob(&"solid", &"crown", ...)` at
