@@ -9,12 +9,17 @@ extends RefCounted
 ## - A soft dark patch under every indoor piece of furniture (contact shadow).
 ## - A faint warm patch of sun on the floor inside every exterior opening that
 ##   faces the sun (the opening projected along the sun), a fainter cool one
-##   inside the others.
+##   inside the others. PT21-6: a doorway with a swinging door (the front door)
+##   gets its patch as its own mesh and material, and DoorSwinger fades it with
+##   the door (`door_light`), so a shut door lets no light in.
+## - PT21-6: a soft warm glow round every lamp (table, desk and floor lamps):
+##   on the floor round it and on the top it stands on. Patches, not lights (a
+##   real light per lamp costs the Compatibility renderer a redraw per object).
 ##
 ## Presentation only: built from what ShellBuilder found in the blockers (wall
 ## cells, openings) and the level's furniture boxes; nothing here has collision
-## or is read by a rule. Two meshes in all: the dark layers share one alpha
-## material, the light patches one additive material. Unshaded, no depth write,
+## or is read by a rule. Two meshes in all, plus one per swinging door: the dark
+## layers share one alpha material, the light patches one additive material. Unshaded, no depth write,
 ## cast nothing. Shown only while the lighting choice is Rich
 ## (`WorldBackdrop.apply_lighting`), through the node group GROUP.
 ##
@@ -63,15 +68,33 @@ const SKY_REACH: float = 120.0
 ## The sun patch is the opening projected along the sun, times this.
 const SUN_REACH_SCALE: float = 1.0
 const BLACK: Color = Color(0.0, 0.0, 0.0)
+## PT21-6: the lamps' glow (additive): which props are lamps, its colour, its
+## strength on the floor and on the top the lamp stands on, and its reach (cm,
+## from the lamp's middle) on each.
+const LAMP_MODELS: Array[StringName] = [&"table_lamp", &"desk_lamp", &"floor_lamp"]
+const LAMP_COLOUR: Color = Color(1.0, 0.74, 0.45)
+## (Round 1, 0.16 / 0.22 fading from the very middle: not seen in the frames.)
+const LAMP_FLOOR_ALPHA: float = 0.3
+const LAMP_TOP_ALPHA: float = 0.36
+const LAMP_FLOOR_REACH: float = 120.0
+const LAMP_TOP_REACH: float = 55.0
+## The share of each side that fades to the rim (the rest is a full-strength core).
+const LAMP_EDGE: float = 0.35
+## A table lamp's top counts as the one it stands on within this (cm).
+const LAMP_REST: float = 4.0
 
 var _dark: SurfaceTool = SurfaceTool.new()
 var _light: SurfaceTool = SurfaceTool.new()
 var _dark_used: bool = false
 var _light_used: bool = false
+## PT21-6: one light patch per swinging-door doorway, by its box.
+var _door_lights: Dictionary[AABB, SurfaceTool] = {}
 var seams: int = 0
 var patches: int = 0
 var windows: int = 0
 var sunlit: int = 0
+var lamps: int = 0
+var lamp_tops: int = 0
 
 func _init() -> void:
 	_dark.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -148,9 +171,10 @@ func furniture(boxes: Array[AABB], zones: Array[ZoneDef], lot_top: float, floor_
 ## opening runs `o0`..`o1` along `along` in the wall's inner face `plane`
 ## (across `thin`), `inward` (+1 / -1 along `thin`) into the room, from the drawn
 ## floor `floor_y` up to `head`. `room` is the room's footprint (x, z); the patch
-## is kept inside it.
+## is kept inside it. `door_box`, when not empty, is the doorway's box: it has a
+## swinging door, so its patch goes into that doorway's own mesh (PT21-6).
 func window(o0: float, o1: float, along: int, thin: int, plane: float, inward: float,
-		floor_y: float, head: float, room: Rect2) -> void:
+		floor_y: float, head: float, room: Rect2, door_box: AABB = AABB()) -> void:
 	var into: Vector3 = Vector3.ZERO
 	into[thin] = inward
 	var start: Vector3 = Vector3.ZERO
@@ -169,9 +193,56 @@ func window(o0: float, o1: float, along: int, thin: int, plane: float, inward: f
 		colour = SUN_COLOUR
 		alpha = SUN_ALPHA
 		sunlit += 1
-	_soft_patch(_light, start, width, reach, minf(0.25, 40.0 / maxf(o1 - o0, 1.0)), 0.3,
+	var tool: SurfaceTool = _light
+	if door_box.size != Vector3.ZERO:
+		if not _door_lights.has(door_box):
+			_door_lights[door_box] = SurfaceTool.new()
+			_door_lights[door_box].begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool = _door_lights[door_box]
+	_soft_patch(tool, start, width, reach, minf(0.25, 40.0 / maxf(o1 - o0, 1.0)), 0.3,
 		false, alpha, colour, room)
 	windows += 1
+
+## PT21-6: a soft warm glow round each lamp among `props`: on the floor of its
+## room and on the top it stands on (a blocking piece among `boxes` whose top is
+## the lamp's foot; a floor lamp stands on the floor). Each is kept inside the
+## room it is in. `lot_top` / `floor_lift` as for `furniture`.
+func lamp_glow(props: Array[PropPlacement], boxes: Array[AABB], zones: Array[ZoneDef],
+		lot_top: float, floor_lift: float) -> void:
+	for prop: PropPlacement in props:
+		if not LAMP_MODELS.has(prop.model):
+			continue
+		var middle: Vector3 = prop.box.get_center()
+		var room: ZoneDef = null
+		for zone: ZoneDef in zones:
+			if not zone.outdoor and zone.bounds.has_point(middle):
+				room = zone
+				break
+		if room == null:
+			continue
+		var clip: Rect2 = Rect2(room.bounds.position.x, room.bounds.position.z,
+			room.bounds.size.x, room.bounds.size.z)
+		var foot: float = prop.box.position.y
+		var floor_y: float = foot
+		for box: AABB in boxes:
+			if absf(box.end.y - foot) <= LAMP_REST and middle.x >= box.position.x \
+					and middle.x <= box.end.x and middle.z >= box.position.z and middle.z <= box.end.z:
+				floor_y = box.position.y
+				_glow(Vector3(middle.x, foot + FURNITURE_LIFT, middle.z), LAMP_TOP_REACH,
+					LAMP_TOP_ALPHA, clip)
+				lamp_tops += 1
+				break
+		if absf(floor_y - lot_top) < 1.0:
+			floor_y += floor_lift
+		_glow(Vector3(middle.x, floor_y + WINDOW_LIFT, middle.z), LAMP_FLOOR_REACH,
+			LAMP_FLOOR_ALPHA, clip)
+		lamps += 1
+
+## A soft square of lamp light centred on `centre`, `reach` to each side, its
+## alpha falling to 0 at the rim from the middle.
+func _glow(centre: Vector3, reach: float, alpha: float, clip: Rect2) -> void:
+	_soft_patch(_light, centre - Vector3(reach, 0.0, reach), Vector3(reach * 2.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, reach * 2.0), LAMP_EDGE, LAMP_EDGE, false, alpha, LAMP_COLOUR, clip)
 
 ## Where the match sun's light travels (WorldBackdrop.SUN_ROTATION_DEG, the
 ## rotation a Node3D applies: Y, then X, then Z).
@@ -195,6 +266,19 @@ func nodes() -> Array[MeshInstance3D]:
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Out of the room lamps' reach (unlit anyway), like ContactShadows.
 		view.layers = WorldBackdrop.OUTDOOR_LAYER
+		view.add_to_group(GROUP)
+		view.visible = WorldBackdrop.rich_lighting
+		made.append(view)
+	# PT21-6: one per swinging door, its own material (DoorSwinger.follow_lights
+	# sets its alpha from the leaves); full strength until a door takes it.
+	for box: AABB in _door_lights:
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.name = "room_shading_door_light"
+		view.mesh = _door_lights[box].commit()
+		view.material_override = _material(true)
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		view.layers = WorldBackdrop.OUTDOOR_LAYER
+		view.set_meta(&"doorway", box)
 		view.add_to_group(GROUP)
 		view.visible = WorldBackdrop.rich_lighting
 		made.append(view)
@@ -278,7 +362,7 @@ func _soft_patch(tool: SurfaceTool, corner: Vector3, side_u: Vector3, side_v: Ve
 func _mark(tool: SurfaceTool) -> void:
 	if tool == _dark:
 		_dark_used = true
-	else:
+	elif tool == _light:
 		_light_used = true
 
 ## Two triangles; the diagonal through the corner with the most alpha, so a

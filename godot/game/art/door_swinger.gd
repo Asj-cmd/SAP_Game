@@ -75,6 +75,11 @@ const FRONT_SLAB_Z: Vector2 = Vector2(-0.5, 4.5)
 ## A front-model triangle reaching past this either side of the middle belongs
 ## to neither leaf (the frame's head and sill).
 const FRONT_MIDDLE: float = 3.0
+## PT21-6: the leaves' slabs end at y 199.4; the frame's head (y 213..219) left
+## pieces inside each half that stretched its box to 216-219, so each leaf was
+## fitted 9 % short and a band of sky showed over the shut door. A triangle
+## wholly above this goes.
+const FRONT_HEAD_Y: float = 205.0
 ## The leaf model's depth, scaled (its slab is 11 thick, handles 22 across).
 const LEAF_DEPTH_SCALE: float = 0.7
 ## Gaps: off the floor, under the head, at each jamb and between the leaves.
@@ -126,6 +131,9 @@ class Door:
 	var allowed: Array[bool] = [true, true]
 	var side: int = 1
 	var leaves: Array[Leaf] = []
+	## PT21-6: the light patch inside this doorway (RoomShading), or null; its
+	## strength follows how far the leaves are open.
+	var light: StandardMaterial3D = null
 
 var _doors: Array[Door] = []
 ## PT21-3: the sliding door's pieces (null when the model is missing) and counts.
@@ -288,7 +296,10 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.mesh = mesh
 	view.transform = Transform3D(model, -(model * hinge_point))
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# PT21-6: the front door's leaves stop the sun (it lit the hall floor through
+	# the shut door); the inside doors never stand in it.
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if front \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.visibility_range_end = range_end
 	theme.dress(view, theme.prop)
 	leaf.pivot = Node3D.new()
@@ -469,12 +480,36 @@ static func _merged(parts: Array, glass_material: Material) -> ArrayMesh:
 		merged.surface_set_material(merged.get_surface_count() - 1, materials[glass])
 	return merged
 
+## PT21-6: RoomShading's per-doorway light patches (each with its doorway's box
+## as meta `doorway`): each follows its door's leaves from now on, from 0 shut to
+## full open. A patch whose doorway has no swinging door here is left as it is.
+func follow_lights(lights: Array[MeshInstance3D]) -> int:
+	var matched: int = 0
+	for view: MeshInstance3D in lights:
+		var box: AABB = view.get_meta(&"doorway", AABB())
+		for door: Door in _doors:
+			if door.box.grow(5.0).has_point(box.get_center()):
+				door.light = view.material_override as StandardMaterial3D
+				_shine(door)
+				matched += 1
+				break
+	return matched
+
+static func _shine(door: Door) -> void:
+	if door.light == null or door.leaves.is_empty():
+		return
+	var open: float = 0.0
+	for leaf: Leaf in door.leaves:
+		open += leaf.amount
+	door.light.albedo_color.a = clampf(open / float(door.leaves.size()), 0.0, 1.0)
+
 ## Moves every door for this frame from the drawn bodies' feet.
 func update(feet: PackedVector3Array, delta: float) -> void:
 	if delta <= 0.0:
 		return
 	for door: Door in _doors:
 		_swing(door, feet, delta)
+		_shine(door)
 
 func _swing(door: Door, feet: PackedVector3Array, delta: float) -> void:
 	var near: float = INF
@@ -569,6 +604,8 @@ static func _halves(mesh: Mesh) -> Array[Mesh]:
 				# Round 1: the frame's head and sill run across both leaves; in one
 				# half they doubled its box and drew that leaf at half its width.
 				if minf(a.x, minf(b.x, c.x)) < -FRONT_MIDDLE and maxf(a.x, maxf(b.x, c.x)) > FRONT_MIDDLE:
+					continue
+				if minf(a.y, minf(b.y, c.y)) >= FRONT_HEAD_Y:
 					continue
 				if ((a.x + b.x + c.x) > 0.0) != (right == 1):
 					continue

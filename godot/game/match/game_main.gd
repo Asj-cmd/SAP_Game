@@ -1342,6 +1342,7 @@ func _build_geometry() -> void:
 	# PT15-14: the Rich lighting's fake layers, fed by the shell (seams, openings)
 	# and the furniture boxes; hidden while the lighting is Standard.
 	var shading: RoomShading = null
+	var door_lights: Array[MeshInstance3D] = []
 	if theme.shell:
 		var started: int = Time.get_ticks_usec()
 		shading = RoomShading.new()
@@ -1352,11 +1353,16 @@ func _build_geometry() -> void:
 		if level.level != null:
 			shading.furniture(level.level.furniture, level.zones, lot_ground.end.y,
 				ShellBuilder.GROUND_LIFT)
+			shading.lamp_glow(level.level.props, level.level.furniture, level.zones,
+				lot_ground.end.y, ShellBuilder.GROUND_LIFT)
 		for layer: MeshInstance3D in shading.nodes():
 			_geometry.add_child(layer)
-		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows, %d sunlit)" % [
+			if layer.has_meta(&"doorway"):
+				door_lights.append(layer)
+		print("shell: %d meshes in %.0f ms (room shading: %d seams, %d furniture, %d windows, %d sunlit, %d lamps, %d on a top)" % [
 			shells.size(), float(Time.get_ticks_usec() - started) / 1000.0,
-			shading.seams, shading.patches, shading.windows, shading.sunlit])
+			shading.seams, shading.patches, shading.windows, shading.sunlit, shading.lamps,
+			shading.lamp_tops])
 
 	# What surrounds the houses (P3-4): fences, streets, neighbours, trees, and
 	# the lot's flat finishes. Drawn only; the bounds are still the wall.
@@ -1381,6 +1387,8 @@ func _build_geometry() -> void:
 		_doors = DOOR_SWINGER.build(level, theme) as DOOR_SWINGER
 		if _doors != null:
 			_geometry.add_child(_doors)
+			# PT21-6: the light inside a swinging door follows the door.
+			print("doors: %d light patches follow their door" % _doors.follow_lights(door_lights))
 
 	for blocker: AABB in blockers:
 		if (not theme.shell or blocker == lot_ground) and not furniture.has(blocker):

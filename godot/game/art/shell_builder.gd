@@ -92,6 +92,7 @@ var _materials: Dictionary[StringName, StandardMaterial3D] = {}
 var _shading: RoomShading = null
 ## PT19-3: the door openings (LevelDef.doorways but the windows).
 var _doors: Array[AABB] = []
+var _swinging: Array[AABB] = []
 var quads: int = 0
 
 ## The shell for `level`: one node per house plus one for anything outside
@@ -117,6 +118,10 @@ func _build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance
 		for i: int in level.level.doorways.size():
 			if i >= level.level.doorway_kinds.size() or level.level.doorway_kinds[i] != &"window":
 				_doors.append(level.level.doorways[i])
+			# PT21-6: the doorways whose door swings shut (the front doors; the
+			# back and side doors' glass doors stay open).
+			if i < level.level.doorway_kinds.size() and level.level.doorway_kinds[i] == &"front":
+				_swinging.append(level.level.doorways[i])
 	var skip_box: AABB = level.collision.blockers[skip] if skip >= 0 else AABB()
 	_blockers = []
 	for box: AABB in level.collision.blockers:
@@ -549,7 +554,11 @@ func _shade_opening(o0: float, o1: float, along: int, thin: int, plane: float, s
 		drawn += GROUND_LIFT
 	var footprint: Rect2 = Rect2(room.bounds.position.x, room.bounds.position.z,
 		room.bounds.size.x, room.bounds.size.z)
-	_shading.window(o0, o1, along, thin, plane, sign, drawn, head, footprint)
+	var door_box: AABB = AABB()
+	for opening: AABB in _swinging:
+		if opening.grow(5.0).has_point(mid):
+			door_box = opening
+	_shading.window(o0, o1, along, thin, plane, sign, drawn, head, footprint, door_box)
 
 ## True when `point` is in a door opening (the doors are drawn elsewhere).
 func _is_door(point: Vector3) -> bool:
