@@ -95,7 +95,8 @@ const EVENTS: Dictionary = {
 	&"win_scene": {"files": ["jingle_winners"], "db": 0.0, "bus": &"Music", "path": "res://art/audio/music/jingle_winners.ogg", "class": &"fixed"},
 	# PT15-16 (REVIEW): the front page: a camera shutter, then a printing-press thunk
 	# at 0.35 s (0.8 s, `tools/make_jingles.gd`). On SFX like the receipt's stamp; its
-	# loudest 100 ms (-11.5 dBFS) is the stamp's as played (-10.4 at -1 dB).
+	# loudest 100 ms (-11.5 dBFS) is the stamp's as played (-10.4 at -1 dB; PT21-8's
+	# new stamp is kept at that level).
 	# PT17-6 (REVIEW): the page now spins in, so it opens with a whoosh and a paper slap
 	# as it lands (1.4 s); the shutter went to the photo (PT17-5). `front_page.ogg` stays
 	# in the music folder, unused. `page_stamp` is the "RICH!" rubber stamp landing on it.
@@ -115,10 +116,13 @@ const EVENTS: Dictionary = {
 	&"tick": {"files": ["tick"], "db": -8.0, "class": &"key"},
 	&"ui": {"files": ["ui_click"], "db": -8.0, "class": &"fixed"},
 	# PT12-3: the results receipt. A small till bell (Kenney Impact Sounds
-	# impactBell_heavy_002, pitched up) as each raid line prints, and the seize
-	# thump as the WINNER stamp lands.
+	# impactBell_heavy_002, pitched up) as each raid line prints. PT21-8 (REVIEW): the
+	# WINNER stamp is a firm short thunk (Kenney impactPunch_heavy_002, unpitched: 0.28 s
+	# to die away, against the old seize thump's boomy 0.40 s slowed to 0.85), played on
+	# the frame it lands (`ResultsPanel.cues_between`). -1.2 dB keeps its loudest 100 ms
+	# (-10.2 dBFS in the file) at the old stamp's -11.4 as played.
 	&"till": {"files": ["till_bell"], "db": -10.0, "pitch": 1.45, "class": &"fixed"},
-	&"stamp": {"files": ["seize_thump"], "db": -1.0, "pitch": 0.85, "class": &"fixed"},
+	&"stamp": {"files": ["stamp_thunk"], "db": -1.2, "class": &"fixed"},
 }
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()

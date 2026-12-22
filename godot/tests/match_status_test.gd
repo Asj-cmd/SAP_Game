@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tests/match_status_test.gd
 
-const EXPECTED_CHECKS: int = 1204 # -16 PT21-7 (the sign-off, wrap, till and SERVED BY checks went with those lines); +24 PT20-3 receipt grid (the grid functions, the user layout line for line, long names, a third raid, tills, served by; the label parts rows gone, the bill cases now check printed lines);  +6 PT19-8 receipt (Butterfingers pick 5, its one-bundle line 1; the bill cases rewritten for raid times, feud time, Total bundles in the table); +16 PT19-6 (the throne seat rows replace the tub prop rows, the seeded rain and the throne mesh row); -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
+const EXPECTED_CHECKS: int = 1220 # +16 PT21-8 stamp sync (2 timelines x 30/60 FPS x 4: sound, ink, shake on one frame; not early; tills and shake end; none after Space); -16 PT21-7 (the sign-off, wrap, till and SERVED BY checks went with those lines); +24 PT20-3 receipt grid (the grid functions, the user layout line for line, long names, a third raid, tills, served by; the label parts rows gone, the bill cases now check printed lines);  +6 PT19-8 receipt (Butterfingers pick 5, its one-bundle line 1; the bill cases rewritten for raid times, feud time, Total bundles in the table); +16 PT19-6 (the throne seat rows replace the tub prop rows, the seeded rain and the throne mesh row); -3 PT18-5 taunts (the per-role gesture, arm and weight rows (11) became the taunt table: 3 sizes x 2 local families, every taunt at 4v4, the clips; the shot rows kept); +4 PT18-4 held fan shares the cash material (1), four photo roles in the stride rule (+3; the old gadget rows became rain rows, same count); +4 PT18-1 one naming rule (player_text 8 rows, seat cards 6, paper_name gone); +17 PT17-7 newspaper names (paper_name, paper_roster), saved path on two lines; +38 PT17-5 five shots, drop rule per roster, flash, shutter, stride rule, photo row (rain, lap, cannon and skim checks gone); +25 PT17-1 front page layout per window and scale, 30 s page limit, Space / Enter; +175 PT15-15 shot table, front page, push-ins (0.125 s), three losers' seats, roles by size
 
 var _passed: int = 0
 var _failed: int = 0
@@ -1433,6 +1433,84 @@ func _test_results_print() -> void:
 		ResultsPanel.cell_text(clock, 1, 1.0), ResultsPanel.cell_text(clock, 0, -1.0), ResultsPanel.cell_text(plain, 0, 0.0),
 		ResultsPanel.cell_text(plain, 0, 1.0), ResultsPanel.cell_text(plain, 1, 1.0)]
 	_count(str(texts) == str(["RAID 1   DRAW" + " ".repeat(13) + "2-2", "1:15", "10:05", "0:00", "0", "5", ""]), "counting texts: %s" % [texts])
+	_test_stamp_sync([[rows_one, steps], [bill, bill_steps]])
+
+## PT21-8: the stamp's sound, its ink and the paper's shake fall on the same frame,
+## the first frame at or after the stamp lands, at 30 and 60 FPS, stepping the clock
+## the way `_process` does (adding the frame time). The till bells keep their time,
+## and after Space jumps past the land no stamp sound plays. 4 checks per case.
+func _test_stamp_sync(timelines: Array) -> void:
+	for timeline: Array in timelines:
+		var rows: Array[Dictionary] = timeline[0]
+		var steps: Array[Dictionary] = timeline[1]
+		var stamp_row: int = -1
+		for r: int in rows.size():
+			if rows[r][&"kind"] == ResultsPanel.ROW_STAMP:
+				stamp_row = r
+		var land: float = -1.0
+		var bells: Array[float] = []
+		for step: Dictionary in steps:
+			if step[&"kind"] == ResultsPanel.STEP_STAMP:
+				land = float(step[&"at"]) + float(step[&"length"])
+			elif bool(step[&"bell"]):
+				bells.append(float(step[&"at"]))
+		var end: float = ResultsPanel.finish_time(steps)
+		for fps: float in [30.0, 60.0]:
+			var frame: float = 1.0 / fps
+			var t: float = 0.0
+			var k: int = 0
+			var stamp_frames: Array[int] = []
+			var till_times: Array[float] = []
+			var first_ink: int = -1
+			var first_shake: int = -1
+			var first_full: int = -1
+			var cue_t: float = -1.0
+			var cue_before: float = -1.0
+			var before_state: Dictionary = {}
+			var prev_state: Dictionary = ResultsPanel.state_at(0.0, steps)
+			while t < end + 0.5:
+				var before: float = t
+				t += frame
+				k += 1
+				var state: Dictionary = ResultsPanel.state_at(t, steps)
+				for cue: StringName in ResultsPanel.cues_between(before, t, steps):
+					if cue == &"stamp":
+						stamp_frames.append(k)
+						cue_t = t
+						cue_before = before
+						before_state = prev_state
+					else:
+						till_times.append(t)
+				if first_ink < 0 and bool(state[&"ink"]):
+					first_ink = k
+				if first_shake < 0 and float(state[&"shake"]) > 0.0 \
+						and ResultsPanel.shake_offset(float(state[&"shake"])) != Vector2.ZERO:
+					first_shake = k
+				if first_full < 0 and ResultsPanel.row_alphas(rows, state)[stamp_row] == 1.0:
+					first_full = k
+				prev_state = state
+			_count(stamp_frames.size() == 1 and first_ink == stamp_frames[0] and first_shake == first_ink
+				and first_full == first_ink,
+				"%d FPS: stamp sound on frames %s, ink first on %d, shake on %d, full stamp on %d"
+				% [int(fps), stamp_frames, first_ink, first_shake, first_full])
+			var before_alpha: float = ResultsPanel.row_alphas(rows, before_state)[stamp_row] \
+				if not before_state.is_empty() else -1.0
+			_count(cue_t >= land and cue_before < land and not bool(before_state.get(&"ink", true))
+				and float(before_state.get(&"shake", 1.0)) == 0.0 and float(before_state.get(&"stamp", 1.0)) < 1.0
+				and before_alpha >= 0.0 and before_alpha < 1.0,
+				"%d FPS: stamp lands at %.4f s, sound at %.4f (frame before %.4f, its state %s, stamp alpha %.2f)"
+				% [int(fps), land, cue_t, cue_before, before_state, before_alpha])
+			var bells_ok: bool = till_times.size() == bells.size()
+			for i: int in mini(till_times.size(), bells.size()):
+				bells_ok = bells_ok and till_times[i] >= bells[i] and till_times[i] - frame < bells[i]
+			var shaken: float = float(ResultsPanel.state_at(land + ResultsPanel.STAMP_SHAKE_SECONDS, steps)[&"shake"])
+			_count(bells_ok and shaken == 0.0, "%d FPS: tills at %s for bells at %s; shake left %.2f after %.2f s"
+				% [int(fps), till_times, bells, shaken, ResultsPanel.STAMP_SHAKE_SECONDS])
+			var skipped: float = ResultsPanel.after_skip(land - frame * 0.5, steps)
+			var next: Array[StringName] = ResultsPanel.cues_between(skipped, skipped + frame, steps)
+			var done: Dictionary = ResultsPanel.state_at(skipped, steps)
+			_count(next.is_empty() and bool(done[&"ink"]) and float(done[&"shake"]) == 0.0,
+				"%d FPS: after Space, next frame cues %s, state %s" % [int(fps), next, done])
 
 ## PT7-2: the HUD's stance mark and the pause Rules page's first line. The mark
 ## shows only for a free, crouched body in a live raid; its words follow the

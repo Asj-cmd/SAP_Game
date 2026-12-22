@@ -11,14 +11,70 @@ const MAX_HZ: float = 1200.0
 
 ## `--ends` prints only the loudness of the first and last 2 s in 0.25 s steps (a loop check).
 var _ends_only: bool = false
+## `--stats` (PT21-8) prints one line per file for picking a short hit by its numbers:
+## peak and loudest-100 ms dBFS, when it first gets loud (-30 dBFS), when it has died
+## away (40 dB under its peak), and how its first 80 ms splits between low (< ~250 Hz),
+## mid and high (> ~3 kHz) energy (one-pole filters), plus zero crossings per ms.
+var _stats_only: bool = false
 
 func _init() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--ends":
 			_ends_only = true
-		else:
+		elif arg == "--stats":
+			_stats_only = true
+		elif arg.ends_with(".ogg"):
 			_probe(arg)
 	quit(0)
+
+static func _db(x: float) -> float:
+	return 20.0 * log(maxf(x, 0.000001)) / log(10.0)
+
+func _stats(path: String, mono: PackedFloat32Array, rate: float) -> void:
+	var peak: float = 0.0
+	for v: float in mono:
+		peak = maxf(peak, absf(v))
+	var win: int = int(rate * 0.1)
+	var loudest: float = 0.0
+	var at: int = 0
+	while at < mono.size():
+		var sum: float = 0.0
+		var n: int = 0
+		for i: int in range(at, mini(at + win, mono.size())):
+			sum += mono[i] * mono[i]
+			n += 1
+		loudest = maxf(loudest, sqrt(sum / maxi(n, 1)))
+		at += win / 4
+	var first: int = 0
+	while first < mono.size() - 1 and absf(mono[first]) < 0.0316:
+		first += 1
+	var last: int = mono.size() - 1
+	while last > 0 and absf(mono[last]) < peak * 0.01:
+		last -= 1
+	var head: int = mini(mono.size(), first + int(rate * 0.08))
+	var a_low: float = 1.0 - exp(-TAU * 250.0 / rate)
+	var a_high: float = 1.0 - exp(-TAU * 3000.0 / rate)
+	var low: float = 0.0
+	var smooth: float = 0.0
+	var e_low: float = 0.0
+	var e_high: float = 0.0
+	var e_all: float = 0.0
+	var crossings: int = 0
+	for i: int in range(first, head):
+		var v: float = mono[i]
+		low += a_low * (v - low)
+		smooth += a_high * (v - smooth)
+		var high: float = v - smooth
+		e_low += low * low
+		e_high += high * high
+		e_all += v * v
+		if i > first and (mono[i - 1] < 0.0) != (v < 0.0):
+			crossings += 1
+	e_all = maxf(e_all, 0.000001)
+	print("%s  %.2f s  peak %.1f dBFS  loudest100 %.1f dBFS  loud at %.3f s  dies %.2f s  low %d%% mid %d%% high %d%%  zc/ms %.1f" % [
+		path.get_file(), mono.size() / rate, _db(peak), _db(loudest), first / rate, last / rate,
+		int(e_low / e_all * 100.0), int(maxf(0.0, 1.0 - (e_low + e_high) / e_all) * 100.0),
+		int(e_high / e_all * 100.0), crossings / ((head - first) / rate * 1000.0)])
 
 func _probe(path: String) -> void:
 	var stream: AudioStreamOggVorbis = AudioStreamOggVorbis.load_from_file(path)
@@ -37,6 +93,9 @@ func _probe(path: String) -> void:
 		for f: Vector2 in chunk:
 			mono.append((f.x + f.y) * 0.5)
 	var line: PackedStringArray = PackedStringArray()
+	if _stats_only:
+		_stats(path, mono, rate)
+		return
 	if _ends_only:
 		var step: int = int(rate * 0.25)
 		for start: int in [0, maxi(mono.size() - step * 8, 0)]:

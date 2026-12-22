@@ -88,6 +88,14 @@ const NOTES_PAUSE_SECONDS: float = 0.3
 const NOTES_SECONDS: float = 0.4
 ## The stamp lands from this scale to 1.
 const STAMP_FROM_SCALE: float = 1.6
+## PT21-8: while the stamp comes down (STAMP_SECONDS) its face shows at most this
+## alpha; the ink goes on at full strength on the frame it lands (`state_at` ink),
+## the same frame as its sound (`cues_between`) and the start of the shake.
+const STAMP_AIR_ALPHA: float = 0.45
+## PT21-8: the paper's tiny jolt as the stamp lands: up to STAMP_SHAKE_PX, dying
+## away over STAMP_SHAKE_SECONDS (well inside the pause before the notes).
+const STAMP_SHAKE_SECONDS: float = 0.12
+const STAMP_SHAKE_PX: float = 3.0
 
 ## Step kinds `print_steps` returns, in this order.
 const STEP_PAPER: StringName = &"paper"
@@ -743,13 +751,36 @@ static func finish_time(steps: Array[Dictionary]) -> float:
 static func after_skip(elapsed: float, steps: Array[Dictionary]) -> float:
 	return maxf(elapsed, finish_time(steps))
 
+## When a step's sound plays: a till bell when its TOTAL starts printing; the stamp
+## when it LANDS (PT21-8: the end of its STAMP_SECONDS, not the start); -1 for none.
+static func cue_time(step: Dictionary) -> float:
+	if bool(step.get(&"bell", false)):
+		return float(step[&"at"])
+	if step[&"kind"] == STEP_STAMP:
+		return float(step[&"at"]) + float(step[&"length"])
+	return -1.0
+
+## The sounds to play on a frame that moved the timeline from `before` to `now`
+## seconds: each step whose `cue_time` is in (before, now], in order (&"till" or
+## &"stamp"). A jump past a cue (Space) is a frame like any other, so the caller
+## only asks for frames that ran (see `_process`).
+static func cues_between(before: float, now: float, steps: Array[Dictionary]) -> Array[StringName]:
+	var cues: Array[StringName] = []
+	for step: Dictionary in steps:
+		var at: float = cue_time(step)
+		if at > before and at <= now:
+			cues.append(&"till" if bool(step.get(&"bell", false)) else &"stamp")
+	return cues
+
 ## What the screen shows `t` seconds in: {paper: 0..1 (slid up), lines: [per
 ## line, -1 not printed yet, else 0..1 how far its numbers have counted], totals:
-## [the same per TOTAL], stamp: -1 not yet, else 0..1 how far it has landed,
-## notes: 0..1 their alpha, done: bool}.
+## [the same per TOTAL], stamp: -1 not yet, else 0..1 how far it has landed (1 only
+## once landed), ink: bool landed (PT21-8: from the stamp's `cue_time` on, the
+## same test as its sound), shake: 0..1 the landing jolt left (1 on the landing,
+## 0 after STAMP_SHAKE_SECONDS), notes: 0..1 their alpha, done: bool}.
 static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
-	var state: Dictionary = {&"paper": 0.0, &"lines": [], &"totals": [], &"stamp": -1.0, &"notes": 0.0,
-		&"done": false}
+	var state: Dictionary = {&"paper": 0.0, &"lines": [], &"totals": [], &"stamp": -1.0, &"ink": false,
+		&"shake": 0.0, &"notes": 0.0, &"done": false}
 	for step: Dictionary in steps:
 		var at: float = float(step[&"at"])
 		var length: float = float(step[&"length"])
@@ -764,7 +795,13 @@ static func state_at(t: float, steps: Array[Dictionary]) -> Dictionary:
 			STEP_TOTAL:
 				(state[&"totals"] as Array).append(p)
 			STEP_STAMP:
-				state[&"stamp"] = p
+				var land: float = cue_time(step)
+				var inked: bool = t >= land
+				state[&"ink"] = inked
+				state[&"stamp"] = 1.0 if inked else (minf(p, 0.999) if p >= 0.0 else -1.0)
+				var since: float = t - land
+				state[&"shake"] = 1.0 - since / STAMP_SHAKE_SECONDS \
+					if inked and since < STAMP_SHAKE_SECONDS else 0.0
 			STEP_NOTES:
 				state[&"notes"] = maxf(p, 0.0)
 			STEP_DONE:
@@ -793,7 +830,7 @@ static func _fill(fills: Array, index: int) -> float:
 
 ## Each bill row's alpha in `state`, `rows` as `bill_rows` gives them: the shop 1;
 ## a line / TOTAL its print fill × 4 (0 before it prints); the stamp its landing ×
-## 3; the MVP, record and footer the notes' alpha; a rule or the table head the
+## 3 × STAMP_AIR_ALPHA in the air, 1 once inked (PT21-8); the MVP, record and footer the notes' alpha; a rule or the table head the
 ## alpha of the first row after it that is neither, so it appears with the line
 ## under it (1 if none follows).
 static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[float]:
@@ -805,7 +842,10 @@ static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[floa
 			own.append(clampf(fills[r] * 4.0, 0.0, 1.0) if fills[r] >= 0.0 else 0.0)
 		elif kind == ROW_STAMP:
 			var land: float = float(state[&"stamp"])
-			own.append(clampf(land * 3.0, 0.0, 1.0) if land >= 0.0 else 0.0)
+			if bool(state.get(&"ink", land >= 1.0)):
+				own.append(1.0)
+			else:
+				own.append(clampf(land * 3.0, 0.0, 1.0) * STAMP_AIR_ALPHA if land >= 0.0 else 0.0)
 		elif NOTE_ROWS.has(kind):
 			own.append(float(state[&"notes"]))
 		elif FOLLOW_ROWS.has(kind):
@@ -816,6 +856,15 @@ static func row_alphas(rows: Array[Dictionary], state: Dictionary) -> Array[floa
 		if own[i] < 0.0:
 			own[i] = own[i + 1] if i + 1 < own.size() else 1.0
 	return own
+
+## The paper's jolt for `shake` (state_at: 1 on the landing frame, falling to 0):
+## pressed straight down STAMP_SHAKE_PX on the landing, then a few dying wobbles.
+## Zero only once the shake is over.
+static func shake_offset(shake: float) -> Vector2:
+	if shake <= 0.0:
+		return Vector2.ZERO
+	var phase: float = 1.0 - shake
+	return STAMP_SHAKE_PX * shake * Vector2(0.6 * sin(phase * TAU * 2.5), cos(phase * TAU * 3.0))
 
 ## The Another feud / Back to the street buttons' alpha (PT12-0 REDO): hidden while
 ## the bill prints, they fade in with the notes after the stamp has landed.
@@ -1014,13 +1063,9 @@ func _process(delta: float) -> void:
 	var before: float = _elapsed
 	_elapsed = _frozen if _frozen >= 0.0 else _elapsed + delta
 	if _elapsed > before and _frozen < 0.0:
-		for step: Dictionary in _steps:
-			var at: float = float(step[&"at"])
-			if at > before and at <= _elapsed:
-				if bool(step.get(&"bell", false)):
-					sound.emit(&"till")
-				elif step[&"kind"] == STEP_STAMP:
-					sound.emit(&"stamp")
+		# PT21-8: the same frame's state below shows the stamp's ink and shake.
+		for cue: StringName in cues_between(before, _elapsed, _steps):
+			sound.emit(cue)
 	_apply(state_at(_elapsed, _steps))
 
 ## Space (a fresh press) jumps to the finished screen while it is printing.
@@ -1054,8 +1099,11 @@ func _apply(state: Dictionary) -> void:
 	var paper: float = float(state[&"paper"])
 	var eased: float = 1.0 - pow(1.0 - paper, 3.0)
 	var drop: float = (1.0 - eased) * get_viewport().get_visible_rect().size.y if is_inside_tree() else 0.0
-	_receipt.offset_top = drop
-	_receipt.offset_bottom = drop
+	var jolt: Vector2 = shake_offset(float(state.get(&"shake", 0.0)))
+	_receipt.offset_top = drop + jolt.y
+	_receipt.offset_bottom = drop + jolt.y
+	_receipt.offset_left = -CARD_WIDTH * 0.5 + jolt.x
+	_receipt.offset_right = CARD_WIDTH * 0.5 + jolt.x
 	var alphas: Array[float] = row_alphas(_rows, state)
 	var fills: Array[float] = row_fills(_rows, state)
 	for r: int in _row_nodes.size():
