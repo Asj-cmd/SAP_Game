@@ -1944,7 +1944,7 @@ The characters stay as they are.
   `res://art/props/polyhaven/`. The varied sizes and rotations come from a fixed seed, so both machines and
   every run look the same.
 
-- [ ] **PT21-6 Light leaks.** Sunlight shows on floors behind closed doors (e.g. the patch on the mat by the
+- [x] **PT21-6 Light leaks.** *(Done 2026-12-22: the front door's light patch is its own mesh and fades with the leaves (0 shut); the front leaves cast the sun shadow (the real sun lit the hall through them) and fill the opening (a band of sky showed over them); lamps get soft warm floor and top patches; walls and roof unchanged (no leak found); before/after frames in `autobuild/slice/pt21/PT21-6/`.)* Sunlight shows on floors behind closed doors (e.g. the patch on the mat by the
   closed double doors). Find where the indoor sun patches come from: fake light pools, or the sun not being
   blocked by walls and roof. Rules:
   - daylight comes in only through openings that are actually open;
