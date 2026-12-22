@@ -48,6 +48,10 @@ const MODEL_DEPTH: float = 14.0
 const TRACK_LIFT: float = 2.0
 const PANEL_OVERLAP: float = 4.0
 const STACK_GAP: float = 1.0
+## How much of the wall behind a panel its glass hides.
+const SLIDE_GLASS_ALPHA: float = 0.3
+const SLIDE_GLASS_SPECULAR: float = 0.5
+const SLIDE_GLASS_ROUGHNESS: float = 0.2
 ## An inside door's hinge line stands this far off its rest face: the casing's
 ## depth plus half the leaf's depth across its handles (22 x LEAF_DEPTH_SCALE),
 ## so a leaf at rest lies flat on the wall with its handles clear of it.
@@ -128,6 +132,7 @@ var _doors: Array[Door] = []
 var _panel: Mesh = null
 var _head: Mesh = null
 var _jambs: Array[Mesh] = []
+var _glass: Material = null
 var _sliders: int = 0
 var _stacked: int = 0
 var _bare: int = 0
@@ -296,11 +301,24 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 ## PT21-3: the sliding door's pieces, once: the sliding leaf (capped), and from
 ## the frame model only its head track and its two jambs (its fixed leaf and its
 ## floor track are dropped: neither may cross the walkable gap).
-func _slide_parts(_theme: ArtTheme) -> void:
+func _slide_parts(theme: ArtTheme) -> void:
 	var panel: Mesh = _first_mesh(SLIDE_PANEL_MODEL)
 	var frame: Mesh = _first_mesh(SLIDE_FRAME_MODEL)
 	if panel == null or frame == null:
 		return
+	# The theme's glass is opaque (car and street windows); a panel parked over a
+	# wall must show the wall through it: the same glass, see-through.
+	var glass: StandardMaterial3D = theme.glass.duplicate() as StandardMaterial3D if theme.glass != null \
+		else StandardMaterial3D.new()
+	glass.resource_name = "slide_glass"
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(glass.albedo_color, SLIDE_GLASS_ALPHA)
+	# The pane is two facing quads: culled, a view crosses two layers of alpha (not
+	# four), and a softer sheen than the street glass's mirror lets the wall show.
+	glass.cull_mode = BaseMaterial3D.CULL_BACK
+	glass.metallic_specular = SLIDE_GLASS_SPECULAR
+	glass.roughness = SLIDE_GLASS_ROUGHNESS
+	_glass = glass
 	_panel = ModelLod.reduced(panel, PANEL_TRIS)
 	# Cut from a reduced frame: the full one's track and jambs are ~2,200 triangles.
 	frame = ModelLod.reduced(frame, FRAME_TRIS)
@@ -400,7 +418,7 @@ func _slider(defs: LevelDef, i: int, theme: ArtTheme) -> void:
 				floor_y, k, at_face, panel_bounds.size.z, true)])
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.name = "slider_%d" % i
-	view.mesh = _merged(parts, theme)
+	view.mesh = _merged(parts, _glass)
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.visibility_range_end = OUTSIDE_RANGE
 	add_child(view)
@@ -433,9 +451,9 @@ static func _fit(src: AABB, along: int, thin: int, face: float, at: float, lengt
 	target[thin] = near
 	return Transform3D(basis, target - basis * corner)
 
-## [mesh, transform] pieces merged into one mesh: one surface for the glass (the
-## theme's glass) and one for everything else (the model's own dark finish).
-static func _merged(parts: Array, theme: ArtTheme) -> ArrayMesh:
+## [mesh, transform] pieces merged into one mesh: one surface for the glass
+## (`glass`) and one for everything else (the model's own dark finish).
+static func _merged(parts: Array, glass_material: Material) -> ArrayMesh:
 	var tools: Dictionary = {}
 	var materials: Dictionary = {}
 	for part: Array in parts:
@@ -447,7 +465,7 @@ static func _merged(parts: Array, theme: ArtTheme) -> ArrayMesh:
 			if not tools.has(glass):
 				var tool: SurfaceTool = SurfaceTool.new()
 				tools[glass] = tool
-				materials[glass] = theme.glass if glass and theme.glass != null else material
+				materials[glass] = glass_material if glass and glass_material != null else material
 			(tools[glass] as SurfaceTool).append_from(mesh, s, place)
 	var merged: ArrayMesh = ArrayMesh.new()
 	for glass: bool in [false, true]:
