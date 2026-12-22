@@ -8,37 +8,6 @@ after_backhall_shut_a/b). The shut front doors show no patch and the leaves fill
 doorway's patch is back (pale in A, warm in B); the floor lamp's glow in B's back hall reads. REDO items
 from PT21-6 go at the top of PT21-7. Briefed PT21-7, PT21-8, PT21-9. Earlier planner notes are in git history. -->
 
-## PT21-8 — Stamp sound
-
-**Approach**
-1. In `results_panel.gd`, the stamp step is added about line 847 (`_step(t, STEP_STAMP, 0, STAMP_SECONDS)`). `_process` (about line 1143) emits `sound.emit(&"stamp")` when the step's START `at` is crossed. The stamp lands at `at + STAMP_SECONDS` (0.2 s later). Find where `state_at` (about line 869, and the land read about line 926) turns on the ink and the shake.
-2. Pull the cue choice out of `_process` into a static helper, for example `static func cues_between(before: float, now: float, steps) -> Array[StringName]`, that gives `&"till"` for bell steps at `at` and `&"stamp"` at the stamp's LAND time (`at + duration`). `_process` emits what it returns.
-3. Make sure `state_at` starts the ink and the shake at the same instant, the land time: ink 0 before it, ink shown and the shake non-zero from the first frame at or after it. Use the same comparison (`> before and <= now`) for both, so they can never be a frame apart.
-4. Pick the new sound from Kenney Impact Sounds (CC0), already in the git-ignored `autobuild/Incoming/kenney/impact-sounds/Audio/`. Copy the chosen file into `godot/art/audio/sfx/` (or wherever `seize_thump` lives; follow that folder), then run headless `--import` and restore `project.godot` afterwards (see memory: `headless-import-adds-mcp-autoloads`).
-5. Point the `stamp` entry in `game/audio/game_audio.gd` (about line 121, now `seize_thump` at -1 dB, pitch 0.85) at the new file. Match its loudest 100 ms to the old stamp's level as played (-10.4 dBFS, comment about line 98) by setting `db`.
-6. Add the sync cases to the existing `tests/match_status_test.gd` (table-driven, no new file). Step a built timeline at 1/30 s and at 1/60 s from 0 to the finish. The frame where `cues_between` gives `&"stamp"` must be the same frame where `state_at` first shows the ink and the shake, and no frame may give the stamp before the land time. Ratchet the pinned count.
-7. Log the file in `ASSETS.md` (CC0, Kenney, the file name, what it is used for).
-
-**Already decided**
-- Sound: one Kenney file, no layering. Sessions can't hear, so pick by its numbers: short attack, low and dull (a soft heavy thud). First choice is an `impactSoft_heavy_00x` file if the pack has it, otherwise `impactPunch_heavy_00x`. Read peak and length with the tools already used for audio levels (`tools/` audio probes / the GameAudio comments' method). Log the choice in DECISIONS as **REVIEW** (tone of a sound), saying which file and that the user should listen.
-- The `till` bell keeps its timing.
-- If Space (`skip`) jumps past the land, no stamp sound plays. Keep it that way.
-- Keep the class `fixed` (never stolen).
-
-**Files likely touched**
-`godot/game/match/results_panel.gd`, `godot/game/audio/game_audio.gd`, `godot/art/audio/...` (new: the stamp .ogg and its .import), `godot/tests/match_status_test.gd`, `ASSETS.md`, `DECISIONS.md`, `PROGRESS.md`.
-
-**Done means**
-- The new sync cases pass at 1/30 and at 1/60: the stamp sound, the ink and the shake fall on the same frame, and no earlier frame has the sound.
-- Full `node autobuild/verify.mjs` run ONCE at the end, before committing, all green (with the ratcheted count).
-- The game loads the new file with no import error: check the game log line for the sound's load, or a headless `--check-only` run.
-- No frames, no sheets (a sound task).
-
-**Do NOT**
-- Shoot receipt frames. Do not touch the receipt's rows (PT21-7) or the front page's `page_stamp`.
-- Synthesise a sound, or use anything that is not CC0.
-- Change `STAMP_SECONDS` or the stamp's look.
-
 ## PT21-9 — Credits
 
 **Approach**

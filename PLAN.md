@@ -1991,7 +1991,7 @@ The characters stay as they are.
   the OFL monospace, the torn edges, "…" for long names, the same width, the buttons unchanged). Pictures:
   the receipt at 1366x768 and 1920x1080, and once with a long family name and three raids.
 
-- [ ] **PT21-8 Stamp sound.** The WINNER stamp's sound plays early and sounds odd.
+- [x] **PT21-8 Stamp sound.** *(Done 2026-12-22: the sound plays on the frame the stamp lands (`ResultsPanel.cues_between`), with the ink (full strength from that frame) and a 3 px paper jolt over 0.12 s; Kenney impactPunch_heavy_002 at the old level (REVIEW: listen); tested at 30 and 60 FPS in match_status_test.)* The WINNER stamp's sound plays early and sounds odd.
   - Replace it with a firm rubber-stamp thunk with a little paper slap. Use CC0 only, e.g. from
     Kenney's free "Impact Sounds" pack, or layer two CC0 sounds.
   - Play it on the exact frame the stamp hits the paper, not when the stamp starts moving, and show
