@@ -18,7 +18,7 @@ extends SceneTree
 const PROP_TOL: float = 1.0
 const BODY_TOL: float = 2.0
 const CELL: float = 2.0
-const SECTIONS: Array[String] = ["props", "doors", "bundles", "bodies", "lineup", "ending"]
+const SECTIONS: Array[String] = ["props", "doors", "gaps", "bundles", "bodies", "lineup", "ending"]
 ## Wall-hung dressing never stands on anything: PT19-4, the placement's `wall`
 ## flag (build_house.gd's `_hang` and the coat rack), not a list of names.
 static func _hung(piece: Dictionary) -> bool:
@@ -1155,6 +1155,387 @@ static func _covered(faces: PackedVector3Array, buckets: Dictionary, p: Vector3)
 		if not (neg and pos):
 			return true
 	return false
+
+# ---- gaps: a shut door against its frame and wall (PT22-6) ----
+
+const DOORS_SCRIPT: GDScript = preload("res://game/art/door_swinger.gd")
+## No gap wider than this between a shut leaf, its frame and the wall.
+const GAP_TOL: float = 0.5
+## A sample line runs this far either side of the edge it crosses, this finely.
+const GAP_REACH: float = 12.0
+const GAP_STEP: float = 0.1
+## Rays run along the wall's thin axis from this far in front of either face.
+const GAP_FRONT: float = 60.0
+
+## Every doorway, shut, measured with rays square to the wall, from both sides,
+## through what is DRAWN (the shell's walls and casings, the leaves, the sliding
+## frames):
+## - `through`: a straight sight line past a shut leaf at a jamb, the head or
+##   the meeting edge (light from the next room);
+## - `slot`: where a leaf (or a sliding frame) is the nearest thing seen, the air
+##   behind it before the frame or wall (a dark slot, seen at an angle);
+## - `casing`: wall showing between the opening's edge and its casing;
+## - `swing`: how deep a leaf goes into a wall, a casing or a stop on its way
+##   open (every allowed side, 20 steps).
+## One `GAP <door> <where> <cm>` line per measure over 0.05 cm; a measure over
+## GAP_TOL is a finding. The floor gap under a leaf is not part of the rule.
+func _check_gaps() -> void:
+	var skip: int = _blockers.find(_ground)
+	var shell: PackedVector3Array = PackedVector3Array()
+	for view: MeshInstance3D in ShellBuilder.build(_level, _theme, skip):
+		_tris(view, Transform3D.IDENTITY, shell)
+		view.free()
+	var swinger: Node3D = DOORS_SCRIPT.build(_level, _theme)
+	# The stops behind the inside leaves are frame, like the casings.
+	for half: int in 2:
+		var stop_view: MeshInstance3D = swinger.get_node_or_null("stops_%d" % half) as MeshInstance3D
+		if stop_view != null:
+			_tris(stop_view, Transform3D.IDENTITY, shell)
+	var cells: Dictionary = {}
+	for t: int in range(0, shell.size(), 3):
+		var lo: Vector3 = shell[t].min(shell[t + 1]).min(shell[t + 2])
+		var hi: Vector3 = shell[t].max(shell[t + 1]).max(shell[t + 2])
+		for i: int in range(floori(lo.x / 200.0), floori(hi.x / 200.0) + 1):
+			for k: int in range(floori(lo.z / 200.0), floori(hi.z / 200.0) + 1):
+				var key: Vector2i = Vector2i(i, k)
+				if not cells.has(key):
+					cells[key] = PackedInt32Array()
+				var list: PackedInt32Array = cells[key]
+				list.append(t)
+				cells[key] = list
+	var doors: Array = swinger.get(&"_doors")
+	var stops: Array[AABB] = []
+	stops.assign(swinger.get(&"_stop_boxes") if swinger.get(&"_stop_boxes") != null else [])
+	var defs: LevelDef = _level.level
+	var measured: int = 0
+	for i: int in defs.doorways.size():
+		var box: AABB = defs.doorways[i]
+		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
+		var thin: int = 0 if box.size.x < box.size.z else 2
+		var along: int = 2 - thin
+		var lintel: AABB = AABB()
+		for wall: AABB in _walls:
+			if absf(wall.position.y - box.end.y) < 0.5 and wall.position[along] <= box.get_center()[along] \
+					and wall.end[along] >= box.get_center()[along] and wall.position[thin] <= box.get_center()[thin] \
+					and wall.end[thin] >= box.get_center()[thin]:
+				lintel = wall
+				break
+		var label: String = "%s%s" % [kind, _xyz(box.get_center())]
+		if lintel.size == Vector3.ZERO:
+			print("GAP %s no-lintel" % label)
+			continue
+		measured += 1
+		var g: Dictionary = {"thin": thin, "along": along, "lo_t": lintel.position[thin] - GAP_FRONT,
+			"hi_t": lintel.end[thin] + GAP_FRONT, "label": label}
+		var o0: float = lintel.position[along]
+		var o1: float = lintel.end[along]
+		var head: float = lintel.position.y
+		var floor_y: float = box.position.y
+		_gap_note(label, "box-vs-opening", maxf(maxf(absf(box.position[along] - o0), absf(box.end[along] - o1)),
+			absf(box.end.y - head)))
+		# Candidates: shell triangles near the doorway (object 0), then the door's own.
+		var region: AABB = lintel
+		region.position[along] -= 40.0
+		region.size[along] += 80.0
+		region.position.y = floor_y - 5.0
+		region.size.y = head - floor_y + 45.0
+		region.position[thin] -= GAP_FRONT
+		region.size[thin] += GAP_FRONT * 2.0
+		var tris: PackedVector3Array = PackedVector3Array()
+		var objects: PackedInt32Array = PackedInt32Array()
+		var seen: Dictionary = {}
+		for ci: int in range(floori(region.position.x / 200.0), floori(region.end.x / 200.0) + 1):
+			for ck: int in range(floori(region.position.z / 200.0), floori(region.end.z / 200.0) + 1):
+				for t: int in cells.get(Vector2i(ci, ck), PackedInt32Array()):
+					if seen.has(t):
+						continue
+					seen[t] = true
+					var tb: AABB = _box_of(PackedVector3Array([shell[t], shell[t + 1], shell[t + 2]]))
+					if tb.grow(0.01).intersects(region):
+						tris.append_array([shell[t], shell[t + 1], shell[t + 2]])
+						objects.append(0)
+		var door: Object = null
+		for d: Object in doors:
+			if (d.get(&"box") as AABB).is_equal_approx(box):
+				door = d
+		var slider: MeshInstance3D = swinger.get_node_or_null("slider_%d" % i) as MeshInstance3D
+		if door != null:
+			var n: int = 1
+			for leaf: Object in door.get(&"leaves"):
+				var own: PackedVector3Array = PackedVector3Array()
+				_tris(leaf.get(&"pivot") as Node3D, Transform3D.IDENTITY, own)
+				tris.append_array(own)
+				for t: int in own.size() / 3:
+					objects.append(n)
+				n += 1
+		elif slider != null:
+			var own: PackedVector3Array = _solid_tris(slider)
+			tris.append_array(own)
+			for t: int in own.size() / 3:
+				objects.append(1)
+		g["tris"] = tris
+		g["objects"] = objects
+		var mid_y: float = (floor_y + head) * 0.5
+		var mid: float = (o0 + o1) * 0.5
+		# Wall showing between the opening's edge and its casing, both faces.
+		for s: int in [-1, 1]:
+			var face: float = lintel.end[thin] if s > 0 else lintel.position[thin]
+			var bands: Array = [[o0, -1.0, along, mid_y], [o1, 1.0, along, mid_y], [head, 1.0, 1, mid]]
+			for band: Array in bands:
+				var width: float = 0.0
+				var step: float = 0.05
+				while step < GAP_REACH:
+					var at: float = float(band[0]) + float(band[1]) * step
+					var hits: Array = _gap_hits(g, at if int(band[2]) == along else float(band[3]),
+						at if int(band[2]) == 1 else float(band[3]), true)
+					var depth: float = -1.0
+					if not hits.is_empty():
+						var first: float = float(hits[hits.size() - 1][0]) if s > 0 else float(hits[0][0])
+						depth = (first - face) * float(s)
+					if depth >= _theme.casing_depth - 0.05:
+						break
+					width = step
+					step += GAP_STEP
+				_gap_note(label, "casing%s-%s" % ["+" if s > 0 else "-",
+					["jamb_lo", "jamb_hi", "head"][bands.find(band)]], width)
+		if door == null and slider == null:
+			continue
+		var edges: Array = []
+		if door != null:
+			var q0: float = o0 + (o1 - o0) * 0.25
+			var q1: float = o1 - (o1 - o0) * 0.25
+			edges = [["jamb_lo", along, o0, [floor_y + 40.0, mid_y, head - 40.0]],
+				["jamb_hi", along, o1, [floor_y + 40.0, mid_y, head - 40.0]],
+				["meet", along, mid, [floor_y + 40.0, mid_y, head - 40.0]],
+				["head", 1, head, [q0, q1]]]
+		else:
+			# A sliding frame's track and jambs are hollow, open-backed profiles (a
+			# ray square to the wall meets only their faces), so what is measured is
+			# how far the back edges of each piece stand off the wall face.
+			var frame: AABB = slider.get_aabb()
+			var track: float = box.end.y + float(DOORS_SCRIPT.get_script_constant_map()["TRACK_LIFT"])
+			var face: float = defs.doorway_rest_face(i)
+			var wall_face: float = lintel.end[thin] if face > 0.0 else lintel.position[thin]
+			var backs: Array[float] = [INF, INF, INF]
+			for t: int in range(0, tris.size(), 3):
+				if objects[t / 3] != 1:
+					continue
+				var c: Vector3 = (tris[t] + tris[t + 1] + tris[t + 2]) / 3.0
+				var piece: int = 0 if c.y > track - 0.5 else (1 if c[along] < frame.position[along] + 1.5 \
+					else (2 if c[along] > frame.end[along] - 1.5 else -1))
+				if piece < 0:
+					continue
+				for k: int in 3:
+					backs[piece] = minf(backs[piece], (tris[t + k][thin] - wall_face) * face)
+			for piece: int in 3:
+				_gap_note(label, "frame-%s-off-wall" % ["track", "jamb_lo", "jamb_hi"][piece],
+					maxf(backs[piece], 0.0) if backs[piece] != INF else 99.0)
+			continue
+		for edge: Array in edges:
+			var reach: float = float(edge[4]) if edge.size() > 4 else GAP_REACH
+			var through: float = 0.0
+			var through_at: Vector2 = Vector2.ZERO
+			var slots: Array[float] = [0.0, 0.0]
+			var slot_at: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+			var in_wall: int = 0
+			for fixed: float in edge[3]:
+				var run: float = 0.0
+				var v: float = float(edge[2]) - reach
+				while v <= float(edge[2]) + reach:
+					var a: float = v if int(edge[1]) == along else fixed
+					var h: float = v if int(edge[1]) == 1 else fixed
+					v += GAP_STEP
+					var hits: Array = _gap_hits(g, a, h, false)
+					if hits.is_empty():
+						run += GAP_STEP
+						if run > through:
+							through = run
+							through_at = Vector2(a, h)
+						continue
+					run = 0.0
+					for side: int in 2:
+						var slot: float = _gap_slot(hits, side == 1)
+						if slot > 0.0 and slider != null:
+							# A frame end inside a wall (a corner it runs into) is not a
+							# gap: it is PT22-7's overlap check.
+							var first: Array = hits[hits.size() - 1] if side == 1 else hits[0]
+							var p: Vector3 = Vector3.ZERO
+							p[along] = a
+							p.y = h
+							p[thin] = float(first[0])
+							if _solid(p):
+								in_wall += 1
+								continue
+						if slot > slots[side]:
+							slots[side] = slot
+							slot_at[side] = Vector2(a, h)
+			if door != null:
+				_gap_note(label, "%s-through" % edge[0], through, through_at)
+			if in_wall > 0:
+				print("GAP_INFO %s %s: %d samples of the frame inside a wall" % [label, edge[0], in_wall])
+			if OS.get_cmdline_user_args().has("--gap-debug") and kind == &"front" and edge[0] == "meet":
+				for off: float in [-4.0, -3.0, -2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 3.0, 4.0]:
+					print("  meet %+.1f: %s" % [off, _gap_hits(g, mid + off, mid_y, false)])
+			if OS.get_cmdline_user_args().has("--gap-debug") and maxf(slots[0], slots[1]) > GAP_TOL:
+				var at: Vector2 = slot_at[0] if slots[0] >= slots[1] else slot_at[1]
+				print("  hits at %s: %s" % [at, _gap_hits(g, at.x, at.y, false)])
+			for side: int in 2:
+				_gap_note(label, "%s-slot%s" % [edge[0], "+" if side == 1 else "-"], slots[side],
+					slot_at[side])
+		if door != null:
+			_gap_swing(label, door, stops, lintel, thin, along)
+	print("gaps: %d doorways measured, %d stops" % [measured, stops.size()])
+	swinger.free()
+
+## Rays square to the wall at (`a` along, `h` high): [thin coordinate, object]
+## for every candidate triangle hit, sorted along thin.
+func _gap_hits(g: Dictionary, a: float, h: float, shell_only: bool) -> Array:
+	var thin: int = g["thin"]
+	var along: int = g["along"]
+	var tris: PackedVector3Array = g["tris"]
+	var objects: PackedInt32Array = g["objects"]
+	var from: Vector3 = Vector3.ZERO
+	from[along] = a
+	from.y = h
+	from[thin] = g["lo_t"]
+	var to: Vector3 = from
+	to[thin] = g["hi_t"]
+	var hits: Array = []
+	for t: int in objects.size():
+		if shell_only and objects[t] != 0:
+			break
+		var p: Vector3 = tris[t * 3]
+		var q: Vector3 = tris[t * 3 + 1]
+		var r: Vector3 = tris[t * 3 + 2]
+		if a < minf(p[along], minf(q[along], r[along])) or a > maxf(p[along], maxf(q[along], r[along])) \
+				or h < minf(p.y, minf(q.y, r.y)) or h > maxf(p.y, maxf(q.y, r.y)):
+			continue
+		var hit: Variant = Geometry3D.segment_intersects_triangle(from, to, p, q, r)
+		if hit != null:
+			hits.append([(hit as Vector3)[thin], objects[t]])
+	hits.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	return hits
+
+## Seen from the low (or `high`) side: when the nearest thing is a leaf or a
+## frame (object > 0), the air between the end of its span along the ray and the
+## start of the next thing's span (0 when they overlap, or nothing follows).
+static func _gap_slot(hits: Array, high: bool) -> float:
+	var spans: Dictionary = {}
+	for hit: Array in hits:
+		var d: float = -float(hit[0]) if high else float(hit[0])
+		var obj: int = hit[1]
+		if not spans.has(obj):
+			spans[obj] = Vector2(d, d)
+		else:
+			var s: Vector2 = spans[obj]
+			spans[obj] = Vector2(minf(s.x, d), maxf(s.y, d))
+	var first: int = -1
+	for obj: int in spans:
+		if first < 0 or (spans[obj] as Vector2).x < (spans[first] as Vector2).x:
+			first = obj
+	if first <= 0:
+		return 0.0
+	var end: float = (spans[first] as Vector2).y
+	var next: float = INF
+	for obj: int in spans:
+		if obj != first and (spans[obj] as Vector2).x > (spans[first] as Vector2).x:
+			next = minf(next, (spans[obj] as Vector2).x)
+	if next == INF:
+		return 0.0
+	return maxf(next - end, 0.0)
+
+## A sliding frame's triangles in world space, its glass left out.
+static func _solid_tris(view: MeshInstance3D) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	var place: Transform3D = view.transform
+	for s: int in view.mesh.get_surface_count():
+		var material: Material = view.mesh.surface_get_material(s)
+		if material != null and material.resource_name == "slide_glass":
+			continue
+		var arrays: Array = view.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+			else PackedInt32Array(range(verts.size()))
+		for k: int in index:
+			out.append(place * verts[k])
+	return out
+
+## How deep each leaf of `door` goes into a wall, the casing or a stop on its way
+## open, every allowed side, 20 steps; reported per leaf.
+func _gap_swing(label: String, door: Object, stops: Array[AABB], lintel: AABB, thin: int,
+		along: int) -> void:
+	var solids: Array[AABB] = []
+	var reach: AABB = lintel.grow(200.0)
+	for wall: AABB in _walls:
+		if wall.intersects(reach):
+			solids.append(wall.grow(-GAP_TOL))
+	for stop: AABB in stops:
+		if stop.intersects(reach):
+			solids.append(stop.grow(-GAP_TOL))
+	var width: float = _theme.casing_width
+	var depth: float = _theme.casing_depth
+	var o0: float = lintel.position[along]
+	var o1: float = lintel.end[along]
+	var floor_y: float = (door.get(&"floor_y") as float)
+	var head: float = lintel.position.y
+	for s: int in [-1, 1]:
+		var plane: float = lintel.end[thin] if s > 0 else lintel.position[thin]
+		for piece: Vector4 in [Vector4(o0 - width, o0, floor_y, head + width),
+				Vector4(o1, o1 + width, floor_y, head + width), Vector4(o0, o1, head, head + width)]:
+			var at: Vector3 = Vector3.ZERO
+			var size: Vector3 = Vector3.ZERO
+			at[along] = piece.x
+			size[along] = piece.y - piece.x
+			at.y = piece.z
+			size.y = piece.w - piece.z
+			at[thin] = plane if s > 0 else plane - depth
+			size[thin] = depth
+			solids.append(AABB(at, size).grow(-GAP_TOL))
+	var allowed: Array = door.get(&"allowed")
+	var n: int = 0
+	for leaf: Object in door.get(&"leaves"):
+		var pivot: Node3D = leaf.get(&"pivot")
+		for side: int in 2:
+			if not allowed[side]:
+				continue
+			var worst: float = 0.0
+			# PT22-6: a front leaf turns about the face it opens toward.
+			if leaf.has_method(&"pivot_for"):
+				leaf.call(&"pivot_for", side)
+			if OS.get_cmdline_user_args().has("--gap-debug"):
+				print("  pivot %s leaf%d side%d: %s at %s (pivots %s)" % [label, n, side,
+					leaf.has_method(&"pivot_for"), pivot.position, leaf.get(&"pivots")])
+			var corners: PackedVector3Array = PackedVector3Array()
+			_tris(pivot, pivot.transform.affine_inverse(), corners)
+			var unique: Dictionary = {}
+			for p: Vector3 in corners:
+				unique[p.snapped(Vector3.ONE * 0.1)] = p
+			var at: Vector3 = pivot.position
+			for step: int in range(1, 21):
+				var amount: float = float(step) / 20.0
+				var turn: float = (leaf.get(&"base") as float) + amount * (leaf.get(&"sweep") as float) \
+					* ((leaf.get(&"swing") as Array)[side] as float)
+				var place: Transform3D = Transform3D(Basis(Vector3.UP, turn), at)
+				for p: Vector3 in unique.values():
+					var w: Vector3 = place * p
+					for solid: AABB in solids:
+						var into: float = _box_depth(w, solid)
+						if into > worst:
+							worst = into
+							if OS.get_cmdline_user_args().has("--gap-debug"):
+								print("  swing %s leaf%d side%d at %.2f: %s in %s" % [label, n, side, amount, w, solid])
+			_gap_note(label, "swing-leaf%d-side%d" % [n, side], worst)
+		n += 1
+
+func _gap_note(label: String, where: String, cm: float, at: Vector2 = Vector2.INF) -> void:
+	if cm <= 0.05:
+		return
+	var over: bool = cm > GAP_TOL
+	print("GAP %s %s %.2f%s%s" % [label, where, cm, " FAIL" if over else "",
+		"" if at == Vector2.INF else " (along %.1f, y %.1f)" % [at.x, at.y]])
+	if over:
+		_counts[_section] += 1
+		_total += 1
 
 # ---- bundles: thrown through the sim's own flight ----
 

@@ -27,7 +27,7 @@ function run(label, argv, seconds) {
   const lines = `${r.stdout ?? ""}${r.stderr ?? ""}`.split("\n").filter((l) => !noise.test(l));
   const summary = lines.find((l) => l.startsWith("CLIP_SUMMARY"));
   for (const l of lines) {
-    if (l.startsWith("CLIP ") || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION") || l.startsWith("CLIP_PROGRESS")
+    if (l.startsWith("CLIP ") || l.startsWith("GAP") || l.startsWith("gaps: ") || (args.includes("--gap-debug") && l.startsWith("  ")) || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION") || l.startsWith("CLIP_PROGRESS")
         || /^props: .*same-model pairs/.test(l)
         || /SCRIPT ERROR|Parse Error|ERROR:/.test(l)) console.log(l);
   }
@@ -44,10 +44,10 @@ function run(label, argv, seconds) {
   console.log(`${label}: ${summary} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 
-const toolSections = ["props", "doors", "bundles", "bodies", "lineup"].filter(wants);
+const toolSections = ["props", "doors", "gaps", "bundles", "bodies", "lineup"].filter(wants);
 if (toolSections.length > 0) {
   run("tool", ["--headless", "--path", "godot", "--script", "res://tools/clip_audit.gd", "--",
-    `--only=${toolSections.join(",")}`], 900);
+    `--only=${toolSections.join(",")}`, ...args.filter((a) => a.startsWith("--gap-"))], 900);
 }
 if (wants("ending")) {
   for (const size of sizes) {

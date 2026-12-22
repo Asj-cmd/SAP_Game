@@ -46,6 +46,9 @@ const MODEL_DEPTH: float = 14.0
 ## crosses the gap), the frame this far off the wall (the casing's depth), a
 ## panel this much wider than half the opening, stacked panels this far apart.
 const TRACK_LIFT: float = 2.0
+## PT22-6: the frame's back sinks this far into the wall (its jamb profile's
+## back is not flat: on the face it left a 0.5 cm slot).
+const FRAME_SINK: float = 0.4
 const PANEL_OVERLAP: float = 4.0
 const STACK_GAP: float = 1.0
 ## PT21-4 REDO: the pane's look (a dark cool tint, alpha 0.2, a faint diagonal
@@ -83,14 +86,40 @@ const FRONT_HEAD_Y: float = 205.0
 ## The leaf model's depth, scaled (its slab is 11 thick, handles 22 across).
 const LEAF_DEPTH_SCALE: float = 0.7
 ## Gaps: off the floor, under the head, at each jamb and between the leaves.
+## PT22-6: the front door's head and jamb gaps 1.0 -> 0.2 (the audit's `gaps`
+## section allows 0.5; it measured 1.1-1.2 through at 1.0).
 const FLOOR_GAP: float = 1.5
-const HEAD_GAP: float = 1.0
-const EDGE_GAP: float = 1.0
+const HEAD_GAP: float = 0.2
+const EDGE_GAP: float = 0.2
+## PT22-6: an inside leaf hangs off the wall, so like its jambs (JAMB_LAP) it
+## laps the head this far (it stopped 1 cm under the opening's head: a line of
+## the next room over every shut door).
+const HEAD_LAP: float = 5.0
+## PT22-6: the interior model's faces end at x 39.3 at its latch edge; its box
+## runs on to 41.5 with the latch's own edge, so a leaf fitted by its box fell
+## 3.3 cm short of the middle (2.7 cm of the next room down the meeting edge).
+## The faces are fitted instead.
+const LEAF_FACE_END: float = 39.3
+## PT22-6: a front leaf turns about the furthest its hinge stile reaches toward
+## the side it opens to (its face, its hinge knuckles: they stand 2.7 cm past
+## its face), found among its vertices this close to the hinge line, so its
+## hinge edge never sweeps into the reveal.
+const EDGE_REACH: float = 4.0
+## PT22-6: the stop behind an inside leaf's lap, at each jamb and the head, on
+## the rest face: from the casing's face to this short of the leaf's back (the
+## leaf hangs LEAF_REST_OFF out, so 4-6 cm of dark slot showed behind its lap).
+const STOP_CLEAR: float = 0.25
 ## Each leaf runs this far past the opening's middle (round 1: 0.4 still showed
 ## a crack of sky down the meeting edge), and the high leaf sits this far off the
 ## wall's middle plane so the overlapping faces do not fight.
 const MEET_OVERLAP: float = 2.0
 const MEET_OFFSET: float = 0.6
+## PT22-6: the front halves' last 2 cm (each half's meeting stile) stand about
+## 1 cm proud of the other half's face, so overlapped 2 cm each they crossed
+## with a 1.7 cm slot between them. They now just meet: each runs this far past
+## the middle, the right one this far off the left.
+const FRONT_MEET_OVERLAP: float = 0.3
+const FRONT_MEET_OFFSET: float = 0.3
 ## PT21-7 (PT21-6 redo): an inside leaf hangs LEAF_REST_OFF off the wall face, so
 ## a leaf only as wide as the opening left a gap at its jamb edge: seen at an
 ## angle, the next room showed between the leaf and the casing. It laps this far
@@ -127,6 +156,23 @@ class Leaf:
 	var sweep: float = PI * 0.5
 	var amount: float = 0.0
 	var speed: float = 0.0
+	## PT22-6: the leaf's model, its offset under the pivot at `pivots[0]`, and
+	## where the pivot stands when it opens toward side -1 / +1 (a front leaf
+	## turns about the face it opens toward; the inside leaves' two are the same).
+	var view: MeshInstance3D = null
+	## The model's offset under the pivot when the pivot stands at `built_at`.
+	var view_origin: Vector3 = Vector3.ZERO
+	var built_at: Vector3 = Vector3.ZERO
+	var pivots: Array[Vector3] = []
+
+	## Moves the pivot to the line the leaf turns about toward `side`, keeping
+	## the shut leaf exactly where it is.
+	func pivot_for(side: int) -> void:
+		if pivots.size() < 2 or pivot.position.is_equal_approx(pivots[side]):
+			return
+		pivot.position = pivots[side]
+		view.position = view_origin + Basis(Vector3.UP, base).inverse() * (built_at - pivots[side])
+		hinge = Vector2(pivots[side].x, pivots[side].z)
 
 class Door:
 	var box: AABB = AABB()
@@ -146,6 +192,10 @@ var _panel: Mesh = null
 var _head: Mesh = null
 var _jambs: Array[Mesh] = []
 var _glass: Material = null
+## PT22-6: the stops behind the inside leaves' laps (`_stops`); the clip audit
+## reads them.
+var _stop_boxes: Array[AABB] = []
+var _stop_prisms: Array[PackedVector3Array] = []
 var _sliders: int = 0
 var _stacked: int = 0
 var _bare: int = 0
@@ -196,7 +246,10 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 			var mesh: Mesh = front_halves[right] if front else leaf_mesh
 			door.leaves.append(_leaf(door, mesh, right == 1, front, outward, theme,
 				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE, face))
+		if not front:
+			_stops(door, face, theme)
 		_doors.append(door)
+	_stop_meshes(theme)
 	var one_way: int = 0
 	var stuck: int = 0
 	for door: Door in _doors:
@@ -254,8 +307,8 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	var o1: float = door.box.end[along]
 	# The two leaves meet with a hair's overlap: a gap showed the lawn behind a
 	# shut outside door as a bright line.
-	leaf.width = (o1 - o0) * 0.5 - EDGE_GAP + MEET_OVERLAP
-	var height: float = door.box.size.y - FLOOR_GAP - HEAD_GAP
+	leaf.width = (o1 - o0) * 0.5 - EDGE_GAP + (FRONT_MEET_OVERLAP if front else MEET_OVERLAP)
+	var height: float = door.box.size.y - FLOOR_GAP + (HEAD_LAP if face != 0.0 else -HEAD_GAP)
 	# The pivot's +x runs along the closed leaf from its hinge.
 	var left_base: float = 0.0 if along == 0 else -PI * 0.5
 	leaf.base = left_base + (PI if right else 0.0)
@@ -271,7 +324,7 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 		hinge[door.thin] = (door.box.end[door.thin] if face > 0.0 else door.box.position[door.thin]) \
 			+ face * LEAF_REST_OFF
 	if right:
-		hinge[door.thin] += MEET_OFFSET * off_face
+		hinge[door.thin] += (FRONT_MEET_OFFSET if front else MEET_OFFSET) * off_face
 	leaf.hinge = Vector2(hinge.x, hinge.z)
 	var dir: Vector3 = Basis(Vector3.UP, leaf.base) * Vector3.RIGHT
 	leaf.along = Vector2(dir.x, dir.z)
@@ -281,9 +334,18 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 		leaf.swing[s] = 1.0 if swung[door.thin] * sign > 0.0 else -1.0
 
 	var bounds: AABB = mesh.get_aabb()
-	var scale: Vector3 = Vector3(leaf.width / bounds.size.x, height / bounds.size.y,
+	# An inside leaf: its faces (hinge edge to LEAF_FACE_END) span the width.
+	var fitted: float = bounds.size.x if front else minf(LEAF_FACE_END, bounds.end.x) - bounds.position.x
+	var scale: Vector3 = Vector3(leaf.width / fitted, height / bounds.size.y,
 		LEAF_DEPTH_SCALE if not front else 1.0)
 	var model: Basis = Basis.from_scale(scale)
+	if face != 0.0:
+		# PT22-6: the interior model's -z face runs flat to its hinge edge, its +z
+		# face is chamfered there (1.8 cm): the flat one goes on the wall side, so
+		# the leaf's back lies even over its stop (the chamfer left a 1 cm slot).
+		var plus_z: Vector3 = Basis(Vector3.UP, leaf.base) * model * Vector3.BACK
+		if plus_z[door.thin] * face > 0.0:
+			model = model * Basis.from_scale(Vector3(1.0, 1.0, -1.0))
 	if front:
 		# The model's face (+z) as the pivot carries it, out of the left leaf's yaw.
 		var model_face: Vector3 = Basis(Vector3.UP, left_base) * Vector3.BACK
@@ -314,7 +376,172 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	leaf.pivot.rotation = Vector3(0.0, leaf.base, 0.0)
 	leaf.pivot.add_child(view)
 	add_child(leaf.pivot)
+	leaf.view = view
+	leaf.view_origin = view.position
+	leaf.built_at = hinge
+	leaf.pivots = [hinge, hinge]
+	if front:
+		# Opening either way, it turns about the furthest its hinge stile reaches
+		# that way (the slab's face, its hinge knuckles): measured from the shut
+		# leaf's own vertices within EDGE_REACH of the hinge line.
+		var place: Transform3D = leaf.pivot.transform * view.transform
+		var reach: Array[float] = [0.0, 0.0]
+		for s: int in mesh.get_surface_count():
+			for v: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var w: Vector3 = place * v
+				if absf(w[along] - hinge[along]) > EDGE_REACH:
+					continue
+				var off: float = w[door.thin] - hinge[door.thin]
+				reach[1] = maxf(reach[1], off)
+				reach[0] = maxf(reach[0], -off)
+		for side: int in 2:
+			var turn_at: Vector3 = hinge
+			turn_at[door.thin] += reach[side] * (1.0 if side == 1 else -1.0)
+			leaf.pivots[side] = turn_at
 	return leaf
+
+## PT22-6: the stops behind an inside door's laps (both leaves), on its rest
+## face `face`: at each jamb under the leaf's JAMB_LAP and along the head under
+## its HEAD_LAP, from the casing's face out to STOP_CLEAR short of that leaf's
+## back where it laps (read from the shut leaf's own vertices). Boxes, added to
+## `out`.
+func _stops(door: Door, face: float, theme: ArtTheme) -> void:
+	var along: int = 2 if door.thin == 0 else 0
+	var o0: float = door.box.position[along]
+	var o1: float = door.box.end[along]
+	var mid: float = (o0 + o1) * 0.5
+	var head: float = door.box.end.y
+	var plane: float = door.box.end[door.thin] if face > 0.0 else door.box.position[door.thin]
+	for i: int in door.leaves.size():
+		var leaf: Leaf = door.leaves[i]
+		var right: bool = i == 1
+		var place: Transform3D = leaf.pivot.transform * leaf.view.transform
+		var tris: PackedVector3Array = PackedVector3Array()
+		for s: int in leaf.view.mesh.get_surface_count():
+			var arrays: Array = leaf.view.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+				else PackedInt32Array(range(verts.size()))
+			for k: int in index:
+				tris.append(place * verts[k])
+		# Where the leaf's back is, square to the wall (as the clip audit's `gaps`
+		# section sees it), as a depth off the casing's face less STOP_CLEAR: the
+		# nearest of 5 x 9 rays over the lap.
+		var lap0: float = o1 if right else o0 - JAMB_LAP
+		var lap1: float = lap0 + JAMB_LAP
+		var samples: PackedFloat32Array = PackedFloat32Array()
+		for k: int in 5:
+			var a: float = lerpf(lap0 + 0.5, lap1 - 0.5, k / 4.0)
+			var back: float = INF
+			for h: int in 9:
+				back = minf(back, _back_at(tris, along, door.thin, plane, face, a,
+					lerpf(door.floor_y + 20.0, head - 20.0, h / 8.0)))
+			samples.append(back - STOP_CLEAR - theme.casing_depth)
+		var head_depth: float = INF
+		for k: int in 9:
+			var x: float = lerpf(o1 - 10.0, mid + 10.0, k / 8.0) if right else lerpf(o0 + 10.0, mid - 10.0, k / 8.0)
+			head_depth = minf(head_depth, _back_at(tris, along, door.thin, plane, face, x,
+				head + HEAD_LAP * 0.5) - STOP_CLEAR - theme.casing_depth)
+		var d0: float = INF
+		for s: float in samples:
+			d0 = minf(d0, s)
+		var d1: float = d0
+		var near: float = plane + face * theme.casing_depth
+		if is_finite(d0) and is_finite(d1) and minf(d0, d1) > 0.05:
+			_stop_piece(along, door.thin, face, near, lap0, lap1, door.floor_y, head + HEAD_LAP, d0, d1)
+		if is_finite(head_depth) and head_depth > 0.05:
+			var h0: float = mid if right else o0
+			var h1: float = o1 if right else mid
+			_stop_piece(along, door.thin, face, near, h0, h1, head, head + HEAD_LAP, head_depth, head_depth)
+
+## PT22-6: one stop: along `a0`..`a1`, high `y0`..`y1`, its back on the plane
+## `near` (the casing's face) and its face `d0` out at a0, `d1` at a1 (toward
+## `face`). Its 8 corners go to `_stop_prisms`, its box to `_stop_boxes`.
+func _stop_piece(along: int, thin: int, face: float, near: float, a0: float, a1: float, y0: float,
+		y1: float, d0: float, d1: float) -> void:
+	var corners: PackedVector3Array = PackedVector3Array()
+	var box: AABB = AABB()
+	for c: int in 8:
+		var p: Vector3 = Vector3.ZERO
+		p[along] = a1 if (c & 1) != 0 else a0
+		p.y = y1 if (c & 2) != 0 else y0
+		p[thin] = near + (face * (d1 if (c & 1) != 0 else d0) if (c & 4) != 0 else 0.0)
+		corners.append(p)
+		box = AABB(p, Vector3.ZERO) if c == 0 else box.expand(p)
+	_stop_prisms.append(corners)
+	_stop_boxes.append(box)
+
+## How far off the wall plane `plane` (outward `face`) the nearest of `tris` is
+## along the ray square to the wall at (`a` along, `y`), or INF.
+static func _back_at(tris: PackedVector3Array, along: int, thin: int, plane: float, face: float,
+		a: float, y: float) -> float:
+	var from: Vector3 = Vector3.ZERO
+	from[along] = a
+	from.y = y
+	from[thin] = plane
+	var to: Vector3 = from
+	to[thin] = plane + face * 100.0
+	var best: float = INF
+	for t: int in range(0, tris.size(), 3):
+		var hit: Variant = Geometry3D.segment_intersects_triangle(from, to, tris[t], tris[t + 1], tris[t + 2])
+		if hit != null:
+			best = minf(best, ((hit as Vector3)[thin] - plane) * face)
+	return best
+
+## PT22-6: the stops as one mesh per house (`side` of the level's middle), the
+## casings' trim, only the faces that can be seen (not the back on the casing,
+## not the underside on the floor).
+func _stop_meshes(theme: ArtTheme) -> void:
+	if _stop_boxes.is_empty():
+		return
+	var lo: float = INF
+	var hi: float = -INF
+	for box: AABB in _stop_boxes:
+		lo = minf(lo, box.get_center().x)
+		hi = maxf(hi, box.get_center().x)
+	for half: int in 2:
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var count: int = 0
+		for i: int in _stop_boxes.size():
+			if (_stop_boxes[i].get_center().x > (lo + hi) * 0.5) != (half == 1):
+				continue
+			count += 1
+			_prism_faces(tool, _stop_prisms[i])
+		if count == 0:
+			continue
+		tool.generate_tangents()
+		var view: MeshInstance3D = MeshInstance3D.new()
+		view.name = "stops_%d" % half
+		view.mesh = tool.commit()
+		view.material_override = theme.trim
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(view)
+
+## A stop's faces (`_stop_piece`'s corner order), less its underside on the
+## floor and its back on the casing, each wound to face out with its own flat
+## normal (Godot's front faces wind clockwise seen from outside, as in
+## ShellBuilder._quad).
+const PRISM_QUADS: Array = [[4, 5, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5], [2, 3, 7, 6]]
+
+static func _prism_faces(tool: SurfaceTool, corners: PackedVector3Array) -> void:
+	var centre: Vector3 = Vector3.ZERO
+	for p: Vector3 in corners:
+		centre += p / 8.0
+	for quad: Array in PRISM_QUADS:
+		var f: Array[Vector3] = [corners[quad[0]], corners[quad[1]], corners[quad[2]], corners[quad[3]]]
+		var n: Vector3 = (f[1] - f[0]).cross(f[2] - f[0])
+		if n.length() < 0.0001:
+			n = (f[2] - f[0]).cross(f[3] - f[0])
+		n = n.normalized()
+		var out: Vector3 = (f[0] + f[1] + f[2] + f[3]) * 0.25 - centre
+		if n.dot(out) < 0.0:
+			n = -n
+		tool.set_normal(n)
+		var turning: float = (f[1] - f[0]).cross(f[2] - f[0]).dot(n)
+		for k: int in ([0, 2, 1, 0, 3, 2] if turning > 0.0 else [0, 1, 2, 0, 2, 3]):
+			tool.set_uv(Vector2(f[k].x + f[k].z, f[k].y) * 0.01)
+			tool.add_vertex(f[k])
 
 ## PT21-3: the sliding door's pieces, once: the sliding leaf (capped), and from
 ## the frame model only its head track and its two jambs (its fixed leaf and its
@@ -411,13 +638,18 @@ func _slider(defs: LevelDef, i: int, theme: ArtTheme) -> void:
 	var frame_lo: float = o0 - (panel_w if lows > 0 else 0.0) - jamb_w
 	var frame_hi: float = o1 + (panel_w if highs > 0 else 0.0) + jamb_w
 	var parts: Array = []
-	# Head track, stretched along the whole frame; jambs at its two ends.
+	# Head track, stretched along the whole frame; jambs at its two ends. PT22-6:
+	# both reach back to the wall (they stood the casing's depth off it, a 2 cm
+	# slot behind the frame wherever it ran past the casing); over the casing
+	# the track's back runs into the casing's head, out of sight.
+	var back: float = plane - face * FRAME_SINK
+	var frame_depth: float = depth + stand_off + FRAME_SINK
 	parts.append([_head, _fit(head_bounds, along, thin, face, frame_lo, frame_hi - frame_lo,
-		floor_y, k, near_face, depth, false)])
+		floor_y, k, back, frame_depth, false)])
 	parts.append([_jambs[0], _fit(_jambs[0].get_aabb(), along, thin, face, frame_lo, jamb_w,
-		floor_y, k, near_face, depth, false)])
+		floor_y, k, back, frame_depth, false)])
 	parts.append([_jambs[1], _fit(_jambs[1].get_aabb(), along, thin, face, frame_hi - jamb_w, jamb_w,
-		floor_y, k, near_face, depth, false)])
+		floor_y, k, back, frame_depth, false)])
 	# Panels: the handle edge (the model's +x) toward the opening.
 	for layer: int in maxi(lows, highs):
 		var at_face: float = near_face + face * (layer * (MODEL_DEPTH + STACK_GAP)
@@ -542,6 +774,8 @@ func _swing(door: Door, feet: PackedVector3Array, delta: float) -> void:
 		door.side = 0 if nearest[door.thin] > mid else 1
 		if not door.allowed[door.side]:
 			door.side = 1 - door.side
+		for leaf: Leaf in door.leaves:
+			leaf.pivot_for(door.side)
 	if not door.allowed[door.side]:
 		want = false
 	var target: float = 1.0 if want else 0.0
