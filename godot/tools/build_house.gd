@@ -469,9 +469,10 @@ func _patio() -> void:
 #   under it;
 # - a thin railing on both sides and the front, RAIL_TALL over the balcony floor
 #   (§12: what stops you), drawn RAIL_DRAWN high; the front railing has a gap of
-#   the window's width + LANDING_SIDE each side, where the escape drop goes. The
-#   runs beside the table set are RAIL_BY_TABLE tall: from the table's top a body
-#   could otherwise jump onto a 230 rail;
+#   the window's width + LANDING_SIDE each side, where the escape drop goes.
+#   RAIL_TALL is TALL + TOP, not TALL: from the table set's top a body could jump
+#   onto a 230 rail, and the walkable fill finds a stance on a 230 rail's top
+#   that puts the wall lantern at a body's head (the clip audit);
 # - the table set, TOP, flush on the house wall, the north railing and the front
 #   railing, north of the gap.
 # The balcony floor is 360 over the lawn: from the lawn, or the bench (TOP), a
@@ -484,8 +485,7 @@ const BALCONY_Z1: float = NEAR_MID + WINDOW * 0.5 + BALCONY_NORTH ## 890
 ## The gap in the front railing: the landing zone's width along the wall.
 const BALCONY_GAP_Z1: float = NEAR_MID + WINDOW * 0.5 + LevelDef.LANDING_SIDE ## 710
 const RAIL_THICK: float = 4.0
-const RAIL_TALL: float = TALL
-const RAIL_BY_TABLE: float = TALL + TOP
+const RAIL_TALL: float = TALL + TOP
 const RAIL_DRAWN: float = 105.0
 ## The table set's drawing inside its blocker (the model at its own 2:1 shape;
 ## the blocker fills the corner to the railings, so no strip a body wedges in).
@@ -501,8 +501,8 @@ func _balcony() -> void:
 	# The railing: south side, the front north of the gap, north side.
 	var runs: Array[Array] = [
 		[Rect2(x0, BALCONY_Z0, BALCONY_DEPTH, RAIL_THICK), RAIL_TALL],
-		[Rect2(x0, BALCONY_GAP_Z1, RAIL_THICK, BALCONY_Z1 - RAIL_THICK - BALCONY_GAP_Z1), RAIL_BY_TABLE],
-		[Rect2(x0, BALCONY_Z1 - RAIL_THICK, BALCONY_DEPTH, RAIL_THICK), RAIL_BY_TABLE],
+		[Rect2(x0, BALCONY_GAP_Z1, RAIL_THICK, BALCONY_Z1 - RAIL_THICK - BALCONY_GAP_Z1), RAIL_TALL],
+		[Rect2(x0, BALCONY_Z1 - RAIL_THICK, BALCONY_DEPTH, RAIL_THICK), RAIL_TALL],
 	]
 	for run: Array in runs:
 		var rect: Rect2 = run[0]
@@ -517,16 +517,17 @@ func _balcony() -> void:
 	_props.append({"model": &"patio_set", "face": FACE_N, "fit": true,
 		"box": AABB(Vector3(BALCONY_SET_DRAWN.position.x, u, BALCONY_SET_DRAWN.position.y),
 			Vector3(BALCONY_SET_DRAWN.size.x, TOP, BALCONY_SET_DRAWN.size.y))})
-	# Beside the window, between its north jamb and the table: a clay pot with a
-	# shrub, and the lantern on the wall over it.
+	# Beside the window, between its north jamb and the table: a potted plant
+	# (not the bed's shrub model: the copy rule); the lantern on the wall south of
+	# the window (over the table a body standing on it reached it).
 	var beside: float = (NEAR_MID + WINDOW * 0.5 + BALCONY_GAP_Z1) * 0.5
-	_decor(&"planter_pot", Vector3(-34.0, u, beside), FACE_W)
-	_decor(&"shrub_potted", Vector3(-34.0, u + 18.0, beside), FACE_W)
-	_decor(&"wall_lantern", Vector3(-LANTERN_OUT, u + LANTERN_UP, beside), FACE_W, true)
+	_decor(&"balcony_plant", Vector3(-34.0, u, beside), FACE_W)
+	_decor(&"wall_lantern", Vector3(-LANTERN_OUT, u + LANTERN_UP,
+		NEAR_MID - WINDOW * 0.5 - LevelDef.DOORWAY_POINT_REACH - 3.0), FACE_W, true)
 	# The planting bed under it (its kerb and soil are ExteriorBuilder's): shrubs
 	# and sorrel, each model 100+ apart (the copy rule).
-	var plants: Array[Array] = [[&"shrub", 420.0], [&"bed_sorrel", 545.0], [&"shrub", 690.0],
-		[&"bed_sorrel", 820.0]]
+	var plants: Array[Array] = [[&"bed_shrub", 420.0], [&"bed_sorrel", 560.0], [&"bed_shrub", 690.0],
+		[&"bed_sorrel", 800.0]]
 	for plant: Array in plants:
 		_decor(plant[0], Vector3(x0 * 0.5, g + ExteriorBuilder.BED_SOIL, float(plant[1])), FACE_W)
 

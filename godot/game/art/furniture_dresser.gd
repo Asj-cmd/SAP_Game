@@ -117,7 +117,7 @@ const EXTERIOR_DRAWN: Array[StringName] = [PATIO, BALCONY, RAILING]
 const SMALL_DECOR: Array[StringName] = [&"plant_pot", &"sorrel", &"plant_clay_pot", &"potted_plant",
 	&"table_lamp", &"desk_lamp", &"toaster", &"microwave", &"office_chair", &"dining_chair",
 	&"wall_mirror", &"floor_lamp", &"shrub", &"shrub_potted", &"planter_pot", &"laundry_basket",
-	&"bed_sorrel"]
+	&"bed_sorrel", &"balcony_plant", &"bed_shrub"]
 
 ## PT19-4: the base drawn under a fitted platform bed (`_plinth`), as a dressing
 ## piece in the bed's box, so it merges with the house's dressing.

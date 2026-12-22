@@ -515,7 +515,7 @@ func _prop_floating(pieces: Array[Dictionary]) -> void:
 ## soil or its pot holds, so only "air" applies to them, not "tips".
 ## PT21-2: the arm desk lamp too: its foot is a desk clamp (a 2 x 4 cm screw
 ## under a 5 cm jaw), which holds the leaning arm as a pot holds a crown.
-const ROOTED: Array[String] = ["shrub", "shrub_potted", "desk_lamp"]
+const ROOTED: Array[String] = ["shrub", "shrub_potted", "desk_lamp", "bed_shrub"]
 
 ## The drawn surface's area-weighted middle, seen from above (for a shell of
 ## even thickness, near the centre of mass; a box's middle is not: a TV's
