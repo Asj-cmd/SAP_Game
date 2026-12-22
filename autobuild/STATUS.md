@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 7 ended (exit 0, new commits)
 - Task: PT21-6
 - Model: opus
 - Session: 7
-- Usage: 5-hour 20%, weekly 8%
-- Last commit: PT21-5: hedges and shrubs done - no fringe on the garden hedges, shrub_03 in every border spot with a sorrel underplant, hedge sweep cut for the render budget; final frames; verify healthy (3v3 tick budget rerun once: load)
-- Updated: 2026-12-22T06:22:00.834Z (Tue, Dec 22, 1:22 AM, New York)
+- Usage: 5-hour 35%, weekly 9%
+- Last commit: PT21-6: light leaks fixed - the front door's light patch fades with the door, front leaves cast the sun shadow and fill the opening, warm lamp glow patches; before/after frames; verify healthy after one rerun each (3v3 tick budget: load; carry_pose exit crash: flaky)
+- Updated: 2026-12-22T07:40:27.682Z (Tue, Dec 22, 2:40 AM, New York)
