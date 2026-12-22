@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**2026-12-22 — PT22-7 unfinished (usage wrap-up before any change):** nothing built yet. Only read the brief and `door_swinger.gd`. The outer doorways are G4 (`build_house.gd:1052`), G5 (`:1055`) and U5 (`:1130`). Start from BRIEF step 2.
+
 ## 2026-12-22 — PT22-6 Doors fit their frames (done)
 - **New audit section `gaps`** (`node autobuild/clip_audit.mjs --only=gaps`, about 25 s; `godot/tools/clip_audit.gd` `_check_gaps`): every doorway in both houses (30), shut, rays square to the wall through what is drawn, from both sides. It measures:
   - `through`: a sight line past a shut leaf at a jamb, the head and the meeting edge.
