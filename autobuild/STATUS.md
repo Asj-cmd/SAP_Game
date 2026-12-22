@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: planner session
+- Doing: planner session ended (exit 0, new commit)
 - Task: PT21-4
 - Model: opus
 - Session: before session 2
-- Usage: 5-hour 10%, weekly 1%
-- Last commit: PT21-3: real doors everywhere; sliding glass on the inside face, inside doors one-way resting on the room wall, no casements outside; doors audit 0; verify healthy
-- Updated: 2026-12-22T01:49:23.102Z (Mon, Dec 21, 8:49 PM, New York)
+- Usage: 5-hour 14%, weekly 1%
+- Last commit: Brief: PT21-4, PT21-5, PT21-6
+- Updated: 2026-12-22T01:52:38.692Z (Mon, Dec 21, 8:52 PM, New York)
