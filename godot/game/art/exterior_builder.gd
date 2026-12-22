@@ -257,9 +257,14 @@ const FENCE_SHRUBS: Array[Array] = [
 	["res://art/props/polyhaven/shrub_03.glb", 2.8, 533, 94],
 	["res://art/props/polyhaven/shrub_sorrel_01.glb", 3.6, 625, 160],
 ]
-const FENCE_SHRUB_SCALE: Vector2 = Vector2(0.7, 1.3)
-const UNDERPLANT_SCALE: Vector2 = Vector2(0.8, 1.2)
-const UNDERPLANT_SHARE: float = 0.5
+## PT22-5: sizes 0.6-1.4 (were 0.7-1.3), a lean of up to SHRUB_TILT degrees,
+## height 0.82-1.2 of the width, and the spacing 45-105 (was 55-95).
+const FENCE_SHRUB_SCALE: Vector2 = Vector2(0.6, 1.4)
+const UNDERPLANT_SCALE: Vector2 = Vector2(0.7, 1.3)
+const UNDERPLANT_SHARE: float = 0.6
+const SHRUB_TILT: float = 8.0
+const SHRUB_SPACING: Vector2 = Vector2(45.0, 105.0)
+const SHRUB_CLUMP_SHARE: float = 0.5
 const SHRUB_CHUNK: float = 400.0
 const SHRUB_NEAR: float = 1200.0
 const SHRUB_FAR: float = 4500.0
@@ -272,9 +277,14 @@ func _fence_shrubs(x_edge: float, inward: float, yard: Rect2) -> void:
 	var walked: float = 40.0
 	while walked < yard.size.y - 30.0:
 		var z: float = yard.position.y + walked if inward > 0.0 else yard.end.y - walked
-		var spot: Vector3 = Vector3(x_edge + inward * rng.randf_range(18.0, 28.0), _ground + LAWN_LIFT, z)
+		var spot: Vector3 = Vector3(x_edge + inward * rng.randf_range(16.0, 30.0), _ground + LAWN_LIFT, z)
 		var grow: float = rng.randf_range(FENCE_SHRUB_SCALE.x, FENCE_SHRUB_SCALE.y)
 		var yaw: float = rng.randf() * TAU + (0.0 if inward > 0.0 else PI)
+		# PT22-5: each shrub also leans a little (any way, up to SHRUB_TILT) and
+		# is a little taller or squatter than wide, so no two neighbours match.
+		var tilt_axis: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU)
+		var tilt: Basis = Basis(tilt_axis, deg_to_rad(rng.randf_range(-SHRUB_TILT, SHRUB_TILT)))
+		var stretch: Vector3 = Vector3(1.0, rng.randf_range(0.82, 1.2), 1.0)
 		# The underplant's draws are taken whether it is planted or not, so the
 		# walk's spacing never depends on the share.
 		var under: bool = rng.randf() < UNDERPLANT_SHARE
@@ -282,6 +292,15 @@ func _fence_shrubs(x_edge: float, inward: float, yard: Rect2) -> void:
 		var under_yaw: float = rng.randf() * TAU + (0.0 if inward > 0.0 else PI)
 		var under_along: float = rng.randf_range(12.0, 28.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var under_spot: Vector3 = Vector3(spot.x + inward * rng.randf_range(4.0, 10.0), spot.y, spot.z + under_along * inward)
+		# PT22-5: at about half the spots a second, smaller shrub_03 beside the
+		# first, turned another way, so the plant reads as a clump; near cut only
+		# (beyond SHRUB_NEAR one plant reads the same).
+		var twin: bool = rng.randf() < SHRUB_CLUMP_SHARE
+		var twin_basis: Basis = Basis(Vector3.UP, rng.randf() * TAU + (0.0 if inward > 0.0 else PI)) \
+			* Basis(Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU), deg_to_rad(rng.randf_range(-SHRUB_TILT, SHRUB_TILT))) \
+			* Basis.from_scale(Vector3.ONE * float(FENCE_SHRUBS[0][1]) * grow * rng.randf_range(0.55, 0.85))
+		var twin_spot: Vector3 = Vector3(spot.x + inward * rng.randf_range(-4.0, 6.0), spot.y,
+			spot.z + rng.randf_range(14.0, 26.0) * (1.0 if rng.randf() < 0.5 else -1.0) * inward)
 		var chunk: int = floori(walked / SHRUB_CHUNK)
 		var middle: float = (float(chunk) + 0.5) * SHRUB_CHUNK
 		var origin: Vector3 = Vector3(x_edge + inward * 23.0, _ground,
@@ -291,8 +310,10 @@ func _fence_shrubs(x_edge: float, inward: float, yard: Rect2) -> void:
 			var group: StringName = StringName("%s_%d_%d" % ["shrubsfar" if far == 1 else "shrubs", _shrub_borders, chunk])
 			_group_origin[group] = origin
 			var shrub: Array = FENCE_SHRUBS[0]
-			var turn: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * float(shrub[1]) * grow)
+			var turn: Basis = Basis(Vector3.UP, yaw) * tilt * Basis.from_scale(stretch * float(shrub[1]) * grow)
 			placed = _append_textured(group, shrub[0], Transform3D(turn, spot - origin), shrub[2 + far])
+			if placed and twin and far == 0:
+				_append_textured(group, shrub[0], Transform3D(twin_basis, twin_spot - origin), shrub[2])
 			if placed and under:
 				var plant: Array = FENCE_SHRUBS[1]
 				var low: Basis = Basis(Vector3.UP, under_yaw) * Basis.from_scale(Vector3.ONE * float(plant[1]) * under_grow)
@@ -302,7 +323,7 @@ func _fence_shrubs(x_edge: float, inward: float, yard: Rect2) -> void:
 			_blob(&"solid", &"crown", spot + Vector3.UP * size * 0.25, Vector3(size, size * 0.8, size),
 				Vector3.ZERO, 1, rng.randf_range(0.85, 1.05))
 		_shrubs_placed += 1
-		walked += rng.randf_range(55.0, 95.0)
+		walked += rng.randf_range(SHRUB_SPACING.x, SHRUB_SPACING.y)
 	_shrub_borders += 1
 
 ## PT20-4: the back patios under the study windows (build_house `_patio`, one
@@ -734,9 +755,9 @@ func _street(f: Frame) -> void:
 	# Its foot's shadow lies on the far pavement; the fringe runs only across
 	# the lot's width and a little past (where players look; FRINGE_CARDS caps it).
 	_hedge(f, &"solid", a0, a1 + HEDGE_DEPTH, hedge_out, hedge_out + HEDGE_DEPTH, 55.0, 0.0, -1,
-		Vector2(-400.0, f.length + 400.0), PAVEMENT_RISE + 0.5)
+		Vector2.ZERO, PAVEMENT_RISE + 0.5)
 	# The lane's near side, from the garden hedge out to the lane's end.
-	_hedge(f, &"solid", a0, -HEDGE_IN, -HEDGE_DEPTH - 10.0, -10.0, 0.0, 40.0, 0)
+	_hedge(f, &"solid", a0, -HEDGE_IN, -HEDGE_DEPTH - 10.0, -10.0, 0.0, 40.0, 1)
 	# The lane ends in trees across the road.
 	var out: float = -150.0
 	while out < hedge_out + HEDGE_DEPTH + 200.0:
@@ -1209,19 +1230,35 @@ func _timber_fence(f: Frame) -> void:
 ## (`strip_in`, `strip_out` wide; 0 = none), and the leafy fringe is queued for
 ## the top edge named by `fringe` (-1 the o0 side, 1 the o1 side, 0 none).
 const HEDGE_STEP: float = 160.0
-const HEDGE_SIDE_BULGE: float = 12.0
-const HEDGE_TOP_BULGE: Vector2 = Vector2(-18.0, 12.0)
+## PT22-5: the top's bulge is about twice PT21-5's (-18..12 read as a straight
+## top from the chase camera); the sides still only go outward.
+const HEDGE_SIDE_BULGE: float = 14.0
+const HEDGE_TOP_BULGE: Vector2 = Vector2(-26.0, 20.0)
 ## (across from o0 for a HEDGE_DEPTH-deep hedge, up), inner foot -> over the top -> outer foot.
 ## The straight sides have four points (the bulge reads on the top edge's
 ## outline; the face is the leaf texture's), the rounded top all of its own.
-const HEDGE_PROFILE: Array[Vector2] = [Vector2(0, 0), Vector2(0, 110), Vector2(0, 220), Vector2(0, 334),
+## PT22-5: the side's second point is 35 up, so the dark stem band at the foot
+## is its own strip of colour, not a long gradient.
+const HEDGE_PROFILE: Array[Vector2] = [Vector2(0, 0), Vector2(0, 35), Vector2(0, 170), Vector2(0, 334),
 	Vector2(7, 356), Vector2(22, 371), Vector2(44, 378), Vector2(80, 380), Vector2(116, 378), Vector2(138, 371),
-	Vector2(153, 356), Vector2(160, 334), Vector2(160, 220), Vector2(160, 110), Vector2(160, 0)]
-## The vertex colour's steps, as shares of `hedge_body`'s colour: foot, side, upper side.
-const HEDGE_FOOT: Color = Color(0.6, 0.69, 0.76)
-const HEDGE_SIDE: Color = Color(0.72, 0.8, 0.86)
-const HEDGE_UPPER: Color = Color(0.82, 0.89, 0.93)
-const HEDGE_STRIP_ALPHA: float = 0.42
+	Vector2(153, 356), Vector2(160, 334), Vector2(160, 170), Vector2(160, 35), Vector2(160, 0)]
+## The profile point on each side's rounded top edge the leafy crest grows from
+## (o0 side; the o1 side is its mirror).
+const HEDGE_CREST_POINT: int = 5
+## The vertex colour's steps (PT22-5, REVIEW), as shares of `hedge_body`'s
+## colour by height: the stems and soil at the foot, the foot, the side, the
+## upper side; the top is 1. Bluer in the shade, as leaves are. Vertex colour
+## multiplies the LINEAR colour, so these are about the square of what shows
+## (the foot's 0.16 shows as about 0.45 of the top; PT21-5's 0.6 showed as 0.8).
+const HEDGE_STEM: Color = Color(0.05, 0.06, 0.055)
+const HEDGE_FOOT: Color = Color(0.15, 0.18, 0.2)
+const HEDGE_SIDE: Color = Color(0.33, 0.38, 0.42)
+const HEDGE_UPPER: Color = Color(0.62, 0.67, 0.7)
+const HEDGE_STRIP_ALPHA: float = 0.62
+## The ends are rounded: an extra section HEDGE_END_ROUND in from each end, and
+## the end's own section pulled in by HEDGE_END_INSET (sides and top).
+const HEDGE_END_ROUND: float = 45.0
+const HEDGE_END_INSET: float = 30.0
 func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: float,
 		strip_in: float, strip_out: float, fringe: int, fringe_span: Vector2 = Vector2.ZERO,
 		strip_lift: float = 1.2) -> void:
@@ -1237,37 +1274,35 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 		var tangent: Vector2 = section[mini(j + 1, count - 1)] - section[maxi(j - 1, 0)]
 		normals2.append(Vector2(-tangent.y, tangent.x).normalized())
 		arc.append(0.0 if j == 0 else arc[j - 1] + section[j].distance_to(section[j - 1]))
-	var columns: int = maxi(1, ceili((a1 - a0) / HEDGE_STEP))
+	var inner: int = maxi(1, ceili((a1 - a0 - 2.0 * HEDGE_END_ROUND) / HEDGE_STEP))
+	var stations: Array[float] = [a0]
+	for i: int in inner + 1:
+		stations.append(lerpf(a0 + HEDGE_END_ROUND, a1 - HEDGE_END_ROUND, float(i) / float(inner)))
+	stations.append(a1)
+	var columns: int = stations.size() - 1
 	var seed_at: float = o0 * 0.013
 	var points: Array[PackedVector3Array] = []
 	var colours: Array[PackedColorArray] = []
 	var bases: Array[PackedVector3Array] = []
 	for i: int in columns + 1:
-		var along: float = lerpf(a0, a1, float(i) / float(columns))
+		var along: float = stations[i]
+		var end_inset: float = HEDGE_END_INSET if i == 0 or i == columns else 0.0
 		var row_points: PackedVector3Array = PackedVector3Array()
 		var row_colours: PackedColorArray = PackedColorArray()
 		var row_bases: PackedVector3Array = PackedVector3Array()
+		# A slow change of value and hue along the length (about +-10 %).
 		var wobble: float = _noise.get_noise_2d(along * 0.0025, seed_at + 50.0)
 		var hue: float = _noise.get_noise_2d(along * 0.0031, seed_at + 90.0)
 		for j: int in count:
-			# Along, slow enough for the HEDGE_STEP sampling (no zigzag column to column).
-			var n: float = _noise.get_noise_3d(along * 0.006, arc[j] * 0.014, seed_at) * 0.75 \
-				+ _noise.get_noise_3d(along * 0.013, arc[j] * 0.04, seed_at + 11.0) * 0.25
-			var swell: float = clampf(0.5 + n * 0.9, 0.0, 1.0)
+			var swell: float = _hedge_swell(along, arc[j], seed_at)
 			var top: float = clampf(normals2[j].y, 0.0, 1.0)
 			var push: float = lerpf(HEDGE_SIDE_BULGE * swell, lerpf(HEDGE_TOP_BULGE.x, HEDGE_TOP_BULGE.y, swell), top)
 			var base_normal: Vector3 = f.out * normals2[j].x + Vector3.UP * normals2[j].y
 			row_bases.append(base_normal)
-			row_points.append(f.at(along, section[j].y, o0 + section[j].x) + base_normal * push)
-			var height: float = section[j].y
-			var side: Color = HEDGE_FOOT.lerp(HEDGE_SIDE, smoothstep(0.0, 160.0, height)).lerp(HEDGE_UPPER,
-				smoothstep(180.0, 330.0, height))
-			var tint: Color = side.lerp(Color.WHITE, pow(top, 1.5))
-			# Hollows darker than bumps; the last half metre to the ground darker still.
-			var value: float = lerpf(0.72, 1.04, swell) * (1.0 + 0.06 * wobble) \
-				* lerpf(0.78, 1.0, smoothstep(0.0, 70.0, height))
-			tint = Color(tint.r * value * (1.0 - 0.05 * hue), tint.g * value * (1.0 + 0.04 * hue), tint.b * value)
-			row_colours.append(Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0)))
+			# An end section is pulled in, its foot stays on the ground.
+			var pull: float = end_inset * smoothstep(0.0, 120.0, section[j].y)
+			row_points.append(f.at(along, section[j].y, o0 + section[j].x) + base_normal * (push - pull))
+			row_colours.append(_hedge_colour(section[j].y, top, swell, wobble, hue))
 		points.append(row_points)
 		colours.append(row_colours)
 		bases.append(row_bases)
@@ -1286,8 +1321,8 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 		normals.append(row)
 	var tool: SurfaceTool = _tool(group, &"hedge_body")
 	for i: int in columns:
-		var along0: float = lerpf(a0, a1, float(i) / float(columns))
-		var along1: float = lerpf(a0, a1, float(i + 1) / float(columns))
+		var along0: float = stations[i]
+		var along1: float = stations[i + 1]
 		for j: int in count - 1:
 			var corners: Array[Vector2i] = [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]
 			var uvs: Array[Vector2] = [Vector2(along0, arc[j]), Vector2(along1, arc[j]), Vector2(along1, arc[j + 1]),
@@ -1316,7 +1351,7 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 			var order: Array = [0, 2, 1] if (p[1] - p[0]).cross(p[2] - p[0]).dot(outward) > 0.0 else [0, 1, 2]
 			for o: int in order:
 				tool.set_normal(outward)
-				tool.set_color(HEDGE_SIDE * (0.9 if o == 0 else 1.0))
+				tool.set_color(HEDGE_SIDE * 0.85 if o == 0 else colours[end][j + o - 1])
 				tool.set_uv(Vector2(p[o].dot(f.out), p[o].y))
 				if group == &"fence":
 					tool.set_uv2(_cut)
@@ -1341,65 +1376,134 @@ func _hedge(f: Frame, group: StringName, a0: float, a1: float, o0: float, o1: fl
 			strip.add_vertex(quad[k])
 	if fringe != 0:
 		var span: Vector2 = Vector2(a0, a1) if fringe_span == Vector2.ZERO else fringe_span
-		_fringe_runs.append([f, span.x, span.y, o0 if fringe < 0 else o1, fringe,
-			_cut if group == &"fence" else Vector2.ZERO])
+		_fringe_runs.append({&"f": f, &"span": span, &"side": fringe, &"cut": _cut if group == &"fence" else Vector2.ZERO,
+			&"stations": stations, &"points": points, &"bases": bases, &"seed": seed_at})
 
-## PT21-5: the leafy fringe along the hedges' seen top edges: at most
-## FRINGE_CARDS leaf-spray cards (theme `leaves` texture) over every queued edge,
-## spread evenly by length, each jittered along, sized and turned from a
-## generator seeded by the edge's own place in its frame (so twins match), plus
-## two at each end to round the corner. One mesh (`hedge_fringe` group, no shadow).
-const FRINGE_CARDS: int = 300
-var _fringe_runs: Array[Array] = []
+## PT22-5: how far a hedge point bulges, 0..1 (smooth noise in the hedge's own
+## frame: along, round the section, the hedge's offset), read slowly enough
+## along for the HEDGE_STEP sampling (no zigzag column to column).
+func _hedge_swell(along: float, round_at: float, seed_at: float) -> float:
+	var n: float = _noise.get_noise_3d(along * 0.006, round_at * 0.014, seed_at) * 0.75 \
+		+ _noise.get_noise_3d(along * 0.013, round_at * 0.04, seed_at + 11.0) * 0.25
+	return clampf(0.5 + n * 0.9, 0.0, 1.0)
+
+## PT22-5 (REVIEW): a hedge vertex's colour, as a share of `hedge_body`'s: by
+## height the dark stems at the foot, a dark foot, the side, a lighter upper side
+## and the sunlit top (1); hollows (low swell) darker than bumps, much more on
+## the sides than on the top; and a slow change of value (`wobble`, +-10 %) and
+## hue (`hue`) along the length.
+func _hedge_colour(height: float, top: float, swell: float, wobble: float, hue: float) -> Color:
+	var side: Color = HEDGE_STEM.lerp(HEDGE_FOOT, smoothstep(0.0, 35.0, height)).lerp(HEDGE_SIDE,
+		smoothstep(35.0, 170.0, height)).lerp(HEDGE_UPPER, smoothstep(170.0, 334.0, height))
+	var tint: Color = side.lerp(Color.WHITE, pow(top, 1.5))
+	var value: float = lerpf(lerpf(0.42, 1.06, swell), lerpf(0.72, 1.06, swell), top) * (1.0 + 0.18 * wobble)
+	tint = Color(tint.r * value * (1.0 - 0.16 * hue), tint.g * value * (1.0 + 0.08 * hue),
+		tint.b * value * (1.0 - 0.1 * hue))
+	return Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0))
+
+## PT22-5 (REVIEW; was PT21-5's round leaf-spray tufts, which read as
+## pom-poms): a leafy crest that breaks each hedge's seen outline. Strips of the
+## hedge's own leaf texture (`hedge_fringe.gdshader`), each a low mound whose
+## top edge is cut ragged along the leaves, overlapping along the rounded top
+## edge on the seen side (`fringe`: -1 the o0 side, 1 the o1 side), sunk into
+## the hedge and leaning out and up; and three more up each vertical corner at
+## both ends, leaning out past the end. The top strips share at most
+## FRINGE_CARDS cards with the corners, spread by length (each strip HEDGE_CREST_
+## OVERLAP wider than its step, so the mounds run into each other), their widths,
+## heights and tilts from a generator seeded by the run's place in its frame (so
+## twins match). One mesh (`hedge_fringe` group, no shadow; not drawn on Low).
+const FRINGE_CARDS: int = 600
+## The crest meshes' group names start so (their nodes "exterior_" + it).
+const CREST_GROUP: String = "hedge_fringe_"
+const CREST_NODE_PREFIX: String = "exterior_" + CREST_GROUP
+const HEDGE_CREST_OVERLAP: float = 1.7
+const HEDGE_CREST_SINK: float = 16.0
+const HEDGE_CREST_UV: float = 0.0067
+var _fringe_runs: Array[Dictionary] = []
 var fringe_cards: int = 0
 func _place_fringe() -> void:
 	var total: float = 0.0
-	for run: Array in _fringe_runs:
-		total += float(run[2]) - float(run[1])
-	var ends: int = _fringe_runs.size() * 4
-	var spacing: float = total / float(maxi(1, FRINGE_CARDS - ends - _fringe_runs.size()))
-	var tool: SurfaceTool = _tool(&"hedge_fringe", &"hedge_fringe")
-	for run: Array in _fringe_runs:
-		var f: Frame = run[0]
-		var a0: float = run[1]
-		var a1: float = run[2]
-		var edge: float = run[3]
-		var side: float = float(run[4])
-		var cut: Vector2 = run[5]
+	for run: Dictionary in _fringe_runs:
+		total += run[&"span"].y - run[&"span"].x
+	var corners_cards: int = _fringe_runs.size() * 12
+	var step: float = total / float(maxi(1, FRINGE_CARDS - corners_cards))
+	for run_index: int in _fringe_runs.size():
+		var run: Dictionary = _fringe_runs[run_index]
+		# Each hedge's crest is its own mesh, culled with it (one mesh for the
+		# whole lot was drawn in every view).
+		var tool: SurfaceTool = _tool(StringName("%s%d" % [CREST_GROUP, run_index]), &"hedge_fringe")
+		var f: Frame = run[&"f"]
+		var stations: Array[float] = run[&"stations"]
+		var points: Array[PackedVector3Array] = run[&"points"]
+		var bases: Array[PackedVector3Array] = run[&"bases"]
+		var count: int = HEDGE_PROFILE.size()
+		var crest_j: int = HEDGE_CREST_POINT if int(run[&"side"]) < 0 else count - 1 - HEDGE_CREST_POINT
+		var span: Vector2 = run[&"span"]
 		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-		rng.seed = absi(hash(Vector2i(roundi(a0), roundi(edge))))
-		var spots: Array[float] = []
-		var n: int = maxi(1, floori((a1 - a0) / spacing))
-		for k: int in n:
-			spots.append(a0 + (float(k) + 0.5 + rng.randf_range(-0.35, 0.35)) * (a1 - a0) / float(n))
-		for end_spot: float in [a0 + 8.0, a0 + 30.0, a1 - 30.0, a1 - 8.0]:
-			spots.append(end_spot)
-		for along: float in spots:
-			# On the rounded top edge, a little in from the face. A card faces mostly
-			# out from the hedge (a body on the ground looks up at the edge: a card
-			# facing up was seen edge-on, a flat sliver), lit as the hedge's top.
-			var at: Vector3 = f.at(along, HEDGE_HEIGHT - 12.0 + rng.randf_range(-8.0, 6.0),
-				edge - side * rng.randf_range(2.0, 10.0))
-			var half: float = rng.randf_range(20.0, 32.0)
-			var lean: Vector3 = (f.out * side * 0.75 + Vector3.UP * 0.65).normalized()
-			var facing: Vector3 = (f.out * side * 0.9 + Vector3.UP * 0.42 + f.dir * rng.randf_range(-0.5, 0.5)
-				+ Vector3.UP * rng.randf_range(-0.15, 0.15)).normalized()
-			var u0: Vector3 = facing.cross(Vector3.UP).normalized()
-			var v0: Vector3 = u0.cross(facing).normalized()
-			var roll: float = rng.randf() * TAU
-			var u: Vector3 = u0 * cos(roll) + v0 * sin(roll)
-			var v: Vector3 = facing.cross(u).normalized()
-			var shade: float = rng.randf_range(0.7, 0.86)
-			var corners: Array[Vector3] = [at - u * half - v * half, at + u * half - v * half,
-				at + u * half + v * half, at - u * half + v * half]
-			var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
-			for index: int in [0, 2, 1, 0, 3, 2]:
-				tool.set_color(Color(shade, shade, shade))
-				tool.set_normal(lean)
-				tool.set_uv(uvs[index])
-				tool.set_uv2(cut)
-				tool.add_vertex(corners[index])
-			fringe_cards += 1
+		rng.seed = absi(hash(Vector2i(roundi(stations[0]), roundi(float(run[&"seed"]) * 1000.0))))
+		# Along the top edge: a strip from `along`, its width a little more than the step.
+		var along: float = maxf(span.x, stations[0])
+		var stop: float = minf(span.y, stations[stations.size() - 1])
+		while along < stop - 20.0:
+			var width: float = step * HEDGE_CREST_OVERLAP * rng.randf_range(0.6, 1.4)
+			var b0: float = along
+			var b1: float = minf(along + width, stop)
+			var p0: Vector3 = _station_point(stations, points, b0, crest_j)
+			var p1: Vector3 = _station_point(stations, points, b1, crest_j)
+			var normal: Vector3 = _station_point(stations, bases, (b0 + b1) * 0.5, crest_j).normalized()
+			var out_flat: Vector3 = Vector3(normal.x, 0.0, normal.z).normalized()
+			var height: float = rng.randf_range(30.0, 50.0)
+			var tilt: float = rng.randf_range(0.3, 0.7)
+			var rise: Vector3 = (Vector3.UP + out_flat * tilt).normalized() * height
+			var shade: float = rng.randf_range(0.66, 0.82)
+			_crest_card(tool, [p0 - normal * HEDGE_CREST_SINK, p1 - normal * HEDGE_CREST_SINK],
+				[rise, rise * rng.randf_range(0.8, 1.2)], normal, b0, b1, shade, run[&"cut"])
+			along += step * rng.randf_range(0.7, 1.3)
+		# Up each vertical corner at both ends: from the foot band to the top edge.
+		for end: int in [0, stations.size() - 1]:
+			var end_out: Vector3 = -f.dir if end == 0 else f.dir
+			for j: int in [2, count - 3]:
+				var low: Vector3 = points[end][1] if j == 2 else points[end][count - 2]
+				var high: Vector3 = points[end][3] if j == 2 else points[end][count - 4]
+				var side_out: Vector3 = Vector3(bases[end][j].x, 0.0, bases[end][j].z).normalized()
+				var out: Vector3 = (end_out + side_out).normalized()
+				for k: int in 3:
+					var t0: float = (float(k) - 0.15) / 3.0
+					var t1: float = (float(k) + 1.15) / 3.0
+					var q0: Vector3 = low.lerp(high, clampf(t0, 0.0, 1.0)) - out * HEDGE_CREST_SINK
+					var q1: Vector3 = low.lerp(high, clampf(t1, 0.0, 1.0)) - out * HEDGE_CREST_SINK
+					var reach: Vector3 = (out + Vector3.UP * rng.randf_range(0.0, 0.3)).normalized() \
+						* rng.randf_range(30.0, 50.0)
+					_crest_card(tool, [q0, q1], [reach, reach * rng.randf_range(0.8, 1.2)], out,
+						q0.y, q1.y, rng.randf_range(0.6, 0.8), run[&"cut"])
+
+## A point (or normal) of a swept hedge at `along` on profile point `j`, as the
+## mesh draws it: straight between its two stations.
+static func _station_point(stations: Array[float], rows: Array[PackedVector3Array], along: float, j: int) -> Vector3:
+	var i: int = 0
+	while i < stations.size() - 2 and stations[i + 1] < along:
+		i += 1
+	var t: float = clampf(inverse_lerp(stations[i], stations[i + 1], along), 0.0, 1.0)
+	return rows[i][j].lerp(rows[i + 1][j], t)
+
+## One crest card: the base from `base[0]` to `base[1]`, each end raised by its
+## `rise`. Colour: r the shade, g across the card (0..1), a up it (0 at the
+## base); the shader cuts its mound and ragged top from those. UV in the hedge's
+## own texture scale (`u0`..`u1` along, the rise up).
+func _crest_card(tool: SurfaceTool, base: Array[Vector3], rise: Array[Vector3], normal: Vector3,
+		u0: float, u1: float, shade: float, cut: Vector2) -> void:
+	var corners: Array[Vector3] = [base[0], base[1], base[1] + rise[1], base[0] + rise[0]]
+	var uvs: Array[Vector2] = [Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, rise[1].length()),
+		Vector2(u0, rise[0].length())]
+	var across: Array[float] = [0.0, 1.0, 1.0, 0.0]
+	var up: Array[float] = [0.0, 0.0, 1.0, 1.0]
+	for index: int in [0, 2, 1, 0, 3, 2]:
+		tool.set_color(Color(shade, across[index], 0.5, up[index]))
+		tool.set_normal(normal)
+		tool.set_uv(uvs[index] * HEDGE_CREST_UV)
+		tool.set_uv2(cut)
+		tool.add_vertex(corners[index])
+	fringe_cards += 1
 
 ## The tall hedge right behind a garden fence (P3-7), and the tree belt beyond
 ## it. Along-low (beyond the lot's along-0 corner) it runs on across the other
@@ -1410,10 +1514,9 @@ func _place_fringe() -> void:
 func _garden_hedge(f: Frame) -> void:
 	var far_edge: float = PAVEMENT_WIDTH * 2.0 + ROAD_WIDTH
 	var from: float = -(far_edge + HEDGE_IN + HEDGE_DEPTH)
-	# Its foot's shadow strip stops at the timber fence's back (12 out). No
-	# fringe: seen from the yard its top edge is against the sky, where the cards
-	# read as evenly spaced pom-poms at every size and shade tried (PT21-5).
-	_hedge(f, &"fence", from, f.length, HEDGE_IN, HEDGE_IN + HEDGE_DEPTH, HEDGE_IN - 12.0, 0.0, 0)
+	# Its foot's shadow strip stops at the timber fence's back (12 out). Its
+	# crest on the yard side (PT22-5; PT21-5's round tufts read as pom-poms here).
+	_hedge(f, &"fence", from, f.length, HEDGE_IN, HEDGE_IN + HEDGE_DEPTH, HEDGE_IN - 12.0, 0.0, -1)
 	var along: float = from - BELT_STREET
 	while along < f.length - 450.0:
 		_tree(f, along, BELT_GARDEN + _rng.randf_range(0.0, 450.0), _rng.randf_range(380.0, 460.0),
@@ -1790,12 +1893,12 @@ func _material(group: StringName, key: StringName) -> Material:
 		var cards: ShaderMaterial = ShaderMaterial.new()
 		cards.shader = FRINGE
 		var body: StandardMaterial3D = _theme.exterior_materials.get(&"hedge_body", null)
-		var leaves: StandardMaterial3D = _theme.exterior_materials.get(&"leaves", null)
-		# The hedge's own green (the trees' leaf colour read paler than the hedge).
+		# The hedge's own green and leaves (PT22-5: the trees' round leaf spray
+		# read as separate pom-poms).
 		var green: Color = body.albedo_color if body != null else FALLBACK[&"hedge_body"]
 		cards.set_shader_parameter(&"albedo", green)
-		if leaves != null:
-			cards.set_shader_parameter(&"albedo_texture", leaves.albedo_texture)
+		if body != null and body.albedo_texture != null:
+			cards.set_shader_parameter(&"albedo_texture", body.albedo_texture)
 		_materials[id] = cards
 		return cards
 	var source: StandardMaterial3D = null

@@ -163,7 +163,7 @@ texture_filter = 5
 [sub_resource type="StandardMaterial3D" id="ext_hedge_body"]
 resource_name = "ext_hedge_body"
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.72, 0.82, 0.7, 1)
+albedo_color = Color(0.78, 0.89, 0.76, 1)
 albedo_texture = ExtResource("t_hedge_leaves")
 roughness = 1.0
 uv1_scale = Vector3(0.0067, 0.0067, 1)

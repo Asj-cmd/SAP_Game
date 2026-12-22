@@ -1370,7 +1370,12 @@ func _build_geometry() -> void:
 	var lawn_laid: bool = theme.exterior and not blockers.is_empty() \
 		and level.collision.bounds.size.x > 0.0
 	if lawn_laid:
+		var leaf_crest: bool = PlayerSettings.current().shows_small_props()
 		for part: Node3D in ExteriorBuilder.build(level, theme, lot_ground.end.y):
+			# PT22-5: the hedges' leafy crest is left out on Low, with the small decor.
+			if not leaf_crest and String(part.name).begins_with(ExteriorBuilder.CREST_NODE_PREFIX):
+				part.free()
+				continue
 			_geometry.add_child(part)
 
 	# Furniture (P3-3): drawn by FurnitureDresser from the level's props, never
