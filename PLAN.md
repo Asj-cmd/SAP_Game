@@ -2399,7 +2399,7 @@ with a note of what is done, rather than ticked early.
   preset; 1k images, mipmaps on, VRAM-compressed as the existing ones import. Picture: a sample board (each
   material on a sphere and on a 1 m tile, same light, same camera), plus the kitchen and the street.
 
-- [ ] **PT24-3 Re-texture every model.** Go through every imported model and the code-built pieces.
+- [x] **PT24-3 Re-texture every model.** *(Done 2026-12-23: `godot/art/materials/model_materials.cfg` maps 70 placed models (single-finish ones to library materials, mixed atlases kept as graded copies), applied by `MaterialLibrary.for_model` where models load; before/after in `autobuild/slice/pt24/PT24-3/`. See PROGRESS.md.)* Go through every imported model and the code-built pieces.
   - Swap each model's own textures for library materials where the shape allows it.
   - Where a model needs its own texture (books, the computer screen, pictures), keep it, but colour-grade it
     to the palette and remove baked-in shadows and grime.
