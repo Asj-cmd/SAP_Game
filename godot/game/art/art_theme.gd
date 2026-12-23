@@ -1072,7 +1072,29 @@ func prop_instance(path: String) -> Node3D:
 	if made == null:
 		return null
 	dress(made, prop)
+	apply_library(made, path)
 	return made
+
+## PT24-3: after `dress`, every surface under `root` that the model map
+## (`MaterialLibrary.for_model`) names for `model_path` wears the library
+## material, or its graded own texture when kept. A surface the theme maps by
+## its source name (`by_source_name`, e.g. the fridge's atlas) keeps the
+## theme's. Surface overrides only: the imported mesh is never changed.
+func apply_library(root: Node, model_path: String) -> void:
+	var mesh_view: MeshInstance3D = root as MeshInstance3D
+	if mesh_view != null and mesh_view.mesh != null:
+		for surface: int in mesh_view.mesh.get_surface_count():
+			var own: Material = mesh_view.mesh.surface_get_material(surface)
+			if own == null or by_source_name.has(own.resource_name):
+				continue
+			var swap: Material = MaterialLibrary.for_model(model_path, own)
+			if swap == null:
+				continue
+			if swap is BaseMaterial3D:
+				_note_normal_map(swap as BaseMaterial3D)
+			mesh_view.set_surface_override_material(surface, swap)
+	for child: Node in root.get_children():
+		apply_library(child, model_path)
 
 ## Puts the D3 (c) wristband on a shaped figure: a short ring on the left
 ## forearm just above the wrist joint, riding the `lowerarm_l` bone so it follows

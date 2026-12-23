@@ -409,6 +409,9 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.visibility_range_end = range_end
 	theme.dress(view, theme.prop)
+	# PT24-3: the leaves in their library / graded materials (model_materials.cfg);
+	# an inside leaf's plain white paint has no texture to swim as it swings.
+	theme.apply_library(view, FRONT_MODEL if front else LEAF_MODEL)
 	if glazed and _pane != null:
 		# After dressing: the pane keeps its own glass, and casts nothing.
 		var pane: MeshInstance3D = MeshInstance3D.new()
@@ -974,7 +977,10 @@ static func _merged(parts: Array, glass_material: Material) -> ArrayMesh:
 			if not tools.has(glass):
 				var tool: SurfaceTool = SurfaceTool.new()
 				tools[glass] = tool
-				materials[glass] = glass_material if glass and glass_material != null else material
+				# PT24-3: the frame's own dark finish -> the library's (model_materials.cfg).
+				var library: Material = MaterialLibrary.for_model(SLIDE_PANEL_MODEL, material)
+				materials[glass] = glass_material if glass and glass_material != null \
+					else (library if library != null else material)
 			(tools[glass] as SurfaceTool).append_from(mesh, s, place)
 	var merged: ArrayMesh = ArrayMesh.new()
 	for glass: bool in [false, true]:

@@ -866,11 +866,17 @@ static func single_pieces(path: String, place: Transform3D, paint: Color = Color
 	for piece: Array in ModelLod.pieces(path):
 		var view: MeshInstance3D = MeshInstance3D.new()
 		view.mesh = piece[0]
-		if paint.r >= 0.0:
-			for s: int in view.mesh.get_surface_count():
-				var source: BaseMaterial3D = view.mesh.surface_get_material(s) as BaseMaterial3D
-				if source != null and source.resource_name == PAINT_SURFACE:
-					view.set_surface_override_material(s, paint_material(source, paint, false))
+		for s: int in view.mesh.get_surface_count():
+			var source: BaseMaterial3D = view.mesh.surface_get_material(s) as BaseMaterial3D
+			# PT24-3: the library / graded material the model map names (painted over below).
+			# A repainted surface keeps its source: the paint shader reads its mask from it.
+			var painted: bool = paint.r >= 0.0 and source != null and source.resource_name == PAINT_SURFACE
+			var library: BaseMaterial3D = null if painted else MaterialLibrary.for_model(path, source) as BaseMaterial3D
+			if library != null:
+				source = library
+				view.set_surface_override_material(s, library)
+			if paint.r >= 0.0 and source != null and source.resource_name == PAINT_SURFACE:
+				view.set_surface_override_material(s, paint_material(source, paint, false))
 		view.transform = place * (piece[1] as Transform3D)
 		view.layers = WorldBackdrop.OUTDOOR_LAYER
 		# Coarser LODs sooner, and not drawn past the range: the other street's
@@ -1728,7 +1734,10 @@ func _append_textured(group: StringName, path: String, place: Transform3D, max_t
 		for s: int in mesh.get_surface_count():
 			var key: StringName = StringName("model_%s_%d_%d" % [path.get_file().get_basename(), p, s])
 			if not _materials.has(key):
-				_materials[key] = mesh.surface_get_material(s)
+				# PT24-3: the library / graded material the model map names, else its own.
+				var own: Material = mesh.surface_get_material(s)
+				var library: Material = MaterialLibrary.for_model(path, own)
+				_materials[key] = library if library != null else own
 			var arrays: Array = mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null \

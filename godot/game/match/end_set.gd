@@ -1759,7 +1759,9 @@ func _kenney(file: String, size: Vector3, at: Transform3D,
 			# PT19-2: an imported model keeps its own (textured) materials.
 			key = StringName("tex_%s_%d" % [file.get_file(), surface])
 			if not _materials.has(key):
-				_materials[key] = material
+				# PT24-3: the library / graded material the model map names, else its own.
+				var library: Material = MaterialLibrary.for_model("res://art/props/%s.glb" % file, material)
+				_materials[key] = library if library != null else material
 		_append_stretched(key, mesh.surface_get_arrays(surface), stretch, at)
 	return true
 

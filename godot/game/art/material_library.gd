@@ -129,6 +129,69 @@ static func material(name: StringName, world: bool = false) -> StandardMaterial3
 static func is_library(material: Material) -> bool:
 	return material != null and material.resource_path.begins_with(DIR)
 
+## PT24-3: the model map, `model_materials.cfg`: per imported model (its
+## `res://art/props/...glb` path), source material name -> library material, and
+## the `kept` surfaces that keep their own texture (worn as its graded copy).
+const MODEL_MAP: String = DIR + "model_materials.cfg"
+
+static var _map: ConfigFile = null
+static var _for_model: Dictionary[String, Material] = {}
+static var _kept: Dictionary[String, PackedStringArray] = {}
+
+static func model_map() -> ConfigFile:
+	if _map == null:
+		_map = ConfigFile.new()
+		if _map.load(MODEL_MAP) != OK:
+			push_warning("material library: %s is missing, models keep their own materials" % MODEL_MAP)
+	return _map
+
+## The source material names `model_path` keeps (its `kept` list, before the ":").
+static func kept_names(model_path: String) -> PackedStringArray:
+	if _kept.has(model_path):
+		return _kept[model_path]
+	var names: PackedStringArray = PackedStringArray()
+	for line: String in model_map().get_value(model_path, "kept", []):
+		names.append(line.get_slice(":", 0).strip_edges())
+	_kept[model_path] = names
+	return names
+
+## What a model's surface wears instead of `source` (its own material): the
+## library material the map names for it (a big one in its `_world` variant),
+## or for a kept textured surface a copy of `source` on its graded texture.
+## Null when the map changes nothing (not named, kept untextured, or no graded
+## copy): the caller keeps what it had. Cached: never edit the result.
+static func for_model(model_path: String, source: Material) -> Material:
+	if source == null or model_path == "":
+		return null
+	var name: String = source.resource_name
+	var key: String = model_path + "|" + name
+	if _for_model.has(key):
+		return _for_model[key]
+	var out: Material = null
+	var map: ConfigFile = model_map()
+	if name != "kept" and name != "hero" and map.has_section_key(model_path, name):
+		var lib: StringName = StringName(String(map.get_value(model_path, name)))
+		out = material(lib, has_world(lib))
+		if out == null:
+			push_warning("material library: %s names unknown material %s" % [model_path, lib])
+	elif kept_names(model_path).has(name):
+		out = graded(source)
+	_for_model[key] = out
+	return out
+
+## `source` on its graded texture (`<texture>_graded.png`), or null without one.
+static func graded(source: Material) -> Material:
+	var own: BaseMaterial3D = source as BaseMaterial3D
+	if own == null or own.albedo_texture == null or own.albedo_texture.resource_path == "":
+		return null
+	var at: String = own.albedo_texture.resource_path.get_basename() + "_graded.png"
+	if not ResourceLoader.exists(at):
+		return null
+	var made: BaseMaterial3D = own.duplicate() as BaseMaterial3D
+	made.albedo_texture = load(at) as Texture2D
+	made.resource_name = own.resource_name
+	return made
+
 ## The material as the table describes it (the tool saves these).
 static func build(name: StringName, world: bool = false) -> StandardMaterial3D:
 	var spec: Dictionary = SPECS[name]
