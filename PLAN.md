@@ -2250,7 +2250,7 @@ unused. The characters stay as they are.
   duplicate rule, the PT19-3 doorway zones and the PT20-1 swing areas. Pictures: both kitchens from the same
   camera spots (PT18-8's), and one close-up of the island and the fridge.
 
-- [ ] **PT22-9 Credits, audit, speed.** Add to CREDITS.md and the in-game credits (CC BY 4.0):
+- [x] **PT22-9 Credits, audit, speed.** *(Done 2026-12-22: both credits in CREDITS.md, `content/credits.md` (the in-game screen) and ASSETS.md, marked modified (split into single shoes); the doors, kitchen set and fridge credits now say modified too. Clip audit in three runs: props 0, doors/gaps/panels/lineup 0, ending 0; the same 23 old bundle and body lines as PT21-10 are listed for the user. Low within 0.2 ms of PT21-10 on every view. See PROGRESS.md.)* Add to CREDITS.md and the in-game credits (CC BY 4.0):
   1. "Lace Up Ankle Boots (Retopologized)" by billionlioe -
   https://sketchfab.com/3d-models/lace-up-ankle-boots-retopologized-a1e79294805a475695ec08abb626f12f
   2. "house slippers" by headless_christ -

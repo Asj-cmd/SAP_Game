@@ -2,6 +2,70 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-22 — PT22-9 Credits, audit, speed (done)
+- **Credits** (`CREDITS.md` "Models under CC BY 4.0", in the existing format, after Sliding Door):
+  - "Lace Up Ankle Boots (Retopologized)" by billionlioe, modified: only the clean pair used, split into single boots.
+  - "house slippers" by headless_christ, modified: split into single slippers.
+  - Three earlier credits now say modified too, for PT22-6/7/8's changes: Interior Wood Doors Pack 1 (mirrored for paired leaves; a glass pane cut into the back and side doors), Kitchen Modern Set (recoloured) and the fridge (recoloured, handles darkened).
+  - Poly Haven's Wooden Table 02 now reads "(the kitchen table)", no longer "a sample".
+  - `godot/content/credits.md`, the file `main_menu.gd` `CREDITS_PATH` loads for the in-game screen, was copied from CREDITS.md with node and is byte-identical (checked).
+  - ASSETS.md: the two shoe rows read "(credited: CREDITS.md, as modified)". PT22-8 had already logged the table and the generated tile (CC0 / our own), and nothing marked "credit: PT…" is left.
+- **Clip audit**, three runs (each under 10 minutes):
+  - `--only=props`: **0** (8 same-model pairs, all allowed sets; 512 s).
+  - `--only=doors,gaps,panels,bundles,bodies,lineup`: doors 0, gaps 0 (30 doorways, 64 stops; the largest gap is 0.40 cm, at the front doors), panels 0 (4 panels at 2 doorways), lineup 0; **bundles 12, bodies 11** (384 s).
+  - `--only=ending`: 4v4 0 (128 samples), 2v2 0 (68 samples) (423 s).
+- **Left for the user:** the same 23 old lines as PT21-10, line for line. Nothing new from PT22-1..8, so nothing was fixed and no allowance was added.
+  - **Bodies 11:**
+    - dad crouch_idle at House A (2090, 1431), 5.3 cm into a blocker.
+    - dad and mom emote_shrug at (5190, 2290), 6.0 and 3.2 cm.
+    - Eight head-room lines: mom crouch-walking on the tall tops at (420-540, 910, 1300-1340), 12.9 cm into the 90 ceiling.
+  - **Bundles 12:**
+    - Six falling past a landing's edge down a stairwell (23.9 cm).
+    - Two under an upstairs door head (11.1 cm).
+    - Three down House B's outside wall from an upstairs window (28.2 / 48.0 / 31.6 cm).
+    - One thrown from House B's upper floor at (5488, 2361), landing at (4870, 446, 2979) (30.0 cm).
+- **FPS** (`render_stats.mjs --args="--quality=low|high"`; windowed, GT 730M, 3v3 default, 120 timed frames, median; ms / GPU ms / draws / triangles). Low was run twice (the second run on three views), High once:
+
+  | View | Preset | PT21-10 | Now |
+  |---|---|---|---|
+  | approach_from_south | Low | 7.7 / 4.9 / 188 / 126k | 8.0, 7.9 / 4.9 / 195 / 125.5k |
+  | room_a_gf_kitchen | Low | 8.7, 9.0 / 5.9 / 178 / 106k | 8.8, 8.9 / 5.9 / 189 / 105.2k |
+  | room_a_up_bedroom | Low | 8.5 / 5.7 / 183 / 109k | 8.6 / 5.7 / 194 / 108.0k |
+  | room_b_gf_kitchen | Low | 8.8 / 6.0 / 177 / 109k | 8.9 / 5.9 / 188 / 107.6k |
+  | ext_street_along | Low | 8.3 / 5.5 / 210 / 145k | 8.6, 8.4 / 5.6 / 218 / 146.4k |
+  | approach_from_south | High | 9.9 / 7.0 / 346 / 224k | 10.0 / 7.1 / 360 / 225.6k |
+  | room_a_gf_kitchen | High | 12.1 / 9.3 / 307 / 181k | 12.1 / 9.3 / 329 / 182.4k |
+  | room_a_up_bedroom | High | 11.5 / 8.7 / 314 / 186k | 11.5 / 8.7 / 335 / 187.3k |
+  | room_b_gf_kitchen | High | 12.1 / 9.3 / 306 / 187k | 12.4 / 9.4 / 326 / 187.9k |
+  | ext_street_along | High | 10.7 / 7.9 / 317 / 223k | 10.8 / 8.0 / 336 / 226.5k |
+
+  - **Low did not drop** by the brief's rule (within 0.2 ms counts as not dropped; REVIEW in DECISIONS).
+  - The first Low run read approach and street 0.3 ms slower. The rerun was 7.9 / 8.4, +0.2 / +0.1.
+  - Low GPU time is unchanged and Low triangles are slightly down. Draws are up 7-11 a view since PT21-10 (not traced). So no Low cut, LOD or material change.
+  - At High both kitchens are still over the 9 ms GPU budget (9.3 / 9.4), as since PT18-8; that budget isn't gated.
+- **"Still low-poly" list**, updated here and in `godot/PLAYTEST.md` (now dated PT22-9):
+  - **Off the list:** the hedges (a leafy mesh with a leafy crest, PT22-5), the box shoes (real boots and slippers, PT22-1), the kitchen's plaid table (Poly Haven wooden table, PT22-8) and the title screen's Kenney car (PT22-4).
+  - The back and kitchen side doors are half-glazed hinged pairs cut from the inside door model (PT22-7). Sliding glass panels remain only on the study windows.
+  - **Kitchen:** the units and island are code-built boxes in the set's look: charcoal doors, white stone top, brushed bars, the island's oak end (PT22-8). The set's own basin and hob sit in them.
+  - **Every room:** the picture frames, clock, trophy shelf and certificate (code-built), the ceiling lights (flat discs), and the rugs (drawn flat with CC0 fabric).
+  - **Cash rooms:** the vault rugs.
+  - **Laundry:** the pen's bars and the worktop.
+  - **Bedroom and back hall:** the bed's plinth and the TV's foot.
+  - **Yards:** House A's shed, and House B's barbecue, outhouse and planter.
+  - **Study balcony:** the slab, brackets, railing and kerb.
+  - **Street:** the street sign (Kenney); the hydrant and lamp posts (code-built).
+  - **Garden trees:** the low-poly trees and the thin maple.
+  - **Ending:** the Kenney sofa, teddy, box, dustbin, lounge chair, armchairs, plants and gold tub; the noodle cups and sign (primitives); the pool (code-built).
+  - **Not placed:** the hose reel.
+- **Verify** (full, once): **healthy** at the first run.
+  - Every suite at its count (match_level 161, match_status 1220). carry_pose 90 crashed at exit once; verify's own rerun passed.
+  - Symmetry 191/191.
+  - The bot match is identical to PT22-8's: 3v3 team_b, 43 captures in 401 s, stall 30 s; 1v1 stall 13 s, no winner (a note).
+  - Tick budget: 1v1 0, 3v3 1 of 600 (p99 31.8 ms), 4v4 13 (not gated).
+  - Network all ok: net_smoke 1504 ticks agree, 1468 at 3 % loss.
+  - Render: approach 360 / 225,555; cam_railing_backed 407 / 278,456 (limit 280,000); room_b_gf_kitchen 326 / 187,887.
+- **Left:** the 23 old audit lines above (the user's call). **PLAN.md has no open task left**: every line is ticked, `[B]` or `[-]`. No frames (the brief). Log: DECISIONS (two PT22-9 rows, one REVIEW). BRIEF: the PT22-9 section removed.
+
 ## 2026-12-22 — PT22-8 Kitchen colour pass (done)
 - **The scheme is theme data** (`default_theme.tres`; one set of materials for both houses), with the code-built units reading it (`furniture_dresser.gd` `_kitchen_unit`). Logged REVIEW in DECISIONS.md.
   - Fronts `kitchen_door` charcoal (0.20, 0.21, 0.22), roughness 0.7. The plinth a shade darker.
