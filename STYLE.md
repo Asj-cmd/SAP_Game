@@ -256,6 +256,9 @@ man 3,987, woman 3,027.
 
 ## 3. The house
 
+> 3D assets follow [`LOOK.md`](LOOK.md) (PT24-1); where they disagree, LOOK.md wins for 3D assets. Its
+> L5 texture density (512 px/m props, 256 px/m big surfaces) replaces §3.3's "about 2 texels per unit".
+
 ### 3.1 Scale: built to the thresholds, about a third larger than life
 
 The house is sized for the camera (`WORLD_AUTHORING` §10): rooms 1000 square, 320 clear under
@@ -535,6 +538,9 @@ Smaller and consistent beats larger and patchy (DECISIONS working agreements): a
 not polished yet stays plain and tidy rather than half-dressed.
 
 ## Budgets (P1-1)
+
+> 3D assets follow [`LOOK.md`](LOOK.md) (PT24-1); where they disagree, LOOK.md wins for 3D assets. The
+> per-asset budgets below are copied there as rule L7.
 
 **Machine:** the dev laptop's GeForce GT 730M (Kepler, 64-bit DDR3), OpenGL 3.3 driver
 425.91, Godot 4.7.1 **Compatibility** renderer (D1, D6), window 1600×900. If the game holds

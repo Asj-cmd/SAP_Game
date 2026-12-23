@@ -5,61 +5,6 @@ Written by the planner from a quick read. If a fact here is wrong, the code and 
 <!-- Planner 2026-12-23: the top PROGRESS entry is PT23-2 (not a PT24 task), so no REDO step.
 Briefed PT24-1, PT24-2, PT24-3. -->
 
-## PT24-1 — Look Bible
-
-**Approach**
-1. Read `STYLE.md` §3.3 (palette, saturation rule) and "Budgets (P1-1)", and the family colours in
-   `godot/art/theme/default_theme.tres` (`family_palettes`, `family_roof_colours`).
-2. Write `LOOK.md` at the repository root, one page, rules numbered `L1`..`L8` (PT24-4 cites them by
-   number). Each rule: one sentence of intent, then the testable figure.
-3. Add the two links in `STYLE.md`: a line at the top of "## 3. The house" and one at the
-   top of "## Budgets (P1-1)": "3D assets follow `LOOK.md`; where they disagree, LOOK.md wins for 3D assets."
-4. Make the swatch sheet with a scratch node script in `autobuild/logs/` (gitignored; Node's `zlib` writes
-   a PNG, as `make_icon.mjs`/`png_squeeze.mjs` already do): one 160x160 block per palette colour, in
-   LOOK.md's table order, family colours last behind a 16 px gap. No text in the image; name the blocks
-   in order in PROGRESS.md.
-5. Open the sheet with Read, describe it in PROGRESS.md, run the full verify once, commit.
-
-**Already decided**
-- Rules: L1 believable not photoreal (real proportions, simplified detail); L2 one wear level, lived-in but
-  tidy, no grime/stains/rust on textures; L3 soft edges: a bevel or rounded corner of at least 0.5 cm
-  (0.5 units) on any corner a player can see, or smooth shading across it; L4 palette (below); L5 density:
-  props 512 px/m, allowed 256-768; big surfaces 256 px/m, allowed 128-384; big = walls, floors, ceilings,
-  worktops, fences, paving, roofs, lawn, garden soil; L6 no lighting, AO or shadow painted into textures;
-  L7 triangle and material budgets copied from STYLE "Budgets" (prop 2k typical, 6k hero, at most 2
-  materials; cash 500; figures 6k); L8 not floating: rests within 0.5 cm of what it stands on or hangs from.
-  L2 and L6 are judged by eye (say so: PT24-4 does not test them).
-- Saturation: HSL saturation at most 0.35 for every palette colour except the family colours and cash
-  (this is STYLE's "about 35 per cent", made exact).
-- Palette (sRGB hex; check each against the 0.35 rule and nudge it if over, noting the change):
-  warm white `#E6DFD2`, wall paint `#DBD4C4` (STYLE's wall), oak `#8C6645` (STYLE's oak floor), light
-  oak `#B08F6A`, walnut `#5C4232`, charcoal `#3A3A3C`, brushed steel `#9A9C9E` (metallic), sage `#A3AD9A`
-  (a grey sage, clearly paler and greyer than family A's green), and accents dusty blue `#8494A2`, ochre
-  `#B49F78`, dusty rose `#B39A94`, slate `#5E6670`. Family colours listed with their theme values,
-  marked "family items only".
-- Precedence: LOOK.md wins for 3D assets (materials, density, edges, budgets); STYLE.md keeps the
-  figures, motion, lighting, thresholds and UI. STYLE §3.3's "2 texels per unit" is replaced by L5 for
-  3D assets: say so in the STYLE link line.
-- Log in DECISIONS.md as REVIEW: the palette hex values and the density figures.
-
-**Files likely touched**
-- `LOOK.md` (new), `STYLE.md`, `DECISIONS.md`, `PROGRESS.md`
-- `autobuild/slice/pt24/PT24-1/palette_swatches.png` (new), `autobuild/logs/swatches_pt24_1.mjs` (new, scratch)
-
-**Done means**
-- LOOK.md fits on one page (about 60 lines), every rule numbered and with a figure where testable.
-- Both STYLE.md links present. Full `node autobuild/verify.mjs` once at the end, healthy.
-- **Capture set (one):** the swatch sheet only. It must show every palette colour as a flat block, in
-  table order, family colours set apart at the end; colours visibly one family (no colour jumps out
-  except the family ones). At most two redo rounds. Final picture:
-  `autobuild/slice/pt24/PT24-1/palette_swatches.png`, path listed in PROGRESS.md.
-
-**Do NOT**
-- Write game code, change materials or the theme (PT24-2 does that).
-- Shoot game frames or sweeps; the sheet is made from hex values.
-- Copy a palette or rule set from another game's art bible.
-- Change the family colours or the cash green.
-
 ## PT24-2 — Material library
 
 **Approach**

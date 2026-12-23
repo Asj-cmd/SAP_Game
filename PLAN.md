@@ -2353,7 +2353,7 @@ and a credit line as the earlier textures have. Files that go out of use stay in
 deleted). Art never carries collision (DECISIONS). PT24-3 is big: it may take several sessions, left `[~]`
 with a note of what is done, rather than ticked early.
 
-- [ ] **PT24-1 Look Bible.** Write LOOK.md, one page of rules every 3D asset must follow:
+- [x] **PT24-1 Look Bible.** *(Done 2026-12-23: `LOOK.md` rules L1-L8, palette and density figures; STYLE.md links; swatch sheet `autobuild/slice/pt24/PT24-1/palette_swatches.png`. See PROGRESS.md.)* Write LOOK.md, one page of rules every 3D asset must follow:
   - "believable, not photoreal": real proportions and materials, tidy and simplified;
   - one wear level: lived-in but tidy (no grime, no dirty textures);
   - soft rounded edges on everything;
