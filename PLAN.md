@@ -2221,7 +2221,7 @@ unused. The characters stay as they are.
   Check the guest sees the same doors. Pictures: the back door and the kitchen side door shut, half open and
   open, from inside and outside, in both houses, and every room where a sliding door was removed or kept.
 
-- [ ] **PT22-8 Kitchen colour pass.** The kitchen's colours fight each other. Use one scheme:
+- [x] **PT22-8 Kitchen colour pass.** *(Done 2026-12-22: the scheme is theme data (charcoal fronts, a darker plinth, `kitchen_handle` brushed bars, white stone `worktop`, an oak top on the island's east unit `kitchen_drawers_oak`), a generated pale grey 80 cm tile with a normal map (`tools/make_floor_tile.gd`), `fridge_steel` with its handles split into the darker `steel`, smooth warm white kitchen walls, oatmeal hessian rugs `rug/6`, Poly Haven `wooden_table_02` scaled evenly in plan (200 x 124.5) and fitted in height to the 120 top. Props audit 0. Two redo rounds (walls, fridge handles). 6 frames in `autobuild/slice/pt22/PT22-8/`. See PROGRESS.md.)* The kitchen's colours fight each other. Use one scheme:
   - charcoal-grey cabinet doors with brushed steel handles;
   - white stone worktops, with the island in the same finish and an oak top on its seating end;
   - pale grey large-format floor tiles instead of the terracotta ones;

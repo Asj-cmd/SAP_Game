@@ -2,6 +2,51 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-22 — PT22-8 Kitchen colour pass (done)
+- **The scheme is theme data** (`default_theme.tres`; one set of materials for both houses), with the code-built units reading it (`furniture_dresser.gd` `_kitchen_unit`). Logged REVIEW in DECISIONS.md.
+  - Fronts `kitchen_door` charcoal (0.20, 0.21, 0.22), roughness 0.7. The plinth a shade darker.
+  - Bars: a new `kitchen_handle`, brushed steel (0.70 grey, metallic 0.85, roughness 0.35). The shared `steel` is unchanged for every other prop.
+  - `worktop`: white stone (0.92, 0.91, 0.89), roughness 0.35, on the faint `ceiling_grain`. There is no veined stone texture on disk; the granite is no longer used here.
+  - Island: its east unit (toward the table) is a new id `kitchen_drawers_oak`, with drawers under an oak top (the theme's `wood`). Same box and same blocker. The rebuild plus bake changed only 6 model ids in `house.tres`.
+- **Floor:** a generated pale grey large tile. `godot/tools/make_floor_tile.gd` (new; noise only, fixed seeds) writes `godot/art/textures/kitchen_tile/kitchen_tile_diff.png` and `kitchen_tile_nor.png` (1024 px, seamless, VRAM-compressed with mipmaps).
+  - Layout: 2 x 2 tiles of 80 cm (a 60 cm tile at the house's 1.3x scale), 0.45 cm darker grout, a small bevel in the normal map.
+  - The kitchen is the only room using `floor_tile`. `ArtTheme.set_normal_maps` now switches floor normal maps too, so Low drops it.
+  - `interior_tiles` is unused now and left in place (ASSETS.md).
+- **Fridge:**
+  - Its `fridge_atlas` material maps to a new `fridge_steel`: its own atlas maps, tint 0.76, metallic 0.7, roughness 0.4, double-sided like the source.
+  - `FurnitureDresser._fridge_handles` splits the two bar handles into their own surface in the darker `steel`. They are the triangles in front of z 27 model units: 296 + 296 triangles at z 27.4-31, with the door faces ending at 25.6.
+  - The atlas shares the handles' cell with the dispenser and fittings, so a texture edit could not darken them alone. The fridge loses its own LODs (about 1,600 triangles).
+- **Walls:** `walls[&"kitchen"]` = `wall_plaster_kitchen`, a smooth warm white (`ceiling_grain`, albedo (1.08, 1.01, 0.90)). It is not the house's mottled plaster: see the redos.
+- **Rugs:** both kitchen rugs are the new `rug/6`: an oatmeal field, a linen border, the hessian fabric. rug/1 and rug/2 also lie upstairs, so they stay as they were. The vault rugs are untouched.
+- **Table:** Poly Haven `wooden_table_02` (CC0; fetched with fetch_polyhaven and imported with `--units=m --keep-textures`): 196 triangles, 113.4 x 80.0 x 70.6 cm, 1k colour and normal maps.
+  - **Brief deviation:** it is scaled by ONE factor in plan, 1.764, giving 200 x 124.5 in the 200 x 140 box. Only its height is fitted, to the 120 top (new theme list `furniture_keep_plan`).
+  - A fully uniform scale would have drawn it 170 x 106: 15-17 cm inside its blocker all round, with the chairs 20 cm off it.
+  - The box and the four `dining_chair_02` are unchanged. `dining_table.glb` (with the cloth) is unused and left in place.
+- **Audit:** `node autobuild/clip_audit.mjs --only=props`: **CLIP_AUDIT total=0 props=0** (521 s). 8 same-model pairs, all allowed sets (`kitchen_drawers_oak` was added to `COPY_SETS`).
+- **Frames** (1600x900, High, clean; `node autobuild/logs/shoot_pt22_8.mjs`; B from the mirrored spot). The first set showed tan walls and an all-pale fridge. Redo 1 (smooth walls, handle split) read grey. Redo 2 (warmer walls) is final. All in `autobuild/slice/pt22/PT22-8/`:
+  - `kitchen_room_a.png`, `kitchen_room_b.png` (PT18-8's room view, from the SW corner high):
+    - Charcoal-slate units along the north wall and the east run, with thin light steel bars, under bright white tops.
+    - The island in the middle: white top on its west half, a warm oak block on its east half.
+    - Pale grey large square tiles with thin grout over the whole floor; no terracotta.
+    - A steel-grey french-door fridge with two dark vertical handles in the far corner.
+    - Smooth cream-white walls. An oatmeal rug with a pale border in the middle of the floor.
+    - The plain orange-brown wooden table with a fruit bowl and four dark chairs by the side door. No cloth.
+  - `kitchen_back_a.png`, `kitchen_back_b.png` (from the SE corner, opposite diagonal):
+    - The wooden table up close: plank top, square legs, four chairs.
+    - Behind it the oatmeal rug, the island with its oak end facing the table, the white-topped L of units, the fridge in the far corner and the hall's dark double door.
+    - Cream walls. On B, a sunlit patch on the tiles by the side door.
+  - `island_fridge_a.png`, `island_fridge_b.png` (close-up):
+    - The island fills the left: charcoal drawer fronts with long brushed bars, the oak top with its grain, a potted plant, the white stone top beside it.
+    - The fridge behind: steel grey with darker vertical handles and the dispenser.
+    - The hob and sink set in the white worktop.
+- **Verify** (full, once): 2 problems, both known flakes; each passed on its rerun alone.
+  - carry_pose_test: 90 passed, 0 failed, but crashed at exit (also on verify's own retry). Rerun alone: exit 0, 90 passed.
+  - 3v3 tick budget: 6 of 600 (p99 33.7 ms). Rerun alone (`run_tool perf_probe --team-size=3`): 5 of 600, p99 32.5 ms, at the limit.
+  - The sim is untouched: the bot matches are identical to PT22-7's (3v3 team_b, 43 captures, 401 s, stall 30; 1v1 stall 13, no winner, a note).
+  - Everything else passed: every suite at its count, symmetry 191/191, tick 1v1 0, network all ok (net_smoke 1510 ticks agree, 1475 at 3 % loss).
+  - Render (High): room_b_gf_kitchen 326 draws / 187,887 triangles (was 321 / 188,739; limits 371 / 218,000). approach 360 / 225,555. cam_railing_backed 407 / 278,456 (limit 280,000; was 279,308).
+- **Left:** nothing for PT22-8. PT22-9 logs the table and the tile in its asset pass (ASSETS.md rows already written here).
+
 ## 2026-12-22 — PT22-7 Real outside doors that open as you come (done)
 - **Measured first** (scratch probe, deleted): which slider panels parked over what. The new audit section reads the same numbers.
   - **Landing B's door (U5) parked both panels over stair B's well.** Its low strip at x 630-760 (house A world) lies over a well with no floor at x <= 660, z 1740-2380 (house B mirrored). This is the "panels over the staircase". The old rule looked only at blockers and props, and a well has neither.
