@@ -2197,7 +2197,7 @@ unused. The characters stay as they are.
   both sides) and ends at zero findings. Pictures: each kind of door from both sides, shut, with close-ups
   at a jamb, the head and the meeting edge, in both houses.
 
-- [ ] **PT22-7 Real outside doors that open as you come.** The back door and the kitchen side door get real
+- [x] **PT22-7 Real outside doors that open as you come.** The back door and the kitchen side door get real
   half-glazed hinged doors that swing INTO the room by themselves when anyone is within about 1.5 m, then
   close again after, like the inside doors (door_swinger).
   - Presentation only, no collision, the opening always passable, and the light patch fades with the

@@ -2,7 +2,70 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
-**2026-12-22 — PT22-7 unfinished (usage wrap-up before any change):** nothing built yet. Only read the brief and `door_swinger.gd`. The outer doorways are G4 (`build_house.gd:1052`), G5 (`:1055`) and U5 (`:1130`). Start from BRIEF step 2.
+## 2026-12-22 — PT22-7 Real outside doors that open as you come (done)
+- **Measured first** (scratch probe, deleted): which slider panels parked over what. The new audit section reads the same numbers.
+  - **Landing B's door (U5) parked both panels over stair B's well.** Its low strip at x 630-760 (house A world) lies over a well with no floor at x <= 660, z 1740-2380 (house B mirrored). This is the "panels over the staircase". The old rule looked only at blockers and props, and a well has neither.
+  - No panel lay on another opening.
+  - The rest already went to frame only, or kept clear wall:
+    - G2 (front hall window) and G6 (back hall window): frame only, with a stair or furniture on both sides.
+    - U4 (study window): both strips clear.
+    - G4 and G5: one free side each, so both panels stacked on it.
+- **Brief deviation: a PAIR of leaves, not one.** The back door G5 and the kitchen side door G4 are 240 x 240 openings, the same as the inside double doors.
+  - One leaf would be a 240 cm square, sweeping 240 cm into the room, past the 125 cm doorway clear zone. At G5, stair B and the TV stand are inside that reach.
+  - So each door is two half-glazed leaves. They open a quarter turn INTO the house only and stand square inside the clear zone, like the front door. build_house keeps that zone clear, and match_level_test (a) now checks these doors too.
+  - Logged REVIEW in DECISIONS.md. Undo: `LevelDef.doorway_hinged` returns false.
+- **Built** (`door_swinger.gd`, `level_def.gd`, `shell_builder.gd`; drawn only, no collision, sim untouched, no rebake):
+  - **The glazed leaf** (`_glazed_parts`) is the interior leaf with the upper half of both slab faces cut away round a single pane of the sliding doors' glass.
+    - The glass runs from just above the lever (model y 114) to y 188.5, inside stiles about 14 cm wide drawn.
+    - The new faces reuse the removed quads' UVs, normals and tangents, and the hole is lined through the slab.
+    - The hinge knuckles are dropped: they stood 1.2 model units past the slab and left 2.0-2.1 cm of daylight at each jamb, caught by the gaps audit on the first run.
+    - At most 276 triangles a leaf. The wood casts shadows and the pane does not, so sun falls through the panes onto the floor.
+  - **Movement:** same reach (180), springs and close timing as the inside doors. Each leaf turns about the face it opens toward (PT22-6's `pivot_for`), so its hinge edge never enters the reveal.
+  - **Light patch:** the patch inside each new door follows its leaves (`ShellBuilder._swinging` includes them). 6 patches now follow a door, was 2.
+  - **Sliders** (`LevelDef.doorway_panel_sides`): a panel now parks only over floor all the way and clear of every other opening in its wall, with its casing. U5 is frame only now.
+  - **Count:** 8 sliding doors are left, 6 of them frame only and 0 stacked (was 12 with 2 stacked).
+    - The only panels left are on the two study windows, U4. The wall is clear on both sides: no blocker, no prop, floor all the way, no other opening.
+    - Landing B's door U5 keeps its frame. Per the brief, only the two ground-floor doors were named (REVIEW).
+- **Guest:** the doors are built by `GameMain` from the level on every machine. `MatchRender._swing_doors` moves them from that machine's own drawn feet, so there is no host-only path.
+- **Audit:** new section `panels` (`node autobuild/clip_audit.mjs --only=panels [--plant-panels]`).
+  - It checks every parked panel against blockers, standing and hung props, other openings with their casing, and floor under it.
+  - Planted offenders, seen 3 of 3: on stair B's steps, over stair B's well by U5, and over G2 as if G4 had parked there.
+  - `node autobuild/clip_audit.mjs --only=doors,gaps,panels`: **CLIP_AUDIT total=0 doors=0 gaps=0 panels=0** (145 s), with 30 doorways measured.
+  - The new leaves read 0.2-0.3 cm through at the jambs and 0.2 at the head, with no swing clash.
+  - match_level_test's rest-strip count changed 42 -> 36 (the suite still runs 161 checks, all passing).
+- **Frames** (one set, 1600x900, High, clean; `node autobuild/logs/shoot_pt22_7.mjs`; B from the mirrored spot). Open shots used a drawn stand-in outside with `--capture-figure-wait=1.5`; half-open shots added `--door-slow=8` and a 0.8 s wait. No redo was needed. All in `autobuild/slice/pt22/PT22-7/`:
+  - `back_shut_in_a.png`, `back_shut_in_b.png` (back hall):
+    - The dark-wood pair fills the white casing, with levers meeting at the middle.
+    - Each leaf has a clear pane in its upper half, with the garden wall, fence and hedge seen through it.
+    - Nothing shows at the jambs or the head. The welcome mat lies in front.
+  - `back_shut_out_a.png`, `back_shut_out_b.png` (from the yard): the pair tight in the reveal inside the family-coloured casing (sage on A). The hall, an inside double door and a shelf are seen through the panes.
+  - `back_half_in_a.png`, `back_half_in_b.png`: both leaves about 30 degrees into the hall, with the garden between them.
+  - `back_half_out_a.png`, `back_half_out_b.png`: the same from the yard, leaves angled inward, the hall's rug and the welcome mat beyond.
+  - `back_open_in_a.png`, `back_open_in_b.png`:
+    - Both leaves stand square to the wall, inside the hall at each jamb.
+    - The right one shows its pane face-on, the wall seen through it.
+    - Clear of the sideboard and the stair. The floor patch is lit.
+  - `back_open_out_a.png`, `back_open_out_b.png`: the opening clear, leaves folded in against each jamb, the lit floor patch inside.
+  - `side_shut_in_a.png`, `side_shut_in_b.png` (kitchen):
+    - The pair in the white casing, between the dining table and the kitchen units.
+    - The side fence, and the other house's door, show through the panes.
+    - On B, two pale sun patches on the tiles in front (sun through the panes).
+  - `side_shut_out_a.png`, `side_shut_out_b.png` (from the side path): the pair in the terracotta (B) and sage (A) casing. The fridge, island and an inside door are seen through the glass.
+  - `side_half_in_a.png`, `side_half_in_b.png`: leaves about 30 degrees into the kitchen, the path outside between them.
+  - `side_half_out_a.png`, `side_half_out_b.png`: from outside with the stand-in by the wall, leaves angled into the kitchen.
+  - `side_open_in_a.png`, `side_open_in_b.png`: both leaves square into the kitchen at the jambs, clear of the units (right) and the table (left), the path and the fence beyond.
+  - `side_open_out_a.png`, `side_open_out_b.png`: the opening clear, leaves folded in, the kitchen and its lit floor patch inside.
+  - `slide_u5_landing_b_a.png`, `slide_u5_landing_b_b.png`: Landing B's door with its navy frame only and no panel. Stair B's well opens beside it, with nothing over it.
+  - `slide_u4_study_a.png`, `slide_u4_study_b.png`: the study window's two glass panels parked on plain wall either side, under the curtain pelmet, clear of the shelf and the plant.
+  - `slide_g2_front_hall_a.png`, `slide_g2_front_hall_b.png`, `slide_g6_back_hall_a.png`, `slide_g6_back_hall_b.png`: frame only (navy track and jamb), no panels.
+- **Verify** (full, once): one problem, the 3v3 tick budget at **8 of 600** over (limit 5; p99 35.0 ms).
+  - Everything else passed: every suite at its count, symmetry 191/191.
+  - The bot matches are identical to PT22-6's: 3v3 team_b, 43 captures in 401 s, stall 30 s; 1v1 stall 13 s, no winner (a note).
+  - Tick 1v1 0 of 600; 4v4 13 (not gated).
+  - Network all ok: net_smoke 1515 ticks agree, 1419 at 3 % loss.
+  - Render: approach 356 draws / 225,555 triangles; cam_railing_backed 404 / **279,308** (limit 280,000, +500); room_b_gf_kitchen 321 / 188,739.
+  - The sim is unchanged, so per the tick-budget note I reran the 3v3 probe alone once (`run_tool perf_probe --team-size=3`): **4 of 600**, p99 32.2 ms. The first reading was machine load.
+- **Left:** cam_railing_backed is 692 triangles under its limit; PT22-8/9 must not add there. A shut glazed door's floor light patch fades to 0, as the brief asked, though some sun does come through the panes.
 
 ## 2026-12-22 — PT22-6 Doors fit their frames (done)
 - **New audit section `gaps`** (`node autobuild/clip_audit.mjs --only=gaps`, about 25 s; `godot/tools/clip_audit.gd` `_check_gaps`): every doorway in both houses (30), shut, rays square to the wall through what is drawn, from both sides. It measures:
