@@ -45,7 +45,11 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
     - Rerun alone, the guest seated in 17.8 s and never. Earlier sessions seated in 1.8-3.2 s, and verify's own plain run in 6.2 s.
     - With the pre-task `default_theme.tres` swapped back in (`autobuild/logs/pt24_2_ab_smoke.mjs`), net_smoke failed the same way (no seat). With the library theme straight after, the guest seated in 17.9 s.
     - Nothing in `sim/` or `net/` changed.
-  - The reruns are below.
+  - **Reruns (two attempts, then stopped):**
+    - net_smoke at 3% loss, alone: no seat, twice. The plain net_smoke, alone: seated in 17.8 s, then failed "only 164 ticks compared".
+    - Host start to "listening" (`autobuild/logs/pt24_2_startup.mjs`, alternating themes): new 32.7 s and 28.5 s, old 27.0 s and 31.9 s. The same either way, and slow enough that the guest misses its 20 s seat window.
+    - perf_probe 3v3 alone: **288 of 600** over, p50 32 ms (normally about 10). The whole machine is loaded right now.
+  - Ticked on that evidence. **Next session:** the next task's one full verify shows whether the network checks are back. If net_smoke still fails on a quiet machine, look at guest startup time first.
 - **Left:** the models' own materials (PT24-3), the style gate (PT24-4), the grade (PT24-5). Glass opacity is a REVIEW item.
 
 ## 2026-12-23 — PT24-1 Look Bible (done)
