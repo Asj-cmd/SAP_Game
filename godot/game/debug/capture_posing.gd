@@ -190,11 +190,14 @@ func _arm_capture() -> void:
 		main.get_tree().quit()
 
 ## PT24-2: `--capture-materials=x,y,z` lays the material library out as a
-## sample board, its near-left corner at that point: per material, in
-## `MaterialLibrary.names()` order, a flat 100 x 100 tile with a 40-unit sphere
-## behind it and its name in front, six to a row, rows going away (+z), on a
-## plain mid-grey slab. Every piece wears the world-triplanar material, so a
-## tile shows the grain at the size a floor or a wall does. Presentation only.
+## sample board, its near-left corner (seen from -z) at that point: per
+## material, in `MaterialLibrary.names()` order, an upright 100 x 100 tile
+## facing -z with a 40-unit sphere at its right and its name on the slab in
+## front, six to a row (going -x, left to right from -z), rows going away
+## (+z), on a plain mid-grey slab. Every piece wears the world-triplanar
+## material, so a tile shows the grain at the size a wall does. Shot from -z,
+## the tiles face away from the match's sun (lit by the sky, as a wall in shade
+## or a room), the spheres show both. Presentation only.
 const BOARD_COLUMNS: int = 6
 const BOARD_CELL: Vector2 = Vector2(170.0, 190.0)
 
@@ -211,19 +214,19 @@ static func material_board(corner: Vector3) -> Node3D:
 	grey.roughness = 1.0
 	slab_mesh.material = grey
 	slab.mesh = slab_mesh
-	slab.position = corner + Vector3(slab_mesh.size.x * 0.5 - 20.0, -2.0, slab_mesh.size.z * 0.5 - 20.0)
+	slab.position = corner + Vector3(20.0 - slab_mesh.size.x * 0.5, -2.0, slab_mesh.size.z * 0.5 - 60.0)
 	root.add_child(slab)
 	for i: int in names.size():
 		var name: StringName = names[i]
 		var material: StandardMaterial3D = MaterialLibrary.material(name, true)
-		var cell: Vector3 = corner + Vector3((i % BOARD_COLUMNS) * BOARD_CELL.x, 0.0,
+		var cell: Vector3 = corner + Vector3(-(i % BOARD_COLUMNS) * BOARD_CELL.x, 0.0,
 			floorf(float(i) / BOARD_COLUMNS) * BOARD_CELL.y)
 		var tile: MeshInstance3D = MeshInstance3D.new()
 		var tile_mesh: BoxMesh = BoxMesh.new()
-		tile_mesh.size = Vector3(100.0, 2.0, 100.0)
+		tile_mesh.size = Vector3(100.0, 100.0, 2.0)
 		tile.mesh = tile_mesh
 		tile.material_override = material
-		tile.position = cell + Vector3(50.0, 1.0, 50.0)
+		tile.position = cell + Vector3(-50.0, 50.0, 0.0)
 		root.add_child(tile)
 		var ball: MeshInstance3D = MeshInstance3D.new()
 		var ball_mesh: SphereMesh = SphereMesh.new()
@@ -231,16 +234,17 @@ static func material_board(corner: Vector3) -> Node3D:
 		ball_mesh.height = 40.0
 		ball.mesh = ball_mesh
 		ball.material_override = material
-		ball.position = cell + Vector3(130.0, 20.0, 70.0)
+		ball.position = cell + Vector3(-130.0, 20.0, -20.0)
 		root.add_child(ball)
 		var label: Label3D = Label3D.new()
 		label.text = String(name)
-		label.font_size = 160
+		label.font_size = 140
 		label.pixel_size = 0.1
 		label.outline_size = 24
 		label.modulate = Color.WHITE
-		label.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-		label.position = cell + Vector3(50.0, 2.5, -2.0)
+		# Flat on the slab, read from -z: face up, then turned to face the camera.
+		label.rotation = Vector3(-PI * 0.5, PI, 0.0)
+		label.position = cell + Vector3(-50.0, 0.5, -25.0)
 		label.shaded = false
 		root.add_child(label)
 	return root

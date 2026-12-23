@@ -1,11 +1,11 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://art/textures/concrete_floor_painted/concrete_floor_painted_diff_1k.jpg" id="1_5dlhf"]
+[ext_resource type="Texture2D" path="res://art/textures/library/concrete_x2.jpg" id="1_5dlhf"]
 
 [resource]
 resource_name = "concrete"
 albedo_color = Color(0.84, 0.89, 0.95, 1)
 albedo_texture = ExtResource("1_5dlhf")
 roughness = 0.9
-uv1_scale = Vector3(0.0033333334, 0.0033333334, 1)
+uv1_scale = Vector3(0.002, 0.002, 1)
 texture_filter = 5
