@@ -2376,7 +2376,7 @@ with a note of what is done, rather than ticked early.
   (LOOK.md for 3D assets; STYLE.md keeps the figures, motion and lighting). No code. Picture: one swatch
   sheet of the palette (a frame or a small image made from the hex values), saved with the others.
 
-- [ ] **PT24-2 Material library.** Build about 20 shared materials from CC0 textures (Poly Haven or
+- [x] **PT24-2 Material library.** *(Done 2026-12-23: 29 materials in `godot/art/materials/` from `MaterialLibrary.SPECS`; the theme's shell, exterior and code-built surfaces point at them; sample board, kitchens and street in `autobuild/slice/pt24/PT24-2/`. See PROGRESS.md.)* Build about 20 shared materials from CC0 textures (Poly Haven or
   ambientCG, 1k): light oak, walnut, charcoal-painted wood, white paint, plaster, brick, pale stone tile,
   white stone worktop, brushed steel, chrome, black metal, grey fabric, green fabric, leather, ceramic,
   glass, rubber, grass, soil, paving.

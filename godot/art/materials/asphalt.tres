@@ -1,11 +1,11 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://art/textures/library/asphalt_x2.jpg" id="1_4qtr8"]
+[ext_resource type="Texture2D" path="res://art/textures/asphalt_01/asphalt_01_diff_1k.jpg" id="1_4qtr8"]
 
 [resource]
 resource_name = "asphalt"
-albedo_color = Color(0.85, 0.92, 1.05, 1)
+albedo_color = Color(0.862, 0.965, 1.131, 1)
 albedo_texture = ExtResource("1_4qtr8")
 roughness = 0.95
-uv1_scale = Vector3(0.0016666667, 0.0016666667, 1)
+uv1_scale = Vector3(0.0025, 0.0025, 1)
 texture_filter = 5

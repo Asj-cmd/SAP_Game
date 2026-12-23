@@ -2,6 +2,52 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-23 — PT24-2 Material library (done)
+- **Library:** 29 materials in `godot/art/materials/` (45 files: each of the 16 big textured ones also has a `<name>_world.tres`, world-triplanar). One table, `MaterialLibrary.SPECS` in `godot/game/art/material_library.gd` (`class_name MaterialLibrary`), says each material's texture, grade, roughness, metal, kind and span. `node autobuild/run_tool.mjs make_material_library` writes the files from the table. The API: `names()`, `kind()`, `texels_per_m()`, `material(name, world)`, `is_library(material)` (PT24-4 reads these).
+  - **Big** (planar on the builders' world-unit UVs; px/m): oak_floor 301, plaster 256, brick 353, pale_stone_tile 320, white_stone_worktop 308, paving 284, slate_stone 284, concrete 205, concrete_block 256, asphalt 256, gravel 228, timber_planks 284, soil 366, grass 256, grey_carpet 366, ochre_carpet 366. All are inside L5's 128-384.
+  - **Props** (world-triplanar): light_oak 512, walnut 512, grey_fabric 683, green_fabric 683.
+  - **Plain:** white_paint, charcoal_paint, brushed_steel, chrome, black_metal, leather, ceramic, glass (kept opaque, REVIEW), rubber.
+  - The brief's 20, plus oak_floor, slate_stone, concrete, concrete_block, asphalt, gravel, timber_planks and the two carpets for surfaces the theme already had.
+- **Grades:** each tint = LOOK palette colour / the texture's measured sRGB mean (`tools/texture_mean.gd`). For example oak_floor -> oak `#8C6645`, plaster -> wall paint `#DBD4C4`, light_oak -> `#B08F6A`, walnut -> `#5C4232`, green_fabric -> sage, ochre_carpet -> ochre, slate_stone -> slate. The brick, lawn, gravel and jail concrete keep their old products, which are already under S 0.35.
+- **Texture copies** (`tools/make_library_textures.gd` -> `godot/art/textures/library/*_x2.*`, 1024 px, VRAM-compressed with mipmaps): each source is halved and laid 2x2. So a big surface tiles the copy at twice the size, the bricks, boards and tiles keep their tuned size, and the density falls inside L5. Contrast is cut toward the mean on the granite, paving, concrete, block, planks and soil to lift stains and wear (L2). Sources are untouched.
+- **New textures (CC0, Poly Haven, 1k):** Brown Mud 02 (soil) and Asphalt 01. Asphalt 02's baked cracks still repeated across the road after two contrast cuts, so the road now uses Asphalt 01; Asphalt 02 stays in the repo unused. Dirt Floor was a soil candidate, fetched and deleted unused. These are the brief's three fetches. ASSETS.md has rows; the CREDITS.md texture line names them, and `godot/content/credits.md` is byte-identical to it.
+- **Users pointed at the library:** `default_theme.tres` now references the library files and no longer holds its own copies. The unused sub-resources, the noise textures and 9 now-unused texture references are dropped.
+  - Floors: halls and treads oak_floor, kitchen pale_stone_tile, jail concrete, landings grey_carpet, study and bedroom ochre_carpet, yard grass, lot paving.
+  - Walls: plaster everywhere inside (the kitchen's own warmer wall is gone), jail concrete_block, outside brick.
+  - Ceiling, trim and road lines: white_paint. Glass: glass. Pen bars: black_metal.
+  - Exterior: pavement, patio and fence caps paving; kerb and patio edge slate_stone; asphalt, gravel and soil each their own; fence boards and posts timber_planks; fence steel black_metal; render plaster; door charcoal_paint.
+  - Code-built source names: wood light_oak, fabric grey_fabric, steel black_metal, painted white_paint, worktop white_stone_worktop_world, kitchen_door charcoal_paint, kitchen_plinth rubber, kitchen_handle brushed_steel, enamel ceramic.
+  - `exterior_builder.pool_material(&"stone")` is the library paving_world.
+  - The shell reads everything through the theme, so `shell_builder.gd` needed no change.
+  - **Not in the library (by the brief, or for PT24-3):** the family roof, safe body and trim, cash, figure, blockout, foliage (hedge, crown, leaves, bark), dressing cloth, the pool's aqua tile, and the model-only names fridge_atlas, rug, rug_border, screen, lampshade and plant, plus the `prop` fallback.
+- **Sample board:** a new debug flag `--capture-materials=x,y,z` (`CapturePosing.material_board`). Per material it lays out an upright 100 x 100 tile facing -z with a 40-unit sphere beside it and its name on a grey slab, 6 per row, all in the `_world` variant. Shot from -z, the tiles face away from the sun.
+- **Pictures** (final set, after two redo rounds), in `autobuild/slice/pt24/PT24-2/`: `material_board.png`, `room_a_gf_kitchen.png`, `room_b_gf_kitchen.png`, `ext_street_south.png`, `ext_street_along.png`. Scratch shooter: `autobuild/logs/shoot_pt24_2.mjs`.
+  - **First board** (flat tiles in full sun): every white clipped to the same white, and the labels were mirrored. I rebuilt it upright, facing away from the sun.
+  - **Redo 1:** the upright board showed the asphalt's crack and greenish stains on both concretes. I cut their contrast.
+  - **Redo 2:** the crack still repeated across the road in `ext_street_along`. I replaced the asphalt with Asphalt 01.
+  - **What the final frames show:**
+  - `material_board`: five rows read clearly, sorted by material.
+    - Mid-brown oak boards; pale mottled plaster; red-brown brick; pale stone tiles with grey joints; a pale speckled worktop stone; grey paving slabs.
+    - Blue-grey slate slabs; dark concrete with faint mottling; grey-green concrete block; dark asphalt; grey gravel speckle; brown fence planks.
+    - Dark brown soil; green lawn; a flat warm-grey carpet; a tan ochre carpet; light honey oak; dark walnut.
+    - Grey fabric; grey-green sage fabric; white paint; charcoal; then brushed steel and chrome, both blue-tinted from the sky reflection.
+    - Black metal, brown leather, white ceramic, blue-grey glass, dark rubber.
+    - The only near-pairs are those the palette makes alike: white paint and ceramic (ceramic's sphere is glossier), and charcoal, rubber and black metal (they differ in sheen only). Nothing reads over-saturated. Some labels are hidden behind the row in front.
+  - Both kitchens look identical apart from the pictures. The pale stone floor reads as 80 cm tiles, clean, with no seams or stretching. The plaster walls show a soft mottle at the old 2 m pattern, and the worktops read white speckled stone. The cabinets are charcoal (a blue-grey under the room light). The table, chairs, fridge and doors are the models' own (PT24-3).
+  - `ext_street_south` and `ext_street_along`: one grain size across the paving slabs (about 45 cm pavers), the dark slate kerb, brick at the old brick size, the lawn, the fence planks, and now an even, crack-free asphalt with no visible repeat.
+- **Numbers:** render counters in the full verify all inside budget: approach_from_south 358 draws / 225,555 triangles, cam_railing_backed 405 / 278,456, room_b_gf_kitchen 325 / 187,887. Texture memory was not measured: about 16 new 1k compressed images (about 0.7 MB each with mipmaps) replace about as many that are no longer loaded, so the total is roughly unchanged, far under 256 MB.
+- **Verify** (full, once):
+  - **Healthy:** every suite passed at its count; symmetry 191/191; 3v3 team_b, 43 captures, 401 s, stall 30 (identical to PT24-1); 1v1 no winner (not gated); net_loopback, net_lobby, 5% loss and net_smoke all ok.
+  - **Two problems:**
+    - The 3v3 tick budget: 6 of 600 (limit 5).
+    - net_smoke at 3% loss: the guest was never seated.
+  - **Both are machine load, not this change:**
+    - Rerun alone, the guest seated in 17.8 s and never. Earlier sessions seated in 1.8-3.2 s, and verify's own plain run in 6.2 s.
+    - With the pre-task `default_theme.tres` swapped back in (`autobuild/logs/pt24_2_ab_smoke.mjs`), net_smoke failed the same way (no seat). With the library theme straight after, the guest seated in 17.9 s.
+    - Nothing in `sim/` or `net/` changed.
+  - The reruns are below.
+- **Left:** the models' own materials (PT24-3), the style gate (PT24-4), the grade (PT24-5). Glass opacity is a REVIEW item.
+
 ## 2026-12-23 — PT24-1 Look Bible (done)
 - **New `LOOK.md`** (repository root, 75 lines, one page): rules **L1-L8**, each with the figure PT24-4 tests: L1 believable, not photoreal (by eye); L2 one wear level, no grime (by eye); L3 soft edges, a bevel of at least 0.5 units on any visible corner or smooth shading across it; L4 the palette, HSL saturation at most 0.35 except family items and cash; L5 density, props 512 px/m (256-768), big surfaces 256 px/m (128-384), big surfaces listed and world-projected; L6 no light painted into textures (by eye); L7 budgets from STYLE (prop 2,000 triangles, hero 6,000 for the safe/vault, jail pen and door or a piece named hero in the PT24-3 table; at most 2 materials; cash 500; figures 6,000; texture sizes); L8 not floating, within 0.5 units of what it stands on or hangs from. Precedence: LOOK.md wins for 3D assets, STYLE.md keeps figures, motion, lighting, thresholds, UI.
 - **Palette** (sRGB): warm white `#E6DFD2`, wall paint `#DBD4C4`, oak `#8C6645`, light oak `#B08F6A`, walnut `#5C4232`, charcoal `#3A3A3C`, brushed steel `#9A9C9E`, sage `#A3AD9A`, dusty blue `#8494A2`, ochre `#B49F78`, dusty rose `#B39A94`, slate `#5E6670`. Measured HSL saturation: oak 0.340 (highest), light oak 0.307, warm white and ochre 0.286, walnut 0.296, wall paint 0.242, dusty rose 0.169, dusty blue 0.139, sage 0.104, slate 0.087, steel 0.020, charcoal 0.017: all under 0.35, none nudged. Family colours named from the theme (A door `#7A9473`, main `#458054`, roof `#709975`; B door `#B3664D`, main `#C75433`, roof `#EB805C`), cash `#1A9E70`; reserved, unchanged.

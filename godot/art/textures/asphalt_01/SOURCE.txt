@@ -1,0 +1,5 @@
+source: https://polyhaven.com/a/asphalt_01
+licence: CC0 (https://polyhaven.com/license)
+fetched: 2026-12-23
+real size (mm): [2079.9994468688965,2079.9996852874756]
+diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_diff_1k.jpg md5 43c88946c38109d77a24456686a376f9

@@ -62,7 +62,7 @@ These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creati
 Wall pictures: views taken from six Poly Haven HDRIs (polyhaven.com), CC0 1.0: Alps Field, Autumn Meadow, Autumn Hill View, Drakensberg Solitary Mountain, Fish Hoek Beach and Farm Field. The family portraits, certificates, clock faces and trophies: our own.
 
 ## Surfaces
-Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, wool herringbone, granite, asphalt, bark, pavement, gravel and weathered planks; the trees' and hedges' leaves are made from ambientCG's LeafSet024 beech leaves.
+Textures from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.0: brick, concrete, tiles, roof tiles, plaster, laminate, oak veneer, rough linen, wool herringbone, granite, asphalt (Asphalt 02 and Asphalt 01), bark, pavement, gravel, weathered planks and garden soil (Brown Mud 02); the trees' and hedges' leaves are made from ambientCG's LeafSet024 beech leaves.
 
 ## Sound effects
 Footsteps, impacts, cloth, paper, leather, clicks, bell, the results till bell and the receipt's stamp: Kenney (kenney.nl) Impact Sounds, Interface Sounds and RPG Audio, CC0 1.0.
