@@ -86,6 +86,13 @@ is deleted: Tailscale keeps working as it does today.
   the host's lobby (follow how `net_smoke` or the two-instance cases in `godot/PLAYTEST.md` section
   "Two-instance cases" start two windows). Refresh the class list before the commit.
 
+- [x] **PT23-2 Receipt: one stamp sound, proper size.** *(Done 2026-12-23, directly with the user, not by the loop: the receipt's only cue is page_stamp; spacing 1.2x, rules half a line clear, stamp gap 112; 825 px of 1080 at scale 1. The pictures are in `autobuild/slice/pt23/PT23-2/`.)*
+  (a) Sound: logged every sound (a real 3v3 match, `--sound-log`); the till bell (TILL_CUE), the `stamp` entry and
+  stamp_thunk.ogg are removed; test: the receipt's cue list is exactly [page_stamp].
+  (b) Size: about 1.2x line spacing, half a line clear above and below each rule, no blank lines between
+  sections, a little more room round the stamp, PT22-3's type size and margins; about 75% of the screen
+  height at 1920x1080, fits with margin at 1280x720. Pictures at both sizes.
+
 ## Mac build (user, 2026-12-07): do this next, before any open Playtest task
 
 Friends on Mac are waiting. Planner and worker are Opus. **Never tick it while a Mac friend would still be

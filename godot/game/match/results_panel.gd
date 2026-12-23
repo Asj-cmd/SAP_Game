@@ -20,14 +20,14 @@ extends CanvasLayer
 ##   match seed, so every machine prints the same. The Another feud / Back to the
 ##   street buttons sit below.
 ## It prints (`print_steps`, `state_at`): the paper slides up, each raid and table
-## line prints in turn with its numbers counting up, the TOTAL counts up (a till
-## bell), the stamp thumps down, the award lines, footer and buttons fade in.
+## line prints in turn with its numbers counting up, the TOTAL counts up, the stamp
+## thumps down (the one sound the receipt makes), the award lines, footer and buttons fade in.
 ## Space skips to the finished state; the buttons take no focus until then, so
 ## that Space can never press one. No awards on it. No confetti (D2).
 
 signal play_again
 signal main_menu
-## A placeless sound to play (GameAudio.play_flat): TILL_CUE or STAMP_CUE.
+## A placeless sound to play (GameAudio.play_flat): only STAMP_CUE (PT23-2).
 signal sound(event: StringName)
 ## PT22-2: the sounds this receipt will play, asked for as it opens, so that none
 ## is loaded on the frame it plays (GameAudio.prepare).
@@ -68,11 +68,13 @@ const ELLIPSIS: String = "…"
 ## 502 px. PT22-3: when the bill would not fit the screen the WHOLE receipt is
 ## scaled down (`fit_scale`), never the type alone.
 const ITEM_SIZE: int = 22
-## PT22-3 (REVIEW): rows print this many line heights apart (was 1.0), and every
-## rule has one blank line's height round it (half above, half below).
-const LINE_PITCH: float = 1.5
+## PT23-2 (REVIEW): rows print this many line heights apart (PT22-3's 1.5 made the paper too
+## tall; the first receipt had 1.0), and every rule has RULE_SPACE of a line above it and the
+## same below it (no full blank lines between sections).
+const LINE_PITCH: float = 1.2
+const RULE_SPACE: float = 0.5
 ## The dashed rule's own height, without the blank line.
-const RULE_HEIGHT: float = 12.0
+const RULE_HEIGHT: float = 8.0
 ## The fit leaves this much screen above and below the receipt and its buttons.
 const FIT_MARGIN: float = 12.0
 const TOOTH: float = 9.0
@@ -83,8 +85,8 @@ const STAMP_WIDTH: float = 420.0
 const STAMP_TILT_DEG: float = -8.0
 ## The gap after TOTAL that the stamp is pressed over: the tilted one-line label
 ## spans about ±40 px about its centre at -8° (only the box's corners reach the
-## rules either side). PT22-3: 82 -> 120, clear room round it.
-const STAMP_GAP: float = 120.0
+## rules either side). PT22-3: 82 -> 120; PT23-2: 112 (a little more room than the other sections).
+const STAMP_GAP: float = 112.0
 ## The stamp's words on one line: its type shrinks for a long name, to this least.
 const STAMP_SIZE_LEAST: int = 14
 ## Courier Prime's advance, a share of the font size.
@@ -109,10 +111,10 @@ const NOTES_PAUSE_SECONDS: float = 0.3
 const NOTES_SECONDS: float = 0.4
 ## The stamp lands from this scale to 1.
 const STAMP_FROM_SCALE: float = 1.6
-## The stamp's sound: GameAudio's &"page_stamp", the newspaper's stamp (PT22-2;
-## the old &"stamp" entry, stamp_thunk, stays in GameAudio unused).
+## The stamp's sound: GameAudio's &"page_stamp", the newspaper's stamp (PT22-2). PT23-2:
+## it is the ONLY sound the receipt plays (the till bell and the old &"stamp"
+## entry are gone).
 const STAMP_CUE: StringName = &"page_stamp"
-const TILL_CUE: StringName = &"till"
 ## PT21-8: the paper's tiny jolt as the stamp lands: up to STAMP_SHAKE_PX, dying
 ## away over STAMP_SHAKE_SECONDS (well inside the pause before the notes).
 const STAMP_SHAKE_SECONDS: float = 0.12
@@ -360,10 +362,12 @@ func _line_height() -> float:
 	return UiTheme.mono_font().get_height(_item_size)
 
 ## A dashed rule across the print's width (`double`: two, for the "=" rules), in
-## the middle of one blank line's height (PT22-3: a blank line between sections).
+## the middle of a box RULE_SPACE of a line clear above and below it (PT23-2).
 func _dashed(double: bool = false) -> Control:
 	var rule: Control = Control.new()
-	rule.custom_minimum_size = Vector2(0.0, RULE_HEIGHT + roundf(_line_height()))
+	# The rows' own gap (LINE_PITCH) already sits either side of the rule's box.
+	rule.custom_minimum_size = Vector2(0.0,
+			RULE_HEIGHT + roundf(_line_height() * 2.0 * (RULE_SPACE - (LINE_PITCH - 1.0))))
 	rule.draw.connect(func() -> void:
 		var y: float = rule.size.y * 0.5
 		var ys: Array[float] = [y]
@@ -729,13 +733,12 @@ static func row_text(row: Dictionary, fill: float = 1.0, width: int = RECEIPT_CO
 	return label
 
 ## The printing timeline for `rows` (as `bill_rows` gives them): [{at, kind,
-## index, length, bell}] in row order, times strictly rising. The paper slides up;
+## index, length}] in row order, times strictly rising. The paper slides up;
 ## each line (LINE_ROWS) prints a gap after the last, counting up; each TOTAL
 ## counts up over TOTAL_SECONDS; a pause, the stamp lands over STAMP_SECONDS; a
 ## pause, the notes (awards, footer, buttons) fade in; done. The gap is
 ## LINE_GAP_SECONDS (counting LINE_COUNT_SECONDS) unless the lines would push the
-## whole print past PRINT_LIMIT_SECONDS: then both shrink to fit. `bell` (the till)
-## on TOTALs.
+## whole print past PRINT_LIMIT_SECONDS: then both shrink to fit.
 static func print_steps(rows: Array[Dictionary]) -> Array[Dictionary]:
 	var lines: int = 0
 	var totals: int = 0
@@ -762,7 +765,7 @@ static func print_steps(rows: Array[Dictionary]) -> Array[Dictionary]:
 			line_i += 1
 			t += gap
 		elif row[&"kind"] == ROW_TOTAL:
-			steps.append(_step(t, STEP_TOTAL, total_i, TOTAL_SECONDS, true))
+			steps.append(_step(t, STEP_TOTAL, total_i, TOTAL_SECONDS))
 			total_i += 1
 			t += TOTAL_SECONDS
 	t += STAMP_PAUSE_SECONDS
@@ -773,8 +776,8 @@ static func print_steps(rows: Array[Dictionary]) -> Array[Dictionary]:
 	steps.append(_step(t, STEP_DONE, 0, 0.0))
 	return steps
 
-static func _step(at: float, kind: StringName, index: int, length: float, bell: bool = false) -> Dictionary:
-	return {&"at": at, &"kind": kind, &"index": index, &"length": length, &"bell": bell}
+static func _step(at: float, kind: StringName, index: int, length: float) -> Dictionary:
+	return {&"at": at, &"kind": kind, &"index": index, &"length": length}
 
 ## When the timeline is finished: the done step's time.
 static func finish_time(steps: Array[Dictionary]) -> float:
@@ -784,17 +787,15 @@ static func finish_time(steps: Array[Dictionary]) -> float:
 static func after_skip(elapsed: float, steps: Array[Dictionary]) -> float:
 	return maxf(elapsed, finish_time(steps))
 
-## When a step's sound plays: a till bell when its TOTAL starts printing; the stamp
-## when it LANDS (PT21-8: the end of its STAMP_SECONDS, not the start); -1 for none.
+## When a step's sound plays: the stamp when it LANDS (PT21-8: the end of its
+## STAMP_SECONDS, not the start); -1 for none (PT23-2: no other step has a sound).
 static func cue_time(step: Dictionary) -> float:
-	if bool(step.get(&"bell", false)):
-		return float(step[&"at"])
 	if step[&"kind"] == STEP_STAMP:
 		return float(step[&"at"]) + float(step[&"length"])
 	return -1.0
 
 ## The sounds to play on a frame that moved the timeline from `before` to `now`
-## seconds: each step whose `cue_time` is in (before, now], in order (TILL_CUE or
+## seconds: each step whose `cue_time` is in (before, now], in order (only
 ## STAMP_CUE). A jump past a cue (Space) is a frame like any other, so the caller
 ## only asks for frames that ran (see `_process`).
 static func cues_between(before: float, now: float, steps: Array[Dictionary]) -> Array[StringName]:
@@ -802,7 +803,7 @@ static func cues_between(before: float, now: float, steps: Array[Dictionary]) ->
 	for step: Dictionary in steps:
 		var at: float = cue_time(step)
 		if at > before and at <= now:
-			cues.append(TILL_CUE if bool(step.get(&"bell", false)) else STAMP_CUE)
+			cues.append(STAMP_CUE)
 	return cues
 
 ## What the screen shows `t` seconds in: {paper: 0..1 (slid up), lines: [per
@@ -1014,8 +1015,9 @@ func show_for(world: SimWorld, level: MatchLevel, can_rematch: bool, winner: Str
 		# this first frame at alpha 0 (modulate, not `visible`, so its Label still
 		# draws and its glyphs are rasterised now, not on the landing frame), and the
 		# sounds are loaded now if the lineup's warm-up has not already.
-		prepare_sounds.emit([TILL_CUE, STAMP_CUE] as Array[StringName])
+		prepare_sounds.emit([STAMP_CUE] as Array[StringName])
 		_stamp_log_open()
+		_sound_log_open()
 	_apply(state_at(_elapsed, _steps))
 
 ## The panel's top control (PA-5: a pad focuses its first button).
@@ -1034,6 +1036,10 @@ static func fit_scale(need: Vector2, screen: Vector2) -> float:
 ## The receipt's scale as built (fit_scale; layout checks read it).
 func receipt_scale() -> float:
 	return _fit
+
+## PT23-2: the receipt with its buttons at scale 1 (layout checks read it).
+func receipt_need() -> Vector2:
+	return _receipt.get_combined_minimum_size()
 
 func _build(rows: Array[Dictionary]) -> void:
 	# PT22-3: rows LINE_PITCH line heights apart.
@@ -1123,9 +1129,36 @@ func _process(delta: float) -> void:
 			sound.emit(cue)
 	var played: int = Time.get_ticks_usec() if _stamp_log else 0
 	_apply(state_at(_elapsed, _steps))
+	_sound_log_frame(cues)
 	if _stamp_log:
 		_stamp_log_frame(delta, cues, float(played - started) / 1000.0,
 			float(Time.get_ticks_usec() - played) / 1000.0)
+
+## PT23-2 (debug): `--sound-log` prints SOUND_LOG lines (GameAudio) for every sound played, and
+## here RECEIPT_SOUND_LOG lines for the receipt's open, each cue it asks for, the buttons
+## showing (the notes step done), then quits 1.5 s later. Reads clocks only; never in a normal run.
+var _sound_log: bool = false
+var _sound_log_buttons: bool = false
+var _sound_log_quit_at: int = -1
+
+func _sound_log_open() -> void:
+	_sound_log = OS.get_cmdline_user_args().has("--sound-log")
+	_sound_log_buttons = false
+	if _sound_log:
+		print("RECEIPT_SOUND_LOG %d ms receipt open (the stamp lands %.3f s in)" % [Time.get_ticks_msec(), _stamp_land()])
+
+func _sound_log_frame(cues: Array[StringName]) -> void:
+	if not _sound_log:
+		return
+	for cue: StringName in cues:
+		print("RECEIPT_SOUND_LOG %d ms cue %s at %.3f s" % [Time.get_ticks_msec(), cue, _elapsed])
+	if not _sound_log_buttons and is_finished():
+		_sound_log_buttons = true
+		_sound_log_quit_at = Time.get_ticks_msec() + 1500
+		print("RECEIPT_SOUND_LOG %d ms buttons showing at %.3f s" % [Time.get_ticks_msec(), _elapsed])
+	if _sound_log_quit_at >= 0 and Time.get_ticks_msec() >= _sound_log_quit_at:
+		print("RECEIPT_SOUND_LOG %d ms done" % Time.get_ticks_msec())
+		get_tree().quit()
 
 ## PT22-2 (debug): `--stamp-frame-log` logs every frame's real (wall-clock) time
 ## from STAMP_LOG_AROUND seconds before the stamp lands to as long after, in a

@@ -58,7 +58,7 @@ func _report() -> void:
 	for node: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		var panel: ResultsPanel = node as ResultsPanel
 		if panel != null and panel.visible:
-			print("LAYOUT receipt_scale=%.3f" % panel.receipt_scale())
+			print("LAYOUT receipt_scale=%.3f need=%s" % [panel.receipt_scale(), panel.receipt_need()])
 	var texts: Array[Control] = []
 	_collect(get_tree().root, texts)
 	var smallest: float = INF

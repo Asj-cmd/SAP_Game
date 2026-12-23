@@ -1351,9 +1351,10 @@ func _test_results_print() -> void:
 	for i: int in range(1, steps.size()):
 		rising = rising and float(steps[i][&"at"]) > float(steps[i - 1][&"at"])
 	_count(rising, "print step times do not rise: %s" % [steps.map(func(step: Dictionary) -> float: return step[&"at"])])
-	var bells: Array = steps.filter(func(step: Dictionary) -> bool: return step[&"bell"]).map(
-		func(step: Dictionary) -> String: return "%s%d" % [step[&"kind"], step[&"index"]])
-	_count(str(bells) == str(["total0"]), "bells on %s" % [bells])
+	# PT23-2: the receipt's whole cue list is one sound, page_stamp (no till bell).
+	var all_cues: Array[StringName] = ResultsPanel.cues_between(-1.0, ResultsPanel.finish_time(steps) + 1.0, steps)
+	_count(str(all_cues) == str([&"page_stamp"]) and ResultsPanel.STAMP_CUE == &"page_stamp",
+		"the receipt's cues are exactly [page_stamp]: %s" % [all_cues])
 	# Whole print within 7 s: this case at full gaps, and a long feud (12 raids, gaps shrunk).
 	var long_feud: Array = []
 	for i: int in 12:
@@ -1439,7 +1440,7 @@ func _test_results_print() -> void:
 ## the first frame at or after the stamp lands, at 30 and 60 FPS, stepping the clock
 ## (PT22-2: with the newspaper's drop, full size on that frame and full alpha a
 ## third of the way down; the newspaper's own sound)
-## the way `_process` does (adding the frame time). The till bells keep their time,
+## the way `_process` does (adding the frame time). The receipt plays that one sound only (PT23-2),
 ## and after Space jumps past the land no stamp sound plays. 4 checks per case.
 func _test_stamp_sync(timelines: Array) -> void:
 	for timeline: Array in timelines:
@@ -1450,19 +1451,16 @@ func _test_stamp_sync(timelines: Array) -> void:
 			if rows[r][&"kind"] == ResultsPanel.ROW_STAMP:
 				stamp_row = r
 		var land: float = -1.0
-		var bells: Array[float] = []
 		for step: Dictionary in steps:
 			if step[&"kind"] == ResultsPanel.STEP_STAMP:
 				land = float(step[&"at"]) + float(step[&"length"])
-			elif bool(step[&"bell"]):
-				bells.append(float(step[&"at"]))
 		var end: float = ResultsPanel.finish_time(steps)
 		for fps: float in [30.0, 60.0]:
 			var frame: float = 1.0 / fps
 			var t: float = 0.0
 			var k: int = 0
 			var stamp_frames: Array[int] = []
-			var till_times: Array[float] = []
+			var other_cues: Array[StringName] = []
 			var first_ink: int = -1
 			var first_shake: int = -1
 			var first_size: int = -1
@@ -1483,7 +1481,7 @@ func _test_stamp_sync(timelines: Array) -> void:
 						cue_before = before
 						before_state = prev_state
 					else:
-						till_times.append(t)
+						other_cues.append(cue)
 				if first_ink < 0 and bool(state[&"ink"]):
 					first_ink = k
 				if first_shake < 0 and float(state[&"shake"]) > 0.0 \
@@ -1509,12 +1507,9 @@ func _test_stamp_sync(timelines: Array) -> void:
 				"%d FPS: stamp lands at %.4f s, sound at %.4f (frame before %.4f, its state %s); drop %.2f s from %.1f (newspaper %.2f from %.1f)"
 				% [int(fps), land, cue_t, cue_before, before_state, ResultsPanel.STAMP_SECONDS,
 				ResultsPanel.STAMP_FROM_SCALE, FrontPage.STAMP_DROP, FrontPage.STAMP_FROM])
-			var bells_ok: bool = till_times.size() == bells.size()
-			for i: int in mini(till_times.size(), bells.size()):
-				bells_ok = bells_ok and till_times[i] >= bells[i] and till_times[i] - frame < bells[i]
 			var shaken: float = float(ResultsPanel.state_at(land + ResultsPanel.STAMP_SHAKE_SECONDS, steps)[&"shake"])
-			_count(bells_ok and shaken == 0.0, "%d FPS: tills at %s for bells at %s; shake left %.2f after %.2f s"
-				% [int(fps), till_times, bells, shaken, ResultsPanel.STAMP_SHAKE_SECONDS])
+			_count(other_cues.is_empty() and shaken == 0.0, "%d FPS: other sounds %s; shake left %.2f after %.2f s"
+				% [int(fps), other_cues, shaken, ResultsPanel.STAMP_SHAKE_SECONDS])
 			var skipped: float = ResultsPanel.after_skip(land - frame * 0.5, steps)
 			var next: Array[StringName] = ResultsPanel.cues_between(skipped, skipped + frame, steps)
 			var done: Dictionary = ResultsPanel.state_at(skipped, steps)

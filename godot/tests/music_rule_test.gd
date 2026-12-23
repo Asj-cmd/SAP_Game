@@ -245,8 +245,7 @@ func _voice_picks() -> void:
 	_check(unclassed.is_empty(), "voice: events without a class: %s" % ", ".join(unclassed))
 	var expect: Dictionary = {&"seize": key, &"jailed": key, &"free": key, &"grab": key, &"cash": key,
 		&"drop": key, &"throw": key, &"spotted": key, &"sting": key, &"tick": key, &"step": step,
-		&"land": step, &"bundle_land": minor, &"win": fixed, &"lose": fixed, &"win_scene": fixed,
-		&"till": fixed, &"stamp": fixed}
+		&"land": step, &"bundle_land": minor, &"win": fixed, &"lose": fixed, &"win_scene": fixed}
 	var wrong: PackedStringArray = PackedStringArray()
 	for event: StringName in expect:
 		if GameAudio.class_of(event) != expect[event]:

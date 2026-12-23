@@ -116,16 +116,8 @@ const EVENTS: Dictionary = {
 	&"spotted": {"files": ["sting"], "db": -5.0, "pitch": 1.25, "class": &"key"},
 	&"tick": {"files": ["tick"], "db": -8.0, "class": &"key"},
 	&"ui": {"files": ["ui_click"], "db": -8.0, "class": &"fixed"},
-	# PT12-3: the results receipt. A small till bell (Kenney Impact Sounds
-	# impactBell_heavy_002, pitched up) as each raid line prints. PT21-8 (REVIEW): the
-	# WINNER stamp is a firm short thunk (Kenney impactPunch_heavy_002, unpitched: 0.28 s
-	# to die away, against the old seize thump's boomy 0.40 s slowed to 0.85), played on
-	# the frame it lands (`ResultsPanel.cues_between`). -1.2 dB keeps its loudest 100 ms
-	# (-10.2 dBFS in the file) at the old stamp's -11.4 as played. PT22-2: the receipt's
-	# stamp now plays the newspaper's `page_stamp` (`ResultsPanel.STAMP_CUE`); `stamp`
-	# is kept, unused.
-	&"till": {"files": ["till_bell"], "db": -10.0, "pitch": 1.45, "class": &"fixed"},
-	&"stamp": {"files": ["stamp_thunk"], "db": -1.2, "class": &"fixed"},
+	# PT23-2: the results receipt plays one sound, the newspaper's `page_stamp` above (on the
+	# frame the stamp lands). The till bell and the old `stamp` entry (stamp_thunk) are gone.
 }
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -451,6 +443,15 @@ func play_ui_hover() -> void:
 static func hover_due(now_ms: int, last_ms: int) -> bool:
 	return last_ms < 0 or now_ms - last_ms >= HOVER_GAP_MS
 
+## PT23-2 (debug): `--sound-log` prints every sound played (world or flat) with the wall-clock
+## time, so the receipt's sounds can be read against its own log (ResultsPanel). Never in a
+## normal run.
+static var _sound_log: bool = OS.get_cmdline_user_args().has("--sound-log")
+
+static func _log_sound(kind: String, event: StringName) -> void:
+	if _sound_log:
+		print("SOUND_LOG %d ms %s %s" % [Time.get_ticks_msec(), kind, event])
+
 ## A world sound at `at`. `own` marks the local player's body, heard at full level.
 func play(event: StringName, at: Vector3, own: bool = false) -> void:
 	var distance: float = 0.0
@@ -471,6 +472,7 @@ func play(event: StringName, at: Vector3, own: bool = false) -> void:
 		return
 	var player: AudioStreamPlayer = _pool[index]
 	player.stream = stream
+	_log_sound("world", event)
 	# PT15-10: the own body's sounds stay centred.
 	var pan: float = 0.0 if own else pan_of(at, _listen_centre, _listen_right, _has_listener)
 	_route_voice(index, player, event, pan)
@@ -496,6 +498,7 @@ func play_flat(event: StringName) -> void:
 		return
 	var player: AudioStreamPlayer = _pool[index]
 	player.stream = stream
+	_log_sound("flat", event)
 	_route_voice(index, player, event, 0.0)
 	player.volume_db = float(EVENTS[event]["db"])
 	player.pitch_scale = float(EVENTS[event].get("pitch", 1.0))
