@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_diff_1k.jpg" id="1_spsbi"]
+[ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_nor_1k.jpg" id="2_2kntw"]
+
+[resource]
+resource_name = "light_oak"
+albedo_color = Color(1.094, 1.138, 1.22, 1)
+albedo_texture = ExtResource("1_spsbi")
+roughness = 0.5
+normal_enabled = true
+normal_texture = ExtResource("2_2kntw")
+uv1_scale = Vector3(0.005, 0.005, 0.005)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

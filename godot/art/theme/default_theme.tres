@@ -1,34 +1,42 @@
-[gd_resource type="Resource" script_class="ArtTheme" load_steps=42 format=3]
+[gd_resource type="Resource" script_class="ArtTheme" load_steps=66 format=3]
 
 [ext_resource type="Script" path="res://game/art/art_theme.gd" id="1_theme"]
 [ext_resource type="Script" path="res://game/art/family_member.gd" id="2_member"]
-[ext_resource type="Texture2D" uid="uid://fpyo5a4cis23" path="res://art/textures/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg" id="t_plaster"]
-[ext_resource type="Texture2D" path="res://art/textures/generated/brick_soft_diff.jpg" id="t_brick"]
-[ext_resource type="Texture2D" uid="uid://byugl0sjqgset" path="res://art/textures/concrete_block_wall/concrete_block_wall_diff_1k.jpg" id="t_block"]
-[ext_resource type="Texture2D" uid="uid://rntxrq2tgpmu" path="res://art/textures/concrete_floor_painted/concrete_floor_painted_diff_1k.jpg" id="t_concrete"]
-[ext_resource type="Texture2D" uid="uid://6p17ju3neiyi" path="res://art/textures/laminate_floor_02/laminate_floor_02_diff_1k.jpg" id="t_oak"]
 [ext_resource type="Texture2D" uid="uid://daku57hvg6x0e" path="res://art/textures/grey_roof_tiles/grey_roof_tiles_diff_1k.jpg" id="t_roof"]
 
-[ext_resource type="Texture2D" path="res://art/textures/generated/lawn_diff.png" id="t_lawn"]
-[ext_resource type="Texture2D" path="res://art/textures/generated/foliage_diff.png" id="t_foliage"]
-[ext_resource type="Texture2D" path="res://art/textures/asphalt_02/asphalt_02_diff_1k.jpg" id="t_asphalt"]
-[ext_resource type="Texture2D" path="res://art/textures/concrete_pavement/concrete_pavement_diff_1k.jpg" id="t_pavement"]
-[ext_resource type="Texture2D" path="res://art/textures/gravel_floor/gravel_floor_diff_1k.jpg" id="t_gravel"]
-[ext_resource type="Texture2D" path="res://art/textures/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg" id="t_planks"]
 [ext_resource type="Texture2D" path="res://art/textures/bark_brown_02/bark_brown_02_diff_1k.jpg" id="t_bark"]
-[ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_diff_1k.jpg" id="t_veneer"]
-[ext_resource type="Texture2D" path="res://art/textures/oak_veneer_01/oak_veneer_01_nor_1k.jpg" id="t_veneer_nor"]
-[ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_nor_1k.jpg" id="t_linen_nor"]
-[ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_diff_1k.jpg" id="t_linen"]
 [ext_resource type="Texture2D" path="res://art/textures/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg" id="t_herringbone"]
 [ext_resource type="Texture2D" path="res://art/textures/foliage/hedge_leaves.png" id="t_hedge_leaves"]
 [ext_resource type="Texture2D" path="res://art/textures/foliage/leaf_cluster.png" id="t_leaf_cluster"]
 [ext_resource type="Texture2D" path="res://art/textures/cash/note.png" id="t_cash_note"]
 [ext_resource type="Texture2D" path="res://art/textures/cash/band.png" id="t_cash_band"]
-[ext_resource type="Texture2D" uid="uid://bf4p8apb0a8nb" path="res://art/textures/kitchen_tile/kitchen_tile_diff.png" id="t_ktile"]
-[ext_resource type="Texture2D" uid="uid://ky3wcaw5yay7" path="res://art/textures/kitchen_tile/kitchen_tile_nor.png" id="t_ktile_nor"]
 [ext_resource type="Texture2D" uid="uid://dd1xvv4685i4" path="res://art/props/sketchfab/fridge_atlas_albedo.png" id="t_fridge"]
 [ext_resource type="Texture2D" uid="uid://bvs8l55ho3714" path="res://art/props/sketchfab/fridge_fridge_atlas_normal.png" id="t_fridge_nor"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/asphalt.tres" id="m_asphalt"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/black_metal.tres" id="m_black_metal"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/brick.tres" id="m_brick"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/brushed_steel.tres" id="m_brushed_steel"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/ceramic.tres" id="m_ceramic"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/charcoal_paint.tres" id="m_charcoal_paint"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/concrete.tres" id="m_concrete"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/concrete_block.tres" id="m_concrete_block"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/glass.tres" id="m_glass"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/grass.tres" id="m_grass"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/gravel.tres" id="m_gravel"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/grey_carpet.tres" id="m_grey_carpet"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/grey_fabric.tres" id="m_grey_fabric"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/light_oak.tres" id="m_light_oak"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/oak_floor.tres" id="m_oak_floor"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/ochre_carpet.tres" id="m_ochre_carpet"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/pale_stone_tile.tres" id="m_pale_stone_tile"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/paving.tres" id="m_paving"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/plaster.tres" id="m_plaster"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/rubber.tres" id="m_rubber"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/slate_stone.tres" id="m_slate_stone"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/soil.tres" id="m_soil"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/timber_planks.tres" id="m_timber_planks"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/white_paint.tres" id="m_white_paint"]
+[ext_resource type="StandardMaterial3D" path="res://art/materials/white_stone_worktop_world.tres" id="m_white_stone_worktop_world"]
 
 [sub_resource type="Gradient" id="weave_ramp"]
 offsets = PackedFloat32Array(0, 1)
@@ -46,113 +54,6 @@ height = 256
 seamless = true
 color_ramp = SubResource("weave_ramp")
 noise = SubResource("weave_noise")
-
-[sub_resource type="Gradient" id="ceiling_ramp"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.93, 0.93, 0.93, 1, 1, 1, 1, 1)
-
-[sub_resource type="FastNoiseLite" id="ceiling_noise"]
-noise_type = 1
-seed = 5
-frequency = 0.08
-fractal_octaves = 4
-
-[sub_resource type="NoiseTexture2D" id="ceiling_grain"]
-width = 256
-height = 256
-seamless = true
-color_ramp = SubResource("ceiling_ramp")
-noise = SubResource("ceiling_noise")
-
-[sub_resource type="Gradient" id="lawn_patch_ramp"]
-offsets = PackedFloat32Array(0, 0.42, 0.58, 1)
-colors = PackedColorArray(0.8, 0.9, 0.76, 1, 0.97, 0.98, 0.96, 1, 0.98, 0.97, 0.93, 1, 1, 0.87, 0.58, 1)
-
-[sub_resource type="FastNoiseLite" id="lawn_patch_noise"]
-noise_type = 1
-seed = 23
-frequency = 0.012
-fractal_octaves = 3
-
-[sub_resource type="NoiseTexture2D" id="lawn_patches"]
-width = 256
-height = 256
-seamless = true
-color_ramp = SubResource("lawn_patch_ramp")
-noise = SubResource("lawn_patch_noise")
-
-[sub_resource type="StandardMaterial3D" id="ext_pavement"]
-resource_name = "ext_pavement"
-albedo_color = Color(0.92, 1.0, 1.15, 1)
-albedo_texture = ExtResource("t_pavement")
-roughness = 0.9
-uv1_scale = Vector3(0.005556, 0.005556, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_patio"]
-resource_name = "ext_patio"
-albedo_color = Color(1.02, 0.86, 0.68, 1)
-albedo_texture = ExtResource("t_pavement")
-roughness = 0.9
-uv1_scale = Vector3(0.005556, 0.005556, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_patio_edge"]
-resource_name = "ext_patio_edge"
-albedo_color = Color(0.4, 0.37, 0.33, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="ext_kerb"]
-resource_name = "ext_kerb"
-albedo_color = Color(0.55, 0.57, 0.6, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="ext_asphalt"]
-resource_name = "ext_asphalt"
-albedo_color = Color(0.85, 0.92, 1.05, 1)
-albedo_texture = ExtResource("t_asphalt")
-roughness = 0.95
-uv1_scale = Vector3(0.003333, 0.003333, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_road_line"]
-resource_name = "ext_road_line"
-albedo_color = Color(0.8, 0.79, 0.74, 1)
-roughness = 0.8
-
-[sub_resource type="StandardMaterial3D" id="ext_gravel"]
-resource_name = "ext_gravel"
-albedo_color = Color(0.76, 0.9, 1.17, 1)
-albedo_texture = ExtResource("t_gravel")
-roughness = 1.0
-uv1_scale = Vector3(0.004444, 0.004444, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_soil"]
-resource_name = "ext_soil"
-albedo_color = Color(0.25, 0.19, 0.14, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="ext_fence_wood"]
-resource_name = "ext_fence_wood"
-albedo_color = Color(1.35, 1.2, 1, 1)
-albedo_texture = ExtResource("t_planks")
-roughness = 0.9
-uv1_scale = Vector3(0.005556, 0.005556, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_fence_post"]
-resource_name = "ext_fence_post"
-albedo_color = Color(1, 0.88, 0.74, 1)
-albedo_texture = ExtResource("t_planks")
-roughness = 0.9
-uv1_scale = Vector3(0.005556, 0.005556, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_fence_steel"]
-resource_name = "ext_fence_steel"
-albedo_color = Color(0.1, 0.105, 0.11, 1)
-metallic = 0.3
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="ext_fence_cap"]
-resource_name = "ext_fence_cap"
-albedo_color = Color(0.72, 0.69, 0.63, 1)
-roughness = 0.9
 
 [sub_resource type="StandardMaterial3D" id="ext_hedge"]
 resource_name = "ext_hedge"
@@ -199,18 +100,6 @@ albedo_texture = ExtResource("t_bark")
 roughness = 1.0
 uv1_scale = Vector3(0.01, 0.01, 1)
 
-[sub_resource type="StandardMaterial3D" id="ext_render"]
-resource_name = "ext_render"
-albedo_color = Color(1.02, 0.98, 0.9, 1)
-albedo_texture = ExtResource("t_plaster")
-roughness = 0.9
-uv1_scale = Vector3(0.005, 0.005, 1)
-
-[sub_resource type="StandardMaterial3D" id="ext_door"]
-resource_name = "ext_door"
-albedo_color = Color(0.2, 0.22, 0.25, 1)
-roughness = 0.5
-
 [sub_resource type="StandardMaterial3D" id="figure"]
 resource_name = "figure"
 albedo_color = Color(0.74, 0.71, 0.66, 1)
@@ -237,79 +126,6 @@ vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 roughness = 0.9
 
-[sub_resource type="StandardMaterial3D" id="floor_oak"]
-resource_name = "floor_oak"
-albedo_texture = ExtResource("t_oak")
-roughness = 0.45
-uv1_scale = Vector3(0.005882, 0.005882, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="floor_tile"]
-resource_name = "floor_tile"
-albedo_texture = ExtResource("t_ktile")
-roughness = 0.35
-normal_enabled = true
-normal_scale = 0.6
-normal_texture = ExtResource("t_ktile_nor")
-uv1_scale = Vector3(0.00625, 0.00625, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="floor_concrete"]
-resource_name = "floor_concrete"
-albedo_color = Color(0.84, 0.89, 0.95, 1)
-albedo_texture = ExtResource("t_concrete")
-roughness = 0.9
-uv1_scale = Vector3(0.004, 0.004, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="wall_plaster"]
-resource_name = "wall_plaster"
-albedo_color = Color(1.12, 1.09, 1.03, 1)
-albedo_texture = ExtResource("t_plaster")
-roughness = 0.9
-uv1_scale = Vector3(0.005, 0.005, 1)
-texture_filter = 5
-vertex_color_use_as_albedo = true
-
-[sub_resource type="StandardMaterial3D" id="wall_plaster_kitchen"]
-resource_name = "wall_plaster_kitchen"
-albedo_color = Color(1.08, 1.01, 0.9, 1)
-albedo_texture = SubResource("ceiling_grain")
-roughness = 0.9
-uv1_scale = Vector3(0.004, 0.004, 1)
-texture_filter = 5
-vertex_color_use_as_albedo = true
-
-[sub_resource type="StandardMaterial3D" id="wall_block"]
-resource_name = "wall_block"
-albedo_color = Color(1.6, 1.82, 2.1, 1)
-albedo_texture = ExtResource("t_block")
-roughness = 0.9
-uv1_scale = Vector3(0.005, 0.005, 1)
-texture_filter = 5
-vertex_color_use_as_albedo = true
-
-[sub_resource type="StandardMaterial3D" id="wall_brick"]
-resource_name = "wall_brick"
-albedo_color = Color(0.86, 0.88, 0.92, 1)
-albedo_texture = ExtResource("t_brick")
-roughness = 0.85
-uv1_scale = Vector3(0.0069, 0.0069, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="ceiling"]
-resource_name = "ceiling"
-albedo_color = Color(0.97, 0.97, 0.96, 1)
-albedo_texture = SubResource("ceiling_grain")
-roughness = 0.95
-uv1_scale = Vector3(0.004, 0.004, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="trim"]
-resource_name = "trim"
-albedo_color = Color(0.9, 0.88, 0.83, 1)
-roughness = 0.5
-
 [sub_resource type="StandardMaterial3D" id="roof_tile"]
 resource_name = "roof_tile"
 albedo_color = Color(0.62, 0.64, 0.7, 1)
@@ -317,135 +133,10 @@ albedo_texture = ExtResource("t_roof")
 roughness = 0.8
 uv1_scale = Vector3(0.003333, 0.003333, 1)
 
-[sub_resource type="StandardMaterial3D" id="glass"]
-resource_name = "glass"
-albedo_color = Color(0.3, 0.36, 0.4, 1)
-roughness = 0.08
-metallic_specular = 0.9
-
-[sub_resource type="StandardMaterial3D" id="carpet_grey"]
-resource_name = "carpet_grey"
-albedo_color = Color(0.63, 0.6, 0.55, 1)
-albedo_texture = SubResource("weave")
-roughness = 1.0
-uv1_scale = Vector3(0.004, 0.004, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="carpet_green"]
-resource_name = "carpet_green"
-albedo_color = Color(0.41, 0.46, 0.55, 1)
-albedo_texture = SubResource("weave")
-roughness = 1.0
-uv1_scale = Vector3(0.004, 0.004, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="carpet_beige"]
-resource_name = "carpet_beige"
-albedo_color = Color(0.76, 0.69, 0.57, 1)
-albedo_texture = SubResource("weave")
-roughness = 1.0
-uv1_scale = Vector3(0.004, 0.004, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="lawn"]
-resource_name = "lawn"
-albedo_color = Color(1.03, 0.95, 1.12, 1)
-albedo_texture = ExtResource("t_lawn")
-roughness = 1.0
-detail_enabled = true
-detail_blend_mode = 3
-detail_uv_layer = 1
-detail_albedo = SubResource("lawn_patches")
-uv1_scale = Vector3(0.0025, 0.0025, 1)
-uv2_scale = Vector3(0.00042, 0.00042, 0.00042)
-uv2_triplanar = true
-uv2_world_triplanar = true
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="path"]
-resource_name = "path"
-albedo_color = Color(0.9, 0.9, 0.88, 1)
-albedo_texture = ExtResource("t_pavement")
-roughness = 0.9
-uv1_scale = Vector3(0.005556, 0.005556, 1)
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="prop_wood"]
-resource_name = "wood"
-albedo_color = Color(0.9, 0.8, 0.72, 1)
-albedo_texture = ExtResource("t_veneer")
-roughness = 0.5
-normal_enabled = true
-normal_texture = ExtResource("t_veneer_nor")
-uv1_scale = Vector3(0.0045, 0.0045, 0.0045)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="prop_fabric"]
-resource_name = "fabric"
-albedo_color = Color(0.94, 0.79, 0.62, 1)
-albedo_texture = ExtResource("t_linen")
-roughness = 1.0
-normal_enabled = true
-normal_texture = ExtResource("t_linen_nor")
-uv1_scale = Vector3(0.008, 0.008, 0.008)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="prop_steel"]
-resource_name = "steel"
-albedo_color = Color(0.3, 0.31, 0.33, 1)
-roughness = 0.45
-metallic = 0.8
-
-[sub_resource type="StandardMaterial3D" id="prop_painted"]
-resource_name = "painted"
-albedo_color = Color(0.9, 0.88, 0.83, 1)
-roughness = 0.5
-
 [sub_resource type="StandardMaterial3D" id="prop_default"]
 resource_name = "prop"
 albedo_color = Color(0.6, 0.57, 0.52, 1)
 roughness = 0.8
-
-[sub_resource type="StandardMaterial3D" id="prop_worktop"]
-resource_name = "worktop"
-albedo_color = Color(0.92, 0.91, 0.89, 1)
-albedo_texture = SubResource("ceiling_grain")
-roughness = 0.35
-uv1_scale = Vector3(0.006, 0.006, 0.006)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="prop_enamel"]
-resource_name = "enamel"
-albedo_color = Color(0.92, 0.92, 0.9, 1)
-albedo_texture = SubResource("ceiling_grain")
-roughness = 0.22
-metallic_specular = 0.6
-uv1_scale = Vector3(0.008, 0.008, 0.008)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
-
-[sub_resource type="StandardMaterial3D" id="prop_kitchen_door"]
-resource_name = "kitchen_door"
-albedo_color = Color(0.2, 0.21, 0.22, 1)
-roughness = 0.7
-
-[sub_resource type="StandardMaterial3D" id="prop_kitchen_plinth"]
-resource_name = "kitchen_plinth"
-albedo_color = Color(0.13, 0.135, 0.14, 1)
-roughness = 0.8
-
-[sub_resource type="StandardMaterial3D" id="prop_kitchen_handle"]
-resource_name = "kitchen_handle"
-albedo_color = Color(0.7, 0.71, 0.72, 1)
-roughness = 0.35
-metallic = 0.85
 
 [sub_resource type="StandardMaterial3D" id="prop_fridge_steel"]
 resource_name = "fridge_steel"
@@ -514,12 +205,6 @@ resource_name = "safe_trim"
 albedo_color = Color(0.6, 0.55, 0.42, 1)
 metallic = 0.8
 roughness = 0.35
-
-[sub_resource type="StandardMaterial3D" id="pen_bars"]
-resource_name = "pen_bars"
-albedo_color = Color(0.3, 0.31, 0.33, 1)
-metallic = 0.8
-roughness = 0.45
 
 [sub_resource type="Resource" id="member_dad"]
 script = ExtResource("2_member")
@@ -693,16 +378,16 @@ by_source_name = Dictionary[String, StandardMaterial3D]({
 "NoteDeep": SubResource("cash_note"),
 "Band": SubResource("cash_band"),
 "Seal": SubResource("cash_band"),
-"wood": SubResource("prop_wood"),
-"fabric": SubResource("prop_fabric"),
-"steel": SubResource("prop_steel"),
-"painted": SubResource("prop_painted"),
-"worktop": SubResource("prop_worktop"),
-"kitchen_door": SubResource("prop_kitchen_door"),
-"kitchen_plinth": SubResource("prop_kitchen_plinth"),
-"kitchen_handle": SubResource("prop_kitchen_handle"),
+"wood": ExtResource("m_light_oak"),
+"fabric": ExtResource("m_grey_fabric"),
+"steel": ExtResource("m_black_metal"),
+"painted": ExtResource("m_white_paint"),
+"worktop": ExtResource("m_white_stone_worktop_world"),
+"kitchen_door": ExtResource("m_charcoal_paint"),
+"kitchen_plinth": ExtResource("m_rubber"),
+"kitchen_handle": ExtResource("m_brushed_steel"),
 "fridge_atlas": SubResource("prop_fridge_steel"),
-"enamel": SubResource("prop_enamel"),
+"enamel": ExtResource("m_ceramic"),
 "rug": SubResource("prop_rug"),
 "rug_border": SubResource("prop_rug_border"),
 "screen": SubResource("prop_screen"),
@@ -719,34 +404,34 @@ ceiling_colour = Color(0.92, 0.91, 0.88, 1)
 lawn_colour = Color(0.36, 0.5, 0.3, 1)
 roof_colour = Color(0.3, 0.3, 0.32, 1)
 floors = Dictionary[StringName, StandardMaterial3D]({
-&"front_hall": SubResource("floor_oak"),
-&"back_hall": SubResource("floor_oak"),
-&"kitchen": SubResource("floor_tile"),
-&"jail": SubResource("floor_concrete"),
-&"landing_a": SubResource("carpet_grey"),
-&"landing_b": SubResource("carpet_grey"),
-&"study": SubResource("carpet_beige"),
-&"bedroom": SubResource("carpet_beige"),
-&"yard": SubResource("lawn"),
-&"lot": SubResource("path")
+&"front_hall": ExtResource("m_oak_floor"),
+&"back_hall": ExtResource("m_oak_floor"),
+&"kitchen": ExtResource("m_pale_stone_tile"),
+&"jail": ExtResource("m_concrete"),
+&"landing_a": ExtResource("m_grey_carpet"),
+&"landing_b": ExtResource("m_grey_carpet"),
+&"study": ExtResource("m_ochre_carpet"),
+&"bedroom": ExtResource("m_ochre_carpet"),
+&"yard": ExtResource("m_grass"),
+&"lot": ExtResource("m_paving")
 })
 shell = true
-wall_inside = SubResource("wall_plaster")
+wall_inside = ExtResource("m_plaster")
 walls = Dictionary[StringName, StandardMaterial3D]({
-&"jail": SubResource("wall_block"),
-&"kitchen": SubResource("wall_plaster_kitchen")
+&"jail": ExtResource("m_concrete_block"),
+&"kitchen": ExtResource("m_plaster")
 })
 wall_shade_floor = 0.7
-wall_outside = SubResource("wall_brick")
-ceiling = SubResource("ceiling")
-trim = SubResource("trim")
-stair_tread = SubResource("floor_oak")
+wall_outside = ExtResource("m_brick")
+ceiling = ExtResource("m_white_paint")
+trim = ExtResource("m_white_paint")
+stair_tread = ExtResource("m_oak_floor")
 roof = SubResource("roof_tile")
 family_roof_colours = Dictionary[StringName, Color]({
 &"team_a": Color(0.44, 0.6, 0.46, 1),
 &"team_b": Color(0.92, 0.5, 0.36, 1)
 })
-glass = SubResource("glass")
+glass = ExtResource("m_glass")
 furniture_models = Dictionary[StringName, String]({
 &"fridge": "res://art/props/sketchfab/fridge.glb",
 &"kitchen_basin": "res://art/props/sketchfab/kitchen_basin.glb",
@@ -834,28 +519,28 @@ yard_models = Dictionary[StringName, StringName]({
 })
 safe_body = SubResource("safe_body")
 safe_trim = SubResource("safe_trim")
-pen_bars = SubResource("pen_bars")
+pen_bars = ExtResource("m_black_metal")
 exterior = true
 exterior_materials = Dictionary[StringName, StandardMaterial3D]({
-&"pavement": SubResource("ext_pavement"),
-&"kerb": SubResource("ext_kerb"),
-&"patio": SubResource("ext_patio"),
-&"patio_edge": SubResource("ext_patio_edge"),
-&"asphalt": SubResource("ext_asphalt"),
-&"road_line": SubResource("ext_road_line"),
-&"gravel": SubResource("ext_gravel"),
-&"soil": SubResource("ext_soil"),
-&"fence_wood": SubResource("ext_fence_wood"),
-&"fence_post": SubResource("ext_fence_post"),
-&"fence_steel": SubResource("ext_fence_steel"),
-&"fence_cap": SubResource("ext_fence_cap"),
+&"pavement": ExtResource("m_paving"),
+&"kerb": ExtResource("m_slate_stone"),
+&"patio": ExtResource("m_paving"),
+&"patio_edge": ExtResource("m_slate_stone"),
+&"asphalt": ExtResource("m_asphalt"),
+&"road_line": ExtResource("m_white_paint"),
+&"gravel": ExtResource("m_gravel"),
+&"soil": ExtResource("m_soil"),
+&"fence_wood": ExtResource("m_timber_planks"),
+&"fence_post": ExtResource("m_timber_planks"),
+&"fence_steel": ExtResource("m_black_metal"),
+&"fence_cap": ExtResource("m_paving"),
 &"hedge": SubResource("ext_hedge"),
 &"hedge_body": SubResource("ext_hedge_body"),
 &"crown": SubResource("ext_crown"),
 &"leaves": SubResource("ext_leaves"),
 &"bark": SubResource("ext_bark"),
-&"render": SubResource("ext_render"),
-&"door": SubResource("ext_door")
+&"render": ExtResource("m_plaster"),
+&"door": ExtResource("m_charcoal_paint")
 })
 fence_height = 210.0
 car_colours = Array[Color]([Color(0.66, 0.67, 0.68, 1), Color(0.86, 0.86, 0.84, 1), Color(0.14, 0.18, 0.3, 1), Color(0.26, 0.27, 0.28, 1), Color(0.48, 0.15, 0.13, 1), Color(0.72, 0.66, 0.55, 1)])

@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/plaster_x2.jpg" id="1_7dq0t"]
+
+[resource]
+resource_name = "plaster"
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.284, 1.305, 1.23, 1)
+albedo_texture = ExtResource("1_7dq0t")
+roughness = 0.9
+uv1_scale = Vector3(0.0025, 0.0025, 1)
+texture_filter = 5

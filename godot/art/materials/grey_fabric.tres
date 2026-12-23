@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_diff_1k.jpg" id="1_fawno"]
+[ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_nor_1k.jpg" id="2_iiuif"]
+
+[resource]
+resource_name = "grey_fabric"
+albedo_color = Color(0.97, 0.793, 0.623, 1)
+albedo_texture = ExtResource("1_fawno")
+normal_enabled = true
+normal_texture = ExtResource("2_iiuif")
+uv1_scale = Vector3(0.006666667, 0.006666667, 0.006666667)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

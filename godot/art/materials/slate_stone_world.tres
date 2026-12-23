@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/paving_x2.jpg" id="1_oxfns"]
+
+[resource]
+resource_name = "slate_stone_world"
+albedo_color = Color(0.741, 0.879, 1.098, 1)
+albedo_texture = ExtResource("1_oxfns")
+roughness = 0.85
+uv1_scale = Vector3(0.0027777778, 0.0027777778, 0.0027777778)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

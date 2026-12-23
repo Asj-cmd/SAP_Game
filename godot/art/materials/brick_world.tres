@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/brick_x2.jpg" id="1_dp161"]
+
+[resource]
+resource_name = "brick_world"
+albedo_color = Color(0.86, 0.88, 0.92, 1)
+albedo_texture = ExtResource("1_dp161")
+roughness = 0.85
+uv1_scale = Vector3(0.0034482758, 0.0034482758, 0.0034482758)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

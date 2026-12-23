@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/soil_x2.jpg" id="1_vckmr"]
+
+[resource]
+resource_name = "soil_world"
+albedo_color = Color(0.897, 0.789, 0.744, 1)
+albedo_texture = ExtResource("1_vckmr")
+uv1_scale = Vector3(0.0035714286, 0.0035714286, 0.0035714286)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

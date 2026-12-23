@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/gravel_x2.jpg" id="1_b8x7b"]
+
+[resource]
+resource_name = "gravel"
+albedo_color = Color(0.76, 0.9, 1.17, 1)
+albedo_texture = ExtResource("1_b8x7b")
+uv1_scale = Vector3(0.0022222223, 0.0022222223, 1)
+texture_filter = 5

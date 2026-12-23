@@ -1,0 +1,5 @@
+source: https://polyhaven.com/a/brown_mud_02
+licence: CC0 (https://polyhaven.com/license)
+fetched: 2026-12-23
+real size (mm): [1299.996018409729,1299.996018409729]
+diff: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_02/brown_mud_02_diff_1k.jpg md5 c3842f023e11a08c8cf521c947ce08c8

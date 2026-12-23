@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/carpet_x2.jpg" id="1_bwrwc"]
+
+[resource]
+resource_name = "grey_carpet"
+albedo_color = Color(1.023, 0.823, 0.635, 1)
+albedo_texture = ExtResource("1_bwrwc")
+uv1_scale = Vector3(0.0035714286, 0.0035714286, 1)
+texture_filter = 5

@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg" id="1_1i3el"]
+
+[resource]
+resource_name = "green_fabric"
+albedo_color = Color(1.354, 1.48, 1.373, 1)
+albedo_texture = ExtResource("1_1i3el")
+uv1_scale = Vector3(0.006666667, 0.006666667, 0.006666667)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

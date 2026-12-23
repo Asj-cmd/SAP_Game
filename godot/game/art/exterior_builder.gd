@@ -1055,7 +1055,11 @@ static func pool_material(key: StringName) -> Material:
 			water.shader = WATER
 			water.set_shader_parameter(&"ripples", ripples)
 			made = water
-		&"tile", &"stone":
+		&"stone":
+			# PT24-2: the coping is the library's paving, world-triplanar.
+			made = MaterialLibrary.material(&"paving", true)
+		&"tile":
+			# The pool's aqua tiles stay its own (no library material is pool tile).
 			var tiled: StandardMaterial3D = StandardMaterial3D.new()
 			var path: String = POOL_TILE_TEXTURE if key == &"tile" else POOL_STONE_TEXTURE
 			if ResourceLoader.exists(path):

@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/concrete_block_x2.jpg" id="1_u2a35"]
+
+[resource]
+resource_name = "concrete_block_world"
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.6, 1.82, 2.1, 1)
+albedo_texture = ExtResource("1_u2a35")
+roughness = 0.9
+uv1_scale = Vector3(0.0025, 0.0025, 0.0025)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/pale_stone_tile_x2.png" id="1_t1hof"]
+[ext_resource type="Texture2D" path="res://art/textures/library/pale_stone_tile_nor_x2.png" id="2_lyy7h"]
+
+[resource]
+resource_name = "pale_stone_tile_world"
+albedo_color = Color(1.054, 1.018, 0.955, 1)
+albedo_texture = ExtResource("1_t1hof")
+roughness = 0.35
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = ExtResource("2_lyy7h")
+uv1_scale = Vector3(0.003125, 0.003125, 0.003125)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

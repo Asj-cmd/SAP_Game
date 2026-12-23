@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://art/textures/library/timber_planks_x2.jpg" id="1_03fmu"]
+
+[resource]
+resource_name = "timber_planks"
+albedo_color = Color(1.468, 1.37, 1.221, 1)
+albedo_texture = ExtResource("1_03fmu")
+roughness = 0.9
+uv1_scale = Vector3(0.0027777778, 0.0027777778, 1)
+texture_filter = 5
