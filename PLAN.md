@@ -2344,6 +2344,114 @@ unused. The characters stay as they are.
   Low); Low must not fall below PT21-10's. If Low drops: LODs, hide small props or leaf cards on Low, share
   materials. Update the "Still low-poly" list in `PROGRESS.md` (and `godot/PLAYTEST.md`). No pictures.
 
+## Playtest 24 (user, 2026-12-23): one look for the whole world, do these next, in this order
+
+Pictures are allowed for all five (one set plus up to two redo rounds each; the views are listed in
+`autobuild/PROMPT.md`). New textures are CC0 only (Poly Haven or ambientCG, 1k), fetched with
+`node autobuild/fetch_polyhaven.mjs <slug> --res=1k` or by hand from ambientCG, each with an ASSETS.md row
+and a credit line as the earlier textures have. Files that go out of use stay in the repository (nothing is
+deleted). Art never carries collision (DECISIONS). PT24-3 is big: it may take several sessions, left `[~]`
+with a note of what is done, rather than ticked early.
+
+- [ ] **PT24-1 Look Bible.** Write LOOK.md, one page of rules every 3D asset must follow:
+  - "believable, not photoreal": real proportions and materials, tidy and simplified;
+  - one wear level: lived-in but tidy (no grime, no dirty textures);
+  - soft rounded edges on everything;
+  - one colour palette: warm whites, oak, walnut, charcoal, brushed steel, sage and muted accents. The
+    family greens and oranges are for family items only;
+  - texture density: the same grain size everywhere, about 512 px per metre for props and 256 for big
+    surfaces;
+  - no lighting or shadows painted into textures.
+  STYLE.md links to it.
+  Plan notes: put LOOK.md at the repository root beside STYLE.md, one page. Give each rule a number a check
+  can test (PT24-4 reads them): the palette as named colours with hex values (warm white, oak, walnut,
+  charcoal, brushed steel, sage, and three or four muted accents; the family colours are the theme's,
+  `godot/art/theme/default_theme.tres`, named but reserved for family items); the density as texels per
+  metre with the allowed range (say 512 ± 50 % for props, 256 ± 50 % for big surfaces, and which surfaces
+  count as big: walls, floors, ceilings, worktops, fences, paving, roofs, lawn); "soft edges" as a bevel or
+  rounded corner of at least about 0.5 cm on any corner a player can see, or smooth shading across it; the
+  triangle budgets copied from STYLE.md "Budgets (P1-1)" (furniture and props 2k typical, 6k hero, at most 2
+  materials); "not floating" as resting within 0.5 cm of what it stands on or hangs from. STYLE.md gets a
+  link at the top of "3. The house" and in "Budgets". Where LOOK.md and STYLE.md disagree, say which wins
+  (LOOK.md for 3D assets; STYLE.md keeps the figures, motion and lighting). No code. Picture: one swatch
+  sheet of the palette (a frame or a small image made from the hex values), saved with the others.
+
+- [ ] **PT24-2 Material library.** Build about 20 shared materials from CC0 textures (Poly Haven or
+  ambientCG, 1k): light oak, walnut, charcoal-painted wood, white paint, plaster, brick, pale stone tile,
+  white stone worktop, brushed steel, chrome, black metal, grey fabric, green fabric, leather, ceramic,
+  glass, rubber, grass, soil, paving.
+  - Big surfaces (walls, floors, worktops, fences, paving) use world-projected textures, so the grain is the
+    same size everywhere.
+  - Each material is used everywhere it fits.
+  Plan notes: some of these are already in `godot/art/textures/` (oak_veneer_01, brick_wall_001,
+  painted_plaster_wall, concrete_pavement, floor_tiles_06, kitchen_tile, granite_004a, rough_linen,
+  poly_wool_herringbone and others): reuse what fits before fetching anything new. Put the library in a new
+  folder `godot/art/materials/`, one `.tres` StandardMaterial3D per material with a plain name
+  (`light_oak.tres`, `brushed_steel.tres`, ...), plus one small script or list that names them all so the
+  style gate (PT24-4) can tell a library material from any other. Plain colours and metals (white paint,
+  chrome, black metal, rubber, glass) may be untextured, with roughness and metallic set. Big surfaces use
+  world triplanar (`uv1_triplanar` and `uv1_world_triplanar`, as `exterior_builder.gd` about line 1068 and
+  parts of `default_theme.tres` already do) with the scale set from LOOK.md's density; it works on the
+  Compatibility renderer. Colour-grade each texture to the LOOK.md palette (in the material's albedo colour,
+  or a graded copy of the image, never by overwriting the original file). Then point the existing users at
+  the library: the theme's surfaces (`default_theme.tres`), `exterior_builder.gd`, `shell_builder.gd` and
+  the code-built pieces; the models are PT24-3. Watch texture memory (STYLE.md: at most 256 MB) and the Low
+  preset; 1k images, mipmaps on, VRAM-compressed as the existing ones import. Picture: a sample board (each
+  material on a sphere and on a 1 m tile, same light, same camera), plus the kitchen and the street.
+
+- [ ] **PT24-3 Re-texture every model.** Go through every imported model and the code-built pieces.
+  - Swap each model's own textures for library materials where the shape allows it.
+  - Where a model needs its own texture (books, the computer screen, pictures), keep it, but colour-grade it
+    to the palette and remove baked-in shadows and grime.
+  - Write a table in PROGRESS.md: model, materials used, what was kept and why.
+  Plan notes: there are about 127 `.glb` models under `godot/art/props/` (polyhaven, sketchfab, kenney) plus
+  the code-built furniture (`godot/game/art/furniture_*.gd`, `build_house.gd`, `shell_builder.gd`,
+  `exterior_builder.gd`). List them first (models actually placed in a match or the menu first; unused ones
+  last, and say which are unused). The swap is done where the model is loaded (a material override per
+  surface, keyed by surface name or by its old material), not by editing the `.glb` files, so a re-import
+  keeps it; one helper for this, used everywhere. A model with several surfaces may map each to a different
+  library material. Kept textures: grade a copy (lighter shadows, no grime, palette tint), keep the original
+  file. The Kenney low-poly pieces still on STYLE's "Still low-poly" list (`godot/PLAYTEST.md` "Still
+  low-poly") get library materials too. The table in PROGRESS.md is the whitelist PT24-4 reads, so give it a
+  fixed form (model path, surfaces -> materials, kept textures and why). Watch the draw calls per room
+  (STYLE: at most 60 for dressing): sharing materials should lower them. Pictures: every room in both houses
+  from PT18-8's camera spots, the back garden and the street, before (taken first, at the start) and after.
+
+- [ ] **PT24-4 Style gate.** An automatic check in the audit that flags any asset breaking LOOK.md: texture
+  density out of range, material not from the library (unless whitelisted in the table), over its triangle
+  budget, missing soft edges, or floating. It reports each problem by name; fix everything it finds.
+  Plan notes: the audit tools are `godot/tools/clip_audit.gd` and `godot/tools/audit_predicates.gd` (the
+  predicates are pure, so they can be tested); add the gate beside them as its own tool, run from
+  `autobuild/verify.mjs` like the others, over a built match world (both houses, the garden, the street) and
+  the menu backdrop. Per mesh instance: density = texture size against the surface's UV area to world area
+  (triplanar surfaces from their scale), checked against LOOK.md's range for its kind; material from the
+  library list or whitelisted in PROGRESS.md's PT24-3 table; triangles against the STYLE.md budget for its
+  kind; soft edges, a simple test (for example: code-built boxes must come from a bevelled-box helper, and
+  imported meshes are flagged when a large share of their edges are hard 90° corners with split normals);
+  floating, the lowest point against the floor or surface below (a ray down, within 0.5 cm), skipping things
+  that hang (pictures, lamps, curtains) by a list. Each problem printed with the node's name, the model
+  path, the rule number and the measured value; the gate fails when there are any. Tests for the predicates
+  in `godot/tests/`. Fix everything it finds (with bevels, materials or placement), or whitelist with a
+  reason in the table when the rule cannot apply. Pictures: before and after of every asset it made you
+  change.
+
+- [ ] **PT24-5 One colour grade.** A single tonemap and colour grade for the match, the menu and the ending
+  scenes, so indoors, outdoors and UI feel like one world. Take before-and-after pictures from the same
+  spots: front hall, kitchen, bedroom, study, garden, street, menu. FPS on Low must not drop.
+  Plan notes: the match's Environment is built in `godot/game/match/world_backdrop.gd` (about line 155:
+  tonemap, exposure and white point from the theme, `art_theme.gd` about line 302; today linear, exposure 1,
+  white 1); the menu reuses it through `WorldBackdrop.apply_mood` (`menu_flow.gd` about line 372); find
+  whether the ending scenes (`end_set.gd`, `end_flow.gd`, the front page) build their own, and make all
+  three use one grade from one place in the theme. Use what the Compatibility renderer supports (tonemap
+  mode, exposure, white point, the adjustments: brightness, contrast, saturation, and a colour-correction
+  texture if it works there); check each one actually changes the picture there before relying on it. Indoor
+  and outdoor lights may need small changes so both sit well under one grade; say what moved. The UI is not
+  tonemapped: bring the UI colours (`UiTheme`) toward LOOK.md's palette so the menus match, keeping contrast
+  for reading. FPS on Low: measure before and after with the same tool and settings PT22-9 used
+  (`render_stats.mjs --args="--quality=low"`, windowed, 3v3, the same views) and say both numbers; it must
+  not drop. Pictures: before (taken first) and after from the same spots: front hall, kitchen, bedroom,
+  study, garden, street, menu, plus the ending's front page.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
