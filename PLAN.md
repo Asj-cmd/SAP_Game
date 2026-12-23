@@ -17,6 +17,75 @@ roughly 60% of your turn budget.
   look at the frame, conventions), `godot/DESIGN_DIRECTION.md` (settled design — do not reopen
   without new evidence).
 
+## Playtest 23 (user, 2026-12-22): do this before any other open task
+
+Multiplayer without Tailscale (testing until Steam). No pictures: tests, the two-window join and the text of
+the screens are the proof. Planner and worker: this is the first task in the file, so it goes first. Nothing
+is deleted: Tailscale keeps working as it does today.
+
+- [ ] **PT23-1 Join through playit.gg or ZeroTier.**
+  (a) The join screen accepts a typed address with its own port, e.g. "abc-def.gl.at.ply.gg:41234" or
+  "1.2.3.4:41234": a hostname or IPv4 plus any port. Look the name up (resolve it), then connect there. With
+  no port given, keep using 24545. The host still listens on UDP 24545.
+  (b) NetworkAddress recognises ZeroTier addresses (interface names containing "ZeroTier", "zt" or "feth"),
+  prefers them over a plain home address, and its note says "ZeroTier address - friends on your ZeroTier
+  network can join."
+  (c) The host screen shows every reachable address it found with a label (Tailscale / ZeroTier / home
+  network), plus a line: "Using playit.gg? Give friends your playit address instead."
+  (d) PLAYTEST.md gets two short step-by-step sections, for playit.gg (host only) and ZeroTier (everyone),
+  written for a non-technical player, including the Mac step of allowing ZeroTier in System Settings >
+  Privacy & Security.
+  Test: a two-window join using "127.0.0.1:24545" typed with its port, and the resolver with a hostname.
+  Quick lookups only; no checker agents or workflows.
+  Plan notes: (a) The join card is `_build_join` in `godot/game/match/main_menu.gd` and `_join_pressed`
+  (about line 779) refuses anything that is not a code unless it contains ":", so a bare hostname or
+  "1.2.3.4" with no port is refused today; allow those too (the port then defaults to 24545), keep short
+  codes and "steam:<id>" working, and change the placeholder and the Join card's note so they say a code or
+  an address both work. The transport already joins "address:port" (`join_session` in
+  `godot/net/enet_transport.gd` splits the token at the last ":"), and a host name can never fit inside a
+  `LobbyCode` (it packs four bytes and a port), so the typed address goes straight into a `SessionHandle`
+  token and not through the code. Put the parsing in one pure static function (text in; host, port and an
+  error out; reject an empty host, a port outside 1-65535 and spaces) so it can be tested without a network.
+  Resolve a name with `IP.resolve_hostname(name, IP.TYPE_IPV4)` before connecting; if it returns an empty
+  string, show a plain failure on the Join card ("Couldn't find that address. Check it with the host.") and
+  do not start a match. A numeric IPv4 skips the lookup. `MatchLink.joins_this_computer` reads the host part
+  of the handle, so keep it working with a resolved address and with "localhost". The Join card's other
+  failure text mentions Tailscale only; add a line that names playit and ZeroTier too. Words go through
+  `Words.say` as the neighbouring lines do.
+  (b) `NetworkAddress.best_of` (`godot/game/match/network_address.gd`) takes only an address list, and
+  `godot/tests/transport_test.gd` tests it; keep that function and its tests as they are, and add a second
+  pure function that takes the interfaces as `IP.get_local_interfaces()` returns them (a list of
+  dictionaries with `name`, `friendly` and `addresses`) so a Mac's and a Windows machine's lists can be
+  tested. Match interface names case-insensitively: the name or friendly name contains "zerotier", or the
+  name starts with "zt" or "feth" (ZeroTier's names on Linux and on Mac; a "zt" or "feth" prefix instead of
+  "contains" so an unrelated name is not picked up, say so in `PROGRESS.md`). Order, best first: Tailscale,
+  then ZeroTier, then a home network address, then 127.0.0.1. Still IPv4 only and the same rejects as today
+  (link-local, 169.254.x.x, IPv6).
+  (c) The host card shows the address field behind "Advanced" (`_build_multi`, pre-filled from
+  `NetworkAddress.best()`); under it list every IPv4 address found with its label (Tailscale, ZeroTier or
+  home network; loopback is left out unless it is the only one), and the playit line, in the same styling as
+  the neighbouring notes. The field stays editable and the pre-filled value does not change except that
+  ZeroTier now outranks a home address. Keep the line's wording exactly as the user gave it.
+  (d) The friends' handout is `godot/PLAYTEST.md` (section 1 is "Get on the same network"; the other
+  `PLAYTEST.md` at the repository root is the dev-machine checklist, leave it). Add the two sections after
+  section 1 and say in the opening of section 1 that Tailscale is one of three ways. playit.gg is for the
+  host only: the friends need nothing installed, so the steps are install and run the playit agent, make a
+  UDP tunnel to local port 24545, copy the address it shows (like abc-def.gl.at.ply.gg:41234), then friends
+  type it on the Join card. ZeroTier is for everyone: install it, make a free account, the host creates a
+  network and shares its ID, everyone joins that ID, the host approves each member on the ZeroTier website
+  if it is a private network, then host with the ZeroTier address and friends join with the code as with
+  Tailscale. Mac: the first time ZeroTier runs the Mac asks for permission, so open System Settings >
+  Privacy & Security, scroll down and press Allow beside the ZeroTier message, then restart ZeroTier. Short
+  numbered steps, no jargon; copy the real button names from the playit.gg and ZeroTier pages as they are
+  today (quick lookups) and do not guess them. Add the new failure causes to the "If it goes wrong" table.
+  Test: add to `godot/tests/` (the existing `transport_test.gd` and `lobby_test.gd` show how): the parser
+  (hostname with port, IPv4 with port, no port, a bad port, empty), the resolver with the hostname
+  "localhost" (it must give a 127.x address) and with a name that cannot exist (it must give an empty string
+  and the Join card failure), the interface picker with Windows, Mac (feth) and Linux (zt) lists, and a
+  two-window join in which the guest types "127.0.0.1:24545" with its port on the Join card path and reaches
+  the host's lobby (follow how `net_smoke` or the two-instance cases in `godot/PLAYTEST.md` section
+  "Two-instance cases" start two windows). Refresh the class list before the commit.
+
 ## Mac build (user, 2026-12-07): do this next, before any open Playtest task
 
 Friends on Mac are waiting. Planner and worker are Opus. **Never tick it while a Mac friend would still be
