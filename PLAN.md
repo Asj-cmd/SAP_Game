@@ -23,7 +23,7 @@ Multiplayer without Tailscale (testing until Steam). No pictures: tests, the two
 the screens are the proof. Planner and worker: this is the first task in the file, so it goes first. Nothing
 is deleted: Tailscale keeps working as it does today.
 
-- [ ] **PT23-1 Join through playit.gg or ZeroTier.**
+- [x] **PT23-1 Join through playit.gg or ZeroTier.**
   (a) The join screen accepts a typed address with its own port, e.g. "abc-def.gl.at.ply.gg:41234" or
   "1.2.3.4:41234": a hostname or IPv4 plus any port. Look the name up (resolve it), then connect there. With
   no port given, keep using 24545. The host still listens on UDP 24545.

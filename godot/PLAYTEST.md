@@ -13,7 +13,10 @@ Playing on a Mac, or a non-US keyboard? See `../PLAYTEST.md` (what was checked, 
 ## 1. Get on the same network (5 minutes, once)
 
 Home routers do not accept incoming connections, so the two machines cannot
-reach each other directly across the internet. **Tailscale** puts them on a
+reach each other directly across the internet. There are three free ways
+round that; pick ONE: **Tailscale** (this section), **playit.gg** (section 1b:
+only the host installs anything) or **ZeroTier** (section 1c: everyone
+installs it, like Tailscale). **Tailscale** puts them on a
 private network as though they were in the same room. It is free, it does not
 need router settings changed, and it can be uninstalled afterwards.
 
@@ -35,6 +38,67 @@ That is the whole setup. Leave it running in the background.
 > **Why not just play over the internet?** The proper answer is Steam, which
 > relays the connection for you. That is coming; it is not here yet, and it
 > should not be what stops us testing.
+
+## 1b. Or: playit.gg (only the host sets anything up)
+
+playit.gg gives the host's game a public address. The friends install nothing:
+they type that address on the Join card.
+
+**The host, once:**
+
+1. Go to **https://playit.gg/download**, download playit for your computer
+   ("Windows" or "macOS") and run it.
+2. The playit window shows a link. Open it and follow it to make a free account
+   and connect this computer to it.
+3. On the playit website, open **Tunnels**. Choose your computer, and for the
+   game pick **Custom UDP**. Set the port to **24545** (the port Cash Grab uses).
+   Press **Create tunnel**.
+4. The tunnel shows its public address, something like
+   `abc-def.gl.at.ply.gg:41234`. Press **Copy address**.
+
+**Every time you play:**
+
+1. The host: keep playit running, start Cash Grab, Multiplayer > **Host** as usual.
+2. The host: send the friends the **playit address** (not the lobby code).
+3. The friends: Multiplayer > **Join**, type or paste the playit address, with
+   the part after the `:`, and press **Join**.
+
+## 1c. Or: ZeroTier (everyone installs it)
+
+ZeroTier works like Tailscale: it puts every computer on one private network.
+
+**Everyone, once:**
+
+1. Download ZeroTier One from **https://www.zerotier.com/download/**
+   ("MSI Installer (x86/x64)" on Windows, "MacOS PKG Installer" on a Mac) and
+   install it. On Windows, say yes when it asks to install its driver.
+2. **On a Mac, the first time:** the Mac asks for permission. Open **System
+   Settings > Privacy & Security**, scroll down, and press **Allow** beside the
+   ZeroTier message. Then quit ZeroTier and open it again.
+
+**The host, once:**
+
+3. Go to **https://central.zerotier.com**, make a free account (it asks for an
+   organisation name: anything will do; press **Create Organization**).
+4. Open **Networks** and click your network (for example `my-first-network`).
+   Copy the **Network ID** at the top (16 letters and numbers) and send it to
+   the friends.
+
+**Everyone, once:**
+
+5. Click the ZeroTier icon (next to the clock on Windows, in the menu bar on a
+   Mac), choose **Join New Network...**, paste the Network ID and press **Join**.
+
+**The host, once per friend:**
+
+6. Back on the website, open **Member Devices**. Each friend's computer shows as
+   "Not Authorized": press the three dots under **Actions** and choose
+   **Authorize**. (Your own computer too.)
+
+**Every time you play:** keep ZeroTier running. The host presses Multiplayer >
+**Host**: the game picks the ZeroTier address by itself (Advanced shows it,
+marked "(ZeroTier)"). Send the friends the lobby code; they join with it as with
+Tailscale.
 
 ## 2. Get the build
 
@@ -61,9 +125,12 @@ and **Quit**.
 ### The host
 
 Press **Host**. The address is filled in for you: if Tailscale is running
-it picks your Tailscale address (`100.x.y.z`), otherwise your home-network
-address. To see or change it, press **Advanced** next to Host: the address box
-and a note saying which address it is, and who can reach it, open under it.
+it picks your Tailscale address (`100.x.y.z`), otherwise your ZeroTier address,
+otherwise your home-network address. To see or change it, press **Advanced**
+next to Host: the address box and a note saying which address it is, and who
+can reach it, open under it, with every address found (each marked Tailscale,
+ZeroTier or home network) and a reminder that a playit.gg host gives friends the
+playit address instead of the code.
 
 A **lobby panel** shows a **code** like `05ZG-0001-W5FG`, already copied - paste
 it to the other players in whatever chat you use. The panel also has the team
@@ -76,7 +143,9 @@ in) and **Cancel**.
 ### The other player
 
 Paste the code into **Join a game** and press **Join** (or Enter). Codes are not
-case-sensitive and the dashes do not matter.
+case-sensitive and the dashes do not matter. With playit.gg (section 1b), type
+the host's playit address instead, port and all (`abc-def.gl.at.ply.gg:41234`);
+an address with no port uses 24545.
 
 You land in the host's lobby within a second and the match starts when the
 host presses Start. If the host cannot be reached you
@@ -282,6 +351,9 @@ and sliding glass panels are left only on the study windows (frames elsewhere).
 |---|---|
 | `that is not a session code` | Mistyped. `0` is a zero; there is no letter O in a code. |
 | `could not reach the host` | The host has not pressed Host yet, the code is wrong, or the host used a home-network address and you are in a different house. Ask them to host with Tailscale running, and check both machines are listed in the Tailscale window. With a shared machine (not one tailnet), the one it was shared to can only JOIN: the shared machine hosts (section 1). A Mac host: macOS must allow Cash Grab incoming connections (System Settings > Network > Firewall > Options > + Cash Grab > Allow incoming connections), and Multiplayer > Advanced must show a `100.x` address. |
+| `Couldn't find that address` | The typed address is wrong, or the internet is down. Copy the playit address again (section 1b) with **Copy address**, port included. |
+| `could not reach the host`, using playit.gg | The host's playit window must be running, its tunnel must be **Custom UDP** to port **24545**, and the host must have pressed Host. Check you typed the part after the `:`. |
+| `could not reach the host`, using ZeroTier | ZeroTier must be running on both computers, both must have joined the same Network ID, and the host must have pressed **Authorize** for both on the website (section 1c). On a Mac, the Privacy & Security **Allow** step and the restart. The host's Multiplayer > Advanced should show an address marked "(ZeroTier)". |
 | `NETWORK the host left` | Host closed the game. The match ends — there is no host migration yet. |
 | Frozen for a second, then fine | A dropped packet. Expected; it repairs itself. Tell us if it happens a lot. |
 | You stop moving but others carry on | Tell us. That one matters. |
@@ -319,9 +391,10 @@ results on both ends. 2v2, clocks x4. Run 2026-12-14, after the fixes (all ok):
 | `rematch` | ok | 14,639 | 130 s | a whole feud, Another feud, 60 s of the next |
 | `guest_rejoin` | ok | 4,127 | 42 s | the guest leaves mid-raid, a bot holds the seat after 8 s, a new guest process gets the same body back and the bot lets go |
 | `host_leaves` | ok | 1,785 | 24 s | the host leaves mid-raid; the guest lands on the title with "The host left." |
+| `typed_address` | ok (2026-12-23) | 1,508 | 24 s | PT23-1: the guest types `127.0.0.1:24545` on the Join card and presses Join; it sits in the host's lobby |
 
 Repeat one: `node autobuild/mp_cases.mjs --case=same_bots` (`--verbose` prints every step;
-`--team-size=3`, `--speed=`, `--latency=`, `--loss=` change the setup). All eight take about 10 minutes;
+`--team-size=3`, `--speed=`, `--latency=`, `--loss=` change the setup). All nine take about 10 minutes;
 they share UDP port 24545, so never run them beside `verify.mjs` or `net_smoke`.
 
 ## Performance on the dev machine
