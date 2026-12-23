@@ -3,7 +3,7 @@
 // headless through a forced end sequence at 10 frames a second of game time with
 // `--clip-audit-end` (godot/game/debug/end_clip_probe.gd). Prints every
 // `CLIP ...` finding, one summary line, and exits 1 on any finding.
-//   node autobuild/clip_audit.mjs [--only=props,doors,bundles,bodies,lineup,ending] [--sizes=4,2] [--all]
+//   node autobuild/clip_audit.mjs [--only=props,doors,gaps,panels,bundles,bodies,lineup,ending] [--plant-panels] [--sizes=4,2] [--all]
 // --all prints CLIP_INFO lines too (loose decor a body walks through, by design).
 import { spawnSync } from "node:child_process";
 
@@ -27,7 +27,7 @@ function run(label, argv, seconds) {
   const lines = `${r.stdout ?? ""}${r.stderr ?? ""}`.split("\n").filter((l) => !noise.test(l));
   const summary = lines.find((l) => l.startsWith("CLIP_SUMMARY"));
   for (const l of lines) {
-    if (l.startsWith("CLIP ") || l.startsWith("GAP") || l.startsWith("gaps: ") || (args.includes("--gap-debug") && l.startsWith("  ")) || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION") || l.startsWith("CLIP_PROGRESS")
+    if (l.startsWith("CLIP ") || l.startsWith("GAP") || l.startsWith("gaps: ") || l.startsWith("panels: ") || l.startsWith("PANELS_PLANT") || l.startsWith("  plant ") || (args.includes("--gap-debug") && l.startsWith("  ")) || (showInfo && l.startsWith("CLIP_INFO")) || l.startsWith("CLIP_SECTION") || l.startsWith("CLIP_PROGRESS")
         || /^props: .*same-model pairs/.test(l)
         || /SCRIPT ERROR|Parse Error|ERROR:/.test(l)) console.log(l);
   }
@@ -44,10 +44,10 @@ function run(label, argv, seconds) {
   console.log(`${label}: ${summary} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 
-const toolSections = ["props", "doors", "gaps", "bundles", "bodies", "lineup"].filter(wants);
+const toolSections = ["props", "doors", "gaps", "panels", "bundles", "bodies", "lineup"].filter(wants);
 if (toolSections.length > 0) {
   run("tool", ["--headless", "--path", "godot", "--script", "res://tools/clip_audit.gd", "--",
-    `--only=${toolSections.join(",")}`, ...args.filter((a) => a.startsWith("--gap-"))], 900);
+    `--only=${toolSections.join(",")}`, ...args.filter((a) => a.startsWith("--gap-") || a === "--plant-panels")], 900);
 }
 if (wants("ending")) {
   for (const size of sizes) {

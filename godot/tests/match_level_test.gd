@@ -395,10 +395,11 @@ func _test_door_leaves(def: LevelDef, zones: Array[AABB]) -> void:
 					outside.append("%s side %d" % [opening, int(side)])
 	_check("doorways/door leaves sweep and rest inside the clear zone", ", ".join(outside), "")
 	# 2 per inside door; a window's or outside door's only where its panels go
-	# (per house: the study window 2, the two back doors and, since PT21-4, the
-	# kitchen side door 1 each, the rest 0).
+	# (per house: the study window 2, the rest 0). PT22-7: the back door and the
+	# kitchen side door open a quarter turn inside the clear zone (checked above),
+	# and Landing B's door lost its panels (they hung over stair B's well).
 	_check("doorways/rest strips (inside doors 2, sliding doors where their panels lie)",
-		rests.size(), 42)
+		rests.size(), 36)
 	for house: Array in [["a", 0.0, LOT_CENTRE.x], ["b", LOT_CENTRE.x, INF]]:
 		var blocked: PackedStringArray = PackedStringArray()
 		for box: AABB in def.furniture:

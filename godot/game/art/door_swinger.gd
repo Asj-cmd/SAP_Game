@@ -126,6 +126,18 @@ const FRONT_MEET_OFFSET: float = 0.3
 ## past the jamb instead (its hinge moves out with it).
 const JAMB_LAP: float = 5.0
 
+## PT22-7 (REVIEW): the back door's and the kitchen side door's leaves
+## (LevelDef.doorway_hinged): the interior leaf with its upper face cut out
+## round a pane of the sliding doors' glass. In the interior model (cm, before
+## the leaf is fitted): its slab's faces split at GLAZE_SPLIT; the glass runs
+## from GLAZE_BOTTOM (over the lever's rose, 101-108) to GLAZE_TOP, inside
+## stiles GLAZE_STILE wide. A pair, each a quarter turn into the house, inside
+## the opening's clear zone like the front door's.
+const GLAZE_SPLIT: float = 99.29
+const GLAZE_BOTTOM: float = 114.0
+const GLAZE_TOP: float = 188.5
+const GLAZE_STILE: float = 9.0
+
 ## A body's feet this close (horizontally, to the opening) opens the door.
 const OPEN_REACH: float = 180.0
 ## Feet counted for a doorway from this far below its floor to this far above.
@@ -198,6 +210,14 @@ var _stop_boxes: Array[AABB] = []
 var _stop_prisms: Array[PackedVector3Array] = []
 ## PT22-6: the interior leaf mirrored through its middle plane (z), as a mesh.
 var _leaf_mirror: Mesh = null
+## PT22-7: the half-glazed leaf, its wood and its pane (null: not built), and
+## how many doors have it. `_panel_boxes` (with `_panel_owner`, the doorway
+## index) is where each sliding panel is parked; the clip audit reads them.
+var _glazed: Mesh = null
+var _pane: Mesh = null
+var _hinged: int = 0
+var _panel_boxes: Array[AABB] = []
+var _panel_owner: Array[int] = []
 var _sliders: int = 0
 var _stacked: int = 0
 var _bare: int = 0
@@ -228,9 +248,12 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 		front_halves = _halves(ModelLod.reduced(front_mesh, FRONT_TRIS))
 	var defs: LevelDef = level.level
 	_slide_parts()
+	if leaf_mesh != null:
+		_glazed_parts(leaf_mesh)
 	for i: int in defs.doorways.size():
 		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
-		if kind == &"window" or kind == &"outer":
+		var hinged: bool = defs.doorway_hinged(i) and _glazed != null
+		if kind == &"window" or (kind == &"outer" and not hinged):
 			_slider(defs, i, theme)
 			continue
 		var front: bool = kind == &"front" and front_halves.size() == 2
@@ -239,17 +262,23 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 		var door: Door = _door(defs.doorways[i], level)
 		var outward: float = _outside_sign(door, level) if front else 0.0
 		var face: float = 0.0
-		if not front:
+		if hinged:
+			# PT22-7: a quarter turn into the house only (its indoor side).
+			var inside: float = defs.doorway_rest_face(i)
+			door.allowed = [door.allowed[0] and inside < 0.0, door.allowed[1] and inside > 0.0]
+			door.side = 0 if inside < 0.0 else 1
+			_hinged += 1
+		elif not front:
 			# PT21-3: into one room only, if its sweep is clear.
 			face = defs.doorway_rest_face(i)
 			var clear: bool = defs.doorway_swing_clear(i, face)
 			door.allowed = [face < 0.0 and clear, face > 0.0 and clear]
 			door.side = 0 if face < 0.0 else 1
 		for right: int in 2:
-			var mesh: Mesh = front_halves[right] if front else leaf_mesh
+			var mesh: Mesh = front_halves[right] if front else (_glazed if hinged else leaf_mesh)
 			door.leaves.append(_leaf(door, mesh, right == 1, front, outward, theme,
-				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE, face))
-		if not front:
+				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE, face, hinged))
+		if not front and not hinged:
 			_stops(door, face, theme)
 		_doors.append(door)
 	_stop_meshes(theme)
@@ -261,8 +290,8 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 			if not door.allowed[0] and not door.allowed[1]:
 				stuck += 1
 				print("doors: %s cannot swing either way" % door.box)
-	print("doors: %d doors, %d leaves, %d open one way only, %d never" % [_doors.size(),
-		_doors.size() * 2, one_way, stuck])
+	print("doors: %d doors, %d leaves, %d open one way only, %d never; %d half-glazed outside doors" % [
+		_doors.size(), _doors.size() * 2, one_way, stuck, _hinged])
 	print("doors: %d sliding glass doors, %d with both panels on one side, %d frame only" % [
 		_sliders, _stacked, _bare])
 
@@ -302,8 +331,11 @@ func _outside_sign(door: Door, level: MatchLevel) -> float:
 ## its half of the opening. `outward` (front door only) turns the model's face
 ## (+z) to that side. `face` (an inside door's rest face, 0 for the front door)
 ## hangs it LEAF_REST_OFF off that face, to turn a half turn and lie on the wall.
+## PT22-7: `glazed` (an outside door's half-glazed leaf, `mesh` is `_glazed`):
+## its pane goes with it, and like a front leaf it turns about the face it opens
+## toward and stops the sun.
 func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, theme: ArtTheme,
-		range_end: float, face: float = 0.0) -> Leaf:
+		range_end: float, face: float = 0.0, glazed: bool = false) -> Leaf:
 	var leaf: Leaf = Leaf.new()
 	var along: int = 2 if door.thin == 0 else 0
 	var o0: float = door.box.position[along]
@@ -373,10 +405,18 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	view.transform = Transform3D(model, -(model * hinge_point))
 	# PT21-6: the front door's leaves stop the sun (it lit the hall floor through
 	# the shut door); the inside doors never stand in it.
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if front \
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if front or glazed \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.visibility_range_end = range_end
 	theme.dress(view, theme.prop)
+	if glazed and _pane != null:
+		# After dressing: the pane keeps its own glass, and casts nothing.
+		var pane: MeshInstance3D = MeshInstance3D.new()
+		pane.name = "pane"
+		pane.mesh = _pane
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane.visibility_range_end = range_end
+		view.add_child(pane)
 	leaf.pivot = Node3D.new()
 	leaf.pivot.position = hinge
 	leaf.pivot.rotation = Vector3(0.0, leaf.base, 0.0)
@@ -386,7 +426,7 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	leaf.view_origin = view.position
 	leaf.built_at = hinge
 	leaf.pivots = [hinge, hinge]
-	if front:
+	if front or glazed:
 		# Opening either way, it turns about the furthest its hinge stile reaches
 		# that way (the slab's face, its hinge knuckles): measured from the shut
 		# leaf's own vertices within EDGE_REACH of the hinge line.
@@ -405,6 +445,190 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 			turn_at[door.thin] += reach[side] * (1.0 if side == 1 else -1.0)
 			leaf.pivots[side] = turn_at
 	return leaf
+
+## PT22-7: `_glazed` and `_pane` from the (reduced) interior leaf. Its slab is
+## two flat faces (z ~4.25 and ~-3.75) each split at GLAZE_SPLIT; the upper
+## quads of both faces go, and in their place each face gets a frame round the
+## hole (a rail from GLAZE_SPLIT to GLAZE_BOTTOM under it, a top rail, two
+## stiles) with the removed quads' own normal, tangent and UV mapping, the hole
+## is lined through the slab, and the pane is two facing quads at the slab's
+## middle. The edges, the hinges and the lever are the model's own.
+func _glazed_parts(leaf: Mesh) -> void:
+	if leaf.get_surface_count() != 1:
+		return
+	var arrays: Array = leaf.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT] != null \
+		else PackedFloat32Array()
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if normals.is_empty() or uvs.is_empty() or index.is_empty():
+		return
+	var top: float = leaf.get_aabb().end.y
+	# The two faces' upper quads: [z, first removed triangle] per face.
+	var faces: Array = []
+	var kept: PackedInt32Array = PackedInt32Array()
+	for t: int in range(0, index.size(), 3):
+		var a: Vector3 = verts[index[t]]
+		var b: Vector3 = verts[index[t + 1]]
+		var c: Vector3 = verts[index[t + 2]]
+		var flat: bool = absf(a.z - b.z) < 0.02 and absf(a.z - c.z) < 0.02
+		var upper: bool = minf(a.y, minf(b.y, c.y)) > GLAZE_SPLIT - 0.1
+		var wide: bool = maxf(a.x, maxf(b.x, c.x)) - minf(a.x, minf(b.x, c.x)) > 40.0
+		if flat and upper and wide:
+			var known: bool = false
+			for f: Array in faces:
+				known = known or absf(float(f[0]) - a.z) < 0.02
+			if not known:
+				faces.append([a.z, t])
+			continue
+		kept.append_array([index[t], index[t + 1], index[t + 2]])
+	if faces.size() != 2:
+		push_warning("doors: the interior leaf has %d upper faces, not 2: no glazed leaf" % faces.size())
+		return
+	var x0: float = INF
+	var x1: float = -INF
+	for f: Array in faces:
+		for k: int in 3:
+			x0 = minf(x0, verts[index[int(f[1]) + k]].x)
+			x1 = maxf(x1, verts[index[int(f[1]) + k]].x)
+	# The hinge knuckles stand 1.2 past the slab's hinge edge: fitted by its box,
+	# the slab stopped 2 cm short of the jamb (daylight down it). They go, so the
+	# leaf's box starts at its slab.
+	var no_knuckles: PackedInt32Array = PackedInt32Array()
+	for t: int in range(0, kept.size(), 3):
+		if minf(verts[kept[t]].x, minf(verts[kept[t + 1]].x, verts[kept[t + 2]].x)) >= x0 - 0.05:
+			no_knuckles.append_array([kept[t], kept[t + 1], kept[t + 2]])
+	kept = no_knuckles
+	var hx0: float = x0 + GLAZE_STILE
+	var hx1: float = x1 - GLAZE_STILE
+	var z_lo: float = minf(float(faces[0][0]), float(faces[1][0]))
+	var z_hi: float = maxf(float(faces[0][0]), float(faces[1][0]))
+	var extra: Dictionary = {"v": [], "n": [], "t": [], "uv": [], "i": []}
+	var base: int = verts.size()
+	for f: Array in faces:
+		var t: int = f[1]
+		var ia: int = index[t]
+		var ib: int = index[t + 1]
+		var ic: int = index[t + 2]
+		var n: Vector3 = normals[ia]
+		# The model's winding (front faces: this sign of the cross with the normal).
+		var wind: float = signf((verts[ib] - verts[ia]).cross(verts[ic] - verts[ia]).dot(n))
+		var uv_of: Callable = _uv_map(verts[ia], verts[ib], verts[ic], uvs[ia], uvs[ib], uvs[ic])
+		var tangent: Vector4 = Vector4(1.0, 0.0, 0.0, 1.0)
+		if not tangents.is_empty():
+			tangent = Vector4(tangents[ia * 4], tangents[ia * 4 + 1], tangents[ia * 4 + 2], tangents[ia * 4 + 3])
+		var z: float = f[0]
+		for r: Rect2 in [Rect2(x0, GLAZE_SPLIT, x1 - x0, GLAZE_BOTTOM - GLAZE_SPLIT),
+				Rect2(x0, GLAZE_TOP, x1 - x0, top - GLAZE_TOP),
+				Rect2(x0, GLAZE_BOTTOM, GLAZE_STILE, GLAZE_TOP - GLAZE_BOTTOM),
+				Rect2(hx1, GLAZE_BOTTOM, GLAZE_STILE, GLAZE_TOP - GLAZE_BOTTOM)]:
+			var corners: Array[Vector3] = [Vector3(r.position.x, r.position.y, z), Vector3(r.end.x, r.position.y, z),
+				Vector3(r.end.x, r.end.y, z), Vector3(r.position.x, r.end.y, z)]
+			_quad(extra, base, corners, n, tangent, wind, func(p: Vector3) -> Vector2: return uv_of.call(p.x, p.y))
+		# The lining of the hole, from this face's side: only once (the +z face's).
+		if z < z_hi - 0.01:
+			continue
+		for side: Array in [[Vector3.UP, GLAZE_BOTTOM], [Vector3.DOWN, GLAZE_TOP]]:
+			var y: float = side[1]
+			var corners: Array[Vector3] = [Vector3(hx0, y, z_lo), Vector3(hx1, y, z_lo), Vector3(hx1, y, z_hi),
+				Vector3(hx0, y, z_hi)]
+			_quad(extra, base, corners, side[0], tangent, wind,
+				func(p: Vector3) -> Vector2: return uv_of.call(p.x, p.y + (p.z - z)))
+		for side: Array in [[Vector3.RIGHT, hx0], [Vector3.LEFT, hx1]]:
+			var x: float = side[1]
+			var corners: Array[Vector3] = [Vector3(x, GLAZE_BOTTOM, z_lo), Vector3(x, GLAZE_TOP, z_lo),
+				Vector3(x, GLAZE_TOP, z_hi), Vector3(x, GLAZE_BOTTOM, z_hi)]
+			_quad(extra, base, corners, side[0], Vector4(0.0, 0.0, 1.0, tangent.w), wind,
+				func(p: Vector3) -> Vector2: return uv_of.call(p.x + (p.z - z), p.y))
+	verts.append_array(PackedVector3Array(extra["v"]))
+	normals.append_array(PackedVector3Array(extra["n"]))
+	uvs.append_array(PackedVector2Array(extra["uv"]))
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if not tangents.is_empty():
+		tangents.append_array(PackedFloat32Array(extra["t"]))
+		arrays[Mesh.ARRAY_TANGENT] = tangents
+	# Any other per-vertex array (none in this model) is cleared, not left short.
+	for slot: int in [Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		arrays[slot] = null
+	kept.append_array(PackedInt32Array(extra["i"]))
+	var wood: ArrayMesh = ArrayMesh.new()
+	wood.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ModelLod._compact(arrays, kept))
+	wood.surface_set_material(0, leaf.surface_get_material(0))
+	_glazed = wood
+	# The pane: two facing quads at the slab's middle.
+	var pane: Dictionary = {"v": [], "n": [], "t": [], "uv": [], "i": []}
+	var mid_z: float = (z_lo + z_hi) * 0.5
+	var wind_ref: float = 1.0
+	for t: int in range(0, index.size(), 3):
+		var n0: Vector3 = normals[index[t]]
+		var cross: Vector3 = (verts[index[t + 1]] - verts[index[t]]).cross(verts[index[t + 2]] - verts[index[t]])
+		if cross.length() > 1.0:
+			wind_ref = signf(cross.dot(n0))
+			break
+	for n: Vector3 in [Vector3.BACK, Vector3.FORWARD]:
+		var corners: Array[Vector3] = [Vector3(hx0, GLAZE_BOTTOM, mid_z), Vector3(hx1, GLAZE_BOTTOM, mid_z),
+			Vector3(hx1, GLAZE_TOP, mid_z), Vector3(hx0, GLAZE_TOP, mid_z)]
+		_quad(pane, 0, corners, n, Vector4(1.0, 0.0, 0.0, 1.0), wind_ref,
+			func(p: Vector3) -> Vector2: return Vector2(p.x, p.y) * 0.01)
+	var glass_arrays: Array = []
+	glass_arrays.resize(Mesh.ARRAY_MAX)
+	glass_arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array(pane["v"])
+	glass_arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array(pane["n"])
+	glass_arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array(pane["uv"])
+	glass_arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(pane["i"])
+	var glass_mesh: ArrayMesh = ArrayMesh.new()
+	glass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glass_arrays)
+	glass_mesh.surface_set_material(0, _glass_material())
+	_pane = glass_mesh
+
+## The affine map (x, y) -> uv through one flat triangle (z constant), as a
+## Callable(x, y).
+static func _uv_map(a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vector2) -> Callable:
+	var e1: Vector2 = Vector2(b.x - a.x, b.y - a.y)
+	var e2: Vector2 = Vector2(c.x - a.x, c.y - a.y)
+	var det: float = e1.x * e2.y - e2.x * e1.y
+	var d1: Vector2 = ub - ua
+	var d2: Vector2 = uc - ua
+	return func(x: float, y: float) -> Vector2:
+		var px: float = x - a.x
+		var py: float = y - a.y
+		var s: float = (px * e2.y - e2.x * py) / det
+		var r: float = (e1.x * py - px * e1.y) / det
+		return ua + d1 * s + d2 * r
+
+## A flat quad `corners` (in order round it) into `out` (vertex index `base` +
+## its own count), facing `normal`, wound like the model (`wind`: the sign of
+## a front triangle's cross with its normal), its uv from `uv_of`.
+static func _quad(out: Dictionary, base: int, corners: Array[Vector3], normal: Vector3, tangent: Vector4,
+		wind: float, uv_of: Callable) -> void:
+	# Arrays (shared by reference), made packed by the caller.
+	var v: Array = out["v"]
+	var start: int = base + v.size()
+	for p: Vector3 in corners:
+		v.append(p)
+		(out["n"] as Array).append(normal)
+		(out["t"] as Array).append_array([tangent.x, tangent.y, tangent.z, tangent.w])
+		(out["uv"] as Array).append(uv_of.call(p))
+	var turn: float = signf((corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal))
+	# (Not a ternary: a typed array from one fails at run time.)
+	var order: Array[int] = [0, 1, 2, 0, 2, 3]
+	if turn != wind:
+		order = [0, 2, 1, 0, 3, 2]
+	for k: int in order:
+		(out["i"] as Array).append(start + k)
+
+## PT22-7: the sliding doors' glass (PT21-4), one material for every pane.
+func _glass_material() -> Material:
+	if _glass == null:
+		var glass: ShaderMaterial = ShaderMaterial.new()
+		glass.resource_name = "slide_glass"
+		glass.shader = SLIDE_GLASS_SHADER
+		_glass = glass
+	return _glass
 
 ## PT22-6: the stops behind an inside door's laps (both leaves), on its rest
 ## face `face`: at each jamb under the leaf's JAMB_LAP and along the head under
@@ -594,10 +818,7 @@ func _slide_parts() -> void:
 	# The theme's glass is opaque (car and street windows); a panel parked over a
 	# wall must show the wall through it. The pane is two facing quads: the
 	# shader culls back faces, so a view crosses two layers of alpha (not four).
-	var glass: ShaderMaterial = ShaderMaterial.new()
-	glass.resource_name = "slide_glass"
-	glass.shader = SLIDE_GLASS_SHADER
-	_glass = glass
+	_glass_material()
 	_panel = ModelLod.reduced(panel, PANEL_TRIS)
 	# Cut from a reduced frame: the full one's track and jambs are ~2,200 triangles.
 	frame = ModelLod.reduced(frame, FRAME_TRIS)
@@ -700,6 +921,10 @@ func _slider(defs: LevelDef, i: int, theme: ArtTheme) -> void:
 		if layer < highs:
 			parts.append([_panel, _fit(panel_bounds, along, thin, face, o1, panel_w,
 				floor_y, k, at_face, panel_bounds.size.z, true)])
+	# PT22-7: where each panel is parked, for the clip audit's `panels`.
+	for part: Array in parts.slice(3):
+		_panel_boxes.append((part[1] as Transform3D) * panel_bounds)
+		_panel_owner.append(i)
 	var view: MeshInstance3D = MeshInstance3D.new()
 	view.name = "slider_%d" % i
 	view.mesh = _merged(parts, _glass)

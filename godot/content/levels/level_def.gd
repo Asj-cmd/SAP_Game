@@ -108,7 +108,7 @@ static func doorway_rest_zones(opening: AABB, kind: StringName, face: float = 0.
 func rest_strips(owners: Array[int]) -> Array[AABB]:
 	var strips: Array[AABB] = []
 	for i: int in doorways.size():
-		if not DOORWAY_FLAT_LEAF_KINDS.has(doorway_kinds[i]):
+		if not DOORWAY_FLAT_LEAF_KINDS.has(doorway_kinds[i]) or doorway_hinged(i):
 			continue
 		var used: Array[bool] = [true, true]
 		if doorway_kinds[i] != &"interior":
@@ -125,11 +125,14 @@ func rest_strips(owners: Array[int]) -> Array[AABB]:
 ## its inside face (low jamb's, high jamb's) its sliding panels lie in: a strip
 ## with any blocker (a corner, a stair, furniture) or a standing prop in it is
 ## not used. One free strip takes both panels, stacked; none, no panels.
+## PT22-7: nor is a strip not wholly over floor (a stairwell: Landing B's panels
+## hung over stair B's well), or one over another opening in the same wall or
+## its casing (doorway_strip_floored, doorway_strip_clear_of_openings).
 func doorway_panel_sides(i: int) -> Array[bool]:
 	var free: Array[bool] = []
 	for strip: AABB in doorway_rest_zones(doorways[i], doorway_kinds[i], doorway_rest_face(i)):
-		var clear: bool = true
-		if collision != null:
+		var clear: bool = doorway_strip_floored(strip) and doorway_strip_clear_of_openings(i, strip)
+		if clear and collision != null:
 			for box: AABB in collision.blockers:
 				if doorway_clash(&"blocker", box, [strip] as Array[AABB]) >= 0:
 					clear = false
@@ -141,6 +144,65 @@ func doorway_panel_sides(i: int) -> Array[bool]:
 	while free.size() < 2:
 		free.append(false)
 	return free
+
+## PT22-7 (REVIEW): an outside door on the ground floor (the back door and the
+## kitchen side door) is a pair of half-glazed leaves that open a quarter turn
+## into the house (DoorSwinger), inside its clear zone (doorway_zone) like the
+## front door's, so it has no rest strip; every other outside door and every
+## walk-through window keeps its sliding glass door.
+func doorway_hinged(i: int) -> bool:
+	if i >= doorway_kinds.size() or doorway_kinds[i] != &"outer":
+		return false
+	var lowest: float = INF
+	for opening: AABB in doorways:
+		lowest = minf(lowest, opening.position.y)
+	return doorways[i].position.y < lowest + 1.0
+
+## Grid step (cm) for doorway_strip_floored.
+const STRIP_FLOOR_STEP: float = 10.0
+
+## PT22-7: true when the floor runs under all of `strip` (a blocker's top at its
+## base, sampled every STRIP_FLOOR_STEP): not over a stairwell or off a landing.
+func doorway_strip_floored(strip: AABB) -> bool:
+	if collision == null:
+		return true
+	var nx: int = maxi(1, ceili(strip.size.x / STRIP_FLOOR_STEP))
+	var nz: int = maxi(1, ceili(strip.size.z / STRIP_FLOOR_STEP))
+	for ix: int in nx + 1:
+		for iz: int in nz + 1:
+			var p: Vector3 = Vector3(lerpf(strip.position.x + 0.5, strip.end.x - 0.5, float(ix) / nx),
+				strip.position.y - 1.0, lerpf(strip.position.z + 0.5, strip.end.z - 0.5, float(iz) / nz))
+			var under: bool = false
+			for box: AABB in collision.blockers:
+				if box.has_point(p) and absf(box.end.y - strip.position.y) < 1.5:
+					under = true
+					break
+			if not under:
+				return false
+	return true
+
+## Margin round another opening (its casing, cm) a strip may not reach into.
+const STRIP_OPENING_MARGIN: float = 15.0
+
+## PT22-7: true when `strip`, in front of doorway `i`'s wall, covers no other
+## opening of that wall (nor its casing, STRIP_OPENING_MARGIN round it).
+func doorway_strip_clear_of_openings(i: int, strip: AABB) -> bool:
+	var own: AABB = doorways[i]
+	var thin: int = 0 if own.size.x < own.size.z else 2
+	var along: int = 2 - thin
+	for k: int in doorways.size():
+		if k == i:
+			continue
+		var other: AABB = doorways[k]
+		var other_thin: int = 0 if other.size.x < other.size.z else 2
+		if other_thin != thin or absf(other.get_center()[thin] - own.get_center()[thin]) > own.size[thin]:
+			continue
+		if other.position[along] - STRIP_OPENING_MARGIN < strip.end[along] \
+				and other.end[along] + STRIP_OPENING_MARGIN > strip.position[along] \
+				and other.position.y - STRIP_OPENING_MARGIN < strip.end.y \
+				and other.end.y + STRIP_OPENING_MARGIN > strip.position.y:
+			return false
+	return true
 
 ## PT21-3 (REVIEW): the face of doorway `i`'s wall (+1 / -1 along its thin axis)
 ## its leaves or panels rest on. A window, an outside door or the front door: the

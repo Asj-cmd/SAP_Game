@@ -118,9 +118,10 @@ func _build(level: MatchLevel, theme: ArtTheme, skip: int) -> Array[MeshInstance
 		for i: int in level.level.doorways.size():
 			if i >= level.level.doorway_kinds.size() or level.level.doorway_kinds[i] != &"window":
 				_doors.append(level.level.doorways[i])
-			# PT21-6: the doorways whose door swings shut (the front doors; the
-			# back and side doors' glass doors stay open).
-			if i < level.level.doorway_kinds.size() and level.level.doorway_kinds[i] == &"front":
+			# PT21-6: the doorways whose door swings shut (the front doors; PT22-7:
+			# and the back and kitchen side doors' half-glazed pairs).
+			if i < level.level.doorway_kinds.size() and (level.level.doorway_kinds[i] == &"front" \
+					or level.level.doorway_hinged(i)):
 				_swinging.append(level.level.doorways[i])
 	var skip_box: AABB = level.collision.blockers[skip] if skip >= 0 else AABB()
 	_blockers = []

@@ -18,7 +18,7 @@ extends SceneTree
 const PROP_TOL: float = 1.0
 const BODY_TOL: float = 2.0
 const CELL: float = 2.0
-const SECTIONS: Array[String] = ["props", "doors", "gaps", "bundles", "bodies", "lineup", "ending"]
+const SECTIONS: Array[String] = ["props", "doors", "gaps", "panels", "bundles", "bodies", "lineup", "ending"]
 ## Wall-hung dressing never stands on anything: PT19-4, the placement's `wall`
 ## flag (build_house.gd's `_hang` and the coat rack), not a list of names.
 static func _hung(piece: Dictionary) -> bool:
@@ -1386,6 +1386,114 @@ func _check_gaps() -> void:
 			_gap_swing(label, door, stops, lintel, thin, along)
 	print("gaps: %d doorways measured, %d stops" % [measured, stops.size()])
 	swinger.free()
+
+## PT22-7: every sliding panel where it is parked (DoorSwinger._panel_boxes),
+## shrunk by PROP_TOL, must be in no blocker (a wall it runs into, a stair step,
+## furniture) and no standing or hung prop, over no other opening of its wall
+## (with its casing), and over floor all the way (not a stairwell's well).
+## `--plant-panels` also checks three planted panels (on a stair, in the air, over
+## another opening) and prints how many it saw, without counting them.
+func _check_panels() -> void:
+	var swinger: Node3D = DOORS_SCRIPT.build(_level, _theme)
+	var boxes: Array[AABB] = []
+	boxes.assign(swinger.get(&"_panel_boxes"))
+	var owners: Array[int] = []
+	owners.assign(swinger.get(&"_panel_owner"))
+	swinger.free()
+	var defs: LevelDef = _level.level
+	for n: int in boxes.size():
+		_panel_clashes(boxes[n], owners[n], true)
+	print("panels: %d sliding panels parked, at %d doorways" % [boxes.size(), _unique(owners)])
+	if OS.get_cmdline_user_args().has("--plant-panels"):
+		var seen: int = 0
+		# On stair B's steps (house A, ground), over stair B's well beside
+		# Landing B's door (U5: where its panels were parked before PT22-7), and
+		# over the kitchen wall's window (G2) as if the side door (G4) put it there.
+		var g2: AABB = AABB()
+		var g4: int = -1
+		var u5: int = 0
+		for i: int in defs.doorways.size():
+			if defs.doorway_kinds[i] == &"outer" and defs.doorways[i].position.x < 2500.0 \
+					and defs.doorways[i].position.y > 400.0:
+				u5 = i
+			if defs.doorway_kinds[i] == &"window" and defs.doorways[i].position.x > 2000.0 \
+					and defs.doorways[i].position.x < 2500.0 and defs.doorways[i].position.y < 400.0:
+				g2 = defs.doorways[i]
+			if defs.doorway_kinds[i] == &"outer" and defs.doorways[i].position.x > 2000.0 \
+					and defs.doorways[i].position.x < 2500.0:
+				g4 = i
+		var over_window: AABB = g2
+		over_window.position.x -= 14.0
+		over_window.size.x = 4.0
+		for plant: Array in [[AABB(Vector3(400.0, 301.0, 1800.0), Vector3(120.0, 200.0, 4.0)), 0],
+				[AABB(Vector3(636.0, 661.0, 2390.0), Vector3(120.0, 200.0, 4.0)), u5],
+				[over_window, g4]]:
+			if _panel_clashes(plant[0], plant[1], false) > 0:
+				seen += 1
+		print("PANELS_PLANT seen=%d of 3" % seen)
+
+## The clashes of one parked panel `box` (of doorway `owner`), printed; counted
+## as findings when `count`. Returns how many.
+func _panel_clashes(box: AABB, owner: int, count: bool) -> int:
+	var defs: LevelDef = _level.level
+	var label: String = "%s%s" % [defs.doorway_kinds[owner], _xyz(defs.doorways[owner].get_center())]
+	var inner: AABB = box.grow(-PROP_TOL)
+	var hits: PackedStringArray = PackedStringArray()
+	for blocker: AABB in _blockers:
+		if blocker.intersects(inner):
+			var part: AABB = blocker.intersection(inner)
+			hits.append("blocker %s (%.1f cm)" % [blocker, minf(part.size.x, part.size.z)])
+	for placement: PropPlacement in defs.props:
+		if FLAT.has(_kind(placement.model)):
+			continue
+		var pbox: AABB = placement.box
+		if pbox.size.x <= 0.0 and pbox.size.z <= 0.0:
+			pbox = AABB(pbox.position - Vector3(LevelDef.DOORWAY_POINT_REACH, 0.0, LevelDef.DOORWAY_POINT_REACH),
+				Vector3(LevelDef.DOORWAY_POINT_REACH * 2.0, maxf(pbox.size.y, 1.0), LevelDef.DOORWAY_POINT_REACH * 2.0))
+		if pbox.intersects(inner):
+			hits.append("prop %s %s" % [placement.model, placement.box])
+	var own: AABB = defs.doorways[owner]
+	var thin: int = 0 if own.size.x < own.size.z else 2
+	var along: int = 2 - thin
+	for k: int in defs.doorways.size():
+		var other: AABB = defs.doorways[k]
+		if k == owner or (0 if other.size.x < other.size.z else 2) != thin \
+				or absf(other.get_center()[thin] - own.get_center()[thin]) > own.size[thin]:
+			continue
+		var reach: float = _theme.casing_width
+		if other.position[along] - reach < inner.end[along] and other.end[along] + reach > inner.position[along] \
+				and other.position.y - reach < inner.end.y and other.end.y + reach > inner.position.y:
+			hits.append("opening %s %s" % [defs.doorway_kinds[k], _xyz(other.get_center())])
+	# Floor all the way under it, at its owner's floor.
+	var floor_y: float = own.position.y
+	var bare: int = 0
+	var nx: int = maxi(1, ceili(box.size.x / 10.0))
+	var nz: int = maxi(1, ceili(box.size.z / 10.0))
+	for ix: int in nx + 1:
+		for iz: int in nz + 1:
+			var p: Vector3 = Vector3(lerpf(box.position.x + 0.5, box.end.x - 0.5, float(ix) / nx), floor_y - 1.0,
+				lerpf(box.position.z + 0.5, box.end.z - 0.5, float(iz) / nz))
+			var under: bool = false
+			for blocker: AABB in _blockers:
+				if blocker.has_point(p) and absf(blocker.end.y - floor_y) < 1.5:
+					under = true
+					break
+			if not under:
+				bare += 1
+	if bare > 0:
+		hits.append("no floor under %d of %d points (a stairwell?)" % [bare, (nx + 1) * (nz + 1)])
+	for hit: String in hits:
+		if count:
+			_find(label, box.get_center(), "parked panel %s" % box, hit, 0.0)
+		else:
+			print("  plant %s %s: %s" % [label, box, hit])
+	return hits.size()
+
+static func _unique(values: Array[int]) -> int:
+	var seen: Dictionary = {}
+	for v: int in values:
+		seen[v] = true
+	return seen.size()
 
 ## Rays square to the wall at (`a` along, `h` high): [thin coordinate, object]
 ## for every candidate triangle hit, sorted along thin.
