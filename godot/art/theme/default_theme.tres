@@ -273,10 +273,10 @@ vertex_color_use_as_albedo = true
 
 [sub_resource type="StandardMaterial3D" id="wall_plaster_kitchen"]
 resource_name = "wall_plaster_kitchen"
-albedo_color = Color(1.36, 1.3, 1.16, 1)
-albedo_texture = ExtResource("t_plaster")
+albedo_color = Color(1.08, 1.01, 0.9, 1)
+albedo_texture = SubResource("ceiling_grain")
 roughness = 0.9
-uv1_scale = Vector3(0.005, 0.005, 1)
+uv1_scale = Vector3(0.004, 0.004, 1)
 texture_filter = 5
 vertex_color_use_as_albedo = true
 
@@ -450,10 +450,10 @@ metallic = 0.85
 [sub_resource type="StandardMaterial3D" id="prop_fridge_steel"]
 resource_name = "fridge_steel"
 cull_mode = 2
-albedo_color = Color(0.86, 0.87, 0.88, 1)
+albedo_color = Color(0.76, 0.76, 0.75, 1)
 albedo_texture = ExtResource("t_fridge")
-roughness = 0.35
-metallic = 0.6
+roughness = 0.4
+metallic = 0.7
 normal_enabled = true
 normal_texture = ExtResource("t_fridge_nor")
 texture_filter = 5

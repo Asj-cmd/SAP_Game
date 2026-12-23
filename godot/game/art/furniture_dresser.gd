@@ -1008,6 +1008,8 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 		for node: Node in views:
 			var view: MeshInstance3D = node as MeshInstance3D
 			view.mesh = ModelLod.reduced(view.mesh, DECOR_TRIS[placement.model])
+	if placement.model == &"fridge":
+		_fridge_handles(made, theme)
 	var bounds: AABB = _bounds(made, Transform3D.IDENTITY)
 	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0 or bounds.size.z <= 0.0:
 		return _stand_in(placement, theme)
@@ -1047,6 +1049,53 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 	made.transform = Transform3D(basis, target - basis * anchor)
 	made.name = String(placement.model)
 	return made
+
+## PT22-8: the fridge's two bar handles get their own surface in the theme's
+## darker `steel`, the rest keeps its stainless paint (`fridge_atlas`). A bar is
+## every triangle wholly more than FRIDGE_HANDLE_Z in front of the model's
+## origin, in its own units: the doors' faces end at 25.6, the bars stand from
+## 27.4 to 31. Both surfaces share the vertices; the model's own LODs go (about
+## 1,600 triangles, drawn whole).
+const FRIDGE_HANDLE_Z: float = 27.0
+static func _fridge_handles(made: Node3D, theme: ArtTheme) -> void:
+	var dark: StandardMaterial3D = theme.by_source_name.get("steel", null)
+	if dark == null:
+		return
+	var views: Array[Node] = made.find_children("*", "MeshInstance3D", true, false)
+	if made is MeshInstance3D:
+		views.append(made)
+	for node: Node in views:
+		var view: MeshInstance3D = node as MeshInstance3D
+		if view.mesh == null or view.mesh.get_surface_count() != 1:
+			continue
+		var arrays: Array = view.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var body: PackedInt32Array = PackedInt32Array()
+		var bars: PackedInt32Array = PackedInt32Array()
+		for t: int in range(0, indices.size() - 2, 3):
+			var front: bool = points[indices[t]].z > FRIDGE_HANDLE_Z and points[indices[t + 1]].z > FRIDGE_HANDLE_Z \
+				and points[indices[t + 2]].z > FRIDGE_HANDLE_Z
+			for q: int in 3:
+				if front:
+					bars.append(indices[t + q])
+				else:
+					body.append(indices[t + q])
+		if bars.is_empty() or body.is_empty():
+			continue
+		var paint: Material = view.get_surface_override_material(0)
+		if paint == null:
+			paint = view.mesh.surface_get_material(0)
+		var split: ArrayMesh = ArrayMesh.new()
+		for part: PackedInt32Array in [body, bars]:
+			var copy: Array = arrays.duplicate()
+			copy[Mesh.ARRAY_INDEX] = part
+			split.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, copy)
+		split.surface_set_material(0, paint)
+		split.surface_set_material(1, dark)
+		view.mesh = split
+		view.set_surface_override_material(0, paint)
+		view.set_surface_override_material(1, dark)
 
 ## A missing model: a plain box filling the collision box, never nothing.
 static func _stand_in(placement: PropPlacement, theme: ArtTheme) -> Node3D:
