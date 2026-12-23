@@ -18,7 +18,7 @@ extends SceneTree
 ## implementation honours is not a contract, and the loopback reference in
 ## particular must not be easier than reality or it teaches habits that break.
 
-const EXPECTED_CHECKS: int = 63 # +2 PA-3 the host closing tells the guest (loopback, enet); +11 PT16-5 address pick
+const EXPECTED_CHECKS: int = 105 # +2 PA-3 the host closing tells the guest (loopback, enet); +11 PT16-5 address pick; +25 PT23-1 typed address, +17 interfaces
 
 ## Time for the link-conditions rows, driven by hand.
 var _fake_ms: int = 0
@@ -35,6 +35,8 @@ func _initialize() -> void:
 	_test_steam_missing()
 	_test_link_conditions()
 	_test_address_pick()
+	_test_typed_address()
+	_test_interface_pick()
 
 	var ran: int = _passed + _failed
 	if ran != EXPECTED_CHECKS:
@@ -232,6 +234,98 @@ func _test_address_pick() -> void:
 		_check("address/%s" % row[0], pick.get("address", ""), row[2])
 	_check("address/tailscale pick says so",
 		String(NetworkAddress.best_of(with_ts_last).get("note", "")).begins_with("Tailscale"), true)
+
+# ---- a typed address, and ZeroTier adapters (PT23-1) ----
+
+## The Join card's address parser: "host|port", or "error". No network.
+func _test_typed_address() -> void:
+	var rows: Array = [
+		["playit hostname with port", "abc-def.gl.at.ply.gg:41234", "abc-def.gl.at.ply.gg|41234"],
+		["ipv4 with port", "1.2.3.4:41234", "1.2.3.4|41234"],
+		["ipv4, no port", "1.2.3.4", "1.2.3.4|24545"],
+		["a name, spaces at the ends", "  localhost ", "localhost|24545"],
+		["a bare name is a name", "abc", "abc|24545"],
+		["port 0", "1.2.3.4:0", "error"],
+		["port 70000", "1.2.3.4:70000", "error"],
+		["port not a number", "1.2.3.4:4a", "error"],
+		["empty port", "1.2.3.4:", "error"],
+		["no host", ":41234", "error"],
+		["empty", "", "error"],
+		["a space inside", "1.2.3.4 :41234", "error"],
+	]
+	for row: Array in rows:
+		var parsed: Dictionary = NetworkAddress.parse_typed(row[1])
+		var got: String = "error" if String(parsed["error"]) != "" else "%s|%d" % [parsed["host"], parsed["port"]]
+		_check("typed/%s" % row[0], got, row[2])
+	# The lookup (localhost is in every hosts file; .invalid never resolves).
+	_check("resolve/localhost is this computer", NetworkAddress.resolve("localhost").begins_with("127."), true)
+	_check("resolve/a name that cannot exist", NetworkAddress.resolve("cashgrab-no-such-host.invalid"), "")
+	_check("resolve/an ipv4 is not looked up", NetworkAddress.resolve("10.0.0.5"), "10.0.0.5")
+	# What the Join card hands MatchLink: handles and codes unchanged, an address
+	# as an enet handle (SessionHandle.parse splits at the FIRST ":").
+	var code: String = LobbyCode.encode(SessionHandle.new(&"enet", "1.2.3.4:24545"))
+	var joins: Array = [
+		["typed with its port", "127.0.0.1:24545", "enet:127.0.0.1:24545"],
+		["a name and a port", "localhost:41234", "enet:127.0.0.1:41234"],
+		["no port", "1.2.3.4", "enet:1.2.3.4:24545"],
+		["a code", code, code],
+		["a steam handle", "steam:76561198000000000", "steam:76561198000000000"],
+		["an enet handle", "enet:1.2.3.4:24545", "enet:1.2.3.4:24545"],
+		["a mistyped code is a bad code", "05ZG-0001-W5FU", ""],
+		["a bad port is a bad code", "1.2.3.4:0", ""],
+		["a name that cannot exist", "cashgrab-no-such-host.invalid:41234", MainMenu._NO_SUCH_ADDRESS],
+	]
+	for row: Array in joins:
+		_check("join text/%s" % row[0], MainMenu.join_handle_text(row[1]), row[2])
+	var through: SessionHandle = SessionHandle.parse(MainMenu.join_handle_text("localhost"))
+	_check("join text/localhost still counts as this computer",
+		MatchLink.joins_this_computer(through, PackedStringArray()), true)
+
+## Interfaces as IP.get_local_interfaces gives them: the pick and the host card's list.
+func _test_interface_pick() -> void:
+	var lo_win: Dictionary = {"name": "{FD738AD4}", "friendly": "Loopback Pseudo-Interface 1",
+		"addresses": ["0:0:0:0:0:0:0:1", "127.0.0.1"]}
+	var wifi_win: Dictionary = {"name": "{6738B6CB}", "friendly": "Wi-Fi",
+		"addresses": ["fe80:0:0:0:57d7:adf6:6b3d:ad15", "192.168.1.20"]}
+	var apipa_win: Dictionary = {"name": "{BF02C761}", "friendly": "Local Area Connection* 10",
+		"addresses": ["fe80:0:0:0:76e4:7b92:1500:ac2c", "169.254.254.107"]}
+	var zt_win: Dictionary = {"name": "{A28570D9}", "friendly": "ZeroTier One [8056c2e21c000001]",
+		"addresses": ["fe80:0:0:0:bd40:4005:233d:1a52", "10.147.17.5"]}
+	var ts_win: Dictionary = {"name": "{37217669}", "friendly": "Tailscale",
+		"addresses": ["fd7a:115c:a1e0:0:0:0:b949:7531", "100.101.2.3"]}
+	var lo_mac: Dictionary = {"name": "lo0", "friendly": "lo0", "addresses": ["::1", "127.0.0.1", "fe80::1%lo0"]}
+	var en0: Dictionary = {"name": "en0", "friendly": "en0", "addresses": ["fe80::aede:48ff:fe00:1122%en0", "192.168.1.20"]}
+	var feth: Dictionary = {"name": "feth1234", "friendly": "feth1234", "addresses": ["10.147.17.5"]}
+	var utun: Dictionary = {"name": "utun3", "friendly": "utun3", "addresses": ["fe80::9a3c:1d2e:4f5a:6b7c%utun3"]}
+	var lo_linux: Dictionary = {"name": "lo", "friendly": "lo", "addresses": ["127.0.0.1", "::1"]}
+	var eth0: Dictionary = {"name": "eth0", "friendly": "eth0", "addresses": ["192.168.0.10"]}
+	var zt_linux: Dictionary = {"name": "ztabcd1234", "friendly": "ztabcd1234", "addresses": ["172.27.1.2"]}
+	# Made up: "zt" inside a name, not at its start, is not ZeroTier (the prefix rule).
+	var not_zt: Dictionary = {"name": "br-zt0", "friendly": "br-zt0", "addresses": ["172.18.0.1"]}
+	var zt_link_local: Dictionary = {"name": "ztx", "friendly": "ztx", "addresses": ["169.254.3.4"]}
+	var rows: Array = [
+		["windows zerotier over wi-fi", [lo_win, wifi_win, apipa_win, zt_win], "10.147.17.5",
+			"10.147.17.5 (ZeroTier), 192.168.1.20 (home network)"],
+		["mac feth over en0", [lo_mac, en0, utun, feth], "10.147.17.5",
+			"10.147.17.5 (ZeroTier), 192.168.1.20 (home network)"],
+		["linux zt over eth0", [lo_linux, zt_linux, eth0], "172.27.1.2",
+			"172.27.1.2 (ZeroTier), 192.168.0.10 (home network)"],
+		["tailscale beats zerotier", [zt_win, ts_win, wifi_win], "100.101.2.3",
+			"100.101.2.3 (Tailscale), 10.147.17.5 (ZeroTier), 192.168.1.20 (home network)"],
+		["zt inside a name is not zerotier", [not_zt, lo_linux], "172.18.0.1", "172.18.0.1 (home network)"],
+		["link-local on zerotier is skipped", [zt_link_local, lo_linux], "127.0.0.1", "127.0.0.1 (this computer)"],
+		["only loopback", [lo_win, apipa_win], "127.0.0.1", "127.0.0.1 (this computer)"],
+		["nothing at all", [], "127.0.0.1", "127.0.0.1 (this computer)"],
+	]
+	for row: Array in rows:
+		var pick: Dictionary = NetworkAddress.best_of_interfaces(row[1])
+		_check("interfaces/%s" % row[0], pick.get("address", ""), row[2])
+		var listed: PackedStringArray = PackedStringArray()
+		for entry: Dictionary in pick.get("all", []):
+			listed.append("%s (%s)" % [entry["address"], entry["label"]])
+		_check("interfaces/%s, listed" % row[0], ", ".join(listed), row[3])
+	_check("interfaces/zerotier pick says so", NetworkAddress.best_of_interfaces([zt_win, wifi_win]).get("note", ""),
+		"ZeroTier address - friends on your ZeroTier network can join.")
 
 func _make(backend: String) -> SessionTransport:
 	match backend:

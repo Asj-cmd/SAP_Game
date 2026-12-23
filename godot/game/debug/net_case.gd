@@ -28,6 +28,9 @@ extends Node
 const CASES: PackedStringArray = [
 	"opposite_bots", "same_bots", "opposite_nobots", "same_nobots",
 	"reseat_after_fill", "rematch", "guest_rejoin", "host_leaves",
+	# PT23-1: the guest types an address with its port on the Join card
+	# (--net-smoke-code=127.0.0.1:24545) and presses Join; done when seated.
+	"typed_address",
 ]
 ## A free body standing still this long during live play is frozen (20 s).
 const FROZEN_TICKS: int = 600
@@ -207,6 +210,11 @@ func _host_gather(link: MatchLink) -> void:
 		_first_actor = guest.actor_id
 		print("MPCASE host guest in lobby actor=%d %s[%d]" % [guest.actor_id, guest.team, guest.slot])
 	var same: bool = guest.team == host_seat.team
+	if case_name == "typed_address":
+		_guest_identity = guest.identity
+		_guest_actor = guest.actor_id
+		_set_phase("wait_guest")
+		return
 	match case_name:
 		"same_bots", "same_nobots":
 			if not same:
@@ -299,7 +307,17 @@ func _guest_body(link: MatchLink) -> int:
 func _guest_step() -> void:
 	var link: MatchLink = _game.link
 	if _phase == "launch":
-		_game.menus._on_join(_code)
+		if case_name == "typed_address":
+			# The Join card's own path: the text in the box, then its Join button.
+			_game._menu.show_join()
+			_game._menu._code.text = _code
+			_game._menu._join_pressed()
+			if _game.link == null:
+				_finish(false, "the Join card refused '%s': '%s'" % [_code, _game._menu._join_error.text])
+				return
+			print("MPCASE guest typed '%s', joining %s" % [_code, _game._join_code])
+		else:
+			_game.menus._on_join(_code)
 		_game.autopilot = _drive
 		_set_phase("seat")
 		return
@@ -333,6 +351,9 @@ func _guest_step() -> void:
 		print("MPCASE guest seated actor=%d %s[%d] tick=%d" % [link.actor_id, own.team, own.slot, truth_now.tick])
 		if _rejoin_actor != SimEntity.NO_ENTITY and link.actor_id != _rejoin_actor:
 			_finish(false, "rejoined on actor %d, not its own %d" % [link.actor_id, _rejoin_actor])
+			return
+		if case_name == "typed_address":
+			_finish(true, "")
 			return
 		match case_name:
 			"same_bots", "same_nobots":

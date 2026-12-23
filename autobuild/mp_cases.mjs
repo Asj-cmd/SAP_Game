@@ -4,12 +4,13 @@
 // player does: Multiplayer > Host, Join with the code, seats and the bots switch in
 // the lobby, Start, play, results, Another feud, leaving (godot/game/debug/net_case.gd).
 //
-//   node autobuild/mp_cases.mjs                       # all eight cases, one after another
+//   node autobuild/mp_cases.mjs                       # all nine cases, one after another
 //   node autobuild/mp_cases.mjs --case=same_bots,rematch
 //   options: --team-size=2 --speed=4 --latency=100 --loss=0.02 --json --verbose
 //
 // Cases: opposite_bots, same_bots, opposite_nobots, same_nobots (Start refused),
-// reseat_after_fill, rematch, guest_rejoin, host_leaves. Each prints one line:
+// reseat_after_fill, rematch, guest_rejoin, host_leaves, typed_address (PT23-1: the
+// guest types "127.0.0.1:24545" on the Join card; done once seated). Each prints one line:
 // "ok   <case> ..." or "FAIL <case> at tick N: what". Exit 1 if any failed.
 //
 // Speed: both ends run their clocks `--speed` times faster (Engine.time_scale), and
@@ -25,7 +26,7 @@ const opt = (name, fallback) => {
   return hit ? hit.slice(name.length + 3) : fallback;
 };
 const ALL = ["opposite_bots", "same_bots", "opposite_nobots", "same_nobots",
-  "reseat_after_fill", "rematch", "guest_rejoin", "host_leaves"];
+  "reseat_after_fill", "rematch", "guest_rejoin", "host_leaves", "typed_address"];
 const cases = opt("case", "") ? opt("case", "").split(",") : ALL;
 const teamSize = Number(opt("team-size", "2"));
 const speed = Number(opt("speed", "4"));
@@ -85,7 +86,9 @@ async function runCase(name) {
     failures.push("host never started listening");
     host.kill();
   } else {
-    guest = run("guest", common(name, "guest").concat([`--net-smoke-code=${code}`]));
+    // PT23-1: typed_address's guest types an address with its port, not the code.
+    const typed = name === "typed_address" ? "127.0.0.1:24545" : code;
+    guest = run("guest", common(name, "guest").concat([`--net-smoke-code=${typed}`]));
     procs.push(guest);
     if (name === "guest_rejoin") {
       await guest.done;

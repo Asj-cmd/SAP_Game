@@ -112,7 +112,12 @@ func show_connecting(code: String) -> void:
 	var was_open: bool = visible
 	visible = true
 	_error.visible = false
-	_connecting_code.text = code
+	# PT23-1: a typed address travels as "enet:<ip>:<port>"; show the address,
+	# smaller when it is longer than a code.
+	var shown: String = code.trim_prefix("enet:")
+	_connecting_code.text = shown
+	_connecting_code.add_theme_font_size_override("font_size",
+		CODE_SIZE if shown.length() <= 14 else maxi(20, int(CODE_SIZE * 14.0 / shown.length())))
 	_dots_clock = 0.0
 	_connecting_dots.text = ""
 	_show(_connecting)
@@ -163,7 +168,7 @@ func show_join() -> void:
 ## The Join card after a join failed (PT11-7): `problem` in red, `code` kept.
 func show_join_problem(problem: String, code: String) -> void:
 	if code != "":
-		_code.text = code
+		_code.text = code.trim_prefix("enet:")
 	show_join()
 	_join_error.text = problem
 	_join_error.visible = problem != ""
@@ -174,10 +179,13 @@ static func join_problem(failure: String) -> String:
 		return Words.say(&"join_bad_code", "That code doesn't look right. Check it with the host and try again.")
 	if failure == MatchLink.UNREACHABLE:
 		# PT16-4 / PT16-5: what to check, two lines (Tailscale machine sharing is one-way).
-		return "%s\n%s\n%s" % [Words.say(&"join_unreachable", "Couldn't reach the host."),
+		# PT23-1: and a line for playit.gg and ZeroTier.
+		return "%s\n%s\n%s\n%s" % [Words.say(&"join_unreachable", "Couldn't reach the host."),
 			Words.say(&"join_unreachable_check", "Check the code, and that the host is still in the lobby."),
 			Words.say(&"join_unreachable_tailscale", "On Tailscale, the host's computer must be shared "
-				+ "with you, or you must be on the same tailnet.")]
+				+ "with you, or you must be on the same tailnet."),
+			Words.say(&"join_unreachable_other", "On playit.gg or ZeroTier, check the address with the host, "
+				+ "and that their playit agent or ZeroTier is running.")]
 	if failure == MatchLink.KICKED:
 		return Words.say(&"join_kicked", "The host removed you from the lobby.")
 	# PA-3
@@ -466,6 +474,13 @@ func _build_multi() -> VBoxContainer:
 	_note = _note_label(found["note"])
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	advanced_box.add_child(_note)
+	# PT23-1: every reachable address found, with what it is, then playit.gg.
+	for entry: Dictionary in found.get("all", []):
+		advanced_box.add_child(_note_label("%s (%s)" % [entry["address"], entry["label"]]))
+	var playit: Label = _note_label(Words.say(&"host_playit",
+		"Using playit.gg? Give friends your playit address instead."))
+	playit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	advanced_box.add_child(playit)
 	column.add_child(advanced_box)
 	advanced.toggled.connect(func(on: bool) -> void: advanced_box.visible = on)
 	# Only when the Steam add-on is present; otherwise the card is unchanged.
@@ -500,9 +515,11 @@ func _build_join() -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 	column.add_child(_title_label(Words.say(&"join_title", "Join a feud")))
-	column.add_child(_note_label(Words.say(&"join_code", "Code from the host")))
+	# PT23-1: a code, or an address with or without its port (playit.gg).
+	column.add_child(_note_label(Words.say(&"join_code_or_address", "Code or address from the host")))
 	_code = LineEdit.new()
-	_code.placeholder_text = "code from the host, e.g. 05ZG-0001-W5FG"
+	_code.placeholder_text = Words.say(&"join_placeholder",
+		"e.g. 05ZG-0001-W5FG or abc-def.gl.at.ply.gg:41234")
 	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code.text_submitted.connect(func(_text: String) -> void: _join_pressed())
 	column.add_child(_code)
@@ -779,16 +796,46 @@ static func credits_bbcode(raw: String) -> String:
 func _join_pressed() -> void:
 	var code: String = _code.text.strip_edges()
 	if code == "":
-		_join_error.text = Words.say(&"join_empty", "Type the code the host is showing, then press Join.")
+		_join_error.text = Words.say(&"join_empty", "Type the code or address from the host, then press Join.")
 		_join_error.visible = true
 		return
-	# PT11-7: a mistyped code is refused here, before anything launches. A raw
-	# "address:port" or "steam:<id>" handle is still let through.
-	if not LobbyCode.looks_valid(code) and not code.contains(":"):
+	var handle_text: String = join_handle_text(code)
+	if handle_text == "":
+		# PT11-7: a mistyped code is refused here, before anything launches.
 		_join_error.text = join_problem(MatchLink.NOT_A_CODE)
 		_join_error.visible = true
 		return
-	join_chosen.emit(code)
+	if handle_text == _NO_SUCH_ADDRESS:
+		_join_error.text = Words.say(&"join_no_such_address", "Couldn't find that address. Check it with the host.")
+		_join_error.visible = true
+		return
+	join_chosen.emit(handle_text)
+
+const _NO_SUCH_ADDRESS: String = "?"
+
+## PT23-1: what the Join card hands MatchLink for `typed`. A handle ("steam:",
+## "enet:", "loopback:") and a valid code pass through unchanged. Anything else
+## is read as an address ("abc-def.gl.at.ply.gg:41234", "1.2.3.4", "localhost"),
+## looked up, and handed on as "enet:<ip>:<port>" - SessionHandle.parse splits at
+## the FIRST ":", so a bare "1.2.3.4:41234" would read as backend "1.2.3.4".
+## "" when it is not a code or an address; _NO_SUCH_ADDRESS when the lookup failed.
+static func join_handle_text(typed: String) -> String:
+	for backend: String in ["steam:", "enet:", "loopback:"]:
+		if typed.begins_with(backend):
+			return typed
+	if LobbyCode.looks_valid(typed):
+		return typed
+	# A mistyped code ("05ZG-0001-W5FX") is told it is a bad code, not looked up.
+	var code_shape: RegEx = RegEx.create_from_string("^[0-9A-Za-z]{4}(-[0-9A-Za-z]{1,4}){2,}$")
+	if code_shape.search(typed) != null:
+		return ""
+	var parsed: Dictionary = NetworkAddress.parse_typed(typed)
+	if String(parsed["error"]) != "":
+		return ""
+	var ip: String = NetworkAddress.resolve(String(parsed["host"]))
+	if ip == "":
+		return _NO_SUCH_ADDRESS
+	return "enet:%s:%d" % [ip, int(parsed["port"])]
 
 ## The "Play as" choice: a slot that exists at the chosen size, or Lobby.RANDOM.
 func _chosen_member() -> int:
