@@ -235,18 +235,22 @@ Please look at:
    shot as well as the close one? Too busy, or about right? The title screen's families
    taunt each other the same way.
 
-### Still low-poly (2026-12-22, PT21-10)
+### Still low-poly (2026-12-22, PT22-9)
 
 After PT21-2 no Kenney furniture is left in either house (rugs included). The
 blocky or plain pieces left, by place (both houses the same, mirrored). The house
 has no bathroom and no living room: the mirrors hang over the front-hall console
 and the bedroom chest, and the floor lamp stands in the back hall. Since PT21-2:
-the hedges are a leafy swept mesh (PT21-5, off the list), the fence borders are
-Poly Haven shrubs (PT21-5), and the windows and back/side doors have the
-Sketchfab sliding glass doors inside (PT21-3).
+the hedges are a leafy swept mesh with a leafy crest (PT21-5, PT22-5, off the
+list), the fence borders are Poly Haven shrubs (PT21-5, PT22-5), the shoes by
+the front and back doors are real Sketchfab boots and slippers (PT22-1), the
+back and kitchen side doors are half-glazed hinged pairs cut from the inside
+door model (PT22-7), the kitchen table is Poly Haven's wooden table (PT22-8),
+and sliding glass panels are left only on the study windows (frames elsewhere).
 
-- **Kitchen:** the units are code-built boxes in the kitchen set's look (matt
-  doors, stone top, steel handles) with the set's own basin and hob set in.
+- **Kitchen:** the units, island included, are code-built boxes in the kitchen
+  set's look (charcoal doors, white stone top, brushed steel bars, an oak top on
+  the island's end; PT22-8) with the set's own basin and hob set in.
 - **Every room:** the picture frames, the wall clock, the trophy shelf and the
   certificate (code-built boxes); the ceiling lights (flat discs). The rugs are
   drawn flat with CC0 fabric fields.

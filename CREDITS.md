@@ -10,22 +10,22 @@ Animation: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
 ## Furniture and props
 Furniture Kit by Kenney (kenney.nl), CC0 1.0 (also the ending's sofa, armchairs, boxes, TV, teddy bear, bathtub, plants and bin).
 Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Kenney (kenney.nl), CC0 1.0.
-Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), and two samples, Wooden Table 02 and Arm Chair 01.
+Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), Wooden Table 02 (the kitchen table), and a sample, Arm Chair 01.
 More furniture from Poly Haven (polyhaven.com), CC0 1.0, credited with thanks: Sofa 02, Mid Century Lounge Chair, Modern Arm Chair 01, Modern Coffee Table 01, Modern Ceiling Lamp 01, Ceiling Fan, Throw Pillows 01, Dining Table, Dining Chair 02, Metal Office Desk, Desk Lamp Arm 01, Steel Frame Shelves 01, Drawer Cabinet, Potted Plant 04, Wall Clock, Standing Picture Frame 01, Street Lamp 01, Outdoor Table Chair Set 01, Planter Box 01, Shrub 03, Shrub Sorrel 01, Planter Pot Clay and Industrial Wall Sconce.
 
 ## Models under CC BY 4.0
 These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Changes made for the game: scaled to real size, simplified to fewer triangles, materials packed together; the bed's mattress is raised.
 "Poliform_Bed" by Alexis Ramos - https://sketchfab.com/3d-models/poliform-bed-16070c2e6faa405391ab7ada8bb0aed6 - Licensed under CC BY 4.0
 "Modern Wooden Wardrobe" by M4nT1Core - https://sketchfab.com/3d-models/modern-wooden-wardrobe-aff452c30e724283ae2c4f17297e0ef7 - Licensed under CC BY 4.0
-"Kitchen Modern Set 3D model" by OscarLomas3D - https://sketchfab.com/3d-models/kitchen-modern-set-3d-model-76550bb22a75422db2393573efd4f9d7 - Licensed under CC BY 4.0
-"French Door Refrigerator - Stainless" by Smokahontas - https://sketchfab.com/3d-models/french-door-refrigerator-stainless-ebe62ed6dd9b446a9c9b7d7d6a8086e7 - Licensed under CC BY 4.0
+"Kitchen Modern Set 3D model" by OscarLomas3D - https://sketchfab.com/3d-models/kitchen-modern-set-3d-model-76550bb22a75422db2393573efd4f9d7 (modified: recoloured) - Licensed under CC BY 4.0
+"French Door Refrigerator - Stainless" by Smokahontas - https://sketchfab.com/3d-models/french-door-refrigerator-stainless-ebe62ed6dd9b446a9c9b7d7d6a8086e7 (modified: recoloured, handles darkened) - Licensed under CC BY 4.0
 "Toilet" by HippoStance - https://sketchfab.com/3d-models/toilet-132a8ee2af3a40d39d270fbed3d3666c - Licensed under CC BY 4.0
 "Bathtub" by 3ddominator - https://sketchfab.com/3d-models/bathtub-3350f81025974c53808a2efd2b31d4fd - Licensed under CC BY 4.0
 "Legion Single Sink Bathroom Vanity & Sink" by allenbranch - https://sketchfab.com/3d-models/legion-single-sink-bathroom-vanity-sink-750dfa5fab444c28baf30e063d2b56d3 - Licensed under CC BY 4.0
 "Washing Machine" by sixpence - https://sketchfab.com/3d-models/washing-machine-4949ac257c7848c7a6c9149218ecfaae - Licensed under CC BY 4.0
 "TV" by CN Entertainment - https://sketchfab.com/3d-models/tv-1b7eff20a86b4cc692bc4222ac1ac252 - Licensed under CC BY 4.0
 "Office Chair Modern" by thethieme - https://sketchfab.com/3d-models/office-chair-modern-675f34f7304e4d92812a41e9750539aa - Licensed under CC BY 4.0
-"Interior Wood Doors Pack 1" by Hawtor Studio - https://sketchfab.com/3d-models/interior-wood-doors-pack-1-32707dcfa6304f49bf99148d0211f5f7 (modified: split into separate doors and frames) - Licensed under CC BY 4.0
+"Interior Wood Doors Pack 1" by Hawtor Studio - https://sketchfab.com/3d-models/interior-wood-doors-pack-1-32707dcfa6304f49bf99148d0211f5f7 (modified: split into separate doors and frames, mirrored for paired leaves; a glass pane cut into the back and side doors) - Licensed under CC BY 4.0
 "Wood Front Double Doors" by Adel Belloulhi - https://sketchfab.com/3d-models/wood-front-double-doors-8c7d8004ecfe4b26a7adaffc46e32eb2 - Licensed under CC BY 4.0
 "Modern Clothes Dryer" by Glowbox 3D - https://sketchfab.com/3d-models/modern-clothes-dryer-ea0080f2433b41578145944a3d0b350c (modified: brand badge removed) - Licensed under CC BY 4.0
 "laundry basket" by chanmagomed - https://sketchfab.com/3d-models/laundry-basket-2049ca95ca424b66a8e1948660c68b7e - Licensed under CC BY 4.0
@@ -56,6 +56,8 @@ These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creati
 "Wooden hook rack" by Sousinho - https://sketchfab.com/3d-models/wooden-hook-rack-b7928bccdd1344b79c0b67e7a9878016 - Licensed under CC BY 4.0
 "Welcome mat" by Rylae Shylna - https://sketchfab.com/3d-models/welcome-mat-3b34ee3787584cb39301384ac45f63a8 - Licensed under CC BY 4.0
 "Sliding Door" by ROY - https://sketchfab.com/3d-models/sliding-door-c8d08012886f49798a0fb5ffbd5b2feb (modified: split into frame and sliding panel, fitted to the openings) - Licensed under CC BY 4.0
+"Lace Up Ankle Boots (Retopologized)" by billionlioe - https://sketchfab.com/3d-models/lace-up-ankle-boots-retopologized-a1e79294805a475695ec08abb626f12f (modified: only the clean pair used, split into single boots) - Licensed under CC BY 4.0
+"house slippers" by headless_christ - https://sketchfab.com/3d-models/house-slippers-ac25fc96e7ff4c138d8503b1072b7ea3 (modified: split into single slippers) - Licensed under CC BY 4.0
 "CC0 - Coat Hanger" by plaggy - https://sketchfab.com/3d-models/cc0-coat-hanger-ac64f37d1ece47f99fe5b50fdba1b1cf - CC0 1.0
 Wall pictures: views taken from six Poly Haven HDRIs (polyhaven.com), CC0 1.0: Alps Field, Autumn Meadow, Autumn Hill View, Drakensberg Solitary Mountain, Fish Hoek Beach and Farm Field. The family portraits, certificates, clock faces and trophies: our own.
 
