@@ -264,10 +264,11 @@ const RUG_FABRIC_CM: Vector2 = Vector2(300.0, 150.0)
 ## (the jacquards' motifs drawn larger, as a rug's are).
 const RUG_FABRICS: Array[Array] = [["quatrefoil_jacquard_fabric", 2.0], ["wool_boucle", 1.0],
 	["hessian_230", 1.0], ["floral_jacquard", 2.0]]
-const RUG_FABRIC: Array[int] = [0, 1, 2, 3, 2, 0]
+const RUG_FABRIC: Array[int] = [0, 1, 2, 3, 2, 0, 2]
 ## Rug variants: [field, border] colour names. `family` = the family's main / dark.
+## PT22-8: variant 6 is the kitchen's neutral one, plain hessian in oatmeal.
 const RUGS: Array[Array] = [[&"rust", &"cream"], [&"navy", &"linen"], [&"sage", &"cream"],
-	[&"ochre", &"rust"], [&"slate", &"linen"], [&"rose", &"plum"]]
+	[&"ochre", &"rust"], [&"slate", &"linen"], [&"rose", &"plum"], [&"oatmeal", &"linen"]]
 const BOOK_COLOURS: Array[StringName] = [&"navy", &"rust", &"sage", &"ochre", &"plum",
 	&"slate", &"cream", &"teal", &"charcoal"]
 
@@ -1031,8 +1032,12 @@ static func _model(placement: PropPlacement, theme: ArtTheme, ground_y: float = 
 		# A quarter turn swaps which model axis lies along world x.
 		var quarter: bool = absf(sin(deg_to_rad(yaw))) > 0.5
 		var want: Vector3 = Vector3(box.size.z, box.size.y, box.size.x) if quarter else box.size
-		basis = turn * Basis.from_scale(Vector3(want.x / bounds.size.x,
-			want.y / maxf(top - bounds.position.y, 0.01), want.z / bounds.size.z))
+		var across: float = want.x / bounds.size.x
+		var deep: float = want.z / bounds.size.z
+		if theme.furniture_keep_plan.has(placement.model):
+			across = minf(across, deep)
+			deep = across
+		basis = turn * Basis.from_scale(Vector3(across, want.y / maxf(top - bounds.position.y, 0.01), deep))
 	if SHOES.has(placement.model):
 		# PT22-1: the sole on the floor drawn under it, not 1.2 cm in it.
 		target.y += floor_lift(box.position.y, ground_y)
@@ -1164,8 +1169,13 @@ static func _world_points(node: Node, to_parent: Transform3D) -> PackedVector3Ar
 ## basin sunk into the top (`kitchen_basin`), the stove the set's hob
 ## (`kitchen_hob`) over an oven door. Each fills its box (front +z); the
 ## handles reach its front face, nothing passes it.
+## PT22-8 (REVIEW): the kitchen's one scheme is in the theme (charcoal fronts
+## `kitchen_door`, a darker `kitchen_plinth`, brushed steel bars
+## `kitchen_handle`, a white stone `worktop`). `kitchen_drawers_oak` is the
+## island's seating end: drawers like `kitchen_drawers` under an oak top (the
+## theme's `wood`).
 const KITCHEN_UNITS: Array[StringName] = [&"kitchen_counter", &"kitchen_drawers", &"kitchen_sink",
-	&"kitchen_stove"]
+	&"kitchen_stove", &"kitchen_drawers_oak"]
 const KITCHEN_TOP: float = 4.0
 const KITCHEN_KICK: float = 10.0
 const KITCHEN_KICK_IN: float = 6.0
@@ -1176,8 +1186,8 @@ const KITCHEN_SEAM: float = 0.6
 ## set's 92): the basin's bowl reaches KITCHEN_BOWL under its rim.
 const KITCHEN_PART_SCALE: float = 1.2
 const KITCHEN_BOWL: float = 14.6
-const KITCHEN_DOOR_COLOUR: Color = Color(0.86, 0.8, 0.68)
-const KITCHEN_PLINTH_COLOUR: Color = Color(0.22, 0.2, 0.18)
+const KITCHEN_DOOR_COLOUR: Color = Color(0.2, 0.21, 0.22)
+const KITCHEN_PLINTH_COLOUR: Color = Color(0.13, 0.135, 0.14)
 static func _kitchen_unit(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 	var size: Vector3 = placement.box.size
 	var quarter: bool = absf(sin(deg_to_rad(placement.yaw_deg))) > 0.5
@@ -1225,7 +1235,7 @@ static func _kitchen_unit(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 	var tall: float = face_top - face_bottom
 	var fronts: Array[Array] = []
 	match kind:
-		&"kitchen_drawers":
+		&"kitchen_drawers", &"kitchen_drawers_oak":
 			var y: float = face_bottom
 			for share: float in [0.4, 0.33, 0.27]:
 				fronts.append([0.0, y, w, tall * share, false])
@@ -1265,8 +1275,11 @@ static func _kitchen_unit(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 	var kick_paint: StandardMaterial3D = theme.by_source_name.get("kitchen_plinth", null)
 	if kick_paint == null:
 		kick_paint = ArtTheme._material(KITCHEN_PLINTH_COLOUR, 0.8)
-	var parts: Array[Array] = [[door, door_paint], [top, theme.by_source_name.get("worktop", theme.prop)],
-		[steel, theme.by_source_name.get("steel", theme.prop)], [plinth, kick_paint]]
+	var stone: StandardMaterial3D = theme.by_source_name.get("worktop", theme.prop)
+	var top_paint: StandardMaterial3D = theme.by_source_name.get("wood", stone) if kind == &"kitchen_drawers_oak" else stone
+	var bar_paint: StandardMaterial3D = theme.by_source_name.get("kitchen_handle",
+		theme.by_source_name.get("steel", theme.prop))
+	var parts: Array[Array] = [[door, door_paint], [top, top_paint], [steel, bar_paint], [plinth, kick_paint]]
 	if kind == &"kitchen_stove":
 		parts.append([glass, theme.by_source_name.get("screen", theme.prop)])
 	for part: Array in parts:

@@ -188,6 +188,11 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## PT18-8: a turn added to one model only (a piece modelled long along its
 ## front, like the outdoor table set, to lie along its box's long side).
 @export var furniture_turn: Dictionary[StringName, float] = {}
+## PT22-8: fitted models listed here keep their plan shape: one scale for width
+## and depth (the smaller of the two the box allows, centred in it), the height
+## still fitted to the box's top (the surface a body stands on). The rest are
+## fitted to the box on each axis.
+@export var furniture_keep_plan: Array[StringName] = []
 ## PT19-2: a size for one decor model only (an unfitted piece, `_decor`): the
 ## counter plants are the floor monstera drawn small.
 @export var furniture_decor_scale: Dictionary[StringName, float] = {}
@@ -452,6 +457,7 @@ const DRESSING_COLOURS: Dictionary[StringName, Color] = {
 	&"apple": Color(0.62, 0.72, 0.25),
 	&"gold": Color(0.86, 0.68, 0.30), &"silver": Color(0.80, 0.82, 0.85),
 	&"print_edge": Color(0.84, 0.84, 0.83),
+	&"oatmeal": Color(0.78, 0.73, 0.64),
 }
 
 ## A dressing colour by name: `family` set and the name one of its palette roles
@@ -1045,6 +1051,10 @@ func set_normal_maps(on: bool) -> void:
 	normal_maps_on = on
 	for material: StandardMaterial3D in by_source_name.values():
 		_note_normal_map(material)
+	# PT22-8: a floor finish with a normal map (the kitchen tile) too.
+	for material: StandardMaterial3D in floors.values():
+		if material != null:
+			_note_normal_map(material)
 	for material: BaseMaterial3D in _normal_mapped:
 		material.normal_enabled = on
 

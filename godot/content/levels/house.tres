@@ -553,7 +553,7 @@ fit = false
 
 [sub_resource type="Resource" id="Resource_pj4om"]
 script = ExtResource("2_0y5oh")
-model = &"rug/2"
+model = &"rug/6"
 box = AABB(1750, 300, 1710, 240, 2, 160)
 yaw_deg = 180.0
 
@@ -579,7 +579,7 @@ yaw_deg = 180.0
 
 [sub_resource type="Resource" id="Resource_fqdsk"]
 script = ExtResource("2_0y5oh")
-model = &"rug/1"
+model = &"rug/6"
 box = AABB(1790, 300, 2210, 240, 2, 60)
 yaw_deg = 180.0
 
@@ -628,7 +628,7 @@ fit = false
 
 [sub_resource type="Resource" id="Resource_ipyby"]
 script = ExtResource("2_0y5oh")
-model = &"kitchen_drawers"
+model = &"kitchen_drawers_oak"
 box = AABB(1910, 300, 2050, 140, 120, 120)
 yaw_deg = 180.0
 
@@ -1057,12 +1057,12 @@ fit = false
 
 [sub_resource type="Resource" id="Resource_f163i"]
 script = ExtResource("2_0y5oh")
-model = &"kitchen_drawers"
+model = &"kitchen_drawers_oak"
 box = AABB(5230, 300, 1550, 140, 120, 120)
 
 [sub_resource type="Resource" id="Resource_kya2r"]
 script = ExtResource("2_0y5oh")
-model = &"rug/1"
+model = &"rug/6"
 box = AABB(5250, 300, 1450, 240, 2, 60)
 
 [sub_resource type="Resource" id="Resource_m7wg8"]
@@ -1072,7 +1072,7 @@ box = AABB(5250, 660, 1310, 240, 120, 300)
 
 [sub_resource type="Resource" id="Resource_tyg5k"]
 script = ExtResource("2_0y5oh")
-model = &"rug/2"
+model = &"rug/6"
 box = AABB(5290, 300, 1850, 240, 2, 160)
 
 [sub_resource type="Resource" id="Resource_pdv7n"]

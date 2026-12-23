@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ArtTheme" load_steps=37 format=3]
+[gd_resource type="Resource" script_class="ArtTheme" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://game/art/art_theme.gd" id="1_theme"]
 [ext_resource type="Script" path="res://game/art/family_member.gd" id="2_member"]
@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" path="res://art/textures/generated/brick_soft_diff.jpg" id="t_brick"]
 [ext_resource type="Texture2D" uid="uid://byugl0sjqgset" path="res://art/textures/concrete_block_wall/concrete_block_wall_diff_1k.jpg" id="t_block"]
 [ext_resource type="Texture2D" uid="uid://rntxrq2tgpmu" path="res://art/textures/concrete_floor_painted/concrete_floor_painted_diff_1k.jpg" id="t_concrete"]
-[ext_resource type="Texture2D" uid="uid://dgblmw8hqvbwu" path="res://art/textures/interior_tiles/interior_tiles_diff_1k.jpg" id="t_tiles"]
 [ext_resource type="Texture2D" uid="uid://6p17ju3neiyi" path="res://art/textures/laminate_floor_02/laminate_floor_02_diff_1k.jpg" id="t_oak"]
 [ext_resource type="Texture2D" uid="uid://daku57hvg6x0e" path="res://art/textures/grey_roof_tiles/grey_roof_tiles_diff_1k.jpg" id="t_roof"]
 
@@ -22,11 +21,14 @@
 [ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_nor_1k.jpg" id="t_linen_nor"]
 [ext_resource type="Texture2D" path="res://art/textures/rough_linen/rough_linen_diff_1k.jpg" id="t_linen"]
 [ext_resource type="Texture2D" path="res://art/textures/poly_wool_herringbone/poly_wool_herringbone_diff_1k.jpg" id="t_herringbone"]
-[ext_resource type="Texture2D" path="res://art/textures/granite_004a/granite_004a_diff_1k.jpg" id="t_granite"]
 [ext_resource type="Texture2D" path="res://art/textures/foliage/hedge_leaves.png" id="t_hedge_leaves"]
 [ext_resource type="Texture2D" path="res://art/textures/foliage/leaf_cluster.png" id="t_leaf_cluster"]
 [ext_resource type="Texture2D" path="res://art/textures/cash/note.png" id="t_cash_note"]
 [ext_resource type="Texture2D" path="res://art/textures/cash/band.png" id="t_cash_band"]
+[ext_resource type="Texture2D" uid="uid://bf4p8apb0a8nb" path="res://art/textures/kitchen_tile/kitchen_tile_diff.png" id="t_ktile"]
+[ext_resource type="Texture2D" uid="uid://ky3wcaw5yay7" path="res://art/textures/kitchen_tile/kitchen_tile_nor.png" id="t_ktile_nor"]
+[ext_resource type="Texture2D" uid="uid://dd1xvv4685i4" path="res://art/props/sketchfab/fridge_atlas_albedo.png" id="t_fridge"]
+[ext_resource type="Texture2D" uid="uid://bvs8l55ho3714" path="res://art/props/sketchfab/fridge_fridge_atlas_normal.png" id="t_fridge_nor"]
 
 [sub_resource type="Gradient" id="weave_ramp"]
 offsets = PackedFloat32Array(0, 1)
@@ -244,9 +246,12 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="floor_tile"]
 resource_name = "floor_tile"
-albedo_texture = ExtResource("t_tiles")
+albedo_texture = ExtResource("t_ktile")
 roughness = 0.35
-uv1_scale = Vector3(0.005263, 0.005263, 1)
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = ExtResource("t_ktile_nor")
+uv1_scale = Vector3(0.00625, 0.00625, 1)
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="floor_concrete"]
@@ -260,6 +265,15 @@ texture_filter = 5
 [sub_resource type="StandardMaterial3D" id="wall_plaster"]
 resource_name = "wall_plaster"
 albedo_color = Color(1.12, 1.09, 1.03, 1)
+albedo_texture = ExtResource("t_plaster")
+roughness = 0.9
+uv1_scale = Vector3(0.005, 0.005, 1)
+texture_filter = 5
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="wall_plaster_kitchen"]
+resource_name = "wall_plaster_kitchen"
+albedo_color = Color(1.36, 1.3, 1.16, 1)
 albedo_texture = ExtResource("t_plaster")
 roughness = 0.9
 uv1_scale = Vector3(0.005, 0.005, 1)
@@ -398,9 +412,9 @@ roughness = 0.8
 
 [sub_resource type="StandardMaterial3D" id="prop_worktop"]
 resource_name = "worktop"
-albedo_color = Color(0.54, 0.55, 0.6, 1)
-albedo_texture = ExtResource("t_granite")
-roughness = 0.3
+albedo_color = Color(0.92, 0.91, 0.89, 1)
+albedo_texture = SubResource("ceiling_grain")
+roughness = 0.35
 uv1_scale = Vector3(0.006, 0.006, 0.006)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -419,13 +433,30 @@ texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="prop_kitchen_door"]
 resource_name = "kitchen_door"
-albedo_color = Color(0.86, 0.8, 0.68, 1)
-roughness = 0.75
+albedo_color = Color(0.2, 0.21, 0.22, 1)
+roughness = 0.7
 
 [sub_resource type="StandardMaterial3D" id="prop_kitchen_plinth"]
 resource_name = "kitchen_plinth"
-albedo_color = Color(0.22, 0.2, 0.18, 1)
+albedo_color = Color(0.13, 0.135, 0.14, 1)
 roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="prop_kitchen_handle"]
+resource_name = "kitchen_handle"
+albedo_color = Color(0.7, 0.71, 0.72, 1)
+roughness = 0.35
+metallic = 0.85
+
+[sub_resource type="StandardMaterial3D" id="prop_fridge_steel"]
+resource_name = "fridge_steel"
+cull_mode = 2
+albedo_color = Color(0.86, 0.87, 0.88, 1)
+albedo_texture = ExtResource("t_fridge")
+roughness = 0.35
+metallic = 0.6
+normal_enabled = true
+normal_texture = ExtResource("t_fridge_nor")
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="dressing_cloth"]
 resource_name = "dressing_cloth"
@@ -669,6 +700,8 @@ by_source_name = Dictionary[String, StandardMaterial3D]({
 "worktop": SubResource("prop_worktop"),
 "kitchen_door": SubResource("prop_kitchen_door"),
 "kitchen_plinth": SubResource("prop_kitchen_plinth"),
+"kitchen_handle": SubResource("prop_kitchen_handle"),
+"fridge_atlas": SubResource("prop_fridge_steel"),
 "enamel": SubResource("prop_enamel"),
 "rug": SubResource("prop_rug"),
 "rug_border": SubResource("prop_rug_border"),
@@ -700,7 +733,8 @@ floors = Dictionary[StringName, StandardMaterial3D]({
 shell = true
 wall_inside = SubResource("wall_plaster")
 walls = Dictionary[StringName, StandardMaterial3D]({
-&"jail": SubResource("wall_block")
+&"jail": SubResource("wall_block"),
+&"kitchen": SubResource("wall_plaster_kitchen")
 })
 wall_shade_floor = 0.7
 wall_outside = SubResource("wall_brick")
@@ -717,7 +751,7 @@ furniture_models = Dictionary[StringName, String]({
 &"fridge": "res://art/props/sketchfab/fridge.glb",
 &"kitchen_basin": "res://art/props/sketchfab/kitchen_basin.glb",
 &"kitchen_hob": "res://art/props/sketchfab/kitchen_hob.glb",
-&"dining_table": "res://art/props/polyhaven/dining_table.glb",
+&"dining_table": "res://art/props/polyhaven/wooden_table_02.glb",
 &"dining_chair": "res://art/props/polyhaven/dining_chair_02.glb",
 &"microwave": "res://art/props/sketchfab/microwave_sf.glb",
 &"toaster": "res://art/props/sketchfab/toaster_sf.glb",
@@ -770,10 +804,10 @@ furniture_front_yaw = 0.0
 furniture_top_surface = Dictionary[StringName, String]({})
 furniture_top_height = Dictionary[StringName, float]({
 &"bed_double": 120.0,
-&"dining_table": 84.0,
 &"yard_table": 74.0,
 &"patio_set": 74.0
 })
+furniture_keep_plan = Array[StringName]([&"dining_table"])
 furniture_decor_scale = Dictionary[StringName, float]({
 &"plant_pot": 1.5,
 &"sorrel": 1.1,

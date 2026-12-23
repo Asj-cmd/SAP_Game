@@ -597,7 +597,9 @@ func _furnish() -> void:
 		Rect2(1180.0, 1960.0, HIGH - 1180.0, 100.0), g, TOP, FACE_S)
 	_run([&"kitchen_drawers", &"kitchen_counter"] as Array[StringName],
 		Rect2(1960.0, 1720.0, 100.0, 240.0), g, TOP, FACE_W)
-	_run([&"kitchen_drawers", &"kitchen_drawers"] as Array[StringName],
+	# PT22-8: the island's east half, toward the table, is its seating end, with
+	# an oak top (drawn only; the same box).
+	_run([&"kitchen_drawers", &"kitchen_drawers_oak"] as Array[StringName],
 		Rect2(1420.0, 1700.0, 280.0, 120.0), g, TOP, FACE_S)
 	_piece(&"dining_table", Rect2(1740.0, 1180.0, 200.0, 140.0), g, TOP, FACE_S)
 	# PT21-2 (REVIEW): four dining chairs round the table, two on each long side,
@@ -785,11 +787,12 @@ func _dress_rooms() -> void:
 	_hang(&"shelf/jars", FACE_W, Vector2(HIGH, 1213.0), g + 200.0, 180.0, 32.0, 24.0)
 	_hang(&"art/1", FACE_W, Vector2(HIGH, 1840.0), g + 180.0, 90.0, 100.0, 4.0)
 	_hang(&"clock", FACE_N, Vector2(1900.0, MID_HIGH), g + 200.0, 44.0, 44.0, 5.0)
-	_lay(&"rug/1", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
+	# PT22-8: both kitchen rugs are the neutral oatmeal hessian (rug/6).
+	_lay(&"rug/6", Vector3(1560.0, g, 1890.0), Vector2(240.0, 60.0), 2.0, FACE_S)
 	_lay(&"fruit", Vector3(1840.0, g + TOP, 1250.0), Vector2(36.0, 36.0), 12.0, FACE_S)
 	# PT6-14 REDO: a centre rug between the island and the table, and a big
 	# picture (over the counters since PT18-2).
-	_lay(&"rug/2", Vector3(1520.0, g, 1440.0), Vector2(240.0, 160.0), 2.0, FACE_S)
+	_lay(&"rug/6", Vector3(1520.0, g, 1440.0), Vector2(240.0, 160.0), 2.0, FACE_S)
 	_hang(&"art/5", FACE_S, Vector2(1560.0, HIGH), g + 180.0, 160.0, 120.0, 4.0)
 
 	# Back Hall (NW): curtains at the west window (G6; stair B starts just north
