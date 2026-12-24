@@ -1778,6 +1778,7 @@ func _add_car(place: Transform3D, paint: Color) -> void:
 func _keep_singles(views: Array[MeshInstance3D], path: String) -> void:
 	for view: MeshInstance3D in views:
 		view.name = "exterior_%s_%d" % [path.get_file().get_basename(), _singles.size()]
+		view.set_meta(&"model", path) # PT24-4: the style gate's source
 		_singles.append(view)
 
 func _tool(group: StringName, key: StringName) -> SurfaceTool:
