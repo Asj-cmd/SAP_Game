@@ -897,7 +897,7 @@ const STREET_FALLBACK: Dictionary[StringName, Color] = {
 	&"tyre": Color(0.09, 0.09, 0.1), &"street_metal": Color(0.2, 0.22, 0.22),
 	&"lamp_glass": Color(0.93, 0.91, 0.84), &"bin": Color(0.17, 0.27, 0.19),
 	&"bin_lid": Color(0.13, 0.21, 0.15), &"mailbox": Color(0.13, 0.13, 0.14),
-	&"mailbox_post": Color(0.42, 0.32, 0.22), &"hydrant": Color(0.6, 0.17, 0.13),
+	&"mailbox_post": Color(0.42, 0.32, 0.22), &"hydrant": Color(0.54, 0.32, 0.27),
 }
 
 static var _models: Dictionary[String, Mesh] = {}

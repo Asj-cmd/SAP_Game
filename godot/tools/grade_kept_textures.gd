@@ -44,7 +44,83 @@ func _init() -> void:
 				continue
 			done[source] = true
 			print("%s  %s -> %s" % [path.get_file(), source.get_file(), _grade(source)])
+	print("dressing atlas -> %s" % _grade_atlas())
 	quit(0)
+
+## PT24-4: the dressing atlas (FurnitureDresser.ATLAS_PATH) graded region by
+## region at its full size: each picture, portrait, certificate and clock as a
+## kept picture (toward its own mean, blacks lifted, saturation held); the rug
+## fabrics made grey (their weave only, mean luma RUG_LUMA) so the field colour
+## tints them (FurnitureDresser._rug); the rest (the white block) only held to
+## the saturation cap.
+const RUG_LUMA: float = 0.85
+func _grade_atlas() -> String:
+	var source: String = FurnitureDresser.ATLAS_PATH
+	var image: Image = Image.load_from_file(ProjectSettings.globalize_path(source))
+	if image == null or image.is_empty():
+		return "unreadable"
+	image.convert(Image.FORMAT_RGBA8)
+	var pictures: Array[Rect2i] = []
+	pictures.append_array(FurnitureDresser.ATLAS_PORTRAITS)
+	pictures.append_array(FurnitureDresser.ATLAS_CERTIFICATES)
+	pictures.append_array(FurnitureDresser.ATLAS_CLOCKS)
+	pictures.append_array(FurnitureDresser.ATLAS_PICTURES)
+	var done: Dictionary[Vector2i, bool] = {}
+	for rect: Rect2i in pictures:
+		var part: Image = image.get_region(rect)
+		_grade_pixels(part, _mean_luma(part), CONTRAST, LIFT)
+		image.blit_rect(part, Rect2i(Vector2i.ZERO, rect.size), rect.position)
+		for y: int in range(rect.position.y, rect.end.y, 64):
+			for x: int in range(rect.position.x, rect.end.x, 64):
+				done[Vector2i(x / 64, y / 64)] = true
+	for rect: Rect2i in FurnitureDresser.ATLAS_RUGS:
+		var part: Image = image.get_region(rect)
+		var mean: float = _mean_luma(part)
+		for y: int in part.get_height():
+			for x: int in part.get_width():
+				var c: Color = part.get_pixel(x, y)
+				var luma: float = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+				var grey: float = clampf(RUG_LUMA + (luma - mean) * CONTRAST * RUG_LUMA / maxf(mean, 0.05), 0.0, 1.0)
+				part.set_pixel(x, y, Color(grey, grey, grey, c.a))
+		image.blit_rect(part, Rect2i(Vector2i.ZERO, rect.size), rect.position)
+		for y: int in range(rect.position.y, rect.end.y, 64):
+			for x: int in range(rect.position.x, rect.end.x, 64):
+				done[Vector2i(x / 64, y / 64)] = true
+	# The rest: saturation only, tile by 64 px tile (every region is on that grid).
+	for ty: int in image.get_height() / 64:
+		for tx: int in image.get_width() / 64:
+			if done.has(Vector2i(tx, ty)):
+				continue
+			var rect: Rect2i = Rect2i(tx * 64, ty * 64, 64, 64)
+			var part: Image = image.get_region(rect)
+			_grade_pixels(part, 0.0, 1.0, 0.0)
+			image.blit_rect(part, Rect2i(Vector2i.ZERO, rect.size), rect.position)
+	var out: String = graded_path(source)
+	var err: Error = image.save_png(ProjectSettings.globalize_path(out))
+	_write_import(source, out)
+	return "%s (%dx%d) %s" % [out.get_file(), image.get_width(), image.get_height(), "ok" if err == OK else "error %d" % err]
+
+## Every pixel of `image` toward `mean` by `contrast`, blacks lifted by `lift`,
+## HSL saturation held at MAX_SATURATION (contrast 1, lift 0: saturation only).
+func _grade_pixels(image: Image, mean: float, contrast: float, lift: float) -> void:
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			var c: Color = image.get_pixel(x, y)
+			var luma: float = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+			var want: float = lift + (1.0 - lift) * clampf(mean + (luma - mean) * contrast, 0.0, 1.0)
+			var rgb: Vector3 = Vector3(c.r, c.g, c.b)
+			if luma > 0.002:
+				rgb *= want / luma
+			else:
+				rgb = Vector3.ONE * want
+			var hi: float = maxf(rgb.x, maxf(rgb.y, rgb.z))
+			var lo: float = minf(rgb.x, minf(rgb.y, rgb.z))
+			var light: float = (hi + lo) * 0.5
+			var room: float = 1.0 - absf(2.0 * light - 1.0)
+			if room > 0.0001 and (hi - lo) / room > MAX_SATURATION:
+				var keep: float = MAX_SATURATION * room / (hi - lo)
+				rgb = Vector3.ONE * light + (rgb - Vector3.ONE * light) * keep
+			image.set_pixel(x, y, Color(clampf(rgb.x, 0.0, 1.0), clampf(rgb.y, 0.0, 1.0), clampf(rgb.z, 0.0, 1.0), c.a))
 
 static func graded_path(source: String) -> String:
 	return source.get_basename() + "_graded.png"

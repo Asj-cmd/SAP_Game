@@ -425,8 +425,12 @@ func _fill_missing() -> void:
 		dressing_paint = _material(Color.WHITE, 0.6)
 		dressing_paint.resource_name = "dressing_paint"
 		# PT17-3: the pictures' atlas; plain faces sample its white block.
-		if ResourceLoader.exists(FurnitureDresser.ATLAS_PATH):
-			dressing_paint.albedo_texture = load(FurnitureDresser.ATLAS_PATH) as Texture2D
+		# PT24-4: its graded copy (tools/grade_kept_textures.gd) when there is one.
+		var atlas: String = FurnitureDresser.ATLAS_PATH.get_basename() + "_graded.png"
+		if not ResourceLoader.exists(atlas):
+			atlas = FurnitureDresser.ATLAS_PATH
+		if ResourceLoader.exists(atlas):
+			dressing_paint.albedo_texture = load(atlas) as Texture2D
 			dressing_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if dressing_cloth == null:
 		var weave: StandardMaterial3D = by_source_name.get("fabric", null)
@@ -440,24 +444,29 @@ func _fill_missing() -> void:
 		dressing_colours = DRESSING_COLOURS
 
 ## PT6-13: the dressing's built-in colours (sRGB). Muted, household, nothing
-## louder than the family colours on the doors.
+## louder than the family colours on the doors. PT24-4: every one on LOOK.md's
+## palette or near it, HSL saturation at most about 0.32 (L4; the style gate
+## holds it): walnut wood, palette ochre / dusty rose / sage / dusty blue,
+## warm whites.
 const DRESSING_COLOURS: Dictionary[StringName, Color] = {
-	&"frame_wood": Color(0.42, 0.29, 0.19), &"frame_black": Color(0.12, 0.11, 0.1),
-	&"frame_gold": Color(0.72, 0.58, 0.3), &"canvas": Color(0.93, 0.9, 0.83),
-	&"ochre": Color(0.8, 0.6, 0.27), &"rust": Color(0.66, 0.32, 0.22),
-	&"teal": Color(0.22, 0.45, 0.47), &"navy": Color(0.18, 0.24, 0.38),
-	&"sage": Color(0.55, 0.62, 0.5), &"sky": Color(0.62, 0.74, 0.84),
-	&"hill": Color(0.36, 0.48, 0.3), &"rose": Color(0.8, 0.56, 0.52),
-	&"charcoal": Color(0.22, 0.22, 0.23), &"cream": Color(0.92, 0.88, 0.78),
-	&"linen": Color(0.86, 0.81, 0.7), &"mustard": Color(0.78, 0.64, 0.28),
-	&"slate": Color(0.4, 0.45, 0.5), &"plum": Color(0.45, 0.28, 0.36),
-	&"brass": Color(0.75, 0.62, 0.34), &"shelf": Color(0.5, 0.36, 0.24),
-	&"cardboard": Color(0.66, 0.52, 0.36), &"wicker": Color(0.7, 0.57, 0.38),
-	&"white": Color(0.94, 0.94, 0.92), &"fruit": Color(0.85, 0.45, 0.15),
-	&"apple": Color(0.62, 0.72, 0.25),
-	&"gold": Color(0.86, 0.68, 0.30), &"silver": Color(0.80, 0.82, 0.85),
+	&"frame_wood": Color(0.36, 0.26, 0.2), &"frame_black": Color(0.12, 0.11, 0.1),
+	&"frame_gold": Color(0.7, 0.6, 0.43), &"canvas": Color(0.9, 0.875, 0.824),
+	&"ochre": Color(0.706, 0.624, 0.471), &"rust": Color(0.6, 0.47, 0.42),
+	&"teal": Color(0.36, 0.49, 0.51), &"navy": Color(0.25, 0.3, 0.4),
+	&"sage": Color(0.6, 0.65, 0.56), &"sky": Color(0.64, 0.7, 0.76),
+	&"hill": Color(0.36, 0.48, 0.3), &"rose": Color(0.702, 0.604, 0.58),
+	&"charcoal": Color(0.22, 0.22, 0.23), &"cream": Color(0.9, 0.875, 0.824),
+	&"linen": Color(0.84, 0.8, 0.72), &"mustard": Color(0.72, 0.63, 0.45),
+	&"slate": Color(0.4, 0.45, 0.5), &"plum": Color(0.45, 0.33, 0.37),
+	&"brass": Color(0.7, 0.62, 0.46), &"shelf": Color(0.5, 0.38, 0.28),
+	&"cardboard": Color(0.66, 0.53, 0.39), &"wicker": Color(0.68, 0.57, 0.42),
+	&"white": Color(0.94, 0.94, 0.92), &"fruit": Color(0.72, 0.58, 0.46),
+	&"apple": Color(0.6, 0.66, 0.44),
+	&"gold": Color(0.72, 0.64, 0.47), &"silver": Color(0.80, 0.82, 0.85),
 	&"print_edge": Color(0.84, 0.84, 0.83),
 	&"oatmeal": Color(0.78, 0.73, 0.64),
+	&"walnut": Color(0.361, 0.259, 0.196), &"dusty_blue": Color(0.518, 0.58, 0.635),
+	&"warm_white": Color(0.902, 0.875, 0.824),
 }
 
 ## A dressing colour by name: `family` set and the name one of its palette roles

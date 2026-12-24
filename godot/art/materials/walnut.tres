@@ -5,7 +5,7 @@
 
 [resource]
 resource_name = "walnut"
-albedo_color = Color(0.572, 0.48, 0.42, 1)
+albedo_color = Color(0.6, 0.5, 0.33, 1)
 albedo_texture = ExtResource("1_1anj7")
 roughness = 0.5
 normal_enabled = true

@@ -267,8 +267,11 @@ const RUG_FABRICS: Array[Array] = [["quatrefoil_jacquard_fabric", 2.0], ["wool_b
 const RUG_FABRIC: Array[int] = [0, 1, 2, 3, 2, 0, 2]
 ## Rug variants: [field, border] colour names. `family` = the family's main / dark.
 ## PT22-8: variant 6 is the kitchen's neutral one, plain hessian in oatmeal.
-const RUGS: Array[Array] = [[&"rust", &"cream"], [&"navy", &"linen"], [&"sage", &"cream"],
-	[&"ochre", &"rust"], [&"slate", &"linen"], [&"rose", &"plum"], [&"oatmeal", &"linen"]]
+## PT24-4: LOOK L4's palette accents (dusty rose, dusty blue, sage, ochre) on
+## walnut or warm-white borders; the field's fabric (the graded atlas, its rug
+## regions grey) is tinted by the field colour.
+const RUGS: Array[Array] = [[&"rose", &"walnut"], [&"dusty_blue", &"warm_white"], [&"sage", &"warm_white"],
+	[&"ochre", &"walnut"], [&"dusty_blue", &"walnut"], [&"rose", &"warm_white"], [&"oatmeal", &"linen"]]
 const BOOK_COLOURS: Array[StringName] = [&"navy", &"rust", &"sage", &"ochre", &"plum",
 	&"slate", &"cream", &"teal", &"charcoal"]
 
@@ -616,7 +619,7 @@ static func _rug(into: DressingMesh, w: float, d: float, variant: String, lift: 
 			# the field colour; the family vault rugs stay as they were.
 			into.box(true, centre, size, colours[i], Rect2(), true)
 			into.top_picture(centre + Vector3(0.0, size.y * 0.5, 0.0), size.x, size.z,
-				rug_uv(RUG_FABRIC[int(variant) % RUG_FABRIC.size()], size.x, size.z))
+				rug_uv(RUG_FABRIC[int(variant) % RUG_FABRIC.size()], size.x, size.z), colours[i])
 			continue
 		into.box(true, centre, size, colours[i])
 
@@ -746,28 +749,25 @@ class DressingMesh:
 
 	## A box; with `front_uv` its +z face shows that part of the atlas.
 	## `no_top` (PT21-2) leaves the +y face off (a picture goes there instead).
+	## PT24-4: bevelled (SoftBox, LOOK L3); a picture front is inset by the
+	## chamfer.
 	func box(soft: bool, centre: Vector3, size: Vector3, colour: StringName,
 			front_uv: Rect2 = Rect2(), no_top: bool = false) -> void:
 		var half: Vector3 = size * 0.5
-		for axis: int in 3:
-			for sign: float in [-1.0, 1.0]:
-				var u: int = (axis + 1) % 3
-				var v: int = (axis + 2) % 3
-				var normal: Vector3 = Vector3.ZERO
-				normal[axis] = sign
-				if no_top and axis == 1 and sign > 0.0:
-					continue
-				if axis == 2 and sign > 0.0 and front_uv.has_area():
-					picture(centre + Vector3(0.0, 0.0, half.z), size.x, size.y, front_uv)
-					continue
-				var corners: Array[Vector3] = []
-				for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-					var p: Vector3 = centre
-					p[axis] += sign * half[axis]
-					p[u] += corner.x * half[u]
-					p[v] += corner.y * half[v]
-					corners.append(p)
-				_quad(soft, corners, normal, colour)
+		var c: float = SoftBox.chamfer_for(size)
+		for face: Array in SoftBox.faces(centre, size, c):
+			var axis: int = face[2]
+			var sign: float = face[3]
+			if no_top and axis == 1 and sign > 0.0:
+				continue
+			if axis == 2 and sign > 0.0 and front_uv.has_area():
+				picture(centre + Vector3(0.0, 0.0, half.z), size.x - c * 2.0, size.y - c * 2.0, front_uv)
+				continue
+			var corners: Array[Vector3] = face[0]
+			if corners.size() == 4:
+				_quad(soft, corners, face[1], colour)
+			else:
+				_tri(soft, corners, face[1], colour)
 
 	## A flat picture facing +z, `w` x `h` centred on `centre`, showing `uv`
 	## (top of the image up).
@@ -782,14 +782,14 @@ class DressingMesh:
 
 	## PT21-2: a flat picture facing up, `w` (x) by `d` (z) centred on `centre`,
 	## showing `uv` (the image's top toward -z).
-	func top_picture(centre: Vector3, w: float, d: float, uv: Rect2) -> void:
+	func top_picture(centre: Vector3, w: float, d: float, uv: Rect2, colour: StringName = &"white") -> void:
 		var corners: Array[Vector3] = [centre + Vector3(-w * 0.5, 0.0, d * 0.5),
 			centre + Vector3(w * 0.5, 0.0, d * 0.5), centre + Vector3(w * 0.5, 0.0, -d * 0.5),
 			centre + Vector3(-w * 0.5, 0.0, -d * 0.5)]
 		var uvs: Array[Vector2] = [Vector2(uv.position.x, uv.end.y), uv.end,
 			Vector2(uv.end.x, uv.position.y), uv.position]
-		_tri(false, [corners[0], corners[1], corners[2]], Vector3.UP, &"white", [uvs[0], uvs[1], uvs[2]])
-		_tri(false, [corners[0], corners[2], corners[3]], Vector3.UP, &"white", [uvs[0], uvs[2], uvs[3]])
+		_tri(false, [corners[0], corners[1], corners[2]], Vector3.UP, colour, [uvs[0], uvs[1], uvs[2]])
+		_tri(false, [corners[0], corners[2], corners[3]], Vector3.UP, colour, [uvs[0], uvs[2], uvs[3]])
 
 	## An oval picture facing +z (a fan of `sides`), its bounding box showing `uv`.
 	func oval_picture(centre: Vector3, rx: float, ry: float, sides: int, uv: Rect2) -> void:
@@ -1557,27 +1557,9 @@ static func _garden_bin(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 
 ## A box whose UVs are its size in units (ShellBuilder's convention), so a
 ## tiled theme texture (brick, boards, roof tile) shows at its true size.
+## PT24-4: bevelled (SoftBox, LOOK L3).
 static func _sized_box_into(tool: SurfaceTool, centre: Vector3, size: Vector3) -> void:
-	var half: Vector3 = size * 0.5
-	for axis: int in 3:
-		for sign: float in [-1.0, 1.0]:
-			var u: int = (axis + 1) % 3
-			var w: int = (axis + 2) % 3
-			var normal: Vector3 = Vector3.ZERO
-			normal[axis] = sign
-			var corners: Array[Vector3] = []
-			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				var p: Vector3 = centre
-				p[axis] += sign * half[axis]
-				p[u] += corner.x * half[u]
-				p[w] += corner.y * half[w]
-				corners.append(p)
-			var turning: float = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal)
-			var order: Array[int] = ShellBuilder.QUAD_TURNED if turning > 0.0 else ShellBuilder.QUAD_AS_IS
-			for index: int in order:
-				tool.set_normal(normal)
-				tool.set_uv(ShellBuilder._uv(corners[index], normal))
-				tool.add_vertex(corners[index])
+	SoftBox.append(tool, centre, size, Basis.IDENTITY, 1.0)
 
 static func _yard_material(key: StringName, theme: ArtTheme) -> Material:
 	match key:
@@ -1603,11 +1585,10 @@ static func _placed(mesh: ArrayMesh, placement: PropPlacement, label: String) ->
 		Vector3(box.get_center().x, box.position.y, box.get_center().z))
 	return view
 
+## PT24-4: bevelled (SoftBox, LOOK L3), UVs in metres.
 static func _box_into(tool: SurfaceTool, centre: Vector3, size: Vector3,
 		turn: Basis = Basis.IDENTITY) -> void:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = size
-	tool.append_from(box, 0, Transform3D(turn, centre))
+	SoftBox.append(tool, centre, size, turn)
 
 static func _cylinder_into(tool: SurfaceTool, centre: Vector3, radius: float, height: float,
 		sides: int, turn: Basis = Basis.IDENTITY) -> void:

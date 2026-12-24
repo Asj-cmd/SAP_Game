@@ -75,8 +75,13 @@ func _run() -> void:
 	print("STYLE: %d problems" % _problems)
 	quit(1 if _problems > 0 else 0)
 
-func _problem(rule: String, node: String, source: String, measured: String, limit: String) -> void:
-	if _exempt(source, rule):
+## `material` (a label, see `_label`): a surface rule (L5, L7mat) is also
+## waived by the `exempt` list of the model whose `kept` names that material, so
+## a model merged into a builder's mesh (the shrubs in the exterior) keeps its
+## own waivers.
+func _problem(rule: String, node: String, source: String, measured: String, limit: String,
+		material: String = "") -> void:
+	if _exempt(source, rule) or (material != "" and _exempt(_kept_by(material), rule)):
 		return
 	_problems += 1
 	_counts[rule] = _counts.get(rule, 0) + 1
@@ -84,13 +89,111 @@ func _problem(rule: String, node: String, source: String, measured: String, limi
 
 ## The cfg's `exempt` list for `source` names `rule` (before the ":").
 func _exempt(source: String, rule: String) -> bool:
+	if source == "":
+		return false
 	for line: String in MaterialLibrary.model_map().get_value(source, "exempt", []):
 		if line.get_slice(":", 0).strip_edges() == rule:
 			return true
 	return false
 
+var _kept_owner: Dictionary[String, String] = {}
+
+## The cfg section whose `kept` list names `material`; "" with none.
+func _kept_by(material: String) -> String:
+	if _kept_owner.is_empty():
+		var map: ConfigFile = MaterialLibrary.model_map()
+		for section: String in map.get_sections():
+			for name: String in MaterialLibrary.kept_names(section):
+				if not _kept_owner.has(name):
+					_kept_owner[name] = section
+		_kept_owner["<none>"] = ""
+	return _kept_owner.get(material, "")
+
+## A material's name for the rules: its resource name, else its shader's file
+## name (`shader:cutaway`), else "unnamed".
+static func _label(material: Material) -> String:
+	if material.resource_name != "":
+		return material.resource_name
+	var shaded: ShaderMaterial = material as ShaderMaterial
+	if shaded != null and shaded.shader != null and shaded.shader.resource_path != "":
+		return "shader:%s" % shaded.shader.resource_path.get_file().get_basename()
+	return "unnamed"
+
+## LOOK L7: hero = the cfg's `hero`, plus the jail pen and the jail door.
 func _hero(source: String) -> bool:
-	return MaterialLibrary.model_map().get_value(source, "hero", false) == true
+	return source == "code:jail_pen" or MaterialLibrary.model_map().get_value(source, "hero", false) == true
+
+var _means: Dictionary[Texture2D, Color] = {}
+
+## The mean colour of `tex` (its stored numbers), cached; white when unreadable.
+func _mean(tex: Texture2D) -> Color:
+	if _means.has(tex):
+		return _means[tex]
+	var mean: Color = Color.WHITE
+	var image: Image = tex.get_image()
+	if image != null and not image.is_empty():
+		if image.is_compressed():
+			image.decompress()
+		var w: int = image.get_width()
+		var h: int = image.get_height()
+		var step: int = maxi(1, int(sqrt(float(w * h) / 4096.0)))
+		var sum: Color = Color(0, 0, 0, 0)
+		var n: float = 0.0
+		for y: int in range(0, h, step):
+			for x: int in range(0, w, step):
+				var c: Color = image.get_pixel(x, y)
+				if c.a < 0.5:
+					continue
+				sum += c
+				n += 1.0
+		if n > 0.0:
+			mean = Color(sum.r / n, sum.g / n, sum.b / n)
+	_means[tex] = mean
+	return mean
+
+var _images: Dictionary[Texture2D, Image] = {}
+
+## `tex`'s texel at `uv` (wrapped), its stored numbers; null image = white.
+func _texel(tex: Texture2D, uv: Vector2) -> Color:
+	if not _images.has(tex):
+		var image: Image = tex.get_image()
+		if image != null and not image.is_empty() and image.is_compressed():
+			image.decompress()
+		_images[tex] = image
+	var img: Image = _images[tex]
+	if img == null or img.is_empty():
+		return Color.WHITE
+	var x: int = posmod(int(floor(uv.x * float(img.get_width()))), img.get_width())
+	var y: int = posmod(int(floor(uv.y * float(img.get_height()))), img.get_height())
+	return img.get_pixel(x, y)
+
+## What a surface shows: `c` (flat or vertex colour, the albedo applied) times
+## its texture there: the texel at `uv` for a UV-mapped atlas, the image's mean
+## for a triplanar one; each channel clamped to 0..1 as the screen does.
+func _shown(c: Color, base: BaseMaterial3D, uv: Variant = null) -> Color:
+	var out: Color = c
+	if base.albedo_texture != null:
+		if base.uv1_triplanar or uv == null:
+			out *= _mean(base.albedo_texture)
+		else:
+			out *= _texel(base.albedo_texture, (uv as Vector2) * Vector2(base.uv1_scale.x, base.uv1_scale.y))
+	return Color(clampf(out.r, 0.0, 1.0), clampf(out.g, 0.0, 1.0), clampf(out.b, 0.0, 1.0))
+
+var _family_html: Dictionary[String, bool] = {}
+
+## A family item's colour (LOOK L4's exception): one of the theme's
+## `family_colours` or `family_palettes` values.
+func _family_colour(c: Color) -> bool:
+	if _family_html.is_empty():
+		for team: StringName in _theme.family_colours:
+			_family_html[(_theme.family_colours[team] as Color).to_html(false)] = true
+		for team: StringName in _theme.family_palettes:
+			var palette: Dictionary = _theme.family_palettes[team]
+			for role: Variant in palette:
+				if palette[role] is Color:
+					_family_html[(palette[role] as Color).to_html(false)] = true
+		_family_html["-"] = true
+	return _family_html.has(c.to_html(false))
 
 # ---- walking meshes ----
 
@@ -129,10 +232,13 @@ static func _soup(mesh: Mesh, s: int, xf: Transform3D) -> Array:
 	var p: PackedVector3Array = PackedVector3Array()
 	var n: PackedVector3Array = PackedVector3Array()
 	var u: PackedVector2Array = PackedVector2Array()
+	var c: PackedColorArray = PackedColorArray()
 	p.resize(count)
 	n.resize(count)
 	if not uvs.is_empty():
 		u.resize(count)
+	if not colours.is_empty():
+		c.resize(count)
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	for t: int in count:
 		var i: int = index[t] if index.size() > 0 else t
@@ -140,7 +246,9 @@ static func _soup(mesh: Mesh, s: int, xf: Transform3D) -> Array:
 		n[t] = (normal_basis * normals[i]).normalized() if not normals.is_empty() else Vector3.UP
 		if not uvs.is_empty():
 			u[t] = uvs[i]
-	return [p, n, u, colours]
+		if not colours.is_empty():
+			c[t] = colours[i]
+	return [p, n, u, c]
 
 ## A piece: every mesh under `root` held to L3, L4, L5, L7 and the material rule.
 ## `soft` false skips L3; `budget` false skips L7.
@@ -173,22 +281,33 @@ func _check_piece(label: String, source: String, root: Node, soft: bool, budget:
 				hard += SP.hard_edges(points, soup[1])
 			if material == null:
 				continue
-			var name: String = material.resource_name
+			var name: String = _label(material)
 			if not _material_ok(material, source):
-				_problem("L7mat", label, source, "material '%s'" % name, "library or kept")
+				_problem("L7mat", label, source, "material '%s'" % name, "library or kept", name)
 			var base: BaseMaterial3D = material as BaseMaterial3D
 			if base == null:
 				continue
 			if not family:
 				if base.vertex_color_use_as_albedo:
 					var colours: PackedColorArray = soup[3]
-					for c: Color in colours:
-						var mixed: Color = c * base.albedo_color
+					var uvs: PackedVector2Array = soup[2]
+					var seen: Dictionary[String, bool] = {}
+					for k: int in colours.size():
+						var c: Color = colours[k]
+						var uv: Variant = uvs[k] if k < uvs.size() else null
+						var seen_key: String = "%s %s" % [c.to_html(), str(uv)]
+						if seen.has(seen_key) or _family_colour(c):
+							continue
+						seen[seen_key] = true
+						var mixed: Color = _shown(c * base.albedo_color, base, uv)
 						var sat: float = SP.saturation(mixed)
 						if sat > max_sat:
 							max_sat = sat
 							sat_name = "%s vertex colour %s" % [name, mixed.to_html(false)]
 				elif base.albedo_texture == null:
+					# Flat colours. Textured ones are the library's graded images
+					# or the kept graded copies (PT24-3), which hold L4 by
+					# construction; their mean is checked only with vertex colour.
 					var sat2: float = SP.saturation(base.albedo_color)
 					if sat2 > max_sat:
 						max_sat = sat2
@@ -210,7 +329,7 @@ var _section: String = ""
 func _material_ok(material: Material, source: String) -> bool:
 	if MaterialLibrary.is_library(material):
 		return true
-	if MaterialLibrary.kept_names(source).has(material.resource_name):
+	if MaterialLibrary.kept_names(source).has(_label(material)):
 		return true
 	# A kept texture's graded copy (only MaterialLibrary.for_model makes those).
 	var base: BaseMaterial3D = material as BaseMaterial3D
@@ -251,8 +370,8 @@ func _check_density(label: String, source: String, base: BaseMaterial3D, soup: A
 		density = SP.planar_density(size, uv_area, world_area)
 	if not SP.density_ok(density, big):
 		var span: Vector2 = SP.density_range(big)
-		_problem("L5", label, source, "%.0f px/m on '%s' (%s)" % [density, base.resource_name,
-			"big" if big else "prop"], "%.0f-%.0f" % [span.x, span.y])
+		_problem("L5", label, source, "%.0f px/m on '%s' (%s)" % [density, _label(base),
+			"big" if big else "prop"], "%.0f-%.0f" % [span.x, span.y], _label(base))
 
 # ---- sources ----
 

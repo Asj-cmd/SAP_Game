@@ -24,12 +24,16 @@ const HARD_ANGLE: float = 60.0
 const SPLIT_ANGLE: float = 10.0
 const MAX_HARD_SHARE: float = 0.5
 
+## Below this HSL lightness a colour shows no hue on screen (a near-black
+## shading tone): its saturation counts as 0 (HSL saturation runs away there).
+const MIN_LIGHTNESS: float = 0.08
+
 ## HSL saturation of a colour (its r, g, b as stored, sRGB).
 static func saturation(c: Color) -> float:
 	var hi: float = maxf(c.r, maxf(c.g, c.b))
 	var lo: float = minf(c.r, minf(c.g, c.b))
 	var l: float = (hi + lo) * 0.5
-	if hi - lo < 1e-6:
+	if hi - lo < 1e-6 or l < MIN_LIGHTNESS:
 		return 0.0
 	return (hi - lo) / (1.0 - absf(2.0 * l - 1.0))
 
