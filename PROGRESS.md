@@ -2,6 +2,117 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-23 — PT24-3 Re-texture every model (done)
+- **The map:** `godot/art/materials/model_materials.cfg` (ConfigFile). One section per model path: source material name -> library material (a big one in its `_world` variant), `kept` = ["material: why"], and `hero` for the safe. It is the source of truth and the whitelist PT24-4 reads. The table below is printed from it with `node autobuild/model_materials_table.mjs`.
+- **One lookup:** `MaterialLibrary.for_model(path, source)` returns the library material, or for a kept textured surface a copy of its own material on the graded texture. It returns null when nothing changes. It is called wherever models load:
+  - `ArtTheme.prop_instance`, through the new `ArtTheme.apply_library(root, path)` (furniture, garden props, capture props);
+  - `DoorSwinger` (the leaves after `dress`, and the slider frames in `_merged`);
+  - `ExteriorBuilder` (`_append_textured`: shrubs, trees, mailbox, bin; and `single_pieces`: the cars);
+  - `EndSet._kenney` (the ending's imported models).
+  - A surface the theme maps by source name (the fridge's atlas -> fridge_steel) keeps the theme's. No `.glb` was edited.
+- **What could be swapped:** almost every model is ONE surface on one atlas that mixes several finishes (bed: frame, mattress, blanket; console: drawers, top, handles). Swapping such a surface would paint the whole model one material. So:
+  - **Swapped (single finish):** dining table light oak; dining chairs walnut; display shelves light oak; coat stand and hook rack walnut; boots leather; slippers rubber sole and grey fabric; inside doors (and the half-glazed pairs cut from them) white paint; slider frames black metal; desk lamp black metal with a white-paint bulb; chest (dakota) white paint with a light oak top; jail storage cabinet white paint and charcoal; kitchen basin brushed steel; outdoor table set light oak; garden bench white paint; street bin rubber; the piggy bank's black parts rubber.
+  - **Kept, graded:** every mixed atlas, the books, screens, pictures in textures, the leaded front door, foliage, terracotta, cardboard, the safe (hero). `tools/grade_kept_textures.gd` (`node autobuild/run_tool.mjs grade_kept_textures`) writes `<texture>_graded.png` beside each original, which stays untouched. The grade pulls brightness 0.8 toward the image mean (lifts baked shadow, AO and grime), lifts the blacks by 0.035, and holds every pixel's HSL saturation at L4's 0.35. Alpha is kept, the copy is at most 1024 px, and it gets the original's import settings (VRAM-compressed, mipmaps). 40 copies.
+  - **Not graded:** the car body (its repaint shader reads the paint mask from the original), the fridge (theme fridge_steel), the gold coins (cash).
+  - **Moving pieces:** the only models that move (door leaves, slider frames) got untextured library materials, so nothing can swim. That is why no local-space triplanar variant was made (the brief asked for one for Kenney atlas models, and none is left in the houses since PT21-2). DECISIONS.md.
+- **Walnut warmed:** walnut's tint went from (0.572, 0.525, 0.575) to (0.572, 0.48, 0.42) (`MaterialLibrary.SPECS`; `make_material_library` rewrote `walnut.tres`). Under the room light the old tint drew the chairs mauve, because this GPU reads the texture raw (memory note).
+- **The table** (model path | surface -> material | kept textures (why)):
+
+| model path | surface -> material | kept textures (why) |
+|---|---|---|
+| sketchfab/fridge.glb | - | fridge_atlas: door seams, handles and the water panel are in its atlas; worn as the theme's fridge_steel |
+| sketchfab/kitchen_basin.glb | KitchenSink -> brushed_steel | - |
+| sketchfab/kitchen_hob.glb | - | Hobs: the rings and the control marks are only in the texture |
+| polyhaven/wooden_table_02.glb | wooden_table_023 -> light_oak | - |
+| polyhaven/dining_chair_02.glb | dining_chair_023 -> walnut | - |
+| sketchfab/microwave_sf.glb | - | Oven: the door window, keypad and display are in one atlas |
+| sketchfab/toaster_sf.glb | - | main: dial, lever and slot marks are in one atlas |
+| sketchfab/monstera.glb | - | monstera_atlas: leaves (alpha cut), soil and pot share one atlas; no library leaf material |
+| polyhaven/potted_plant_04.glb | - | potted_plant_043: leaves, soil and pot share one atlas; no library leaf material |
+| polyhaven/planter_pot_clay.glb | - | planter_pot_clay3: terracotta, which the library has no material for |
+| polyhaven/shrub_sorrel_01.glb | - | shrub_sorrel_013: leaves (alpha cut); no library leaf material |
+| polyhaven/shrub_03.glb | - | shrub_033: leaves (alpha cut); no library leaf material |
+| sketchfab/console_english.glb | - | English_Console_02: drawer fronts, handles and top share one atlas |
+| sketchfab/coat_stand_sf.glb | CoatHanger -> walnut | - |
+| sketchfab/hook_rack.glb | M_small_plank_hooks -> walnut | - |
+| sketchfab/welcome_mat.glb | - | WelcomeMat: the woven WELCOME lettering is only in the texture |
+| sketchfab/boot_left.glb | clean -> leather | - |
+| sketchfab/boot_right.glb | clean -> leather | - |
+| sketchfab/slipper_left.glb | shvy -> rubber; voylok -> grey_fabric | - |
+| sketchfab/slipper_right.glb | shvy -> rubber; voylok -> grey_fabric | - |
+| sketchfab/table_lamp_sf.glb | - | material_0: shade, brass stem and wooden foot share one atlas |
+| sketchfab/floor_lamp.glb | - | DefaultMaterial: shade and stand share one atlas |
+| sketchfab/tv_stand_reclaimed.glb | - | Base: herringbone doors and the white frame share one atlas |
+| sketchfab/tv.glb | - | tv_atlas: the screen and the bezel are one atlas |
+| sketchfab/wall_mirror.glb | - | Material_001: the mirror glass and the wooden frame share one atlas |
+| sketchfab/door_interior_a.glb | material -> white_paint | - |
+| sketchfab/doors_front_double.glb | - | entrance_door: the leaded diamond glazing and panels are only in the texture |
+| sketchfab/sliding_glass_door_frame.glb | Ebony_mat -> black_metal | Window_Mat: a see-through pane; the library glass is opaque |
+| sketchfab/sliding_glass_door_panel.glb | Ebony_mat -> black_metal | Window_Mat: a see-through pane; the library glass is opaque |
+| polyhaven/metal_office_desk.glb | - | metal_office_desk3: the drawer fronts, pulls and the top's edge are only in the texture (plain brushed steel drew a blank pale block, PT24-3 redo 1) |
+| sketchfab/office_chair.glb | - | OfficeChair_Modern: fabric seat, plastic shell and the base share one atlas |
+| sketchfab/desktop_computer.glb | - | 01___Default: the screen picture and the keyboard keys are only in the texture |
+| polyhaven/desk_lamp_arm_01.glb | desk_lamp_arm_01_light -> white_paint; desk_lamp_arm_013 -> black_metal | - |
+| sketchfab/bookcase_tall_victorian.glb | - | Victorian_Bookcase_Tall: the books on its shelves are only in the texture |
+| sketchfab/bookcase_low_victorian.glb | - | Victorian_Bookcase_Tall: the books on its shelves are only in the texture |
+| polyhaven/display_shelves.glb | wooden_display_shelves_01 -> light_oak | - |
+| sketchfab/antique_iron_safe.glb (hero) | - | M_SafeFrontPanel: the vault's dial, hinges and brass edging are only in the texture |
+| sketchfab/bed_lifted.glb | - | bed_lifted_atlas: frame, mattress, pillows and blanket share one atlas |
+| sketchfab/wardrobe.glb | - | wardrobe_atlas: doors, frame and handles share one atlas |
+| sketchfab/nightstand.glb | - | nightstand_atlas: white drawers on an oak frame in one atlas |
+| sketchfab/chest_sifonyer.glb | - | chest_sifonyer_atlas: drawer fronts, frame and handles share one atlas |
+| sketchfab/chest_dakota.glb | Falco578_png_16777215_255 -> light_oak; Material_16777215_255 -> white_paint | - |
+| sketchfab/storage_cabinet.glb | KitchenWardrobe_Beige_Export -> white_paint; KitchenWardrobe_Dark_Export -> charcoal_paint | - |
+| sketchfab/washer.glb | - | washer_atlas: the door ring, drum and control panel are one atlas |
+| sketchfab/dryer.glb | - | mi_metallic_paint_x1: the door, vent and control panel are one atlas |
+| sketchfab/laundry_basket.glb | - | laundry_basket_atlas: wicker (alpha cut) and the clothes in it share one atlas |
+| polyhaven/steel_frame_shelves_01.glb | - | steel_frame_shelves_013: black steel frame and wooden boards share one atlas |
+| polyhaven/outdoor_table_chair_set_01.glb | outdoor_table_chair_set_01_atlas -> light_oak | - |
+| polyhaven/painted_wooden_bench.glb | painted_wooden_bench3 -> white_paint | - |
+| polyhaven/wall_sconce.glb | - | wall_sconce_atlas: glass, brass and the backplate share one atlas |
+| sketchfab/mailbox.glb | - | M_Mailbox: the box, its flag and the wooden post share one atlas |
+| sketchfab/wheelie_bin.glb | Scene_-_Root -> rubber | - |
+| sketchfab/car_silver.glb | - | Body: a car's paint, windows and lights are one atlas, repainted per car by a shader that reads its mask from the original (PT20-6), so not graded; Wheels__Accesories: tyres, rims and grille in one atlas; Light_Covers: see-through lamp covers |
+| sketchfab/tree_lowpoly.glb | - | Tree_1: leaves and bark in one alpha-cut atlas; no library leaf material |
+| sketchfab/tree_lowpoly_b.glb | - | Tree_1: leaves and bark in one alpha-cut atlas; no library leaf material |
+| sketchfab/tree_maple.glb | - | sugar_maple_bark: bark, which the library has no material for; sugar_maple_leaf: leaves (alpha cut); no library leaf material |
+| kenney/street_sign.glb | - | street_metal: merged into the street's vertex-coloured mesh in the street palette's metal (ExteriorBuilder.append_street_model); street_sign3: the plate, likewise in the street palette |
+| sketchfab/folding_table.glb | - | Folding_Table: the top and folding legs share one atlas |
+| sketchfab/cardboard_box.glb | - | Cardboard_Box_Mat: printed tape and flaps are only in the texture; no library cardboard |
+| sketchfab/cardboard_boxes.glb | - | Cardboard_Box_Mat: printed tape and flaps are only in the texture; no library cardboard |
+| sketchfab/coin_gold.glb | - | Coins: cash (LOOK L4 exception) |
+| kenney/sofa.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/bear.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/lounge_chair.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/potted_plant.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/trashcan.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/throne.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/cardboard_box.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| kenney/cardboard_box_open.glb | - | *: the ending set's own palette by surface name (EndSet.KENNEY_COLOURS) |
+| sketchfab/piggy_bank.glb | black -> rubber | pink: the ending's piggy bank, a cash prop (LOOK L4 exception) |
+
+Mapped: 70 models. Not named in the cfg (58): kenney/bathtub, kenney/bed_double, kenney/bookcase, kenney/car_hatchback, kenney/car_sedan, kenney/car_suv, kenney/car_van, kenney/chair, kenney/coat_rack, kenney/coat_stand, kenney/console, kenney/desk, kenney/doormat, kenney/dryer, kenney/floor_lamp, kenney/fridge, kenney/kitchen_counter, kenney/kitchen_drawers, kenney/kitchen_sink, kenney/kitchen_stove, kenney/microwave, kenney/plant_small, kenney/plant_small_2, kenney/rug, kenney/screen, kenney/shelf_open, kenney/sideboard, kenney/table, kenney/table_lamp, kenney/toaster, kenney/tv_vintage, kenney/wardrobe, kenney/washer, polyhaven/ceiling_fan, polyhaven/dining_table, polyhaven/drawer_cabinet, polyhaven/mid_century_lounge_chair, polyhaven/modern_arm_chair_01, polyhaven/modern_ceiling_lamp_01, polyhaven/modern_coffee_table_01, polyhaven/planter_box_01, polyhaven/sofa_02, polyhaven/standing_picture_frame_01, polyhaven/street_lamp_01, polyhaven/throw_pillows_01, polyhaven/wall_clock, sketchfab/bathtub, sketchfab/bed, sketchfab/coin_copper, sketchfab/coin_silver, sketchfab/door_frame_a, sketchfab/door_frame_b, sketchfab/door_interior_b, sketchfab/filing_cabinet, sketchfab/kitchen_set, sketchfab/sliding_glass_door, sketchfab/toilet, sketchfab/vanity
+
+- **Pictures,** in `autobuild/slice/pt24/PT24-3/`: `before_<view>.png` (taken first, before any change) and `after_<view>.png` (final, after redo 1) for each of `room_a_gf_jail`, `room_a_gf_fronthall`, `room_a_gf_kitchen`, `room_a_gf_backhall`, `room_a_up_study`, `room_a_up_landing_se`, `room_a_up_bedroom`, `room_a_up_landing_nw`, the same eight `room_b_*`, `ext_gravel_a`, `ext_b_north` and `ext_street_south` (38 files). Scratch shooter: `autobuild/logs/shoot_pt24_3.mjs`.
+  - **First after set:** no black, missing or stretched materials anywhere. Two things were wrong:
+    - In both studies the brushed-steel desk drew a pale blue-white block with no drawers.
+    - The walnut dining chairs read mauve.
+  - **Redo 1:** the desk keeps its own texture (graded), and walnut got the warmer tint. I re-shot both studies, both kitchens and back hall A. No second redo.
+  - **What the final frames show:**
+    - **Kitchens (both alike):** a light oak table that matches the oak end of the island; dark reddish-brown wooden chairs; white-painted inside doors and kitchen-side pair (they were dark brown wood); a steel basin; the fridge as before; charcoal units and the white stone top unchanged.
+    - **Studies:** the blue-grey desk with its drawer fronts again; a black desk lamp (was copper-orange); black slider frames (were navy); white doors; the safe, bookcase, chair and computer as before, a little calmer.
+    - **Bedrooms:** the bed, wardrobe and nightstand look as before (graded: the bed's navy frame a touch greyer); white doors.
+    - **Jails:** white doors; the storage cabinet white with charcoal bands (was beige); steel shelves and boxes as before.
+    - **Halls and landings:** the console, front door, mirror, lamps, TV stand and bookcase look as before, slightly less saturated; the kitchen-side door is white.
+    - **Garden and street:** the same as before. The bins are a plain dark rubber black, and the cars, mailbox, shrubs and trees look unchanged to the eye.
+- **Numbers** (`--capture-stats`, whole frame, before -> after):
+  - **House A:** jail 217 -> 217, front hall 302 -> 300, kitchen 328 -> 324, back hall 191 -> 191, study 221 -> 221, landing SE 300 -> 298, bedroom 334 -> 330, landing NW 204 -> 202.
+  - **House B:** jail 227 -> 227, front hall 290 -> 288, kitchen 325 -> 321, back hall 215 -> 214, study 227 -> 227, landing SE 295 -> 293, bedroom 329 -> 325, landing NW 214 -> 212.
+  - **Exterior:** gravel A 270 -> 268, B north 394 -> 390, street 278 -> 276.
+  - No view rose; triangles are identical. Texture memory **157.5 -> 182.7 MB** (the graded copies load beside the originals the `.glb` materials still reference), under STYLE's 256 MB.
+- **Verify** (full, once): **healthy**. Every suite passed at its count; symmetry 191/191; 3v3 team_b, 43 captures, 401 s, stall 30 (identical to PT24-2: the sim did not change); 1v1 no winner (not gated). Tick budget: 1v1 0, 3v3 5 of 600 (at the limit), 4v4 11 (not gated). Network all ok: the guest seated in 6.7 s, and in 6.1 s at 3% loss, so PT24-2's seat failures were machine load as it said. Render counters: approach 354 draws, cam_railing_backed 403, room_b_gf_kitchen 321 (was 325 in PT24-2), triangles unchanged.
+- **Left:** the drawn rugs' fields (code-built dressing, `FurnitureDresser.RUGS`, e.g. the back hall's crimson runner and the front hall's orange border) are still more saturated than L4. They are not models, so they are left for PT24-4's gate or PT24-5. The 58 unused models are listed above and not mapped. Splitting atlases to swap their parts would need mesh edits (out of scope).
+
 ## 2026-12-23 — PT24-2 Material library (done)
 - **Library:** 29 materials in `godot/art/materials/` (45 files: each of the 16 big textured ones also has a `<name>_world.tres`, world-triplanar). One table, `MaterialLibrary.SPECS` in `godot/game/art/material_library.gd` (`class_name MaterialLibrary`), says each material's texture, grade, roughness, metal, kind and span. `node autobuild/run_tool.mjs make_material_library` writes the files from the table. The API: `names()`, `kind()`, `texels_per_m()`, `material(name, world)`, `is_library(material)` (PT24-4 reads these).
   - **Big** (planar on the builders' world-unit UVs; px/m): oak_floor 301, plaster 256, brick 353, pale_stone_tile 320, white_stone_worktop 308, paving 284, slate_stone 284, concrete 205, concrete_block 256, asphalt 256, gravel 228, timber_planks 284, soil 366, grass 256, grey_carpet 366, ochre_carpet 366. All are inside L5's 128-384.
