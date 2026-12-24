@@ -2417,7 +2417,7 @@ with a note of what is done, rather than ticked early.
   (STYLE: at most 60 for dressing): sharing materials should lower them. Pictures: every room in both houses
   from PT18-8's camera spots, the back garden and the street, before (taken first, at the start) and after.
 
-- [ ] **PT24-4 Style gate.** An automatic check in the audit that flags any asset breaking LOOK.md: texture
+- [x] **PT24-4 Style gate.** *(Done 2026-12-23: `godot/tools/style_gate.gd` + `style_predicates.gd`, `== Style gate ==` in verify, 0 problems over the 3v3 match world and the menu car; code boxes bevelled (`SoftBox`), dressing colours and rugs on the palette, waivers in `model_materials.cfg`; after frames in `autobuild/slice/pt24/PT24-4/`; REVIEW: triangles rose ~12k in two gate views, cam_railing_backed capped at the per-view 300k. See PROGRESS.md.)* An automatic check in the audit that flags any asset breaking LOOK.md: texture
   density out of range, material not from the library (unless whitelisted in the table), over its triangle
   budget, missing soft edges, or floating. It reports each problem by name; fix everything it finds.
   Plan notes: the audit tools are `godot/tools/clip_audit.gd` and `godot/tools/audit_predicates.gd` (the
