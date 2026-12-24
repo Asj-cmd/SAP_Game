@@ -52,6 +52,7 @@ Newest first. One entry per task: date, task id, what changed, what the frames s
   - Tick budget 1v1 0, 3v3 0 of 600 (p99 27.6 ms), 4v4 5 (not gated). Network all ok (net_smoke 913 ticks agree, 970 at 3 % loss).
   - Render counters identical to PT24-4: approach 354 / 241,271; cam_railing_backed 403 / 290,332; kitchen B 321 / 200,803.
   - Style gate 0 problems.
+- **PLAN.md has no open task left** after this one: every line is ticked, `[B]` or `[-]`. The loop waits for the planner or the user.
 - **Left:** the lawn is still the most saturated large surface, which comes from its texture (PT24-2's grade; the brief forbids re-grading here). The room walls read as pale warm grey rather than warm white, as they did before this task (the wall material and the neutral daylight that `player_settings_test` pins).
 
 ## 2026-12-23 — PT24-4 Style gate (done)
