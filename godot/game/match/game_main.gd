@@ -1450,6 +1450,12 @@ func _build_geometry() -> void:
 
 	_contact_shadows = ContactShadows.make(blockers, theme)
 	_geometry.add_child(_contact_shadows)
+	# LIGHTING TEST (branch lighting-test only).
+	var light_export: String = _argument("--lighttest-export=", "")
+	if light_export != "":
+		LightTest.export_room.call_deferred(_geometry, light_export)
+	else:
+		LightTest.start(_geometry)
 
 ## One blocker as a P1-4 blockout box: walls, floor and ceiling colours by face
 ## direction, in one material and one draw call (ArtTheme.blockout_box).
