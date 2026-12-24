@@ -11,13 +11,19 @@ extends RefCounted
 ##
 ## Presentation only.
 
-const CREAM: Color = Color(0.95, 0.92, 0.85)
-const CREAM_DARK: Color = Color(0.88, 0.84, 0.75)
+## PT24-5 (REVIEW): moved toward LOOK.md's palette so the menus sit with the graded
+## 3D behind them: cream halfway to warm white #E6DFD2 (was 0.95, 0.92, 0.85),
+## cream dark = wall paint #DBD4C4 (was 0.88, 0.84, 0.75), charcoal a step toward
+## #3A3A3C (was 0.16, 0.15, 0.14), mustard and its dark toward ochre #B49F78 (was
+## 0.85, 0.66, 0.25 / 0.68, 0.51, 0.17). Cream on charcoal reads ~10:1, charcoal on
+## mustard ~6:1.
+const CREAM: Color = Color(0.93, 0.9, 0.84)
+const CREAM_DARK: Color = Color(0.86, 0.83, 0.77)
 const PAPER: Color = Color(0.99, 0.97, 0.93)
-const CHARCOAL: Color = Color(0.16, 0.15, 0.14)
-const CHARCOAL_SOFT: Color = Color(0.16, 0.15, 0.14, 0.62)
-const MUSTARD: Color = Color(0.85, 0.66, 0.25)
-const MUSTARD_DARK: Color = Color(0.68, 0.51, 0.17)
+const CHARCOAL: Color = Color(0.19, 0.185, 0.185)
+const CHARCOAL_SOFT: Color = Color(0.19, 0.185, 0.185, 0.62)
+const MUSTARD: Color = Color(0.8, 0.65, 0.34)
+const MUSTARD_DARK: Color = Color(0.64, 0.5, 0.24)
 const GREY: Color = Color(0.55, 0.53, 0.5)
 const ERROR: Color = Color(0.66, 0.2, 0.16)
 

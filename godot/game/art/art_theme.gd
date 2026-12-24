@@ -304,6 +304,14 @@ const DEFAULT_PATH: String = "res://art/theme/default_theme.tres"
 ## The tonemapper's white point. Godot's default of 1.0 makes Filmic lift every
 ## mid-tone toward white (P1-4 frame: the sunlit lawn went lime); 4-6 is usual.
 @export var tonemap_white: float = 1.0
+## PT24-5: the colour adjustments of the one grade (brightness, contrast,
+## saturation; 1 = unchanged), applied with the tonemap above by
+## `WorldBackdrop.apply_grade` to every Environment: match, menu and ending alike.
+## `grade_adjust` false skips the adjustment pass entirely.
+@export var grade_adjust: bool = false
+@export var grade_brightness: float = 1.0
+@export var grade_contrast: float = 1.0
+@export var grade_saturation: float = 1.0
 
 @export_group("Contact shadows")
 ## A soft dark disc on the floor under every figure and loose cash bundle

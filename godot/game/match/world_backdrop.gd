@@ -160,9 +160,7 @@ static func environment(far: float, theme: ArtTheme) -> Array[Node]:
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	settings.ambient_light_color = theme.ambient_colour
 	settings.ambient_light_energy = _ambient_energy(theme, Mood.MATCH)
-	settings.tonemap_mode = theme.tonemap
-	settings.tonemap_exposure = theme.exposure
-	settings.tonemap_white = theme.tonemap_white
+	apply_grade(settings, theme)
 	settings.fog_enabled = true
 	settings.fog_mode = Environment.FOG_MODE_DEPTH
 	settings.fog_light_color = theme.sky_horizon
@@ -177,6 +175,39 @@ static func environment(far: float, theme: ArtTheme) -> Array[Node]:
 	_holder = holder
 	_mood = Mood.MATCH
 	return [sun, fill, sky_fill, holder] as Array[Node]
+
+## PT24-5: the ONE colour grade, the only place an Environment's tonemap and
+## adjustments are set. Every world (match, menu, end sequence) is drawn through
+## the Environment `environment()` builds, and `apply_mood` never touches these
+## fields, so the menu and the ending share the match's grade exactly. The UI
+## (CanvasLayers) is not tonemapped; UiTheme keeps it on the same palette.
+## Debug: `--grade=tonemap,exposure,white,brightness,contrast,saturation`
+## (tonemap 0 linear, 1 Reinhard, 2 Filmic, 3 ACES, 4 AgX; an empty field keeps the
+## theme's; any of b/c/s given turns the adjustments on) overrides the theme for an A/B.
+static func apply_grade(settings: Environment, theme: ArtTheme) -> void:
+	var mode: int = theme.tonemap
+	var exposure: float = theme.exposure
+	var white: float = theme.tonemap_white
+	var adjust: bool = theme.grade_adjust
+	var bcs: Vector3 = Vector3(theme.grade_brightness, theme.grade_contrast, theme.grade_saturation)
+	for arg: String in OS.get_cmdline_user_args():
+		if not arg.begins_with("--grade="):
+			continue
+		var f: PackedStringArray = arg.trim_prefix("--grade=").split(",")
+		if f.size() > 0 and f[0] != "": mode = int(f[0])
+		if f.size() > 1 and f[1] != "": exposure = float(f[1])
+		if f.size() > 2 and f[2] != "": white = float(f[2])
+		for i: int in range(3, mini(f.size(), 6)):
+			if f[i] != "":
+				bcs[i - 3] = float(f[i])
+				adjust = true
+	settings.tonemap_mode = mode as Environment.ToneMapper
+	settings.tonemap_exposure = exposure
+	settings.tonemap_white = white
+	settings.adjustment_enabled = adjust
+	settings.adjustment_brightness = bcs.x
+	settings.adjustment_contrast = bcs.y
+	settings.adjustment_saturation = bcs.z
 
 ## Behind the main menu (PT4-7) the haze starts only MENU_HAZE_BAND short of the
 ## far plane: the orbit camera is ~6900 from the lot, so the match haze (from
