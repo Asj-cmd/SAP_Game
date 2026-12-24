@@ -2,6 +2,58 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-23 — PT24-5 One colour grade (done)
+- **One grade, one place:** `WorldBackdrop.apply_grade(env, theme)` (`godot/game/match/world_backdrop.gd`) sets the tonemap mode, exposure, white point and the adjustments from the theme. It is called once, when `environment()` builds the world's only Environment. The menu (`apply_mood`) and the end sequence reuse that Environment and never touch the grade, so match, menu and ending share it. A grep finds no other game code setting `tonemap_*` / `adjustment_*`. The ending and the front page build no Environment of their own (the front page is 2D over the world). Only the offline tool `tools/make_portraits.gd` sets Filmic itself, in its own world, for the HUD portrait PNGs (not re-rendered). Debug: `--grade=tonemap,exposure,white,brightness,contrast,saturation` overrides the theme for an A/B.
+- **Values** (`default_theme.tres`, new `ArtTheme` fields `grade_adjust`, `grade_brightness`, `grade_contrast`, `grade_saturation`): Filmic, white 6.0, exposure 1.0, contrast 1.05, saturation 0.95, brightness 1.0, as the brief set them.
+- **Each setting checked alone on Compatibility** (kitchen view, mean of a patch of the back wall, sRGB):
+  - Linear: 0.506.
+  - Exposure 1.3: 0.574.
+  - Filmic white 6: 0.526, with softer car highlights in the street.
+  - AgX (shot too, not used): 0.499.
+  - Contrast 1.5 + saturation 0.3 (an exaggerated test): the wall's warm tint halved (r-b 0.031 -> 0.014) and the frame greyed, so the adjustment pass does work on this renderer.
+- **Lights:** no light energy moved. The kitchen wall stayed inside the brief's ±5 %, and the sky came down by itself.
+- **UI:** `UiTheme` colours moved toward LOOK.md's palette:
+  - cream halfway to warm white;
+  - cream dark = wall paint;
+  - charcoal a step toward #3A3A3C, near-neutral (was brown-black);
+  - mustard and its dark toward ochre.
+  - Old values are in the comment above the constants. Cream on charcoal reads about 10:1, charcoal on mustard about 6:1. Family colours, cash green, gold and the paper are unchanged.
+- **Measured (mean sRGB, before -> after, same camera):**
+  - kitchen wall luma 0.506 -> 0.530 (+4.7 %);
+  - kitchen ceiling 0.570 -> 0.590;
+  - charcoal island 0.219 -> 0.190;
+  - hall oak floor r/g/b 0.49/0.38/0.32 -> 0.51/0.40/0.31 (the pink went out of it);
+  - garden lawn 0.50/0.63/0.32 -> 0.52/0.63/0.33;
+  - garden sky blue channel 0.88 -> 0.79, street sky 0.88 -> 0.79;
+  - menu button 0.192 -> 0.223 (the new charcoal).
+- **FPS on Low** (`render_stats.mjs --args="--quality=low ..."`, windowed, 3v3, 120 timed frames, the brief's five views; frame median / GPU median, ms). Before = `--grade=0,1,1` (today's Linear), after = `--grade=2,1,6,1,1.05,0.95` (= the new theme), run back to back:
+
+  | view | before | after |
+  |---|---|---|
+  | approach_from_south | 13.6 / 5.1 (outlier; the first run of the session read 10.2 / 4.9) | 10.2 / 4.9 |
+  | room_a_gf_kitchen | 10.4 / 5.7 | 10.2 / 5.8 |
+  | room_a_up_bedroom | 10.3 / 5.6 | 10.0 / 5.7 |
+  | room_b_gf_kitchen | 10.6 / 5.8 | 10.1 / 5.9 |
+  | ext_street_along | 10.2 / 5.5 | 10.3 / 5.5 |
+
+  No view is more than +0.1 ms slower (the rule is +0.3), and GPU time moves by at most +0.1 ms. Draws and triangles are identical. Frame medians run about 1.5 ms higher than PT22-9's table in every run this session, including a first baseline run on the untouched code (10.2 / 8.5 / 15.3 / 10.6 / 10.3, with one bad kitchen sample of 16 draws). GPU medians match PT22-9's (4.9-5.9), so that is load on the CPU side, the same for before and after.
+- **Frames** (one set, no redo needed; `autobuild/slice/pt24/PT24-5/before_*.png` taken first, `after_*.png` after):
+  - `before_room_a_gf_fronthall.png` / `after_room_a_gf_fronthall.png`: the hall from the door. Before, the oak floor had a pink-mauve cast. After, it is a plain warm oak brown. Walls and ceiling are the same pale warm grey as before, the console is still charcoal with its panels readable, and the garden through the sliding door is a touch deeper green.
+  - `before_room_a_gf_kitchen.png` / `after_room_a_gf_kitchen.png`: nearly the same picture. Walls and ceiling are a little lighter and not greyer or yellower. The charcoal units are slightly darker, with their steel handles and drawer lines still clear. The white worktops are not blown, and the brown chairs and the oak table are unchanged.
+  - `after_room_a_up_bedroom.png`: walls as before, beige carpet, bed linen grey with its folds visible, the dark wardrobe panels and the safe's details readable, both cash bundles clear on the carpet.
+  - `after_room_a_up_study.png`: certificate, trophies and portrait readable. The desk's drawer fronts show. The green family mat still reads as the family colour. The garden through the open doors is not glaring against the room.
+  - `before_ext_gravel_a.png` / `after_ext_gravel_a.png`: the back garden. The sky is a softer, less electric blue. The lawn is about the same vivid green with its yellow patches. The stair treads went from pinkish to wood. Brick and fence are unchanged, and the shadows are not crushed.
+  - `before_ext_street_south.png` / `after_ext_street_south.png`: the street. The sky is less saturated, and the car roof highlights are softer (less white blow-out). Brick, hedges, pavement and the red and blue cars keep their colours.
+  - `before_menu.png` / `after_menu.png`: the title screen over the late-afternoon garden. The 3D is slightly deeper and less garish. The buttons are now a neutral charcoal (they were brown-black) with cream lettering, and they sit with the darker green behind. The logo card, the "Single player" green button and the tagline are unchanged. All text is readable.
+  - `before_front_page.png` / `after_front_page.png` (`--solo --capture-screen=end --capture-end-at=` 16.5 before, 15.2 after: the sequence ends at 16.0 s, and a later shot catches the match again): THE DAILY FEUD on cream newsprint, the family photo against the brick wall with the cash pile and the RICH! stamp. The headline is a different random caption each run. In the after shot, the brick and lawn in the photo and behind the page are a little calmer. Save picture is green, Continue is the new charcoal, and the type is crisp.
+- **Verify (full, once): healthy.**
+  - Every suite at its count (player_settings 454, style_predicates 34). Symmetry 191/191.
+  - Bot match matches PT24-4: 3v3 team_b, 43 captures, 401 s, stall 30; 1v1 stall 13, no winner (a note).
+  - Tick budget 1v1 0, 3v3 0 of 600 (p99 27.6 ms), 4v4 5 (not gated). Network all ok (net_smoke 913 ticks agree, 970 at 3 % loss).
+  - Render counters identical to PT24-4: approach 354 / 241,271; cam_railing_backed 403 / 290,332; kitchen B 321 / 200,803.
+  - Style gate 0 problems.
+- **Left:** the lawn is still the most saturated large surface, which comes from its texture (PT24-2's grade; the brief forbids re-grading here). The room walls read as pale warm grey rather than warm white, as they did before this task (the wall material and the neutral daylight that `player_settings_test` pins).
+
 ## 2026-12-23 — PT24-4 Style gate (done)
 - **The gate:** `godot/tools/style_gate.gd` (`node autobuild/run_tool.mjs style_gate`, ~15 s headless) builds the 3v3 match world (both houses, gardens, street, from `level.surface`) and the menu backdrop, walks every MeshInstance3D / MultiMeshInstance3D and prints `STYLE: <rule> <node> <source> <measured> (limit x)` per problem, then `STYLE: <n> problems` (exit 1 when n > 0). `--shares` prints every mesh's L3 hard-edge share. The pure checks are in `godot/tools/style_predicates.gd`: px/m density, library-or-whitelisted, triangle budget by kind, hard-edge share, floating gap, HSL saturation (0 below lightness 0.08, so near-black reads grey). How it measures L4: the material's albedo times its texture's mean (a texel for the dressing atlas's own pictures), clamped 0..1. It skips the family colours (`family_colours`, `family_roof_colours`, `family_palettes`) and near-white faces on graded textures. Waivers come only from `model_materials.cfg`: `exempt` (L5 "atlas" on 27 kept atlases, L7 on 12 models with their counts, L3 on chest_dakota) and new `[code:<builder>]` sections (dressing, doors, kitchen_unit, yard, shell, exterior) that list each builder's kept materials with a reason. The cfg table is printed below.
 - **The run:** 540 problems at first, then 359, 344, 12, and finally **`STYLE: 0 problems`**. The fixes:

@@ -2435,7 +2435,7 @@ with a note of what is done, rather than ticked early.
   reason in the table when the rule cannot apply. Pictures: before and after of every asset it made you
   change.
 
-- [ ] **PT24-5 One colour grade.** A single tonemap and colour grade for the match, the menu and the ending
+- [x] **PT24-5 One colour grade.** *(Done 2026-12-23: Filmic, white 6, contrast 1.05, saturation 0.95, set only by `WorldBackdrop.apply_grade` from the theme, so match, menu and ending share one grade; UI colours moved toward the palette; Low frame time unchanged; before/after in `autobuild/slice/pt24/PT24-5/`. See PROGRESS.md.)* A single tonemap and colour grade for the match, the menu and the ending
   scenes, so indoors, outdoors and UI feel like one world. Take before-and-after pictures from the same
   spots: front hall, kitchen, bedroom, study, garden, street, menu. FPS on Low must not drop.
   Plan notes: the match's Environment is built in `godot/game/match/world_backdrop.gd` (about line 155:
