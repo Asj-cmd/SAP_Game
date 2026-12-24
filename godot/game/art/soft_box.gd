@@ -104,8 +104,8 @@ static var _meshes: Dictionary[String, ArrayMesh] = {}
 
 ## The box of `size` as a one-surface mesh centred on the origin (cached), for
 ## `SurfaceTool.append_from`: that way a tool that also takes engine primitives
-## (cylinders) keeps one vertex format; adding the box's vertices straight in
-## beside appended ones lost the boxes (PT24-4, the jail pen's rails).
+## (cylinders) keeps one index list (the jail pen lost its rails and posts when
+## the boxes came unindexed and the cylinders indexed, PT24-4).
 static func mesh(size: Vector3, uv_unit: float = 100.0) -> ArrayMesh:
 	var key: String = "%s %s" % [size, uv_unit]
 	if _meshes.has(key):
@@ -113,6 +113,10 @@ static func mesh(size: Vector3, uv_unit: float = 100.0) -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	append(tool, Vector3.ZERO, size, Basis.IDENTITY, uv_unit)
+	# Indexed, as the engine's primitives are: a tool that takes an indexed
+	# CylinderMesh after unindexed boxes draws only the cylinder's indices.
+	tool.index()
+	tool.generate_tangents()
 	var made: ArrayMesh = tool.commit()
 	_meshes[key] = made
 	return made
