@@ -1,5 +1,5 @@
 {
-  "_note": "Per-view render budgets for the GT 730M dev laptop, Compatibility renderer, 1600x900 (STYLE.md §Budgets, P1-1). Checked by `node autobuild/render_stats.mjs`; keys are RENDER_STATS fields, a view over any of them is listed. `gate` (P3-6): views whose draw calls and triangles the full verify.mjs checks windowed, each limit the value measured at P3-6 (3v3 default, bots) plus about 10 %. Timings are never gated (laptop noise). PT18-8 raised the gate after cutting (counter plants, cushions, arm lamp and photo frame dropped, six models re-decimated, two atlased): measured 451 / 286,950, 389 / 266,361, 350 / 207,503 with frame and GPU medians within 0.3 ms of before the new furniture; the approach's triangles are capped at the per-view 300k. Frame times only count from a windowed run on the real GPU.",
+  "_note": "Per-view render budgets for the GT 730M dev laptop, Compatibility renderer, 1600x900 (STYLE.md §Budgets, P1-1). Checked by `node autobuild/render_stats.mjs`; keys are RENDER_STATS fields, a view over any of them is listed. `gate` (P3-6): views whose draw calls and triangles the full verify.mjs checks windowed, each limit the value measured at P3-6 (3v3 default, bots) plus about 10 %. Timings are never gated (laptop noise). PT18-8 raised the gate after cutting (counter plants, cushions, arm lamp and photo frame dropped, six models re-decimated, two atlased): measured 451 / 286,950, 389 / 266,361, 350 / 207,503 with frame and GPU medians within 0.3 ms of before the new furniture; the approach's triangles are capped at the per-view 300k. PT24-4 (REVIEW): the bevelled boxes (SoftBox, LOOK L3) took cam_railing_backed (House A's front from the street, its whole dressing drawn behind the wall) from 277,964 to 290,332 triangles with draws unchanged at 403 and GPU median 9.2 -> 9.3 ms, so its triangles are capped at the per-view 300k like the approach's. Frame times only count from a windowed run on the real GPU.",
   "per_view": {
     "draw_calls": 1000,
     "triangles": 300000,
@@ -10,7 +10,7 @@
   },
   "gate": {
     "approach_from_south": { "draw_calls": 465, "triangles": 300000 },
-    "cam_railing_backed": { "draw_calls": 436, "triangles": 280000 },
+    "cam_railing_backed": { "draw_calls": 436, "triangles": 300000 },
     "room_b_gf_kitchen": { "draw_calls": 371, "triangles": 218000 }
   }
 }

@@ -5,14 +5,38 @@ extends RefCounted
 ## a box too thin for it, at most a quarter of its smallest side), and each
 ## corner by a small triangle, so no two faces meet at a hard 90 degrees: a lit
 ## edge catches a thin highlight as a real bevelled board does. 44 triangles a
-## box (a plain one is 12). Flat-shaded faces; the style gate (tools/style_gate.gd)
+## box (a plain one is 12); a thin box 28, a tiny one stays plain (PLAIN_UNDER,
+## THIN: the render counters, PT24-4). Flat-shaded faces; the style gate (tools/style_gate.gd)
 ## counts a 45-degree join as soft.
 
 const CHAMFER: float = 0.5
+## A box under this on every side stays square: its half-unit chamfer would be
+## under a pixel from anywhere a player stands (render counters, PT24-4).
+const PLAIN_UNDER: float = 10.0
+## A box thinner than this keeps the edges across its thickness square (each
+## shorter than THIN) and bevels only the eight round its two big faces, mitred
+## at the corners: 28 triangles in place of 44 (render counters, PT24-4).
+const THIN: float = 4.0
 
 ## The chamfer a box of `size` gets.
 static func chamfer_for(size: Vector3) -> float:
-	return minf(CHAMFER, minf(absf(size.x), minf(absf(size.y), absf(size.z))) * 0.25)
+	var s: Vector3 = size.abs()
+	if maxf(s.x, maxf(s.y, s.z)) < PLAIN_UNDER:
+		return 0.0
+	return minf(CHAMFER, minf(s.x, minf(s.y, s.z)) * 0.25)
+
+## The axes whose edges are bevelled: all three, or for a thin box the two
+## along its big faces.
+static func _bevelled(size: Vector3) -> Array[bool]:
+	var s: Vector3 = size.abs()
+	var thin: int = 0
+	for axis: int in [1, 2]:
+		if s[axis] < s[thin]:
+			thin = axis
+	var out: Array[bool] = [true, true, true]
+	if s[thin] < THIN:
+		out[thin] = false
+	return out
 
 ## The box's polygons, centred on `centre`: each [corners (3 or 4 points, any
 ## winding), outward normal, face axis (0-2) or -1 for a bevel or corner, sign].
@@ -21,18 +45,22 @@ static func faces(centre: Vector3, size: Vector3, chamfer: float = -1.0) -> Arra
 	var c: float = chamfer_for(size) if chamfer < 0.0 else chamfer
 	var h: Vector3 = size.abs() * 0.5
 	var inner: Vector3 = h - Vector3(c, c, c)
+	var bevel: Array[bool] = _bevelled(size)
 	var out: Array[Array] = []
-	# Main faces: inset by c in their own plane.
+	# Main faces: inset by c along an in-plane axis when the edges bounding it
+	# there (they run along the third axis) are bevelled.
 	for axis: int in 3:
 		for sign: float in [-1.0, 1.0]:
 			var u: int = (axis + 1) % 3
 			var v: int = (axis + 2) % 3
+			var eu: float = inner[u] if bevel[v] else h[u]
+			var ev: float = inner[v] if bevel[u] else h[v]
 			var corners: Array[Vector3] = []
 			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				var p: Vector3 = Vector3.ZERO
 				p[axis] = sign * h[axis]
-				p[u] = corner.x * inner[u]
-				p[v] = corner.y * inner[v]
+				p[u] = corner.x * (eu if c > 0.0 else h[u])
+				p[v] = corner.y * (ev if c > 0.0 else h[v])
 				corners.append(centre + p)
 			var normal: Vector3 = Vector3.ZERO
 			normal[axis] = sign
@@ -40,19 +68,25 @@ static func faces(centre: Vector3, size: Vector3, chamfer: float = -1.0) -> Arra
 	if c <= 0.0:
 		return out
 	# Edge bevels: along axis `along`, at the signs (su, sv) of the other two.
+	# Each end stops short by c where the face it meets is inset along `along`
+	# (a full chamfer), or runs to the end (a mitre on a thin box).
 	for along: int in 3:
+		if not bevel[along]:
+			continue
 		var u2: int = (along + 1) % 3
 		var v2: int = (along + 2) % 3
+		var end_a: float = inner[along] if bevel[v2] else h[along]
+		var end_b: float = inner[along] if bevel[u2] else h[along]
 		for su: float in [-1.0, 1.0]:
 			for sv: float in [-1.0, 1.0]:
 				var corners2: Array[Vector3] = []
 				for end: float in [-1.0, 1.0]:
 					var a: Vector3 = Vector3.ZERO
-					a[along] = end * inner[along]
+					a[along] = end * end_a
 					a[u2] = su * h[u2]
 					a[v2] = sv * inner[v2]
 					var b: Vector3 = Vector3.ZERO
-					b[along] = end * inner[along]
+					b[along] = end * end_b
 					b[u2] = su * inner[u2]
 					b[v2] = sv * h[v2]
 					if end < 0.0:
@@ -65,7 +99,9 @@ static func faces(centre: Vector3, size: Vector3, chamfer: float = -1.0) -> Arra
 				n2[u2] = su
 				n2[v2] = sv
 				out.append([corners2, n2.normalized(), -1, 0.0])
-	# Corner triangles.
+	# Corner triangles (a full chamfer only; a thin box's corners are mitres).
+	if not (bevel[0] and bevel[1] and bevel[2]):
+		return out
 	for sx: float in [-1.0, 1.0]:
 		for sy: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:

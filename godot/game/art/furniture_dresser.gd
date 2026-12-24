@@ -430,7 +430,9 @@ static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: 
 	var ball: Array[Vector2] = [Vector2(0.0, -1.6), Vector2(1.6, -1.6), Vector2(1.6, -0.6),
 		Vector2(2.6, 0.2), Vector2(3.4, 2.0), Vector2(3.0, 4.0), Vector2(1.8, 5.2), Vector2(0.0, 5.6)]
 	for side: float in [-1.0, 1.0]:
-		into.lathe(Vector3(side * (w * 0.5 + 6.5), rod_y - 2.0, rod_z), ball, 10, rod)
+		# PT24-4: 8 sides (was 10), rings 6 (was 8), pleats 4 steps a fold (was 6):
+		# they pay for the bevelled boxes in the render counters.
+		into.lathe(Vector3(side * (w * 0.5 + 6.5), rod_y - 2.0, rod_z), ball, 8, rod)
 	# PT24-4 (LOOK L8): a bracket at each end holds the rod off the wall,
 	# reaching CURTAIN_BRACKET past the box's back (into the wall behind it).
 	var bracket_back: float = -d * 0.5 - CURTAIN_BRACKET
@@ -452,7 +454,7 @@ static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: 
 		# A ring round the rod over each fold's front.
 		for i: int in CURTAIN_FOLDS + 1:
 			var x: float = lerpf(outer, inner_top, float(i) / float(CURTAIN_FOLDS))
-			into.prism(false, Vector3(x, rod_y, rod_z), 2.1, 3.0, 8, rod)
+			into.prism(false, Vector3(x, rod_y, rod_z), 2.1, 3.0, 6, rod)
 
 ## PT17-3: the family portrait over a vault's safe: the house's own family (the
 ## atlas portrait rendered from their real figures, blank faces). House A: an
@@ -771,10 +773,11 @@ class DressingMesh:
 			var sign: float = face[3]
 			if no_top and axis == 1 and sign > 0.0:
 				continue
-			if axis == 2 and sign > 0.0 and front_uv.has_area():
-				picture(centre + Vector3(0.0, 0.0, half.z), size.x - c * 2.0, size.y - c * 2.0, front_uv)
-				continue
 			var corners: Array[Vector3] = face[0]
+			if axis == 2 and sign > 0.0 and front_uv.has_area():
+				var span: Vector3 = (corners[2] - corners[0]).abs()
+				picture(centre + Vector3(0.0, 0.0, half.z), span.x, span.y, front_uv)
+				continue
 			if corners.size() == 4:
 				_quad(soft, corners, face[1], colour)
 			else:
@@ -898,7 +901,7 @@ class DressingMesh:
 	## troughs are painted darker so the folds read under flat light.
 	func pleats(top: Vector2, hem: Vector2, y_top: float, y_hem: float, z: float, folds: int,
 			depth: float, colour: StringName) -> void:
-		var steps: int = folds * 6
+		var steps: int = folds * 4
 		# (y, outer x, inner x, half depth) per row, top down.
 		var heading: float = minf(12.0, (y_top - y_hem) * 0.1)
 		var rows: Array[Array] = [[y_top, top.x, top.y, depth * 0.6],
