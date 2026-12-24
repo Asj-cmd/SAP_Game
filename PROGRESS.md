@@ -2,6 +2,8 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+**UNFINISHED (2026-12-23, PT24-4 [~]):** `godot/tools/style_gate.gd` and `style_predicates.gd` are committed (14 s run, 540 problems: dressing L7mat/L3/L4/L5, kitchen/yard L3, atlas L5, L7 budgets, 7 curtain/portrait L8). Still to do: L4 on textured vertex-colour materials should read the vertex colour alone (the shell's plaster tint gave a false 1.39), the cfg `exempt` lists (and `kept` for `[code:dressing]`), the dressing colours and rugs onto the palette (graded atlas, rug field tinted), walnut and jail-floor REDOs, the fixes, the verify section, the predicate test, the capture set.
+
 ## 2026-12-23 — PT24-3 Re-texture every model (done)
 - **The map:** `godot/art/materials/model_materials.cfg` (ConfigFile). One section per model path: source material name -> library material (a big one in its `_world` variant), `kept` = ["material: why"], and `hero` for the safe. It is the source of truth and the whitelist PT24-4 reads. The table below is printed from it with `node autobuild/model_materials_table.mjs`.
 - **One lookup:** `MaterialLibrary.for_model(path, source)` returns the library material, or for a kept textured surface a copy of its own material on the graded texture. It returns null when nothing changes. It is called wherever models load:
