@@ -12,7 +12,12 @@ if not exist "%GODOT%" (
 )
 if exist "%TEST%\godot\project.godot" goto update
 echo Step 1 of 3: downloading the test copy. This can take a while...
-git clone --depth 1 --single-branch -b lighting-test https://github.com/Asj-cmd/SAP_Game.git "%TEST%"
+rem Takes what it can from the files already on this PC, and downloads the rest (300 MB at most).
+git clone --no-checkout --filter=blob:none --reference-if-able "%GAME%" --single-branch -b lighting-test https://github.com/Asj-cmd/SAP_Game.git "%TEST%"
+if errorlevel 1 goto failed
+cd /d "%TEST%"
+git sparse-checkout set godot
+git checkout lighting-test
 if errorlevel 1 goto failed
 if exist "%GAME%\godot\.godot" (
   echo Copying the prepared files so the next step is shorter...
@@ -22,7 +27,7 @@ goto prepare
 :update
 echo Step 1 of 3: the test copy is already here, checking for a newer one...
 cd /d "%TEST%"
-git fetch --depth 1 origin lighting-test
+git fetch origin lighting-test
 if errorlevel 1 goto prepare
 git reset --hard FETCH_HEAD
 :prepare
