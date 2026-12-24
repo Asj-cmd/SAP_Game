@@ -1571,7 +1571,7 @@ static func _garden_bin(placement: PropPlacement, theme: ArtTheme) -> Node3D:
 ## tiled theme texture (brick, boards, roof tile) shows at its true size.
 ## PT24-4: bevelled (SoftBox, LOOK L3).
 static func _sized_box_into(tool: SurfaceTool, centre: Vector3, size: Vector3) -> void:
-	SoftBox.append(tool, centre, size, Basis.IDENTITY, 1.0)
+	tool.append_from(SoftBox.mesh(size, 1.0), 0, Transform3D(Basis.IDENTITY, centre))
 
 static func _yard_material(key: StringName, theme: ArtTheme) -> Material:
 	match key:
@@ -1600,7 +1600,7 @@ static func _placed(mesh: ArrayMesh, placement: PropPlacement, label: String) ->
 ## PT24-4: bevelled (SoftBox, LOOK L3), UVs in metres.
 static func _box_into(tool: SurfaceTool, centre: Vector3, size: Vector3,
 		turn: Basis = Basis.IDENTITY) -> void:
-	SoftBox.append(tool, centre, size, turn)
+	tool.append_from(SoftBox.mesh(size), 0, Transform3D(turn, centre))
 
 static func _cylinder_into(tool: SurfaceTool, centre: Vector3, radius: float, height: float,
 		sides: int, turn: Basis = Basis.IDENTITY) -> void:

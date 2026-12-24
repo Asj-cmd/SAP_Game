@@ -257,6 +257,22 @@ if (!args.has("--quick") && !framesOnly) {
   }
 }
 
+// ---- 2e. Style gate -----------------------------------------------------
+// PT24-4: every drawn piece of the 3v3 match world and the menu backdrop held to
+// LOOK.md (L3 soft edges, L4 palette, L5 texture density, L7 budgets and library
+// materials, L8 not floating). Any problem line fails; waivers live only in
+// godot/art/materials/model_materials.cfg (`exempt`, `kept`). Headless, ~15 s.
+if (!args.has("--quick") && !framesOnly) {
+  console.log("\n== Style gate ==");
+  const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/style_gate.gd"], { timeoutSec: 180 });
+  const problems = r.out.split(/\r?\n/).filter((l) => /^STYLE: L\d/.test(l));
+  const summary = (r.out.match(/^STYLE_SUMMARY (.*)$/m) ?? [, ""])[1].trim();
+  if (r.timedOut) fail("style_gate: timed out");
+  else if (problems.length > 0 || !/^STYLE: 0 problems/m.test(r.out) || r.status !== 0)
+    fail(`style_gate: ${problems.length} problems\n${problems.slice(0, 12).join("\n") || tail(r.out, 12)}`);
+  else console.log(`  ok    0 problems (${summary})`);
+}
+
 // ---- 3. Frames ----------------------------------------------------------
 if (args.has("--frames") || framesOnly) {
   console.log("\n== Frames ==");

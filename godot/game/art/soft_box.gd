@@ -100,6 +100,23 @@ static func append(tool: SurfaceTool, centre: Vector3, size: Vector3, turn: Basi
 				tool.set_uv(_uv(p, n) / uv_unit)
 				tool.add_vertex(p)
 
+static var _meshes: Dictionary[String, ArrayMesh] = {}
+
+## The box of `size` as a one-surface mesh centred on the origin (cached), for
+## `SurfaceTool.append_from`: that way a tool that also takes engine primitives
+## (cylinders) keeps one vertex format; adding the box's vertices straight in
+## beside appended ones lost the boxes (PT24-4, the jail pen's rails).
+static func mesh(size: Vector3, uv_unit: float = 100.0) -> ArrayMesh:
+	var key: String = "%s %s" % [size, uv_unit]
+	if _meshes.has(key):
+		return _meshes[key]
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	append(tool, Vector3.ZERO, size, Basis.IDENTITY, uv_unit)
+	var made: ArrayMesh = tool.commit()
+	_meshes[key] = made
+	return made
+
 ## ShellBuilder._uv's convention (tiles upright on the walls), for any normal.
 static func _uv(p: Vector3, n: Vector3) -> Vector2:
 	if absf(n.y) > 0.5:

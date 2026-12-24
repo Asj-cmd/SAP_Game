@@ -66,7 +66,7 @@ const SPECS: Dictionary[StringName, Dictionary] = {
 		"nor": TEX + "oak_veneer_01/oak_veneer_01_nor_1k.jpg", "tint": Color(1.094, 1.138, 1.22),
 		"rough": 0.5, "span": 200.0, "kind": &"prop"},
 	&"walnut": {"tex": TEX + "oak_veneer_01/oak_veneer_01_diff_1k.jpg",
-		"nor": TEX + "oak_veneer_01/oak_veneer_01_nor_1k.jpg", "tint": Color(0.6, 0.5, 0.33),
+		"nor": TEX + "oak_veneer_01/oak_veneer_01_nor_1k.jpg", "tint": Color(0.62, 0.5, 0.22),
 		"rough": 0.5, "span": 200.0, "kind": &"prop"},
 	&"grey_fabric": {"tex": TEX + "rough_linen/rough_linen_diff_1k.jpg",
 		"nor": TEX + "rough_linen/rough_linen_nor_1k.jpg", "tint": Color(0.97, 0.793, 0.623),
