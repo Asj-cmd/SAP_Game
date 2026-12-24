@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 3 ended (exit 0, new commits)
 - Task: PT24-3
 - Model: opus
 - Session: 3
-- Usage: 5-hour 43%, weekly 37%
-- Last commit: PT24-2: material library (29 shared materials from one table), theme, shell, exterior and code-built pieces point at it; sample board
-- Updated: 2026-12-23T23:17:29.964Z (Wed, Dec 23, 6:17 PM, New York)
+- Usage: 5-hour 63%, weekly 38%
+- Last commit: PT24-3: models re-textured from the material library (model_materials.cfg, MaterialLibrary.for_model where models load), mixed atlases kept as graded copies, before/after frames
+- Updated: 2026-12-24T00:09:06.936Z (Wed, Dec 23, 7:09 PM, New York)
