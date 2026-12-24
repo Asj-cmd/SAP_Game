@@ -895,7 +895,7 @@ const PARK_GAP: float = 22.0
 ## Built-in street colours (sRGB) for names `ArtTheme.street_colours` lacks.
 const STREET_FALLBACK: Dictionary[StringName, Color] = {
 	&"tyre": Color(0.09, 0.09, 0.1), &"street_metal": Color(0.2, 0.22, 0.22),
-	&"lamp_glass": Color(0.93, 0.91, 0.84), &"bin": Color(0.17, 0.27, 0.19),
+	&"lamp_glass": Color(0.92, 0.9, 0.85), &"bin": Color(0.17, 0.27, 0.19),
 	&"bin_lid": Color(0.13, 0.21, 0.15), &"mailbox": Color(0.13, 0.13, 0.14),
 	&"mailbox_post": Color(0.42, 0.32, 0.22), &"hydrant": Color(0.54, 0.32, 0.27),
 }
@@ -1092,6 +1092,7 @@ static func street_material(key: StringName, theme: ArtTheme) -> Material:
 	if listed != null:
 		return listed
 	var made: StandardMaterial3D = StandardMaterial3D.new()
+	made.resource_name = String(key) # PT24-4: named for the style gate
 	if key == &"street_glass":
 		# Smooth glass with a strong specular mirrors the bright sky and reads
 		# white on the Compatibility renderer (first PT9-6 frames): darker,
@@ -1868,6 +1869,7 @@ func _commit() -> Array[Node3D]:
 			shadow.name = "exterior_fence_shadow"
 			shadow.mesh = mesh
 			shadow.material_override = _plain(Color.WHITE, 1.0)
+			shadow.material_override.resource_name = "fence_shadow_caster"
 			shadow.layers = WorldBackdrop.OUTDOOR_LAYER
 			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			nodes.append(shadow)
@@ -1900,6 +1902,7 @@ func _material(group: StringName, key: StringName) -> Material:
 	if key == &"hedge_shadow":
 		# PT21-5: a dark film on the ground, its alpha in the vertex colour.
 		var film: StandardMaterial3D = _plain(Color.BLACK, 1.0)
+		film.resource_name = "hedge_shadow"
 		film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		film.vertex_color_use_as_albedo = true
@@ -1928,6 +1931,7 @@ func _material(group: StringName, key: StringName) -> Material:
 		_: source = _theme.exterior_materials.get(key, null)
 	if source == null:
 		source = _plain(FALLBACK.get(key, Color(0.6, 0.6, 0.6)), 0.9)
+		source.resource_name = String(key)
 		if key == &"crown" or key == &"hedge_body":
 			source.vertex_color_use_as_albedo = true
 	var made: Material = source

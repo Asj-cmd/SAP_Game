@@ -421,6 +421,7 @@ static func _frame_bars(into: DressingMesh, w: float, h: float, d: float, f: flo
 const CURTAIN_FOLDS: int = 9
 const CURTAIN_FOLD_DEPTH: float = 5.0
 const VALANCE_UNDER: float = 100.0 ## a curtain this short is a valance (PT18-2)
+const CURTAIN_BRACKET: float = 8.0 ## PT24-4: the rod brackets' reach behind the box
 static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: StringName) -> void:
 	var rod: StringName = &"frame_gold" if into.family != &"" else &"frame_wood"
 	var rod_y: float = h - 4.0
@@ -430,6 +431,12 @@ static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: 
 		Vector2(2.6, 0.2), Vector2(3.4, 2.0), Vector2(3.0, 4.0), Vector2(1.8, 5.2), Vector2(0.0, 5.6)]
 	for side: float in [-1.0, 1.0]:
 		into.lathe(Vector3(side * (w * 0.5 + 6.5), rod_y - 2.0, rod_z), ball, 10, rod)
+	# PT24-4 (LOOK L8): a bracket at each end holds the rod off the wall,
+	# reaching CURTAIN_BRACKET past the box's back (into the wall behind it).
+	var bracket_back: float = -d * 0.5 - CURTAIN_BRACKET
+	for side: float in [-1.0, 1.0]:
+		into.box(false, Vector3(side * (w * 0.5 + 1.5), rod_y, (rod_z + bracket_back) * 0.5),
+			Vector3(1.6, 1.6, rod_z - bracket_back), rod)
 	# PT18-2: a short pair (under VALANCE_UNDER tall) is a valance hung over a
 	# window a body walks through, above the head: its two panels meet in the
 	# middle, straight-sided.
@@ -451,6 +458,7 @@ static func _curtains(into: DressingMesh, w: float, h: float, d: float, colour: 
 ## atlas portrait rendered from their real figures, blank faces). House A: an
 ## oval canvas in a gilt oval frame with a moulded profile. House B: a box
 ## canvas print, the image on the front, its sides plain.
+const PORTRAIT_BACK: float = 1.5
 static func _portrait(into: DressingMesh, w: float, h: float, d: float) -> void:
 	var rect: Rect2i = ATLAS_PORTRAITS[into.house]
 	var c: Vector3 = Vector3(0.0, h * 0.5, 0.0)
@@ -466,6 +474,9 @@ static func _portrait(into: DressingMesh, w: float, h: float, d: float) -> void:
 		[0.905, 0.55, &"brass"], [0.895, 0.66, &"brass"], [0.882, 0.4, &"frame_gold"],
 		[0.875, 0.22, &"frame_gold"]]
 	into.oval_moulding(c, rx, ry, d, profile, 48)
+	# PT24-4 (LOOK L8): a backing board behind the oval, back to the wall.
+	into.box(false, c + Vector3(0.0, 0.0, -PORTRAIT_BACK * 0.5), Vector3(rx * 1.2, ry * 1.2, PORTRAIT_BACK),
+		&"frame_wood")
 	var uv: Rect2 = atlas_uv(rect, w / h)
 	into.oval_picture(c + Vector3(0.0, 0.0, d * 0.22), rx * 0.885, ry * 0.885, 48, uv)
 
@@ -560,7 +571,7 @@ static func _trophy(into: DressingMesh, at: Vector3, tall: float, metal: StringN
 	var scaled: Array[Vector2] = []
 	for point: Vector2 in outline:
 		scaled.append(point * k)
-	into.lathe(at, scaled, 14, metal)
+	into.lathe(at, scaled, 10, metal) # PT24-4: 10 sides (was 14) keeps the shelf in L7 with bevelled boxes
 	for side: float in [-1.0, 1.0]:
 		var x: float = side * 7.6 * k
 		into.box(false, at + Vector3(x + side * 1.6 * k, 28.0 * k, 0.0), Vector3(3.6 * k, 1.2 * k, 1.2 * k), metal)
@@ -1173,6 +1184,7 @@ static func _safe(placement: PropPlacement, theme: ArtTheme, team: StringName) -
 	plaque.name = "plaque"
 	plaque.mesh = tool.commit()
 	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.resource_name = "safe_plaque"
 	paint.vertex_color_use_as_albedo = true
 	paint.roughness = 0.45
 	paint.metallic = 0.3

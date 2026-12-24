@@ -116,7 +116,7 @@ static func _label(material: Material) -> String:
 		return material.resource_name
 	var shaded: ShaderMaterial = material as ShaderMaterial
 	if shaded != null and shaded.shader != null and shaded.shader.resource_path != "":
-		return "shader:%s" % shaded.shader.resource_path.get_file().get_basename()
+		return "shader/%s" % shaded.shader.resource_path.get_file().get_basename()
 	return "unnamed"
 
 ## LOOK L7: hero = the cfg's `hero`, plus the jail pen and the jail door.
@@ -173,7 +173,9 @@ func _texel(tex: Texture2D, uv: Vector2) -> Color:
 func _shown(c: Color, base: BaseMaterial3D, uv: Variant = null) -> Color:
 	var out: Color = c
 	if base.albedo_texture != null:
-		if base.uv1_triplanar or uv == null:
+		# The texel only on the dressing's atlas of plain blocks and pictures;
+		# a natural texture's texel at a corner is noise, its mean is the colour.
+		if base.uv1_triplanar or uv == null or base.resource_name != "dressing_paint":
 			out *= _mean(base.albedo_texture)
 		else:
 			out *= _texel(base.albedo_texture, (uv as Vector2) * Vector2(base.uv1_scale.x, base.uv1_scale.y))
@@ -187,6 +189,8 @@ func _family_colour(c: Color) -> bool:
 	if _family_html.is_empty():
 		for team: StringName in _theme.family_colours:
 			_family_html[(_theme.family_colours[team] as Color).to_html(false)] = true
+		for team: StringName in _theme.family_roof_colours:
+			_family_html[(_theme.family_roof_colours[team] as Color).to_html(false)] = true
 		for team: StringName in _theme.family_palettes:
 			var palette: Dictionary = _theme.family_palettes[team]
 			for role: Variant in palette:
@@ -298,20 +302,27 @@ func _check_piece(label: String, source: String, root: Node, soft: bool, budget:
 						var seen_key: String = "%s %s" % [c.to_html(), str(uv)]
 						if seen.has(seen_key) or _family_colour(c):
 							continue
+						# A white face on a graded atlas is a picture (graded by
+						# construction, PT24-3); its corner texel says nothing.
+						if minf(c.r, minf(c.g, c.b)) >= 0.9 and base.albedo_texture != null \
+								and base.albedo_texture.resource_path.ends_with("_graded.png"):
+							continue
 						seen[seen_key] = true
 						var mixed: Color = _shown(c * base.albedo_color, base, uv)
 						var sat: float = SP.saturation(mixed)
 						if sat > max_sat:
 							max_sat = sat
 							sat_name = "%s vertex colour %s" % [name, mixed.to_html(false)]
-				elif base.albedo_texture == null:
-					# Flat colours. Textured ones are the library's graded images
-					# or the kept graded copies (PT24-3), which hold L4 by
-					# construction; their mean is checked only with vertex colour.
-					var sat2: float = SP.saturation(base.albedo_color)
+				elif not _family_colour(base.albedo_color) and (base.albedo_texture == null
+						or not (MaterialLibrary.is_library(base) or _graded(base))):
+					# Flat colours, and textured ones through their image's mean.
+					# The library's images and the kept graded copies (PT24-2,
+					# PT24-3) hold L4 by construction.
+					var shown: Color = _shown(base.albedo_color, base)
+					var sat2: float = SP.saturation(shown)
 					if sat2 > max_sat:
 						max_sat = sat2
-						sat_name = "%s %s" % [name, base.albedo_color.to_html(false)]
+						sat_name = "%s %s" % [name, shown.to_html(false)]
 			_check_density(label, source, base, soup, big)
 	if max_sat > SP.MAX_SATURATION + 1e-4:
 		_problem("L4", label, source, "saturation %.2f (%s)" % [max_sat, sat_name], "%.2f" % SP.MAX_SATURATION)
@@ -326,8 +337,15 @@ func _check_piece(label: String, source: String, root: Node, soft: bool, budget:
 
 var _section: String = ""
 
+static func _graded(base: BaseMaterial3D) -> bool:
+	return base.albedo_texture != null and base.albedo_texture.resource_path.ends_with("_graded.png")
+
 func _material_ok(material: Material, source: String) -> bool:
 	if MaterialLibrary.is_library(material):
+		return true
+	# A tinted copy of a library material (the shell's family-painted window
+	# frames are white_paint in the family colour).
+	if MaterialLibrary.names().has(StringName(material.resource_name)):
 		return true
 	if MaterialLibrary.kept_names(source).has(_label(material)):
 		return true
