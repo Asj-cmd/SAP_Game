@@ -1,0 +1,169 @@
+class_name PlainBoxBuilder
+extends RefCounted
+## PT26-2: the whole drawn world of a grey test level (LevelDef.plain): every
+## blocker as a flat box, each room's floor in its purpose's colour, a plain
+## pitched roof on each house, and the land round the lot. No models, textures,
+## doors or lamps; LOOK.md and the style gate do not apply to it. Presentation
+## only: nothing here is collision and no rule reads it.
+
+const WALLS: Color = Color(0.80, 0.80, 0.78)
+const COVER: Color = Color(0.62, 0.60, 0.57)
+const LAWN: Color = Color(0.47, 0.58, 0.38)
+const ROOF: Color = Color(0.52, 0.44, 0.40)
+## By the room's kind (its id without the house's suffix).
+const ROOMS: Dictionary[String, Color] = {
+	"study": Color(0.92, 0.78, 0.28), "bedroom": Color(0.92, 0.78, 0.28),
+	"jail": Color(0.78, 0.30, 0.27), "cellar": Color(0.78, 0.30, 0.27),
+	"front_hall": Color(0.42, 0.58, 0.80), "back_hall": Color(0.42, 0.58, 0.80),
+	"landing_a": Color(0.42, 0.58, 0.80), "landing_b": Color(0.42, 0.58, 0.80),
+	"kitchen": Color(0.30, 0.66, 0.64), "garage": Color(0.55, 0.56, 0.58),
+}
+## The painted floor lies this far over the slab it is on.
+const PAINT: float = 0.4
+## The land outside the lot sits this far under the lot's lawn.
+const LAND_DROP: float = 1.5
+const ROOF_RISE: float = 260.0
+const EAVES: float = 40.0
+
+static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = []
+	var blockers: Array[AABB] = level.collision.blockers
+	var ground_y: float = ground_top(level.zones)
+	var cover: Dictionary[AABB, bool] = {}
+	for box: AABB in level.level.furniture:
+		cover[box] = true
+
+	var solids: SurfaceTool = _tool()
+	var lawn: SurfaceTool = _tool()
+	for box: AABB in blockers:
+		if is_earth(box, level.collision.bounds, ground_y):
+			_box(lawn, box, WALLS, LAWN)
+		else:
+			_box(solids, box, COVER if cover.has(box) else WALLS, COVER if cover.has(box) else WALLS)
+	for zone: ZoneDef in level.zones:
+		var colour: Color = ROOMS.get(String(zone.id).left(-2), Color.TRANSPARENT)
+		if colour.a > 0.0:
+			for patch: Rect2 in floor_patches(zone, blockers):
+				_flat(solids, patch, zone.bounds.position.y + PAINT, colour)
+	for house: AABB in _houses(level):
+		_pitched_roof(solids, house)
+	parts.append(_instance(solids))
+
+	# The land round the lot, open over the lot itself: one sheet would cover the
+	# cellar pit and the jail stairs.
+	var lot: AABB = level.collision.bounds
+	var reach: float = far * 2.0
+	var y: float = ground_y - LAND_DROP
+	_flat(lawn, Rect2(lot.position.x - reach, lot.position.z - reach, lot.size.x + reach * 2.0, reach), y, LAWN)
+	_flat(lawn, Rect2(lot.position.x - reach, lot.end.z, lot.size.x + reach * 2.0, reach), y, LAWN)
+	_flat(lawn, Rect2(lot.position.x - reach, lot.position.z, reach, lot.size.z), y, LAWN)
+	_flat(lawn, Rect2(lot.end.x, lot.position.z, reach, lot.size.z), y, LAWN)
+	var land: MeshInstance3D = _instance(lawn)
+	land.layers = WorldBackdrop.OUTDOOR_LAYER
+	parts.append(land)
+	return parts
+
+## The lawn's height: the floor of the widest outdoor zone (a yard, never a pit).
+static func ground_top(zones: Array[ZoneDef]) -> float:
+	var widest: ZoneDef = null
+	for zone: ZoneDef in zones:
+		if zone.outdoor and (widest == null or zone.bounds.size.x * zone.bounds.size.z
+				> widest.bounds.size.x * widest.bounds.size.z):
+			widest = zone
+	return widest.bounds.position.y if widest != null else 0.0
+
+## A piece of the lot's ground: from the shell's bottom up to the lawn.
+static func is_earth(box: AABB, shell: AABB, ground_y: float) -> bool:
+	return absf(box.position.y - shell.position.y) < 1.0 and absf(box.end.y - ground_y) < 1.0
+
+## Where `zone` has floor: the tops, level with its own floor, of the boxes under it.
+static func floor_patches(zone: ZoneDef, blockers: Array[AABB]) -> Array[Rect2]:
+	var room: Rect2 = Rect2(zone.bounds.position.x, zone.bounds.position.z,
+		zone.bounds.size.x, zone.bounds.size.z)
+	var found: Array[Rect2] = []
+	for box: AABB in blockers:
+		if absf(box.end.y - zone.bounds.position.y) > 0.5:
+			continue
+		var part: Rect2 = room.intersection(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+		if part.size.x > 0.5 and part.size.y > 0.5:
+			found.append(part)
+	return found
+
+## Each family's top storey, walls included: what its pitched roof covers.
+static func _houses(level: MatchLevel) -> Array[AABB]:
+	var found: Array[AABB] = []
+	for team: TeamDef in level.teams:
+		var top: float = -INF
+		var house: AABB = AABB()
+		for zone: ZoneDef in level.zones:
+			if zone.outdoor or zone.owner_team != team.id:
+				continue
+			if zone.bounds.position.y > top + 1.0:
+				top = zone.bounds.position.y
+				house = zone.bounds
+			elif absf(zone.bounds.position.y - top) <= 1.0:
+				house = house.merge(zone.bounds)
+		if house.size.x > 0.0:
+			found.append(house.grow(MinimapOutline.WALL + EAVES))
+	return found
+
+## A ridge along x over `house`, its eaves at the top of the storey's flat roof.
+static func _pitched_roof(into: SurfaceTool, house: AABB) -> void:
+	var y: float = house.end.y - MinimapOutline.WALL - EAVES + 1.0
+	var a: Vector3 = Vector3(house.position.x, y, house.position.z)
+	var b: Vector3 = Vector3(house.end.x, y, house.position.z)
+	var c: Vector3 = Vector3(house.end.x, y, house.end.z)
+	var d: Vector3 = Vector3(house.position.x, y, house.end.z)
+	var middle: float = house.get_center().z
+	var west: Vector3 = Vector3(a.x, y + ROOF_RISE, middle)
+	var east: Vector3 = Vector3(b.x, y + ROOF_RISE, middle)
+	_quad(into, [a, b, east, west], Vector3(0.0, house.size.z * 0.5, -ROOF_RISE).normalized(), ROOF)
+	_quad(into, [d, c, east, west], Vector3(0.0, house.size.z * 0.5, ROOF_RISE).normalized(), ROOF)
+	_quad(into, [a, d, west, west], Vector3.LEFT, ROOF)
+	_quad(into, [b, c, east, east], Vector3.RIGHT, ROOF)
+	_quad(into, [a, b, c, d], Vector3.DOWN, ROOF)
+
+static func _tool() -> SurfaceTool:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return tool
+
+static func _instance(from: SurfaceTool) -> MeshInstance3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.roughness = 1.0
+	from.set_material(material)
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.mesh = from.commit()
+	return part
+
+static func _box(into: SurfaceTool, box: AABB, sides: Color, top: Color) -> void:
+	for axis: int in 3:
+		var u: int = (axis + 1) % 3
+		var v: int = (axis + 2) % 3
+		for high: bool in [false, true]:
+			var normal: Vector3 = Vector3.ZERO
+			normal[axis] = 1.0 if high else -1.0
+			var corners: Array[Vector3] = []
+			for step: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var at: Vector3 = box.position
+				at[axis] = box.end[axis] if high else box.position[axis]
+				at[u] += box.size[u] * float(step.x)
+				at[v] += box.size[v] * float(step.y)
+				corners.append(at)
+			_quad(into, corners, normal, top if axis == 1 and high else sides)
+
+static func _flat(into: SurfaceTool, at: Rect2, y: float, colour: Color) -> void:
+	_quad(into, [Vector3(at.position.x, y, at.position.y), Vector3(at.end.x, y, at.position.y),
+		Vector3(at.end.x, y, at.end.y), Vector3(at.position.x, y, at.end.y)], Vector3.UP, colour)
+
+## Two triangles, wound so the front (clockwise in Godot) faces along `normal`.
+static func _quad(into: SurfaceTool, corners: Array[Vector3], normal: Vector3, colour: Color) -> void:
+	var order: Array[int] = [0, 1, 2, 0, 2, 3]
+	if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normal) > 0.0:
+		order = [0, 2, 1, 0, 3, 2]
+	for i: int in order:
+		into.set_normal(normal)
+		into.set_color(colour)
+		into.add_vertex(corners[i])

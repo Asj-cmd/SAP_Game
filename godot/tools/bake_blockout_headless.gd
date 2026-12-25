@@ -17,11 +17,14 @@ const LEVEL_ID: StringName = &"house"
 func _initialize() -> void:
 	var scene: String = SCENE_PATH
 	var output: String = OUTPUT_PATH
+	var level_id: StringName = LEVEL_ID
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--scene="):
 			scene = arg.trim_prefix("--scene=")
 		elif arg.begins_with("--out="):
 			output = arg.trim_prefix("--out=")
+		elif arg.begins_with("--id="):
+			level_id = StringName(arg.trim_prefix("--id="))
 	var packed: PackedScene = load(scene) as PackedScene
 	if packed == null:
 		printerr("bake: cannot load %s" % scene)
@@ -34,7 +37,7 @@ func _initialize() -> void:
 	get_root().add_child(root)
 
 	var baker: BlockoutBaker = BlockoutBaker.new()
-	var level: LevelDef = baker.bake(root, LEVEL_ID, scene, MatchLevel.build_tuning())
+	var level: LevelDef = baker.bake(root, level_id, scene, MatchLevel.build_tuning())
 	if level == null:
 		for failure: String in baker.failures:
 			printerr("bake: %s" % failure)

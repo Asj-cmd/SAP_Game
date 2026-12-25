@@ -59,10 +59,9 @@ static func build(level: MatchLevel) -> MinimapOutline:
 	var bounds: AABB = level.collision.bounds
 	outline.lot = Rect2(bounds.position.x, bounds.position.z, bounds.size.x, bounds.size.z)
 	var by_team: Dictionary[StringName, Rect2] = {}
-	var ground_y: float = INF
-	for zone: ZoneDef in level.zones:
-		if zone.owner_team != &"" and not zone.outdoor:
-			ground_y = minf(ground_y, zone.bounds.position.y)
+	# The ground floor is level with the widest yard (PT26-2): a basement's floor is
+	# lower than it, and is drawn on the ground floor's page.
+	var ground_y: float = PlainBoxBuilder.ground_top(level.zones)
 	for zone: ZoneDef in level.zones:
 		if zone.owner_team != &"" and not zone.outdoor \
 				and zone.bounds.position.y > ground_y + STOREY_STEP:
@@ -74,6 +73,8 @@ static func build(level: MatchLevel) -> MinimapOutline:
 			continue
 		var flat: Rect2 = Rect2(zone.bounds.position.x, zone.bounds.position.z,
 			zone.bounds.size.x, zone.bounds.size.z)
+		if zone.outdoor and zone.bounds.position.y < ground_y - 1.0:
+			continue # an open pit in the yard, not a yard
 		if zone.outdoor:
 			outline.yards.append(flat.intersection(outline.lot))
 			continue

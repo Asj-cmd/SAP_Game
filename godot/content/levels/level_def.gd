@@ -36,6 +36,9 @@ extends Resource
 ## the drawn doors; the sim never reads it. Parallel arrays, same order.
 @export var doorways: Array[AABB] = []
 @export var doorway_kinds: Array[StringName] = []
+## PT26-2: a grey test level, drawn by PlainBoxBuilder alone (flat boxes, no
+## models). Presentation only. Off for the house, so its file does not carry it.
+@export var plain: bool = false
 
 ## PT19-3 (REVIEW): nothing that stands may enter this far in front of an
 ## opening, on either side of its wall, across its full width, floor to head. A
@@ -383,6 +386,7 @@ func duplicated() -> LevelDef:
 	copy.furniture = furniture
 	copy.doorways = doorways
 	copy.doorway_kinds = doorway_kinds
+	copy.plain = plain
 	var zone_copies: Array[ZoneDef] = []
 	for zone: ZoneDef in zones:
 		zone_copies.append(zone.duplicate())

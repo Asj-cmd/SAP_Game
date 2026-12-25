@@ -1379,6 +1379,16 @@ func _build_geometry() -> void:
 	add_child(_geometry)
 	var theme: ArtTheme = ArtTheme.current()
 	var blockers: Array[AABB] = level.collision.blockers
+	# PT26-2: a grey test level is drawn by one plain builder, with no dressing.
+	if level.level != null and level.level.plain:
+		_doors = null
+		for part: MeshInstance3D in PlainBoxBuilder.build(level, ChaseCamera.FAR_PLANE):
+			_geometry.add_child(part)
+		for blocker: AABB in blockers:
+			_camera_body(blocker)
+		_contact_shadows = ContactShadows.make(blockers, theme)
+		_geometry.add_child(_contact_shadows)
+		return
 	var outside: MeshInstance3D = WorldBackdrop.ground(blockers, ChaseCamera.FAR_PLANE, theme)
 	if outside != null:
 		outside.layers = WorldBackdrop.OUTDOOR_LAYER
@@ -1449,16 +1459,7 @@ func _build_geometry() -> void:
 	for blocker: AABB in blockers:
 		if (not theme.shell or blocker == lot_ground) and not furniture.has(blocker):
 			_blockout_solid(blocker, theme, lot_ground, roof_top, lawn_laid)
-		var body: StaticBody3D = StaticBody3D.new()
-		body.position = blocker.get_center()
-		body.collision_layer = CAMERA_COLLISION_LAYER
-		body.collision_mask = 0
-		var collider: CollisionShape3D = CollisionShape3D.new()
-		var shape: BoxShape3D = BoxShape3D.new()
-		shape.size = blocker.size
-		collider.shape = shape
-		body.add_child(collider)
-		_geometry.add_child(body)
+		_camera_body(blocker)
 
 	# A floor finish per room (oak, tile, carpet, concrete, lawn: the theme's
 	# `floors`, by room kind). Laid on the floor the SIMULATION found (the
@@ -1500,6 +1501,19 @@ func _build_geometry() -> void:
 
 	_contact_shadows = ContactShadows.make(blockers, theme)
 	_geometry.add_child(_contact_shadows)
+
+## The static body the camera arm slides along for one blocker.
+func _camera_body(blocker: AABB) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.position = blocker.get_center()
+	body.collision_layer = CAMERA_COLLISION_LAYER
+	body.collision_mask = 0
+	var collider: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = blocker.size
+	collider.shape = shape
+	body.add_child(collider)
+	_geometry.add_child(body)
 
 ## One blocker as a P1-4 blockout box: walls, floor and ceiling colours by face
 ## direction, in one material and one draw call (ArtTheme.blockout_box).

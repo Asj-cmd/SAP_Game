@@ -52,6 +52,7 @@ func bake(
 	level.id = level_id
 	level.display_name = String(level_id).capitalize()
 	level.source_scene = source
+	level.plain = bool(root.get_meta(&"plain", false))
 	level.collision = WorldCollisionDef.new()
 
 	var blockers: Array[AABB] = []

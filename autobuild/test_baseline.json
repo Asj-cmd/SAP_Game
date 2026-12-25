@@ -20,5 +20,6 @@
   "scoring_flow_test": 56,
   "snapshot_test": 19,
   "style_predicates_test": 34,
+  "suburban_level_test": 50,
   "transport_test": 105
 }

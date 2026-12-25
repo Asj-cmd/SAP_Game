@@ -1,7 +1,7 @@
 extends SceneTree
 ## Checks that the baked level is the same game for both teams.
 ##
-##   godot --headless --path godot --script res://tools/symmetry_probe.gd
+##   godot --headless --path godot --script res://tools/symmetry_probe.gd [-- --level=<path>]
 ##
 ## House B is House A turned 180 degrees about the middle of the lot
 ## (build_house.gd). If that holds for everything the rules and the bots read -
@@ -22,9 +22,13 @@ var _pivot: Vector2 = Vector2.ZERO
 var _failures: int = 0
 
 func _initialize() -> void:
-	var level: LevelDef = load(MatchLevel.LEVEL_PATH) as LevelDef
+	var path: String = MatchLevel.LEVEL_PATH
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--level="):
+			path = arg.trim_prefix("--level=")
+	var level: LevelDef = load(path) as LevelDef
 	if level == null or level.teams.size() != 2:
-		print("no two-team baked level at %s" % MatchLevel.LEVEL_PATH)
+		print("no two-team baked level at %s" % path)
 		quit(1)
 		return
 	var shell: AABB = level.collision.bounds
