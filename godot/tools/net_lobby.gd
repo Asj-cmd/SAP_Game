@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tools/net_lobby.gd
 ##   godot --headless --path godot --script res://tools/net_lobby.gd -- --backend=enet
+##   (`--level=<path>` plays another baked level than the house)
 ##
 ## The integration proof. Every piece built so far has been shown to work on its
 ## own; this is the one that shows they connect, and it walks the sequence a
@@ -27,11 +28,14 @@ const HOST_LEFT_WAIT_MS: int = 10000
 
 func _initialize() -> void:
 	var backend: String = "loopback"
+	var level_path: String = MatchLevel.LEVEL_PATH
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--backend="):
 			backend = arg.trim_prefix("--backend=")
+		elif arg.begins_with("--level="):
+			level_path = arg.trim_prefix("--level=")
 
-	var level: MatchLevel = MatchLevel.new()
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, level_path)
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)

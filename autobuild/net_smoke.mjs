@@ -4,6 +4,7 @@
 //   node autobuild/net_smoke.mjs [--ticks=1800] [--team-size=3] [--speed=1] [--json]
 //   node autobuild/net_smoke.mjs --ticks=20000 --speed=3   # a whole match (ends at MATCH_END)
 //   node autobuild/net_smoke.mjs --loss=0.03                # both ends drop 3% of unreliable packets
+//   node autobuild/net_smoke.mjs --map=suburban            # the host's map; the guest is not told
 //   add --digests --keep to write every tick's full digest and keep the files
 //
 // verify.mjs runs the default: 60 s of a 3v3 at real time (~70 s wall clock).
@@ -26,6 +27,9 @@ const opt = (name, fallback) => {
 };
 const ticks = Number(opt("ticks", "1800"));
 const teamSize = Number(opt("team-size", "3"));
+// PT26-4: only the HOST gets the flag, so a run on another map also proves that the
+// host's pick reaches the guest. Both ends report the map they built.
+const map = opt("map", "house");
 const LISTEN_TIMEOUT_MS = 60000;
 const RUN_TIMEOUT_MS = 600000;
 
@@ -74,7 +78,7 @@ function readHashes(role) {
 
 let listening;
 const heard = new Promise((resolve) => { listening = resolve; });
-const host = run("host", ["--host"], (line) => { if (line.startsWith("NETSMOKE host listening")) listening(); });
+const host = run("host", ["--host", `--map=${map}`], (line) => { if (line.startsWith("NETSMOKE host listening")) listening(); });
 const failures = [];
 const timer = setTimeout(() => { failures.push("timed out"); host.kill(); guest?.kill(); }, RUN_TIMEOUT_MS);
 let guest = null;
@@ -108,6 +112,7 @@ for (const tick of [...g.keys()].sort((a, b) => a - b)) {
 if (!host.end?.ok) failures.push(`host: ${host.end?.problem || `no end line, exit ${host.code}`}`);
 if (!guest?.end?.ok) failures.push(`guest: ${guest?.end?.problem || `no end line, exit ${guest?.code}`}`);
 if (host.end && host.end.guest_moved <= 0) failures.push("guest's input never moved its body on the host");
+for (const p of [host, guest]) if (p?.end && p.end.map !== map) failures.push(`${p.role} played on ${p.end.map}, not ${map}`);
 if (firstMismatch >= 0) failures.push(`worlds differ from tick ${firstMismatch}`);
 // Half the ticks the guest was seated for (a frame can step several ticks, so
 // not every tick is seen by both ends).
@@ -116,6 +121,7 @@ if (compared < minCommon) failures.push(`only ${compared} ticks compared (need $
 
 const report = {
   ok: failures.length === 0, team_size: teamSize, ticks, loss,
+  map: host.end?.map ?? "", guest_map: guest?.end?.map ?? "",
   compared, first_mismatch: firstMismatch,
   mismatch_runs: mismatchRuns.slice(0, 10).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(", "),
   guest_seated_tick: guest?.end?.joined_tick ?? -1, guest_seated_ms: guest?.end?.seated_ms ?? -1,

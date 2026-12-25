@@ -1,7 +1,7 @@
 extends SceneTree
 ## Where the time goes, per tick, and how much of it is the blocker count.
 ##
-##   godot --headless --path godot --script res://tools/perf_probe.gd
+##   godot --headless --path godot --script res://tools/perf_probe.gd [-- --level=<path>]
 ##
 ## "It feels laggy since the level got bigger" has two candidates that look
 ## identical from the chair - the simulation missing its tick budget, and the
@@ -24,13 +24,16 @@ func _initialize() -> void:
 	# six of them deciding at once.
 	var split_only: bool = false
 	var team_size: int = MatchLevel.DEFAULT_TEAM_SIZE
+	var level_path: String = MatchLevel.LEVEL_PATH
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--team-size="):
 			team_size = int(arg.get_slice("=", 1))
 			split_only = true
+		elif arg.begins_with("--level="):
+			level_path = arg.trim_prefix("--level=")
 
 	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B,
-		MatchLevel.LEVEL_PATH, team_size)
+		level_path, team_size)
 	if not level.is_loaded():
 		print("no baked level")
 		quit(1)

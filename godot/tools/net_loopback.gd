@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path godot --script res://tools/net_loopback.gd
 ##   godot --headless --path godot --script res://tools/net_loopback.gd -- --backend=enet
+##   (`--level=<path>` plays another baked level than the house)
 ##
 ## The reference result, and the bar every backend has to clear. A host running
 ## bots encodes its commands, hands them to a SessionTransport, and a guest that
@@ -49,6 +50,7 @@ func _initialize() -> void:
 	var loss: float = 0.0
 	var link_mode: bool = false
 	var team_size: int = 3
+	var level_path: String = MatchLevel.LEVEL_PATH
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--backend="):
 			backend = arg.trim_prefix("--backend=")
@@ -68,9 +70,11 @@ func _initialize() -> void:
 			_latency_later = int(arg.trim_prefix("--latency-later="))
 		elif arg.begins_with("--team-size="):
 			team_size = int(arg.trim_prefix("--team-size="))
+		elif arg.begins_with("--level="):
+			level_path = arg.trim_prefix("--level=")
 
 	if link_mode:
-		var sized: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, team_size)
+		var sized: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, level_path, team_size)
 		if not sized.is_loaded():
 			print("no baked level - run tools/bake_blockout.gd")
 			quit(1)
@@ -78,7 +82,7 @@ func _initialize() -> void:
 		quit(_run_link(sized, latency_ms, jitter_ms, loss, mini(_ticks, 3000)))
 		return
 
-	var level: MatchLevel = MatchLevel.new()
+	var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, level_path)
 	if not level.is_loaded():
 		print("no baked level - run tools/bake_blockout.gd")
 		quit(1)

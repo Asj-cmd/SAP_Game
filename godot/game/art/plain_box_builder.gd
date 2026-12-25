@@ -20,8 +20,6 @@ const ROOMS: Dictionary[String, Color] = {
 }
 ## The painted floor lies this far over the slab it is on.
 const PAINT: float = 0.4
-## The land outside the lot sits this far under the lot's lawn.
-const LAND_DROP: float = 1.5
 const ROOF_RISE: float = 260.0
 const EAVES: float = 40.0
 
@@ -45,15 +43,22 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 		if colour.a > 0.0:
 			for patch: Rect2 in floor_patches(zone, blockers):
 				_flat(solids, patch, zone.bounds.position.y + PAINT, colour)
+	# An inside doorway stands on the lot's earth where there is no basement: its
+	# sill is painted like the others, or a strip of lawn shows indoors.
+	for i: int in level.level.doorways.size():
+		var opening: AABB = level.level.doorways[i]
+		if level.level.doorway_kinds[i] == &"interior" and absf(opening.position.y - ground_y) < 1.0:
+			_flat(solids, Rect2(opening.position.x, opening.position.z, opening.size.x, opening.size.z),
+				ground_y + PAINT, WALLS)
 	for house: AABB in _houses(level):
 		_pitched_roof(solids, house)
 	parts.append(_instance(solids))
 
 	# The land round the lot, open over the lot itself: one sheet would cover the
-	# cellar pit and the jail stairs.
+	# cellar pit and the jail stairs. Level with the lawn: any step shows as a line.
 	var lot: AABB = level.collision.bounds
 	var reach: float = far * 2.0
-	var y: float = ground_y - LAND_DROP
+	var y: float = ground_y
 	_flat(lawn, Rect2(lot.position.x - reach, lot.position.z - reach, lot.size.x + reach * 2.0, reach), y, LAWN)
 	_flat(lawn, Rect2(lot.position.x - reach, lot.end.z, lot.size.x + reach * 2.0, reach), y, LAWN)
 	_flat(lawn, Rect2(lot.position.x - reach, lot.position.z, reach, lot.size.z), y, LAWN)

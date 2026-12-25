@@ -7,6 +7,7 @@
 //   node autobuild/mp_cases.mjs                       # all nine cases, one after another
 //   node autobuild/mp_cases.mjs --case=same_bots,rematch
 //   options: --team-size=2 --speed=4 --latency=100 --loss=0.02 --json --verbose
+//            --map=suburban (given to the host only; both ends must end up on it)
 //
 // Cases: opposite_bots, same_bots, opposite_nobots, same_nobots (Start refused),
 // reseat_after_fill, rematch, guest_rejoin, host_leaves, typed_address (PT23-1: the
@@ -32,6 +33,7 @@ const teamSize = Number(opt("team-size", "2"));
 const speed = Number(opt("speed", "4"));
 const latency = Number(opt("latency", "100"));
 const loss = Number(opt("loss", "0.02"));
+const map = opt("map", "house");
 const verbose = argv.includes("--verbose");
 const CASE_TIMEOUT_MS = 600000;
 
@@ -72,7 +74,7 @@ async function runCase(name) {
   const listening = new Promise((r) => { onListening = r; });
   let onTakeover;
   const takeover = new Promise((r) => { onTakeover = r; });
-  const host = run("host", common(name, "host"), (line) => {
+  const host = run("host", common(name, "host").concat([`--map=${map}`]), (line) => {
     const code = line.match(/^MPCASE host listening code=(\S+)/);
     if (code) onListening(code[1]);
     if (line.startsWith("MPCASE host takeover")) onTakeover();
@@ -115,6 +117,8 @@ async function runCase(name) {
   const h = host.end;
   const g = guest?.end;
   if (h?.ok && g?.ok) {
+    for (const [label, end] of [["host", h], ["guest", g]])
+      if (end.map !== map) failures.push(`the ${label} ended on ${end.map}, not ${map}`);
     if (["opposite_bots", "same_bots", "opposite_nobots"].includes(name) && !(h.results && g.results))
       failures.push("the results never showed on both ends");
     if (name === "rematch" && !(h.rematched && g.rematched)) failures.push("Another feud did not start on both ends");
@@ -128,7 +132,7 @@ async function runCase(name) {
   const tickOf = problem?.match(/tick (\d+)/)?.[1] ?? ticks;
   const line = problem
     ? `FAIL ${name} at tick ${tickOf}: ${failures.join("; ")}`
-    : `ok   ${name}  ticks ${ticks}  raids ${h?.round ?? "-"}  wall ${wall} s`;
+    : `ok   ${name}  ticks ${ticks}  raids ${h?.round ?? "-"}  map ${h?.map ?? "-"} / ${g?.map ?? "-"}  wall ${wall} s`;
   if (problem && !verbose) {
     for (const p of procs) {
       console.log(`--- ${p.label} (exit ${p.code}), last lines ---`);

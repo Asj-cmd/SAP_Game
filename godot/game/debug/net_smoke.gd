@@ -174,6 +174,9 @@ func _finish(ok: bool, problem: String) -> void:
 		summary["guest_bot_frames"] = _guest_bot_frames
 	else:
 		summary["seated_ms"] = _seated_ms
+	if _game.level != null:
+		# The level this end really built, not the flag it was given (PT26-4).
+		summary["map"] = MatchLevel.MAPS[_game.level.map_index]["id"]
 	var truth: SimWorld = _game.link.outcome_world() if _game.link != null else null
 	if truth != null:
 		summary["phase"] = SimWorld.MatchPhase.keys()[truth.match_phase]

@@ -74,6 +74,26 @@
     { "name": "pt4_1_ha_back", "chase": [980, 660, 2540], "facing": [1700, 300, 2540], "pitch": -35 },
     { "name": "pt4_1_hb_stair_a", "chase": [4950, 660, 2560], "facing": [4950, 300, 3320], "pitch": -35 },
     { "name": "pt4_1_hb_stair_b", "chase": [6820, 660, 2090], "facing": [6820, 300, 1420], "pitch": -35 },
-    { "name": "pt4_1_hb_back", "chase": [6300, 660, 1180], "facing": [5580, 300, 1180], "pitch": -35 }
+    { "name": "pt4_1_hb_back", "chase": [6300, 660, 1180], "facing": [5580, 300, 1180], "pitch": -35 },
+    { "name": "sub_street", "at": [3640, 700, -2500], "look": [3640, 400, 1860], "args": ["--map=suburban"] },
+    { "name": "sub_a_front", "at": [1735, 560, -400], "look": [1735, 480, 680], "args": ["--map=suburban"] },
+    { "name": "sub_a_garage", "at": [1690, 560, 1480], "look": [1080, 300, 480], "args": ["--map=suburban"] },
+    { "name": "sub_a_fronthall", "at": [1780, 560, 1480], "look": [2400, 300, 720], "args": ["--map=suburban"] },
+    { "name": "sub_a_kitchen", "at": [1780, 560, 1575], "look": [2380, 300, 2340], "args": ["--map=suburban"] },
+    { "name": "sub_a_backhall", "at": [1690, 560, 2340], "look": [1080, 300, 1580], "args": ["--map=suburban"] },
+    { "name": "sub_a_study", "at": [1690, 920, 1480], "look": [1080, 660, 720], "args": ["--map=suburban"] },
+    { "name": "sub_a_landing", "at": [1780, 920, 1480], "look": [2400, 660, 720], "args": ["--map=suburban"] },
+    { "name": "sub_a_bedroom", "at": [1780, 920, 1575], "look": [2380, 660, 2340], "args": ["--map=suburban"] },
+    { "name": "sub_a_backlanding", "at": [1690, 920, 2340], "look": [1080, 660, 1580], "args": ["--map=suburban"] },
+    { "name": "sub_a_jail", "at": [2000, 200, 1575], "look": [1100, -60, 2340], "args": ["--map=suburban"] },
+    { "name": "sub_a_jail_stairs", "at": [1250, 130, 2350], "look": [1150, 200, 1700], "args": ["--map=suburban"] },
+    { "name": "sub_a_yard_back", "at": [1900, 900, 3500], "look": [1250, 400, 2400], "args": ["--map=suburban"] },
+    { "name": "sub_a_pit", "at": [1570, 700, 3400], "look": [1570, -60, 2400], "args": ["--map=suburban"] },
+    { "name": "sub_a_climb", "at": [500, 700, -50], "look": [1000, 450, 650], "args": ["--map=suburban"] },
+    { "name": "sub_b_jail", "at": [5280, 200, 2145], "look": [6180, -60, 1380], "args": ["--map=suburban"] },
+    { "name": "sub_b_study", "at": [5590, 920, 2240], "look": [6200, 660, 3000], "args": ["--map=suburban"] },
+    { "name": "sub_b_bedroom", "at": [5500, 920, 2145], "look": [4900, 660, 1380], "args": ["--map=suburban"] },
+    { "name": "sub_cam_jail_stairs", "chase": [1180, 120, 1977], "facing": [1180, 120, 1000], "args": ["--map=suburban"] },
+    { "name": "sub_cam_cellar", "chase": [1570, 120, 2759], "facing": [1570, 120, 3600], "args": ["--map=suburban"] }
   ]
 }

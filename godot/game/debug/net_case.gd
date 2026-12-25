@@ -563,6 +563,9 @@ func _finish(ok: bool, problem: String) -> void:
 		"takeover": _takeover_seen, "reclaimed": _reclaimed,
 		"wall_ms": Time.get_ticks_msec() - _started_ms, "notes": " / ".join(_notes),
 	}
+	if _game.level != null:
+		# The level this end really built, not the flag it was given (PT26-4).
+		summary["map"] = MatchLevel.MAPS[_game.level.map_index]["id"]
 	if truth != null:
 		summary["match_phase"] = SimWorld.MatchPhase.keys()[truth.match_phase]
 		summary["round"] = truth.round_number

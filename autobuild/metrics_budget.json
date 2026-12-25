@@ -10,5 +10,15 @@
     }
   },
   "require_winner": true,
-  "max_over_budget_ticks": 5
+  "max_over_budget_ticks": 5,
+  "maps": {
+    "suburban": {
+      "bot_match": {
+        "1": { "max_stall_seconds": 19, "require_winner": false },
+        "3": { "max_stall_seconds": 63, "seed": 1 }
+      },
+      "require_winner": true,
+      "max_over_budget_ticks": 5
+    }
+  }
 }

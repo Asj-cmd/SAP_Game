@@ -279,6 +279,33 @@ it was annoying" is a better report than a theory.
 Press `F12` when something looks wrong. Screenshots land in
 `%APPDATA%\Godot\app_userdata\Cash Grab\`.
 
+### The new test map: Suburban (grey) (2026-12-25, PT26-4)
+
+A second map, built to try out a new floor plan. It is plain grey boxes with coloured
+floors **on purpose**: yellow = cash rooms, red = jail, blue = halls and landings,
+teal = kitchen, grey = garage. Please don't report how it looks. The old house is
+still there and is still what you get if you change nothing.
+
+**To play it:** start this copy of the game with `play-suburban.cmd` in the suburban
+folder. Then pick **Map > Suburban (grey)** on the Single player card, or in the
+lobby if you host. Guests see the map's name in the lobby and need no setting, but
+everyone needs this version of the game.
+
+**The plan:** garage, front hall, kitchen and back hall downstairs; study and bedroom
+(the cash) upstairs. The jail is in the basement, with two ways in: the stairs under
+the back stairs, and the open cellar steps in the back yard. A third staircase runs up
+the outside of the house at the back.
+
+What to look for:
+
+1. **Getting stuck**, anywhere, above all on the stairs and at the cellar steps.
+2. **The jail, both ways.** Can you find it, get in and get a team-mate out by the
+   stairs and by the cellar?
+3. **The garage climb:** jump on the bin, then the shed, then the garage roof, and
+   go in at the study window. Bots never do this. Is it fun? Too easy?
+4. **The camera** in the basement and on the stairs. Does it ever get in the way?
+5. **Does a 2v2 drag?** In three of our four 2v2 bot matches here nobody won in time.
+
 ### The ending (checked 2026-12-16, PT17-7)
 
 When a feud ends you get about 13 seconds of the two families (losers on the

@@ -8,6 +8,14 @@
 //   node autobuild/verify.mjs --frames-only [--views=cam_]   only the frames (optionally the
 //                                          views whose name starts with the prefix, or any of
 //                                          several comma-separated prefixes); not a gate
+//   node autobuild/verify.mjs --map=suburban   only the steps that depend on the map, on that
+//                                          map: symmetry, bot match, tick budget, network. Its
+//                                          budgets are metrics_budget.json `maps.<id>` (PT26-4)
+//   node autobuild/verify.mjs --only=suites,symmetry,bots,style   only these steps (also: ticks,
+//                                          network, render). `suites`, `symmetry`, `bots` and
+//                                          `style` do not measure time, so runs of them can go
+//                                          side by side; ticks and network must run alone
+//   node autobuild/verify.mjs --no-import      skip the import (for runs side by side)
 //   node autobuild/verify.mjs --update-baseline   raise the pinned test counts / metrics budget
 //
 // Needs the Godot 4.7 binary: set GODOT_BIN (e.g. C:\Godot\Godot_v4.7-stable_win64_console.exe).
@@ -34,6 +42,31 @@ const ANSI = /\x1b\[[0-9;]*m/g;
 const args = new Set(process.argv.slice(2));
 const framesOnly = args.has("--frames-only");
 const viewPrefix = (process.argv.find((a) => a.startsWith("--views=")) ?? "--views=").slice("--views=".length);
+// PT26-4: another map than the house (an id of MatchLevel.MAPS, = its level file's name).
+const map = (process.argv.find((a) => a.startsWith("--map=")) ?? "--map=house").slice("--map=".length);
+const otherMap = map !== "house";
+const levelFile = `res://content/levels/${map}.tres`;
+if (otherMap && !existsSync(join(GODOT_PROJECT, "content", "levels", `${map}.tres`))) {
+  console.log(`NO SUCH MAP: ${levelFile}`);
+  process.exit(2);
+}
+if (otherMap && args.has("--update-baseline")) {
+  console.log("--update-baseline is for the house only: a map's budgets are set by hand.");
+  process.exit(2);
+}
+const STEPS = ["suites", "symmetry", "bots", "ticks", "network", "render", "style"];
+const only = (process.argv.find((a) => a.startsWith("--only=")) ?? "").slice("--only=".length).split(",").filter(Boolean);
+if (only.some((s) => !STEPS.includes(s))) {
+  console.log(`--only takes ${STEPS.join(", ")}`);
+  process.exit(2);
+}
+if (only.length && args.has("--update-baseline")) {
+  console.log("--update-baseline needs a full run");
+  process.exit(2);
+}
+const wants = (step) => !only.length || only.includes(step);
+// Extra arguments for the tools that take a level; none for the house, so its runs are as ever.
+const levelArgs = otherMap ? [`--level=${levelFile}`] : [];
 const failures = [];
 
 function godot(godotArgs, { timeoutSec = 300, wrap = false } = {}) {
@@ -59,6 +92,14 @@ function readJson(path, fallback) {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : fallback;
 }
 
+// The house's budgets are the file's top level; another map has its own block under `maps`.
+function readBudget() {
+  const whole = readJson(BUDGET_PATH, {});
+  if (!otherMap) return whole;
+  if (!whole.maps?.[map]) { console.log(`no budget for map ${map} in metrics_budget.json`); process.exit(2); }
+  return whole.maps[map];
+}
+
 function fail(msg) {
   failures.push(msg);
   console.log(`  FAIL  ${msg}`);
@@ -73,12 +114,13 @@ if (ver.spawnError || ver.status !== 0) {
 console.log(`Godot ${ver.out.trim().split("\n")[0]}`);
 
 // Import once so a fresh clone has its .godot cache; cheap when already done.
-godot(["--headless", "--path", GODOT_PROJECT, "--import"], { timeoutSec: 600 });
+if (!args.has("--no-import")) godot(["--headless", "--path", GODOT_PROJECT, "--import"], { timeoutSec: 600 });
 
 // ---- 1. Test suites -----------------------------------------------------
-console.log("\n== Test suites ==");
+// The suites test the code and both maps already, so a --map run skips them.
+console.log(otherMap ? `\n== Map ${map}: suites, render counters and style gate skipped ==` : "\n== Test suites ==");
 const baseline = readJson(BASELINE_PATH, {});
-const suites = framesOnly ? [] : readdirSync(join(GODOT_PROJECT, "tests")).filter((f) => f.endsWith("_test.gd")).sort();
+const suites = framesOnly || otherMap || !wants("suites") ? [] : readdirSync(join(GODOT_PROJECT, "tests")).filter((f) => f.endsWith("_test.gd")).sort();
 const counts = {};
 for (const file of suites) {
   let r = godot(["--headless", "--path", GODOT_PROJECT, "--script", `res://tests/${file}`], { timeoutSec: 180 });
@@ -101,7 +143,7 @@ for (const file of suites) {
   else if (baseline[name] !== undefined && passed < baseline[name]) fail(`${name}: ${passed} checks, baseline pins ${baseline[name]} (suite shrank)`);
   else console.log(`  ok    ${name}  ${passed}`);
 }
-for (const name of framesOnly ? [] : Object.keys(baseline)) {
+for (const name of framesOnly || otherMap || !wants("suites") ? [] : Object.keys(baseline)) {
   if (!(name in counts) && !failures.some((f) => f.startsWith(name))) fail(`${name}: suite in baseline but not found`);
 }
 
@@ -109,9 +151,9 @@ for (const name of framesOnly ? [] : Object.keys(baseline)) {
 // House B is House A turned half a circle. If the content or the router stops
 // treating the two alike, one side wins the bot matches by default (P0-5b: house
 // A won 15 of 16 at 2v2 from a route tie-break alone). A few seconds; runs in --quick.
-if (!framesOnly) {
+if (!framesOnly && wants("symmetry")) {
   console.log("\n== Level symmetry ==");
-  const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/symmetry_probe.gd"], { timeoutSec: 180 });
+  const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/symmetry_probe.gd", "--", ...levelArgs], { timeoutSec: 180 });
   const routes = (r.out.match(/routes\s+(\d+ of \d+) trips/) ?? [, "?"])[1];
   if (r.timedOut) fail("symmetry_probe: timed out");
   else if (!/SYMMETRY: exact/.test(r.out) || r.status !== 0) fail(`symmetry_probe: the houses differ\n${tail(r.out, 14)}`);
@@ -125,14 +167,14 @@ if (!framesOnly) {
 // budget in metrics_budget.json: stalls add up over every body, so a 3v3 total
 // cannot be held to a 1v1 number.
 const metrics = {};
-if (!args.has("--quick") && !framesOnly) {
+if (!args.has("--quick") && !framesOnly && wants("bots")) {
   console.log("\n== Bot match ==");
-  const budget = readJson(BUDGET_PATH, {});
+  const budget = readBudget();
   for (const [size, sizeBudget] of Object.entries(budget.bot_match ?? {}).sort(([a], [b]) => Number(b) - Number(a))) {
     const label = `bot_match ${size}v${size}`;
     // An optional per-size `seed` in metrics_budget.json; bot_match's own default otherwise.
     const seedArgs = sizeBudget.seed != null ? [`--seed=${sizeBudget.seed}`] : [];
-    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/bot_match.gd", "--", `--team-size=${size}`, ...seedArgs], { timeoutSec: 900 });
+    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/bot_match.gd", "--", `--team-size=${size}`, ...seedArgs, ...levelArgs], { timeoutSec: 900 });
     if (r.timedOut) { fail(`${label}: timed out`); continue; }
     const num = (re) => { const x = r.out.match(re); return x ? Number(x[1]) : null; };
     const m = {
@@ -166,12 +208,12 @@ if (!args.has("--quick") && !framesOnly) {
 // 1v1 is the development setup; 3v3 and 4v4 are sizes the game ships (D8, P0-2b).
 // 4v4 is printed, not gated: its worst ticks sit at 31-34 ms on the dev laptop and
 // it measured 0-5 over across ten runs, so gating it would fail on noise.
-if (!args.has("--quick") && !framesOnly) {
+if (!args.has("--quick") && !framesOnly && wants("ticks")) {
   console.log("\n== Tick budget ==");
-  const budget = readJson(BUDGET_PATH, {});
+  const budget = readBudget();
   for (const [size, gated] of [[1, true], [3, true], [4, false]]) {
     const label = `perf_probe ${size}v${size}`;
-    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/perf_probe.gd", "--", `--team-size=${size}`], { timeoutSec: 300 });
+    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/perf_probe.gd", "--", `--team-size=${size}`, ...levelArgs], { timeoutSec: 300 });
     const m = r.out.match(/p99 ([\d.]+)\s+worst ([\d.]+) ms\s+(\d+) of (\d+) ticks over budget/);
     if (r.timedOut) { fail(`${label}: timed out`); continue; }
     if (!m) { fail(`${label}: no spread line\n${tail(r.out, 8)}`); continue; }
@@ -188,10 +230,10 @@ if (!args.has("--quick") && !framesOnly) {
 // scene TWICE, as a headless host and a headless guest over ENet on localhost, and
 // checks every tick both hashed agrees (P0-9: 5 of 5 runs clean, ~70 s). Not in
 // --quick because of that minute.
-if (!args.has("--quick") && !framesOnly) {
+if (!args.has("--quick") && !framesOnly && wants("network")) {
   console.log("\n== Network ==");
   for (const [tool, verdict] of [["net_loopback", "IN LOCKSTEP"], ["net_lobby", "SEAT KEPT"]]) {
-    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", `res://tools/${tool}.gd`], { timeoutSec: 300 });
+    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", `res://tools/${tool}.gd`, "--", ...levelArgs], { timeoutSec: 300 });
     if (r.timedOut) fail(`${tool}: timed out`);
     else if (r.status !== 0 || !r.out.includes(`--- ${verdict}`)) fail(`${tool}: no "${verdict}"\n${tail(r.out, 12)}`);
     else console.log(`  ok    ${tool}  ${verdict}`);
@@ -199,7 +241,7 @@ if (!args.has("--quick") && !framesOnly) {
   // P6-1: the same lockstep with 100 ms one way and 5% loss (reliable loss = a
   // round trip later, in order). 300 ticks: each tick waits on the wall clock.
   {
-    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/net_loopback.gd", "--", "--latency-ms=100", "--loss=0.05", "--ticks=300"], { timeoutSec: 300 });
+    const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/net_loopback.gd", "--", "--latency-ms=100", "--loss=0.05", "--ticks=300", ...levelArgs], { timeoutSec: 300 });
     if (r.timedOut) fail("net_loopback (100 ms, 5% loss): timed out");
     else if (r.status !== 0 || !r.out.includes("--- IN LOCKSTEP")) fail(`net_loopback (100 ms, 5% loss): no "IN LOCKSTEP"\n${tail(r.out, 12)}`);
     else console.log("  ok    net_loopback  IN LOCKSTEP at 100 ms + 5% loss");
@@ -208,12 +250,12 @@ if (!args.has("--quick") && !framesOnly) {
   // run drops 3% of them at both ends and must agree on every tick all the same.
   for (const extra of [[], ["--loss=0.03"]]) {
     const label = extra.length ? "net_smoke (3% loss)" : "net_smoke";
-    const s = spawnSync(process.execPath, [join(HERE, "net_smoke.mjs"), "--json", ...extra], { cwd: ROOT, encoding: "utf8", timeout: 600000 });
+    const s = spawnSync(process.execPath, [join(HERE, "net_smoke.mjs"), "--json", `--map=${map}`, ...extra], { cwd: ROOT, encoding: "utf8", timeout: 600000 });
     const line = (s.stdout ?? "").trim().split("\n").filter((l) => l.startsWith("{")).pop();
     const report = line ? JSON.parse(line) : null;
     if (!report) fail(`${label}: no report\n${tail(`${s.stdout ?? ""}\n${s.stderr ?? ""}`, 12)}`);
     else if (!report.ok) fail(`${label}: ${report.failures.join("; ")}`);
-    else console.log(`  ok    ${label}  two processes, ${report.compared} ticks agree, guest seated in ${report.guest_seated_ms} ms, moved ${report.guest_moved}`);
+    else console.log(`  ok    ${label}  two processes, ${report.compared} ticks agree on ${report.map} / ${report.guest_map}, guest seated in ${report.guest_seated_ms} ms, moved ${report.guest_moved}`);
   }
 }
 
@@ -223,7 +265,7 @@ if (!args.has("--quick") && !framesOnly) {
 // budget. Windowed, so not in --quick. Frame and GPU time are NOT gated: they are
 // wall-clock on a laptop (same reasoning as the tick budget); render_stats.mjs
 // prints them.
-if (!args.has("--quick") && !framesOnly) {
+if (!args.has("--quick") && !framesOnly && !otherMap && wants("render")) {
   console.log("\n== Render counters ==");
   const rb = readJson(join(HERE, "render_budget.json"), {});
   const all = readJson(VIEWS_PATH, { views: [] }).views;
@@ -262,7 +304,7 @@ if (!args.has("--quick") && !framesOnly) {
 // LOOK.md (L3 soft edges, L4 palette, L5 texture density, L7 budgets and library
 // materials, L8 not floating). Any problem line fails; waivers live only in
 // godot/art/materials/model_materials.cfg (`exempt`, `kept`). Headless, ~15 s.
-if (!args.has("--quick") && !framesOnly) {
+if (!args.has("--quick") && !framesOnly && !otherMap && wants("style")) {
   console.log("\n== Style gate ==");
   const r = godot(["--headless", "--path", GODOT_PROJECT, "--script", "res://tools/style_gate.gd"], { timeoutSec: 180 });
   const problems = r.out.split(/\r?\n/).filter((l) => /^STYLE: L\d/.test(l));
@@ -328,6 +370,7 @@ if (args.has("--update-baseline") && !framesOnly) {
   }
 }
 
+if (only.length) console.log(`\n(only: ${only.join(", ")})`);
 console.log(failures.length ? `\nVERIFY: ${failures.length} problem(s)` : "\nVERIFY: healthy");
 process.exit(failures.length ? 1 : 0);
 
