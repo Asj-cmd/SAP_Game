@@ -86,7 +86,17 @@ extends RefCounted
 ## Version 14 (PT16-2): one byte after Kid Swap, `start_blocked` (0 or 1): the
 ## host's Start is refused because a family has nobody (bots off). A guest's lobby
 ## shows why the match has not started. A guest's own frames carry 0.
-const VERSION: int = 14
+##
+## Version 15 (PT26-1): the host's map (`map_index`, an index in MatchLevel.MAPS) as
+## one byte straight after the bot difficulty, before Kid Swap. A byte outside the
+## list reads as the first map, House. Shown on a guest's lobby; what makes a guest
+## load the map is the seat message (MatchChannel.TAG_SEAT). A guest's own frames
+## carry House, ignored.
+const VERSION: int = 15
+## How many maps the wire knows (MatchLevel.MAPS; lobby_test keeps the two equal).
+const MAP_COUNT: int = 2
+## What a frame says when nobody chose, and what an unknown map reads as (House).
+const DEFAULT_MAP: int = 0
 ## A seat's ping on the wire when nobody measured one.
 const _WIRE_NO_PING: int = 0xFFFF
 ## The largest ping a seat can say (anything slower reads as this).
@@ -177,6 +187,8 @@ var locked: bool = false
 var match_seed: int = 0
 ## The host's bot difficulty (PT14-8), 0 easy to MAX_BOT_DIFFICULTY hard.
 var bot_difficulty: int = DEFAULT_BOT_DIFFICULTY
+## The host's map (PT26-1), 0 (House) to MAP_COUNT - 1.
+var map_index: int = DEFAULT_MAP
 ## The host's Kid Swap (PT15-2); only the host's copy means anything.
 var kid_swap: bool = false
 ## PT16-2: the host's Start is refused (a family has nobody, bots off).
@@ -276,6 +288,7 @@ func encode() -> PackedByteArray:
 	for shift: int in [0, 8, 16, 24]:
 		body.append((match_seed >> shift) & 0xFF)
 	body.append(clampi(bot_difficulty, 0, MAX_BOT_DIFFICULTY))
+	body.append(_known_map(map_index))
 	body.append(1 if kid_swap else 0)
 	body.append(1 if start_blocked else 0)
 	var count: int = mini(seats.size(), MAX_SEATS)
@@ -356,6 +369,10 @@ static func decode(body: PackedByteArray) -> LobbyState:
 		return null
 	state.bot_difficulty = mini(body[at[0]], MAX_BOT_DIFFICULTY)
 	at[0] += 1
+	if at[0] >= body.size():
+		return null
+	state.map_index = _known_map(body[at[0]])
+	at[0] += 1
 	if at[0] >= body.size() or body[at[0]] > 1:
 		return null
 	state.kid_swap = body[at[0]] == 1
@@ -393,6 +410,9 @@ static func decode(body: PackedByteArray) -> LobbyState:
 	if at[0] != body.size():
 		return null
 	return state
+
+static func _known_map(index: int) -> int:
+	return index if index >= 0 and index < MAP_COUNT else DEFAULT_MAP
 
 static func _put_text(body: PackedByteArray, text: String) -> void:
 	var bytes: PackedByteArray = text.to_utf8_buffer()

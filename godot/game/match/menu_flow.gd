@@ -262,11 +262,25 @@ func cancel_connecting() -> void:
 ## cannot play: the rules (round length, jail time) come from the mode file for
 ## that size. It is told the host's size with its seat; this closes the session
 ## and joins again at that size, under the same identity, so the host gives it
-## back the seat it was just handed.
-func _rejoin_at(team_size: int) -> void:
+## back the seat it was just handed. The same for the host's map (PT26-1), also
+## when the host changes it in the open lobby.
+func _rejoin_at(team_size: int, map_index: int) -> void:
 	_tear_down()
 	main._team_size = team_size
+	main._map = map_index
 	main._start(MatchLevel.SafeVariant.B)
+
+## The Single player card's Map picker (PT26-1): remembered, and the houses behind
+## the menu become that map's.
+func _on_menu_map(index: int) -> void:
+	PlayerSettings.current().set_map(index)
+	if main.link == null:
+		_show_menu_backdrop(true)
+
+## The host's Map picker in the lobby (PT26-1).
+func _on_lobby_map(index: int) -> void:
+	if main.link != null and index != main.link.map_index() and main._switch_map(index):
+		PlayerSettings.current().set_map(index)
 
 ## Closes the session and drops everything drawn for it.
 func _tear_down() -> void:
@@ -336,8 +350,16 @@ func _show_menu_backdrop(on: bool) -> void:
 			_menu_backdrop.queue_free()
 			_menu_backdrop = null
 		return
+	# PT26-1: another map picked since that world was built. Never while a session
+	# runs (a guest's connecting card): the link plays on `main.level`.
+	if main.link == null and main.level != null and main.level.map_index != main._chosen_map():
+		main.level = null
+		if _menu_backdrop != null:
+			_menu_backdrop.queue_free()
+			_menu_backdrop = null
 	if main.level == null:
-		main.level = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, main._team_size)
+		main.level = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.map_path(main._chosen_map()),
+			main._team_size)
 		if not main.level.is_loaded():
 			main.level = null
 			return

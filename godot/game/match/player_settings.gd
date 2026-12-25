@@ -109,6 +109,11 @@ var crouch_rule: GameModeDef.CrouchRule = GameModeDef.CrouchRule.SNEAK
 ## plays the host's. Saved by name as `[match] bot_difficulty`; anything else
 ## reads as Medium.
 var bot_difficulty: int = MatchLevel.DEFAULT_BOT_DIFFICULTY
+## The map (PT26-1) this player last picked for a solo or hosted game, an index in
+## MatchLevel.MAPS. A guest plays the host's. Saved by id as `[match] map`; anything
+## else reads as House. A saved map whose file is missing is kept but plays House
+## (MatchLevel.playable_map).
+var map_index: int = MatchLevel.DEFAULT_MAP
 ## Settings "Colours" (PA-1): this machine's family colours, standard (sage and
 ## terracotta) or colour-blind safe (blue and orange, ArtTheme.SAFE_*). Each
 ## player's own view, never sent. Saved by name as `[video] colours`; anything
@@ -327,6 +332,10 @@ func set_crouch_rule(rule: GameModeDef.CrouchRule) -> void:
 
 func set_bot_difficulty(index: int) -> void:
 	bot_difficulty = clampi(index, 0, MatchLevel.BOT_DIFFICULTIES.size() - 1)
+	save()
+
+func set_map(index: int) -> void:
+	map_index = MatchLevel.playable_map(index)
 	save()
 
 ## The saved name read back as a difficulty; an unknown or missing name is Medium.
@@ -592,6 +601,7 @@ func load_from(path: String) -> bool:
 		CROUCH_RULE_NAMES[crouch_rule])))
 	bot_difficulty = bot_difficulty_named(str(file.get_value("match", "bot_difficulty",
 		MatchLevel.BOT_DIFFICULTIES[bot_difficulty])))
+	map_index = MatchLevel.map_named(str(file.get_value("match", "map", MatchLevel.MAPS[map_index]["id"])))
 	colour_palette = palette_named(str(file.get_value("video", "colours", colour_palette)))
 	colour_patterns = bool(file.get_value("video", "colour_patterns", colour_patterns))
 	var q: String = str(file.get_value("video", "quality", quality))
@@ -647,6 +657,7 @@ func save_to(path: String) -> void:
 	file.set_value("player", "name", player_name)
 	file.set_value("match", "crouch_rule", CROUCH_RULE_NAMES[crouch_rule])
 	file.set_value("match", "bot_difficulty", MatchLevel.BOT_DIFFICULTIES[bot_difficulty])
+	file.set_value("match", "map", MatchLevel.MAPS[map_index]["id"])
 	file.set_value("video", "colours", colour_palette)
 	file.set_value("video", "colour_patterns", colour_patterns)
 	file.set_value("video", "quality", quality)

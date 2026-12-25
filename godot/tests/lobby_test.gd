@@ -14,7 +14,7 @@ extends SceneTree
 ## Joining is also checked for the thing that actually costs players: a code
 ## must survive being read aloud, and an invite must need no steps at all.
 
-const EXPECTED_CHECKS: int = 371 #+7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12), +45 PT15-5 ping (v13), +19 PT16-2 empty seats (v14)
+const EXPECTED_CHECKS: int = 393 #+22 PT26-1 map (v15),+7 PT14-1 match seed (v8), +1 PT14-2 v8 refused, +6 PT14-8 difficulty (v10), +28 PA-3, +10 PT15-2 kid swap (v12), +45 PT15-5 ping (v13), +19 PT16-2 empty seats (v14)
 const GRACE: int = 30
 
 var _passed: int = 0
@@ -285,12 +285,52 @@ func _test_lobby_state() -> void:
 		_check("lobby state/bot difficulty %d round trip" % level,
 			LobbyState.decode(host_copy.encode()).bot_difficulty, mini(level, 2))
 	var too_hard: PackedByteArray = LobbyState.of_names(names).encode()
-	too_hard[too_hard.size() - 4] = 200 # the difficulty byte, before Kid Swap, start blocked and a seat count of 0
+	too_hard[too_hard.size() - 5] = 200 # the difficulty byte, before the map, Kid Swap, start blocked and a seat count of 0
 	var read_back: LobbyState = LobbyState.decode(too_hard)
 	_check("lobby state/an out-of-range difficulty reads as Hard",
 		read_back.bot_difficulty if read_back != null else -1, 2)
 	_check("lobby state/a guest frame says Medium",
 		LobbyState.decode(LobbyState.request(1, "Sam").encode()).bot_difficulty, 1)
+	# PT26-1 (version 15): the host's map; one outside the list reads as House, on
+	# the way out and on the way in.
+	_check("lobby state/the wire knows every map", LobbyState.MAP_COUNT, MatchLevel.MAPS.size())
+	for case: Array in [[0, 0], [1, 1], [9, 0], [-1, 0]]:
+		var host_copy: LobbyState = LobbyState.of_lobby(lobby, names)
+		host_copy.map_index = case[0]
+		_check("lobby state/map %d round trip" % case[0], LobbyState.decode(host_copy.encode()).map_index, case[1])
+	var no_such_map: PackedByteArray = LobbyState.of_names(names).encode()
+	no_such_map[no_such_map.size() - 4] = 200
+	var map_back: LobbyState = LobbyState.decode(no_such_map)
+	_check("lobby state/an out-of-range map reads as House", map_back.map_index if map_back != null else -1, 0)
+	_check("lobby state/a guest frame says House",
+		LobbyState.decode(LobbyState.request(1, "Sam").encode()).map_index, 0)
+	var map_guest: MatchLink = MatchLink.new()
+	map_guest.role = MatchLink.Role.GUEST
+	_check("lobby state/a guest that heard no valid state says House", map_guest.map_index(), 0)
+	map_guest._lobby_heard = LobbyState.new()
+	map_guest._lobby_heard.map_index = 1
+	_check("lobby state/a guest says the host's map", map_guest.map_index(), 1)
+	# The seat message carries the size and the map; a short one means House.
+	for map_index: int in [0, 1, 7]:
+		var seat_body: PackedByteArray = MatchChannel.body_of(MatchChannel.frame_seat(5, 3, map_index))
+		_check("seat message/map %d" % map_index, [MatchChannel.seat_of(seat_body),
+			MatchChannel.team_size_of(seat_body), MatchChannel.map_of(seat_body)], [5, 3, map_index])
+	_check("seat message/map not said", MatchChannel.map_of(MatchChannel.body_of(MatchChannel.frame_seat(5, 3))), 0)
+	_check("seat message/no map in it",
+		MatchChannel.map_of(MatchChannel.body_of(MatchChannel.frame_seat(5, 3, 1)).slice(0, 8)), 0)
+	# What a guest does with it: host size, host map, own size, own map, maps it has.
+	for case: Array in [
+		["the same size and map", 3, 0, 3, 0, [0], &""],
+		["another map", 3, 1, 3, 0, [0, 1], &"rejoin"],
+		["another size", 2, 0, 3, 0, [0], &"rejoin"],
+		["a map it does not have", 3, 1, 3, 0, [0], &"no_map"],
+		["a size it does not have", 9, 0, 3, 0, [0], &"no_size"],
+		["a full lobby says nothing", 0, 0, 3, 1, [0, 1], &""],
+	]:
+		var maps_here: Array[int] = []
+		maps_here.assign(case[5])
+		_check("seat message/%s" % case[0],
+			MatchLink.seat_verdict(case[1], case[2], case[3], case[4], maps_here), case[6])
 	# PT15-2 (version 12): the host's Kid Swap travels on its copy; a guest's
 	# lobby_view is the host's copy, whatever the guest saved; the host's and a
 	# solo game's follow the match value.
@@ -319,8 +359,8 @@ func _test_lobby_state() -> void:
 		dirty.append(raw.size())
 		dirty.append_array(raw)
 	# ... request, family, notice, player, rule, title seed, locked, match seed,
-	# difficulty (v10), kid swap (v12), start blocked (v14), seat count.
-	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]))
+	# difficulty (v10), map (v15), kid swap (v12), start blocked (v14), seat count.
+	dirty.append_array(PackedByteArray([255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]))
 	_check("lobby state/decode cleans", LobbyState.decode(dirty).names, {&"team_a": "Smth", &"team_b": ""})
 
 	# Version 7 bodies below carry the request's family byte (0) after the request
@@ -331,11 +371,13 @@ func _test_lobby_state() -> void:
 	too_long.resize(2 + LobbyState.MAX_NAME_BYTES + 1 + 6)
 	var long_player: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, LobbyState.MAX_PLAYER_BYTES + 1])
 	long_player.resize(7 + LobbyState.MAX_PLAYER_BYTES + 1 + 1)
-	# names, request, family, notice, player, rule, title seed, locked, match seed, difficulty
-	var to_swap: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+	# names, request, family, notice, player, rule, title seed, locked, match seed,
+	# difficulty, map (PT26-1)
+	var to_swap: PackedByteArray = PackedByteArray([v, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0])
+	var before_map: PackedByteArray = to_swap.slice(0, to_swap.size() - 1)
 	# The same body with Kid Swap off and no seats decodes (the cases below each break one thing).
 	# PT16-2 (version 14): the start-blocked byte follows Kid Swap.
-	_check("lobby state/the minimal version-14 body decodes",
+	_check("lobby state/the minimal version-15 body decodes",
 		LobbyState.decode(to_swap + PackedByteArray([0, 0, 0])) != null, true)
 	# PT15-5: one player seat with a 42 ms ping (little-endian), then one bot seat
 	# whose ping bytes say 300: only a player's seat keeps one.
@@ -388,6 +430,9 @@ func _test_lobby_state() -> void:
 		["no start blocked byte", to_swap + PackedByteArray([0])],
 		["start blocked out of range", to_swap + PackedByteArray([0, 2, 0])],
 		["version 13 (no start blocked byte)", PackedByteArray([13]) + to_swap.slice(1) + PackedByteArray([0, 0])],
+		# PT26-1: a whole version-14 body (no map) is refused, not read without one.
+		["no map byte", before_map],
+		["version 14 (no map byte)", PackedByteArray([14]) + before_map.slice(1) + PackedByteArray([0, 0, 0])],
 		["no seat count", to_swap + PackedByteArray([0, 0])],
 		["too many seats", to_swap + PackedByteArray([0, 0, 9])],
 		["seat cut short", to_swap + PackedByteArray([0, 0, 1, 0, 0])],

@@ -20,6 +20,14 @@ enum SafeVariant {
 }
 
 const LEVEL_PATH: String = "res://content/levels/house.tres"
+## The maps a player can pick (PT26-1): saved and passed (`--map=`) by id, sent as
+## the index, shown by Words.map_names. House is first and the default, and what
+## any unknown map reads as. A map whose file is not in the build is not offered.
+const MAPS: Array[Dictionary] = [
+	{"id": "house", "name": "House", "path": LEVEL_PATH},
+	{"id": "suburban", "name": "Suburban (grey)", "path": "res://content/levels/suburban.tres"},
+]
+const DEFAULT_MAP: int = 0
 ## One mode file per team size: round length, jail time and the rest scale with
 ## how many bodies a side has, and that is a set of numbers, not code (P0-2c).
 const MODE_PATH: String = "res://content/modes/house_%dv%d.tres"
@@ -52,7 +60,32 @@ static func load_bot_profile(index: int) -> BotProfileDef:
 static func bot_difficulty_named(text: String) -> int:
 	return BOT_DIFFICULTIES.find(text.strip_edges().to_lower())
 
+## A map's index by id ("house", "suburban"); an unknown id is House.
+static func map_named(id: String) -> int:
+	for index: int in MAPS.size():
+		if MAPS[index]["id"] == id.strip_edges().to_lower():
+			return index
+	return DEFAULT_MAP
+
+## The level file of map `index`; an unknown index is House.
+static func map_path(index: int) -> String:
+	return MAPS[index if index >= 0 and index < MAPS.size() else DEFAULT_MAP]["path"]
+
+## The maps whose level file is in this build, as indices in MAPS.
+static func maps_available() -> Array[int]:
+	var found: Array[int] = []
+	for index: int in MAPS.size():
+		if ResourceLoader.exists(MAPS[index]["path"]):
+			found.append(index)
+	return found
+
+## `index` when this build has that map, else House.
+static func playable_map(index: int) -> int:
+	return index if maps_available().has(index) else DEFAULT_MAP
+
 var variant: SafeVariant = SafeVariant.B
+## Which of MAPS this is (PT26-1); House for a level file that is not in the list.
+var map_index: int = DEFAULT_MAP
 var level: LevelDef = null
 var zones: Array[ZoneDef] = []
 var teams: Array[TeamDef] = []
@@ -72,6 +105,9 @@ var bot_difficulty: int = DEFAULT_BOT_DIFFICULTY
 func _init(safe_variant: SafeVariant = SafeVariant.B, level_path: String = LEVEL_PATH,
 		team_size: int = DEFAULT_TEAM_SIZE) -> void:
 	variant = safe_variant
+	for index: int in MAPS.size():
+		if MAPS[index]["path"] == level_path:
+			map_index = index
 	tuning = build_tuning()
 	bot_profile = load_bot_profile(DEFAULT_BOT_DIFFICULTY)
 

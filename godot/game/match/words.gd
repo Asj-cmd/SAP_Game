@@ -91,6 +91,13 @@ static func crouch_rule_line(rule: int) -> String:
 static func bot_difficulty_names() -> Array[String]:
 	return [say(&"bots_easy", "Easy"), say(&"bots_medium", "Medium"), say(&"bots_hard", "Hard")]
 
+## The maps as shown (PT26-1), in MatchLevel.MAPS order.
+static func map_names() -> Array[String]:
+	var names: Array[String] = []
+	for map: Dictionary in MatchLevel.MAPS:
+		names.append(say(StringName("map_%s" % map["id"]), map["name"]))
+	return names
+
 ## The HUD's stance mark for a crouched body under `rule` (PT7-2).
 static func stance_mark(rule: int) -> String:
 	if rule == GameModeDef.CrouchRule.LOW_CATCH:

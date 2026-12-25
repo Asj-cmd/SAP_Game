@@ -59,6 +59,10 @@ const TAG_HELLO: int = 5
 ## The team size rides along because the guest built its world before it knew
 ## it, and the rules for a size live in that size's mode file: a guest at the
 ## wrong size has to rejoin at the right one. 0 = not said (an older host).
+##
+## So does the map (PT26-1), for the same reason: the guest built its worlds from
+## a level file before it knew the host's. Sent as the map's index + 1, so 0 or a
+## frame without it means "not said", which reads as the first map, House.
 const TAG_SEAT: int = 4
 
 ## Both ways: the lobby state (`LobbyState`: the typed family names, PT3-3, and
@@ -120,12 +124,18 @@ static func body_of(bytes: PackedByteArray) -> PackedByteArray:
 
 ## A seat assignment is one integer, but it still gets a length check on the way
 ## back in - everything off the wire is untrusted, including our own protocol.
-static func frame_seat(actor_id: int, team_size: int = 0) -> PackedByteArray:
+static func frame_seat(actor_id: int, team_size: int = 0, map_index: int = -1) -> PackedByteArray:
 	var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
 	buffer.big_endian = false
 	buffer.put_32(actor_id)
 	buffer.put_32(team_size)
+	buffer.put_32(map_index + 1)
 	return frame(TAG_SEAT, buffer.data_array)
+
+## The host's map as an index (PT26-1), 0 (House) when the frame does not say. May
+## be a map this build does not have: the caller checks.
+static func map_of(body: PackedByteArray) -> int:
+	return maxi(0, body.decode_s32(8) - 1) if body.size() >= 12 else 0
 
 ## The host's bodies a side, or 0 when the frame does not say.
 static func team_size_of(body: PackedByteArray) -> int:

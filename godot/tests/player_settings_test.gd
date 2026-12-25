@@ -8,7 +8,7 @@ extends SceneTree
 ## without a key, a 0 that must stay 0 and out-of-range values are worth pinning.
 ## Uses its own file in user://, never the player's settings.cfg, and deletes it.
 
-const EXPECTED_CHECKS: int = 454 # +12 PT19-7 colour-blind patterns; +8 PT15-14 lighting; +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
+const EXPECTED_CHECKS: int = 459 # +5 PT26-1 map;+12 PT19-7 colour-blind patterns; +8 PT15-14 lighting; +6 PT15-11 background ambience; +53 PT16-6 performance settings, first preset, 3D scale, renderer override; +15 PT15-8 emote binding / wheel, +20 PT15-6 screen fade / hover tick, +5 PT14-8 bot difficulty, +23 PA-1 palette, +31 PA-2 error log, +83 PA-5 rebinding / pad, +42 PA-7 guide steps, +11 PT15-2 kid swap
 const TEST_PATH: String = "user://settings_test.cfg"
 
 var _passed: int = 0
@@ -581,6 +581,29 @@ func _test_crouch_rule() -> void:
 	var hard_read: PlayerSettings = PlayerSettings.new()
 	hard_read.load_from(TEST_PATH)
 	_check("bot difficulty round trip", hard_read.bot_difficulty, 2)
+
+	# PT26-1: the map, saved by id under [match]; missing or unknown is House.
+	for case: Array in [
+		["no file", null, 0],
+		["house saved", "[match]\nmap=\"house\"\n", 0],
+		["suburban saved", "[match]\nmap=\"suburban\"\n", 1],
+		["an unknown map", "[match]\nmap=\"castle\"\n", 0],
+	]:
+		_remove()
+		if case[1] != null:
+			var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+			file.store_string(case[1])
+			file.close()
+		var settings: PlayerSettings = PlayerSettings.new()
+		settings.load_from(TEST_PATH)
+		_check("map, %s" % case[0], settings.map_index, case[2])
+	_remove()
+	var away: PlayerSettings = PlayerSettings.new()
+	away.map_index = 1
+	away.save_to(TEST_PATH)
+	var away_read: PlayerSettings = PlayerSettings.new()
+	away_read.load_from(TEST_PATH)
+	_check("map round trip", away_read.map_index, 1)
 
 # PA-1: Settings "Colours", saved by name under [video]; missing or unknown is
 # standard. The pick puts the safe pair (Okabe-Ito blue #0072B2 / orange #E69F00,

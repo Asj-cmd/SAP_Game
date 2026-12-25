@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 161
+const EXPECTED_CHECKS: int = 184 # +23 PT26-1 maps
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -32,6 +32,8 @@ func _initialize() -> void:
 	_test_real_sizes()
 	_test_doorway_zones()
 	_test_menu_world()
+	_test_maps()
+	_test_host_switches_map()
 
 	if _passed + _failed != EXPECTED_CHECKS:
 		_failed += 1
@@ -43,6 +45,88 @@ func _initialize() -> void:
 		for failure: String in _failures:
 			print("  - %s" % failure)
 	quit(1 if _failed > 0 else 0)
+
+## PT26-1: the list of maps. House is first and the default, and what any unknown
+## id or index gives; a map this build has no file for plays House.
+func _test_maps() -> void:
+	_check("maps/House is first and the default",
+		[MatchLevel.MAPS[0]["id"], MatchLevel.DEFAULT_MAP], ["house", 0])
+	_check("maps/House is the baked house", MatchLevel.map_path(0), MatchLevel.LEVEL_PATH)
+	_check("maps/House is always there", MatchLevel.maps_available().has(0), true)
+	var suburban: String = "res://content/levels/suburban.tres"
+	for case: Array in [["house", 0, MatchLevel.LEVEL_PATH], ["suburban", 1, suburban],
+			[" Suburban ", 1, suburban], ["castle", 0, MatchLevel.LEVEL_PATH], ["", 0, MatchLevel.LEVEL_PATH]]:
+		var index: int = MatchLevel.map_named(case[0])
+		_check("maps/id '%s'" % case[0], [index, MatchLevel.map_path(index)], [case[1], case[2]])
+	for index: int in [-1, 9]:
+		_check("maps/index %d is House" % index, [MatchLevel.map_path(index), MatchLevel.playable_map(index)],
+			[MatchLevel.LEVEL_PATH, 0])
+	_check("maps/a map without its file plays House", MatchLevel.playable_map(1),
+		1 if ResourceLoader.exists(suburban) else 0)
+	_check("maps/a level says which map it is", MatchLevel.new().map_index, 0)
+
+## PT26-1: a host and a guest over the loopback transport, both on one map (the
+## house, labelled as map 1); the host switches to House in the open lobby. The
+## guest must ask to rejoin on House, and joining again gives it its own body back.
+func _test_host_switches_map() -> void:
+	MatchLink.threaded_bots = false
+	var old: MatchLevel = MatchLevel.new()
+	old.map_index = 1
+	var host: MatchLink = MatchLink.host(old, _link_world(old), true, "loopback", "", "map-host")
+	host.seat_local("Host", 1)
+	host.set_bots(true)
+	var code: String = "loopback:" + (host.transport as LoopbackTransport)._token
+	var guest: MatchLink = _map_guest(old, code)
+	_settle(host, guest)
+	var body: int = guest.actor_id
+	_check("switch/the guest is seated on the host's map", [guest.is_ready(), guest.rejoin_team_size], [true, 0])
+	_check("switch/the guest's lobby shows it", guest.map_index(), 1)
+
+	var next: MatchLevel = MatchLevel.new()
+	var world: SimWorld = _link_world(next)
+	var tick: int = host.outcome_world().tick
+	var bots: int = host.crew.count()
+	_check("switch/a guest may not", guest.switch_level(next, world), false)
+	_check("switch/the host may", host.switch_level(next, world), true)
+	_check("switch/on the new world, at the old tick", [host.outcome_world() == world, world.tick], [true, tick])
+	_check("switch/the host keeps its member", world.get_entity(host.actor_id).slot, 1)
+	_check("switch/as many bots as before", [host.crew.count(), bots], [bots, 4])
+	_settle(host, guest)
+	_check("switch/the guest asks to rejoin there", [guest.rejoin_team_size, guest.rejoin_map, guest.failure],
+		[next.mode.team_size, 0, ""])
+	guest.close()
+
+	var again: MatchLink = _map_guest(next, code)
+	_settle(host, again)
+	_check("switch/it gets its own body back", [again.actor_id, again.rejoin_team_size], [body, 0])
+	_check("switch/and plays the host's world", [again.outcome_world().tick, again.outcome_world().state_hash()],
+		[world.tick, world.state_hash()])
+	host.start_from_lobby()
+	_check("switch/refused once the match starts", host.switch_level(old, _link_world(old)), false)
+	again.close()
+	host.close()
+
+func _map_guest(level: MatchLevel, code: String) -> MatchLink:
+	var worlds: Array[SimWorld] = [_link_world(level), _link_world(level), _link_world(level)]
+	return MatchLink.guest(level, worlds, "loopback", code, "map-guest")
+
+## Enough frames for the join, the seat and the lobby state to cross.
+func _settle(host: MatchLink, guest: MatchLink) -> void:
+	for i: int in 5:
+		host.poll_network()
+		host.advance([] as Array[SimCommand])
+		guest.poll_network()
+		if guest.rejoin_team_size > 0:
+			return
+		guest.advance([] as Array[SimCommand])
+
+func _link_world(level: MatchLevel) -> SimWorld:
+	var world: SimWorld = SimWorld.new(20260802)
+	world.configure(level.mode, level.tuning, level.zones, level.teams, level.collision, level.surface)
+	world.add_system(MovementSystem.new())
+	world.add_system(MatchFlowSystem.new())
+	world.populate_roster()
+	return world
 
 ## PT4-4: the minimap's outline, from the baked level.
 func _test_minimap_outline() -> void:

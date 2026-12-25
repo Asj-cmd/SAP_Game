@@ -152,6 +152,9 @@ var _backend: String = "enet"
 ## Bodies a side. From `--team-size=N` or the menu; a guest takes the host's
 ## (it is told with its seat and rejoins if it guessed wrong, see _rejoin_at).
 var _team_size: int = MatchLevel.DEFAULT_TEAM_SIZE
+## The map this session plays (PT26-1, MatchLevel.MAPS): `_chosen_map` for a solo
+## or hosted game; a guest takes the host's the way it takes the size.
+var _map: int = MatchLevel.DEFAULT_MAP
 var _menu: MainMenu = null
 var _pause: PauseMenu = null
 var _results: ResultsPanel = null
@@ -278,6 +281,9 @@ func _ready() -> void:
 		PlayerSettings.current().set_bot_difficulty(index)
 		if link != null and link.in_lobby():
 			link.set_bot_difficulty(index))
+	# PT26-1: the map, from the Single player card and from the host's lobby.
+	_menu.map_chosen.connect(menus._on_menu_map)
+	_lobby.map_chosen.connect(menus._on_lobby_map)
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_pause.resumed.connect(func() -> void: _set_paused(false))
@@ -351,6 +357,8 @@ func _read_command_line() -> void:
 		_backend = "steam"
 	_team_size = clampi(int(_argument("--team-size=", str(MatchLevel.DEFAULT_TEAM_SIZE))),
 		MatchLevel.TEAM_SIZES.front(), MatchLevel.TEAM_SIZES.back())
+	# A guest's first guess; the host's seat message corrects it (PT26-1).
+	_map = MatchLevel.playable_map(MatchLevel.map_named(_argument("--map=", "")))
 	# A command-line launch plays member 0 (Dad) unless told otherwise, so tools
 	# and captures keep the body they always had; the menu defaults to Random.
 	# PA-7 (debug, tools): `--practice` starts the title screen's Practice directly.
@@ -398,10 +406,21 @@ func _active_camera() -> Camera3D:
 
 # ---- setup ----
 
+## The map a solo or hosted game starts on (PT26-1): `--map=house|suburban` wins
+## over the saved pick; Practice is always House; a map this build lacks is House.
+func _chosen_map() -> int:
+	if _practice:
+		return MatchLevel.DEFAULT_MAP
+	var named: String = _argument("--map=", "")
+	return MatchLevel.playable_map(MatchLevel.map_named(named) if named != ""
+		else PlayerSettings.current().map_index)
+
 func _start(variant: MatchLevel.SafeVariant) -> void:
 	menus._show_menu_backdrop(false)
 	_guide.begin(_practice)
-	level = MatchLevel.new(variant, MatchLevel.LEVEL_PATH, _team_size)
+	if _role != MatchLink.Role.GUEST:
+		_map = _chosen_map()
+	level = MatchLevel.new(variant, MatchLevel.map_path(_map), _team_size)
 	if not level.is_loaded():
 		_banner.text = "NO BAKED LEVEL\nrun tools/build_house.gd then tools/bake_blockout.gd"
 		return
@@ -490,6 +509,37 @@ func _start(variant: MatchLevel.SafeVariant) -> void:
 			print("DEDICATED HOST code=%s" % link.session_code())
 		elif not _lobby_wait:
 			_begin_match()
+
+## The host's lobby moved to another map (PT26-1): the level, the world and what is
+## drawn are built again, the session and its seats stay (MatchLink.switch_level).
+## False = refused or the level did not load; the old map plays on.
+func _switch_map(index: int) -> bool:
+	if link == null or level == null or not link.can_switch_level():
+		return false
+	var was: MatchLevel = level
+	var next: MatchLevel = MatchLevel.new(was.variant, MatchLevel.map_path(index), _team_size)
+	if not next.is_loaded():
+		return false
+	next.mode.crouch_rule = was.mode.crouch_rule
+	next.bot_difficulty = was.bot_difficulty
+	next.bot_profile = was.bot_profile
+	link.settle_bots()
+	level = next
+	var made: SimWorld = _build_world()
+	if made == null or not link.switch_level(next, made):
+		level = was
+		return false
+	_map = index
+	_build_geometry()
+	world = link.outcome_world()
+	_confirmed_frames.clear()
+	_build_seats()
+	_seat_shown = link.actor_id
+	drawing._rebuild_views()
+	_previous = _snapshot()
+	_accumulator = 0.0
+	_tell_team = &"" # the minimap's outline is the level's
+	return true
 
 ## Fills empty seats (when bots are on) and starts the match.
 func _begin_match() -> void:
@@ -666,7 +716,7 @@ func _process(delta: float) -> void:
 	if ping_notice != "":
 		feedback.add_line(ping_notice)
 	if link.rejoin_team_size > 0:
-		menus._rejoin_at(link.rejoin_team_size)
+		menus._rejoin_at(link.rejoin_team_size, link.rejoin_map)
 		return
 	# A session can die mid-match - the host quits, the connection drops for
 	# good - and that used to be silent: the world simply stopped. Say so, and
@@ -681,7 +731,7 @@ func _process(delta: float) -> void:
 		# PA-3: another version is said on the Join card too, seated or not.
 		# PT16-4: a command-line `--join` that showed the connecting card too.
 		if (_from_menu or menus.connecting) and link.role == MatchLink.Role.GUEST and (link.actor_id == SimEntity.NO_ENTITY
-				or link.failure == MatchLink.KICKED or link.failure.begins_with(MatchLink.WRONG_VERSION)):
+				or link.failure == MatchLink.KICKED or link.failure == MatchLink.NO_MAP or link.failure.begins_with(MatchLink.WRONG_VERSION)):
 			menus._return_to_join(link.failure)
 			return
 		# PA-3: the host left (lobby or match): everyone back to the title, which

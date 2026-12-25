@@ -58,6 +58,8 @@ const HOST_LEFT: String = "the host left"
 ## PA-3: the host runs another version of the game. The failure is this, then
 ## "|" and the host's version ("" when only the lobby frame said so).
 const WRONG_VERSION: String = "different version"
+## PT26-1: the host plays a map whose level file this build does not have.
+const NO_MAP: String = "the host is playing a map this build does not have"
 
 ## PA-3: one `seat_news` item as the HUD's event line (words.cfg).
 static func news_line(item: Array, grace_seconds: int) -> String:
@@ -85,6 +87,9 @@ var identity: String = ""
 ## Set on a guest whose world was built at a different team size from the
 ## host's: the size to join again at. 0 = nothing to do. See TAG_SEAT.
 var rejoin_team_size: int = 0
+## The map to join again on (PT26-1, MatchLevel.MAPS); means something only while
+## `rejoin_team_size` is set (a wrong map alone sets both).
+var rejoin_map: int = MatchLevel.DEFAULT_MAP
 
 var _level: MatchLevel = null
 var _authoritative: SimWorld = null
@@ -743,7 +748,7 @@ func _admit(peer: int, token: String, typed: String = "") -> void:
 	transport.send(peer, MatchChannel.frame(
 		MatchChannel.TAG_SNAPSHOT, WorldSnapshot.capture(_authoritative)
 	))
-	transport.send(peer, MatchChannel.frame_seat(seated.seat.actor_id, _level.mode.team_size))
+	transport.send(peer, _seat_frame(seated.seat.actor_id))
 	_sent_actor[peer] = seated.seat.actor_id
 
 	# Bots re-fill around whoever is now seated: still opt-in, still symmetric,
@@ -898,12 +903,19 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 		MatchChannel.TAG_SEAT:
 			if role == Role.GUEST:
 				var host_size: int = MatchChannel.team_size_of(body)
-				if host_size > 0 and host_size != _level.mode.team_size:
-					if MatchLevel.TEAM_SIZES.has(host_size):
-						rejoin_team_size = host_size
-					else:
-						failure = "the host is playing %dv%d, which this build does not have" \
-							% [host_size, host_size]
+				var host_map: int = MatchChannel.map_of(body)
+				var verdict: StringName = seat_verdict(host_size, host_map, _level.mode.team_size,
+					_level.map_index, MatchLevel.maps_available())
+				# The newest seat message decides: a host that switched its map and back
+				# before this guest left it needs no rejoin.
+				rejoin_team_size = host_size if verdict == &"rejoin" else 0
+				rejoin_map = host_map
+				if verdict == &"no_size":
+					failure = "the host is playing %dv%d, which this build does not have" \
+						% [host_size, host_size]
+				elif verdict == &"no_map":
+					failure = NO_MAP
+				if verdict != &"":
 					return
 				var was_seated: bool = actor_id != SimEntity.NO_ENTITY
 				var old_actor: int = actor_id
@@ -936,6 +948,20 @@ func _receive(peer: int, payload: PackedByteArray) -> void:
 			# PA-3: as a kick, the guest closes its own session.
 			if role == Role.GUEST and peer == SessionTransport.HOST_PEER:
 				failure = version_failure(MatchChannel.refused_version_of(body))
+
+## What a guest does with a seat message (PT26-1): &"" = take the seat, its worlds
+## are the host's; &"rejoin" = join again at the host's size and map; &"no_size" /
+## &"no_map" = this build does not have it. `maps_here` = MatchLevel.maps_available().
+## A message that says no size (a full lobby's refusal) says nothing about the map.
+static func seat_verdict(host_size: int, host_map: int, my_size: int, my_map: int,
+		maps_here: Array[int]) -> StringName:
+	if host_size <= 0 or (host_size == my_size and host_map == my_map):
+		return &""
+	if host_size != my_size and not MatchLevel.TEAM_SIZES.has(host_size):
+		return &"no_size"
+	if host_map != my_map and not maps_here.has(host_map):
+		return &"no_map"
+	return &"rejoin"
 
 # ---- the lobby state (PT3-3) ----
 
@@ -991,6 +1017,7 @@ func lobby_view() -> LobbyState:
 	var state: LobbyState = LobbyState.of_lobby(lobby, FamilyNames.typed_all(), crouch_rule(),
 		title_seed, match_seed)
 	state.bot_difficulty = bot_difficulty()
+	state.map_index = map_index()
 	state.kid_swap = TeamTell.active_kid_swap()
 	# PT16-2: a guest sees why the host's Start is refused.
 	state.start_blocked = lobby != null and lobby.phase == Lobby.Phase.GATHERING \
@@ -1186,6 +1213,59 @@ func set_bot_difficulty(index: int) -> void:
 	crew.use_profile(loaded)
 	publish_lobby()
 
+## The map (PT26-1): on the host and solo the one being played; on a guest the
+## host's, from the lobby state (House before it arrives).
+func map_index() -> int:
+	if role == Role.GUEST:
+		return _lobby_heard.map_index if _lobby_heard != null else MatchLevel.DEFAULT_MAP
+	return _level.map_index if _level != null else MatchLevel.DEFAULT_MAP
+
+## The seat message for a body: which one, and the size and map it plays at.
+func _seat_frame(actor: int) -> PackedByteArray:
+	return MatchChannel.frame_seat(actor, _level.mode.team_size, _level.map_index)
+
+## May the host (or solo) still change the map? Only before the match starts.
+func can_switch_level() -> bool:
+	return role != Role.GUEST and lobby != null and lobby.phase == Lobby.Phase.GATHERING and in_lobby()
+
+## The host picked another map in the open lobby (PT26-1, REVIEW). The transport,
+## the lobby and everyone's seat stay; the level, the world and the bots are new
+## (`world` freshly built from `level`, at the same team size). Every guest is sent
+## the new world and its seat again, sees another map than its own there, and
+## rejoins on it under its identity, which gives it back this seat. False =
+## refused (a guest, or the match has started), nothing changed.
+func switch_level(level: MatchLevel, world: SimWorld) -> bool:
+	if level == null or world == null or not can_switch_level():
+		return false
+	settle_bots()
+	_bot_job = null
+	# The clock runs on: the reconnect grace and the guests' stamps count in ticks.
+	world.tick = _authoritative.tick
+	_level = level
+	_authoritative = world
+	_held.clear()
+	_recent_ticks.clear()
+	_last_snapshot_tick = world.tick
+	for id: int in world.actor_ids():
+		var actor: SimEntity = world.get_entity(id)
+		var seat: LobbySeat = lobby.seat_at(actor.team, actor.slot)
+		if seat != null:
+			seat.actor_id = id
+	crew = BotCrew.create(level.bot_profile, NavGraph.of(world.surface), world.rng.state)
+	for seat: LobbySeat in lobby.seats:
+		if seat.occupancy == LobbySeat.Occupancy.BOT and seat.is_being_held():
+			crew.take_over(world, seat.actor_id)
+	_sent_actor.clear()
+	_after_seats_moved()
+	if transport != null:
+		for peer: int in _seat_of_peer:
+			if peer == SessionTransport.HOST_PEER:
+				continue
+			transport.send(peer, MatchChannel.frame(MatchChannel.TAG_SNAPSHOT, WorldSnapshot.capture(world)))
+			transport.send(peer, _seat_frame(_seat_of_peer[peer].actor_id))
+			_sent_actor[peer] = _seat_of_peer[peer].actor_id
+	return true
+
 ## The lineup title seed (PT6-9) every machine picks the lineup titles from: on
 ## the host and solo drawn at Start and before every rematch (the members'
 ## generator, never a world's); on a guest the host's, from the lobby state.
@@ -1355,7 +1435,7 @@ func _after_seats_moved() -> void:
 			actor_id = seat.actor_id
 		elif _sent_actor.has(seat.peer) and _sent_actor[seat.peer] != seat.actor_id \
 				and transport != null:
-			transport.send(seat.peer, MatchChannel.frame_seat(seat.actor_id, _level.mode.team_size))
+			transport.send(seat.peer, _seat_frame(seat.actor_id))
 			_sent_actor[seat.peer] = seat.actor_id
 	# A seat nobody sits in any more must not keep a person's bot label.
 	for seat: LobbySeat in lobby.seats:

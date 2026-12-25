@@ -2476,7 +2476,7 @@ the reason. The grey map is a test map: it is exempt from LOOK.md and the style 
 on the house only and say so in DECISIONS. Words the player reads go through `Words.say` as the neighbouring
 lines do. Refresh the class list before each commit.
 
-- [ ] **PT26-1 Second map in the game.** Make the level a choice instead of the fixed MatchLevel.LEVEL_PATH:
+- [~] **PT26-1 Second map in the game.** Make the level a choice instead of the fixed MatchLevel.LEVEL_PATH:
   "House" (default) and "Suburban (grey)". Add a Map picker to Play solo and to the host's lobby, beside the
   bot difficulty. The host's choice reaches every guest before the match loads, and guests see the map name
   in the lobby.

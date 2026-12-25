@@ -36,6 +36,8 @@ signal kick_pressed(team_id: StringName, slot: int)
 signal lock_toggled(on: bool)
 ## PT14-8, host only: the bot difficulty picked (MatchLevel.BOT_DIFFICULTIES).
 signal difficulty_chosen(index: int)
+## PT26-1, host only: the map picked (MatchLevel.MAPS).
+signal map_chosen(index: int)
 
 ## The largest family (4v4).
 const MAX_MEMBERS: int = 4
@@ -81,6 +83,8 @@ var _locked_note: Label = null
 var _arrange_note: Label = null
 var _difficulty: OptionButton = null
 var _difficulty_note: Label = null
+var _map: OptionButton = null
+var _map_note: Label = null
 
 func _ready() -> void:
 	layer = 9
@@ -225,6 +229,17 @@ func _ready() -> void:
 	_difficulty_note.theme_type_variation = UiTheme.NOTE
 	_difficulty_note.visible = false
 	options.add_child(_difficulty_note)
+	# PT26-1: the map, likewise; neither shows while the build has only one.
+	_map = MainMenu.map_picker(true)
+	MainMenu.select_map(_map, PlayerSettings.current().map_index)
+	_map.item_selected.connect(func(at: int) -> void:
+		_members_shown = "" # a refused pick goes back to the map being played
+		map_chosen.emit(_map.get_item_id(at)))
+	options.add_child(_map)
+	_map_note = Label.new()
+	_map_note.theme_type_variation = UiTheme.NOTE
+	_map_note.visible = false
+	options.add_child(_map_note)
 
 	_start = Button.new()
 	_start.name = "StartFeud"
@@ -318,6 +333,8 @@ func _set_guest(guest: bool) -> void:
 	_lock.visible = not guest
 	_difficulty.visible = not guest
 	_difficulty_note.visible = guest
+	_map.visible = not guest and _map.item_count > 1
+	_map_note.visible = guest and _map.item_count > 1
 	_arrange_note.visible = not guest
 	_locked_note.visible = false
 	_deselect()
@@ -408,7 +425,7 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 		locked, _sel_team, _sel_slot]
 	key += "|palette%d" % ArtTheme.palette_revision
 	if view != null:
-		key += "|bots%d|blocked%d" % [view.bot_difficulty, int(view.start_blocked)]
+		key += "|bots%d|map%d|blocked%d" % [view.bot_difficulty, view.map_index, int(view.start_blocked)]
 		for seat: LobbyState.Seat in view.seats:
 			key += "|%s:%d:%d:%d:%s:%d" % [seat.team, seat.slot, seat.occupant, int(seat.chosen), seat.name,
 				seat.ping_ms]
@@ -427,6 +444,8 @@ func show_members(view: LobbyState, own_team: StringName, my_slot: int, notice: 
 		var level: int = clampi(view.bot_difficulty, 0, MatchLevel.BOT_DIFFICULTIES.size() - 1)
 		_difficulty.select(level)
 		_difficulty_note.text = _difficulty.get_item_text(level)
+		MainMenu.select_map(_map, view.map_index)
+		_map_note.text = _map.get_item_text(_map.selected)
 	_random.disabled = locked
 	var selected: bool = _sel_slot >= 0
 	_kick.visible = selected and not _guest

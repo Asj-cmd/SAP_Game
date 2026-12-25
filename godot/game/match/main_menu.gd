@@ -26,6 +26,8 @@ extends CanvasLayer
 signal solo_chosen(team_size: int, member: int)
 ## PA-7: the Practice button; `member` is the setup's last pick (a slot, or Random).
 signal practice_chosen(member: int)
+## PT26-1: the Single player card's Map picker (an index in MatchLevel.MAPS).
+signal map_chosen(index: int)
 signal host_chosen(address: String, team_size: int)
 signal join_chosen(code: String)
 signal host_steam_chosen(team_size: int)
@@ -68,6 +70,8 @@ var _address: LineEdit = null
 ## (Multiplayer card). A guest does not choose: it plays at the host's size.
 var _team_size: OptionButton = null
 var _multi_size: OptionButton = null
+## The map of a solo match (PT26-1); a hosted one's is picked in the lobby.
+var _map: OptionButton = null
 ## "Play as" for a solo game (PT4-3; cards since PT8-4): a slot of the player's
 ## family, or Lobby.RANDOM.
 var _solo_member: int = Lobby.RANDOM
@@ -149,6 +153,7 @@ func show_settings() -> void:
 ## The Single player card, as its title button opens it.
 func show_setup() -> void:
 	_refresh_members()
+	select_map(_map, PlayerSettings.current().map_index) # the lobby may have changed it
 	_show(_setup)
 
 ## The Multiplayer card: Host or Join.
@@ -188,6 +193,10 @@ static func join_problem(failure: String) -> String:
 				+ "and that their playit agent or ZeroTier is running.")]
 	if failure == MatchLink.KICKED:
 		return Words.say(&"join_kicked", "The host removed you from the lobby.")
+	# PT26-1
+	if failure == MatchLink.NO_MAP:
+		return Words.say(&"join_no_map",
+			"The host is playing a map your game doesn't have. Both players need the same version.")
 	# PA-3
 	if failure == MatchLink.HOST_LEFT:
 		return Words.say(&"net_host_left", "The host left.")
@@ -430,6 +439,14 @@ func _build_setup() -> VBoxContainer:
 	_team_size = _size_picker()
 	_team_size.item_selected.connect(func(_index: int) -> void: _refresh_members())
 	column.add_child(_row(Words.say(&"setup_team_size", "Team size"), _team_size))
+	# PT26-1: the map; no row while the build has only one.
+	_map = map_picker(false)
+	_map.custom_minimum_size = Vector2(150.0, 0.0)
+	select_map(_map, PlayerSettings.current().map_index)
+	_map.item_selected.connect(func(at: int) -> void: map_chosen.emit(_map.get_item_id(at)))
+	var map_row: HBoxContainer = _row(Words.say(&"setup_map", "Map"), _map)
+	map_row.visible = _map.item_count > 1
+	column.add_child(map_row)
 	_refresh_members()
 
 	var start: Button = _button(Words.say(&"setup_start", "Start feud"))
@@ -572,6 +589,21 @@ static func _size_picker() -> OptionButton:
 		picker.add_item(_size_name(size), size)
 	picker.select(MatchLevel.TEAM_SIZES.find(MatchLevel.DEFAULT_TEAM_SIZE))
 	return picker
+
+## A map picker (PT26-1; the lobby's too): the maps this build has, each item's id
+## its index in MatchLevel.MAPS. `labelled` = "Map: House", for a picker with no
+## label of its own.
+static func map_picker(labelled: bool) -> OptionButton:
+	var picker: OptionButton = OptionButton.new()
+	picker.name = "Map"
+	var names: Array[String] = Words.map_names()
+	for index: int in MatchLevel.maps_available():
+		picker.add_item(Words.fill(&"map_line", "Map: %s", [names[index]]) if labelled else names[index], index)
+	return picker
+
+## Shows map `index` as picked, House when the picker does not offer it.
+static func select_map(picker: OptionButton, index: int) -> void:
+	picker.select(picker.get_item_index(MatchLevel.playable_map(index)))
 
 ## The member cards at the chosen size: one per member of the player's family
 ## (team_a), the picked one in mustard and "(you)"; Random pressed when none is.
