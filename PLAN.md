@@ -2503,70 +2503,75 @@ lines do. Refresh the class list before each commit.
   today's lot, fence, gate and crossings. Walls are 30 thick, centred on the room edges below. Storey 360,
   ceilings 320, slabs 40.
   - Rooms as x, z, width, depth (wall centre lines):
-  - Ground (y 0): Garage 1045,540,690,990. Front hall 1735,780,690,750. Kitchen 1735,1530,690,750.
-    Back hall 1045,1530,690,750.
-  - Upstairs (y 360): Study (cash) 1045,780,690,750. Landing 1735,780,690,750. Bedroom (cash)
-    1735,1530,690,750. Back landing 1045,1530,690,750.
-  - Basement (y -360): Jail 1045,1530,1000,750. One room, no other basement rooms.
+  - Ground (y 0): Garage 1045,440,690,1090. Front hall 1735,680,690,850. Kitchen 1735,1530,690,850.
+    Back hall 1045,1530,690,850.
+  - Upstairs (y 360): Study (cash) 1045,680,690,850. Landing 1735,680,690,850. Bedroom (cash)
+    1735,1530,690,850. Back landing 1045,1530,690,850.
+  - Basement (y -360): Jail 1045,1530,1000,850. One room, no other basement rooms.
   - Doorways 240 wide, 240 high, centred at x,z:
-  - Ground: garage front 1390,540 (480 wide, 260 high, always open). Front door 1950,780. Garage/front
+  - Ground: garage front 1390,440 (480 wide, 260 high, always open). Front door 1950,680. Garage/front
     hall 1735,1150. Garage/back hall 1480,1530. Front hall/kitchen 1950,1530. Back hall/kitchen 1735,1900.
-    Kitchen side door 2425,1900. Back door 1180,2280.
+    Kitchen side door 2425,1900. Back door 1180,2380.
   - Upstairs: landing/study 1735,1150. Study/back landing 1480,1530. Landing/bedroom 1950,1530.
-    Bedroom/back landing 1735,1900. Outside stairs door 1180,2280. Study window 1390,780: passable, sill 60
+    Bedroom/back landing 1735,1900. Outside stairs door 1180,2380. Study window 1390,680: passable, sill 60
     above the floor, opening 220 high.
-  - Basement: cellar door 1570,2280.
-  - Stairs: 12 steps of 30 up and 40 along, 240 wide. Footprint x, z range, and the direction they
-    climb:
-  - Front stairs, ground to landing: x 2170-2410, z 915-1395, climbing +z.
-  - Back stairs, ground to back landing: x 1060-1300, z 1665-2145, climbing -z.
+  - Basement: cellar door 1570,2380.
+  - Stairs: 12 steps of 30 up and 48 along (48 deep, as in the current house), 240 wide. Footprint x,
+    z range, and the direction they climb:
+  - Front stairs, ground to landing: x 2170-2410, z 815-1391, climbing +z.
+  - Back stairs, ground to back landing: x 1060-1300, z 1665-2241, climbing -z.
   - Jail stairs, basement to back hall: same footprint and direction, directly under the back stairs,
     with 300 headroom, walled along their open side.
-  - Outside stairs: x 560-1040, z 2295-2535, climbing +x to a platform x 1040-1320, z 2295-2535 at y
+  - Outside stairs: x 464-1040, z 2395-2635, climbing +x to a platform x 1040-1320, z 2395-2635 at y
     360.
-  - Cellar steps, basement to back yard: open pit x 1450-1690, z 2295-2875. Flat at the bottom to z
-    2395, then climbing +z to the ground.
+  - Cellar steps, basement to back yard: open pit x 1450-1690, z 2395-3071. Flat at the bottom to z
+    2495, then climbing +z to the ground.
   - Low rails, 100 high, round the stair holes upstairs.
-  - Garage climb: bin x 892-1012, z 420-540, 120 high. Shed x 867-1017, z 550-790, 240 high. Flat
-    garage roof with its top at y 360, from z 522 to the study wall.
+  - Garage climb: bin x 892-1012, z 320-440, 120 high. Shed x 867-1017, z 450-690, 240 high. Flat
+    garage roof with its top at y 360, from z 422 to the study wall.
   - Simple pitched roof, decoration only. Today's balcony and patio are not on this map.
+  - Keep at least 120 clear at the top and bottom of every indoor stair.
+  (Numbers updated by the user 2026-12-25: 48-deep steps and the rooms, openings, stairs and garage
+  climb above replace the first draft's 40-deep steps.)
   Before ticking, prove by a test that a body can walk or climb: front door to each cash room by both
   inner stairs, the outside stairs, the garage climb into the study, and the jail by both ways, in both
   houses. If a size above cannot work with the game's own rules, make the smallest change that does and list
   it in PROGRESS.md.
   Plan notes: read the room numbers as the room's corner on its low-x and low-z wall centre lines,
-  then its width (x) and depth (z): the garage spans x 1045-1735, z 540-1530, and the doorways sit on those
-  lines (the front door at z 780, the side door at x 2425). That fits inside House A's 2090 square at (350,
-  350) (`tools/build_house.gd`: `HOUSE_A_X`/`HOUSE_A_Z` 350, outer face 2440), so the lot (7280 x 3720, a
-  whole number of 40-unit cells, WORLD_AUTHORING §11), the fence, the gate and the crossings can come from
-  the same code as today. World heights: ground floor at y 300, upstairs 660, basement floor -60. Write the
-  generator as `godot/tools/build_suburban.gd` writing `godot/content/levels/suburban.tres` (the same
-  `LevelDef`: zones, teams, collision, walkable surface, doorways, furniture boxes); reuse build_house.gd's
-  pieces by calling them or by moving shared code into a helper both use, as long as the house's output
-  stays byte-identical. House B stamped by the same turn as the house (`LOT - (A + local) - size`,
-  build_house.gd about line 1366), so both copies sample the grid at the same phase; check with
-  `tools/symmetry_probe.gd` (pointed at the new file) that both houses give the same stance count. Things to
-  check first, because the house never needed them: the ground today is one flat slab at y 300 everywhere
-  (`_ground()`), so the basement and the cellar pit need holes in it; the walkable fill, the zones and the
-  camera must accept floors below the ground and below y 0; the house's indoor flights are solid to the
-  floor below, but the back stairs here have the jail stairs under them, so their underside is open with 300
-  headroom over every jail tread. The stair run: the house uses 48 (`RUN`, build_house.gd line 26) and
-  WORLD_AUTHORING §11 says a tread is standable for `run - 20` and that must be at least one cell (40); at
-  40 that is 20, so the 40 run will probably not be climbable. Try it in the fill first; if it fails, the
-  smallest change that works (for example the house's 48, which makes each flight 576 long instead of 480,
-  still inside its room) goes in PROGRESS.md with the number before and after. The same for any doorway or
-  headroom that the body (radius 20, height 180) cannot pass. The look: plain boxes in flat colours by room
-  purpose (cash rooms yellow, jail red, halls and landings blue, kitchen teal, garage grey; walls, floors
-  and the roof plain), no models and no dressing; the house's builders (`shell_builder.gd`,
-  `exterior_builder.gd`, `furniture_dresser.gd`, `minimap_outline.gd`, `world_backdrop.gd` all know the
-  house) must not dress this map, so the world for this level is drawn by one small plain-box builder. The
-  few cover boxes are furniture boxes in the level file. The pitched roof and the rails are drawn; the rails
-  block, the roof has no collision. The proof: a test in `godot/tests/` that walks the level's own walkable
-  surface (the routes bots and the validator use, with the step, jump and vault the game allows) from each
-  front door to the study and the bedroom by the front stairs and the back stairs, by the outside stairs, by
-  the garage climb through the study window, and into the jail by the jail stairs and by the cellar steps,
-  for House A and House B; and the content validator passes on the new file (escapability: the jail has a
-  way out both ways).
+  then its width (x) and depth (z): the garage spans x 1045-1735, z 440-1530, the back rooms z 1530-2380,
+  and the doorways sit on those lines (the front door at z 680, the back door at z 2380, the side door at x
+  2425). The 120 clear: the front stairs leave 120 between the front hall's inside wall face (z 695) and
+  their foot (z 815), and 124 between their top (z 1391) and the landing's back wall face (z 1515); the back
+  stairs 120 (z 1545 to 1665) and 124 (z 2241 to 2365); check the jail stairs the same way in the basement.
+  The house fits inside House A's 2090 square at (350, 350) (`tools/build_house.gd`: `HOUSE_A_X`/`HOUSE_A_Z`
+  350, outer face 2440), so the lot (7280 x 3720, a whole number of 40-unit cells, WORLD_AUTHORING §11), the
+  fence, the gate and the crossings can come from the same code as today. World heights: ground floor at y
+  300, upstairs 660, basement floor -60. Write the generator as `godot/tools/build_suburban.gd` writing
+  `godot/content/levels/suburban.tres` (the same `LevelDef`: zones, teams, collision, walkable surface,
+  doorways, furniture boxes); reuse build_house.gd's pieces by calling them or by moving shared code into a
+  helper both use, as long as the house's output stays byte-identical. House B stamped by the same turn as
+  the house (`LOT - (A + local) - size`, build_house.gd about line 1366), so both copies sample the grid at
+  the same phase; check with `tools/symmetry_probe.gd` (pointed at the new file) that both houses give the
+  same stance count. Things to check first, because the house never needed them: the ground today is one
+  flat slab at y 300 everywhere (`_ground()`), so the basement and the cellar pit need holes in it; the
+  walkable fill, the zones and the camera must accept floors below the ground and below y 0; the house's
+  indoor flights are solid to the floor below, but the back stairs here have the jail stairs under them, so
+  their underside is open with 300 headroom over every jail tread. The stair run is 48, the house's own
+  (`RUN`, build_house.gd line 26), so each flight is 576 long; WORLD_AUTHORING §11 asks for a standable
+  tread depth of `run - 20` of at least one cell (40), which 48 meets as it does in the house. If anything
+  still does not fit (a doorway, a headroom, a clearance the body of radius 20 and height 180 cannot pass),
+  make the smallest change that works and list it in PROGRESS.md with the number before and after. The look:
+  plain boxes in flat colours by room purpose (cash rooms yellow, jail red, halls and landings blue, kitchen
+  teal, garage grey; walls, floors and the roof plain), no models and no dressing; the house's builders
+  (`shell_builder.gd`, `exterior_builder.gd`, `furniture_dresser.gd`, `minimap_outline.gd`,
+  `world_backdrop.gd` all know the house) must not dress this map, so the world for this level is drawn by
+  one small plain-box builder. The few cover boxes are furniture boxes in the level file. The pitched roof
+  and the rails are drawn; the rails block, the roof has no collision. The proof: a test in `godot/tests/`
+  that walks the level's own walkable surface (the routes bots and the validator use, with the step, jump
+  and vault the game allows) from each front door to the study and the bedroom by the front stairs and the
+  back stairs, by the outside stairs, by the garage climb through the study window, and into the jail by the
+  jail stairs and by the cellar steps, for House A and House B; and the content validator passes on the new
+  file (escapability: the jail has a way out both ways).
 
 - [ ] **PT26-3 Rules and bots on the new map.** Cash, spawns, home, jail, capture and rescue all work there,
   1v1 to 4v4. A jailed player is held in the basement and can be rescued by either way in. Bots raid,
