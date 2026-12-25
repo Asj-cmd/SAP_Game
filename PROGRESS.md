@@ -2,6 +2,15 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-25 — PT26-1 Second map in the game (done)
+- **The map is a choice.** `MatchLevel.MAPS` lists House (first, the default) and Suburban (grey). `LEVEL_PATH` still names the house, so the tools and tests that read it are untouched. An unknown id or index, or a map whose file is missing, plays House.
+- **Where it is picked:** a Map row under Team size on the Single player card, and a Map picker beside the bot difficulty in the host's lobby. Guests see the map's name there. All three stay hidden until `suburban.tres` exists (PT26-2), so today's screens look the same. The pick is saved as `[match] map`. `--map=house|suburban` wins over it, and Practice always plays House.
+- **Reaching the guests:** the lobby message is version 15 with one map byte. The seat message also carries the map, so a guest on another map rejoins on the host's before its match loads. If the host changes the map in the open lobby, everyone keeps their seat. A build without the host's map gets a clear message on the Join card.
+- **Checks:** lobby_test 371 -> 393, match_level_test 161 -> 184 (a host and a guest over loopback, switching the map in the lobby), player_settings_test 454 -> 459. The six changed game scripts parse clean.
+- **Full verify, one run:** healthy. The house plays exactly as before: 3v3 team_b, 43 captures, 401 s, stall 30. 3v3 tick budget 0 of 600 over (p99 27.1 ms). `house.tres` has no diff.
+- **Not checked:** the pickers have not been looked at on screen (no frames in this task, and they are hidden with one map). The switch was tested between two copies of the house, because the second level did not exist yet.
+- **Left:** the level itself (PT26-2).
+
 ## 2026-12-23 — PT24-5 One colour grade (done)
 - **One grade, one place:** `WorldBackdrop.apply_grade(env, theme)` (`godot/game/match/world_backdrop.gd`) sets the tonemap mode, exposure, white point and the adjustments from the theme. It is called once, when `environment()` builds the world's only Environment. The menu (`apply_mood`) and the end sequence reuse that Environment and never touch the grade, so match, menu and ending share it. A grep finds no other game code setting `tonemap_*` / `adjustment_*`. The ending and the front page build no Environment of their own (the front page is 2D over the world). Only the offline tool `tools/make_portraits.gd` sets Filmic itself, in its own world, for the HUD portrait PNGs (not re-rendered). Debug: `--grade=tonemap,exposure,white,brightness,contrast,saturation` overrides the theme for an A/B.
 - **Values** (`default_theme.tres`, new `ArtTheme` fields `grade_adjust`, `grade_brightness`, `grade_contrast`, `grade_saturation`): Filmic, white 6.0, exposure 1.0, contrast 1.05, saturation 0.95, brightness 1.0, as the brief set them.

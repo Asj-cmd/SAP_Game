@@ -7,68 +7,6 @@ grade is even across rooms, garden, street, menu and front page; nothing broken 
 REDO. (Still visible, and already under "Left" in PROGRESS: grey room walls, a vivid patchy lawn. Not a
 REDO: playtest 26 says the house must not change in looks.) -->
 
-## PT26-1 — Second map in the game
-
-**Approach**
-1. `match_level.gd`: keep `LEVEL_PATH` as it is. Add a `MAPS` list (id, name, path): `house` / "House" /
-   `LEVEL_PATH`, then `suburban` / "Suburban (grey)" / `res://content/levels/suburban.tres`. Add
-   `DEFAULT_MAP = 0`, an index-by-id lookup, a path-by-index lookup (unknown = House), and "is this map
-   available" (`ResourceLoader.exists`). Give `MatchLevel` a `map_index` beside `bot_difficulty`.
-2. `player_settings.gd`: remember the pick as `[match] map`, saved by id, the way `bot_difficulty` is
-   (about lines 107, 328, 593, 649). A saved map whose file is missing plays House.
-3. `game_main.gd` `_start` (line 404) and `menu_flow.gd` `_show_menu_backdrop` (line 340) load the chosen
-   map. When the choice differs from the one the menu world was built from, rebuild that world.
-4. `main_menu.gd`: a Map picker on the Single player card, under Team size (about line 432).
-5. `lobby_panel.gd`: a Map picker beside the difficulty one (lines 216-227, 319, 411, 427): an
-   `OptionButton` for the host, a plain label for guests. Add the map to the refresh key at line 411.
-6. `lobby_state.gd`: version 15, one map byte straight after `bot_difficulty`; `match_link.gd` fills it in
-   where it fills `bot_difficulty` (line 993).
-7. Guest loading: copy the team-size path. `MatchChannel.frame_seat` gains a third int (the map), the
-   guest compares it with its own in the `TAG_SEAT` branch (`match_link.gd` line 898), and rejoins through
-   `MenuFlow._rejoin_at`, which then takes size and map together.
-8. Host changing the map in an open lobby: see "Already decided".
-
-**Already decided**
-- The Single player card has NO difficulty picker today (difficulty is in Settings and the lobby). Put
-  the map under Team size there; do not add a difficulty picker.
-- Old messages: `LobbyState.decode` refuses every other version, and that stays. "A version-14 message
-  gives House" therefore means: a v14 body decodes to null, and a guest that has heard no valid lobby
-  state reports House. Do not write a v14 reader. Log it.
-- A map byte outside the list reads as House (unlike difficulty, which clamps to the hardest). Log it.
-- `frame_seat`'s map is sent as index + 1, so 0 (or a short frame) means "not said" = House.
-- A guest whose build lacks the host's map fails with a clear line, like the unknown team size does.
-- Host switches map in the lobby: keep the transport, the lobby and its seats. Behind `settle_bots()`,
-  swap in the new `MatchLevel` (carry over crouch rule, difficulty and profile), a fresh world and a fresh
-  crew; rebuild geometry and views; then send every guest a new snapshot and seat frame, so each rejoins
-  through step 7 and gets its own seat back. Refused once the match has started. Log as REVIEW.
-- Practice always plays House and does not touch the saved pick. A `--map=house|suburban` argument wins
-  over the setting, like `--bot-difficulty=`.
-- With only one map available, both pickers are hidden (there is nothing to choose until PT26-2).
-- Words go through `Words.say` / `Words.fill`, with keys in `godot/content/words.cfg` near `bots_line`.
-
-**Files likely touched**
-`godot/game/match/`: `match_level.gd`, `game_main.gd`, `menu_flow.gd`, `main_menu.gd`, `lobby_panel.gd`,
-`match_link.gd`, `player_settings.gd`, `words.gd`. `godot/net/`: `lobby_state.gd`, `match_channel.gd`.
-`godot/content/words.cfg`. Tests: `godot/tests/lobby_test.gd`, `match_level_test.gd`,
-`player_settings_test.gd`. `autobuild/test_baseline.json`, `DECISIONS.md`, `PROGRESS.md`, `PLAN.md`.
-
-**Done means**
-- `lobby_test`: the map round-trips for 0 and 1; an out-of-range byte reads as House; a v14 body is
-  refused and the map is then House; a guest's own frame says House. `lobby_test.gd` line 287 finds the
-  difficulty byte by counting back from the end (`size() - 4`): the new byte makes that 5.
-- `match_level_test`: House is first and the default; id gives path; unknown id and index give House.
-- A host's pick reaches the guest: the seat frame carries the map, and a guest on another map asks to
-  rejoin at the host's. The setting saves and reads back, and an unknown name gives House.
-- `EXPECTED_CHECKS` and `test_baseline.json` raised to match. `house.tres` has no diff.
-- `node autobuild/verify.mjs`, full, once, at the end, healthy, with the house's bot match unchanged
-  (3v3 team_b, 43 captures, 401 s).
-
-**Do NOT**
-- Create `suburban.tres` or a stand-in for it; that is PT26-2.
-- Change `LEVEL_PATH`, or the many tools and tests that read it.
-- Put the map in `MatchCommand.start`: the guest needs it before it builds its worlds.
-- Add a new test file, take frames, or touch bots, tuning or modes.
-
 ## PT26-2 — Build the suburban level
 
 **Approach**
