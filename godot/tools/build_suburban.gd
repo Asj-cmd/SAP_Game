@@ -317,6 +317,14 @@ func _stamp(turned: bool, team: StringName, side: String) -> void:
 	_zone(StringName("cellar_%s" % side), ZoneDef.Role.HOME, team, 1, _place(AABB(
 		Vector3(PIT.position.x, BASEMENT, PIT.position.y - WALL),
 		Vector3(PIT.size.x, STOREY, PIT.size.y + WALL)), turned), true)
+	# The lower nine treads of the outside stairs. The bots go by way of zones, and
+	# these stairs are never the shortest way: as part of the yard no bot ever used
+	# them, and with the zone on the platform they only stepped out onto it from the
+	# landing. From its middle the way down to the yard is the shorter one.
+	_zone(StringName("outside_stairs_%s" % side), ZoneDef.Role.HOME, team, 1, _place(AABB(
+		Vector3(OUTSIDE_STAIR.x, GROUND + 30.0, OUTSIDE_STAIR.y),
+		Vector3(432.0, STOREY, STAIR_W)), turned), true)
+	(_root.get_child(-1) as BlockoutZone).raid_way = true
 
 	for i: int in SPAWNS.size():
 		_marker("spawn_%s_%d" % [team, i],

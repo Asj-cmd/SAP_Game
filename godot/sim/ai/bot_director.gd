@@ -94,6 +94,11 @@ var _yield_ticks: int = 0
 ## PT21-4: ticks a grounded body has hovered over a waypoint far below it
 ## without dropping (see _steer).
 var _hover_ticks: int = 0
+## PT26-3: where a body last lost sight of its whole route, and for how many ticks
+## there (see _is_astray).
+var _astray_at: Vector3 = Vector3.INF
+var _astray_ticks: int = 0
+var _astray_last: int = 0
 ## PT15-8: the match seed (for the emote hash) and the capture an emote was
 ## last considered for, so each bust is decided once.
 var _match_seed: int = 0
@@ -638,7 +643,13 @@ func _plan(
 func _via_point(world: SimWorld, destination: Vector3) -> Vector3:
 	if profile.route_variety <= 0.0 or _task.kind != BotTask.Kind.STEAL or not _has_hops:
 		return destination
-	var target_zone: ZoneDef = world.zones.get(_task.zone_id, null)
+	# In a match cash never carries its room (MovementSystem sets zone_id on actors
+	# only), so this found no zone and no raid ever took another room's way. Turning
+	# that on would replay every match on the house, so without a room on the task
+	# only a level's raid ways are offered; the house has none (PT26-3, REVIEW).
+	var ways_only: bool = _task.zone_id == &""
+	var target_zone: ZoneDef = world.zone_at(destination) if ways_only \
+		else world.zones.get(_task.zone_id, null)
 	if target_zone == null or target_zone.owner_team == &"":
 		return destination
 	var direct: float = nav.distance_by_hops(_hops, nav.stance_near(destination))
@@ -651,16 +662,18 @@ func _via_point(world: SimWorld, destination: Vector3) -> Vector3:
 	for zone_id: StringName in world.zone_ids_in_resolution_order():
 		var zone: ZoneDef = world.zones[zone_id]
 		if zone_id == target_zone.id or zone.owner_team != target_zone.owner_team \
-				or zone.role == ZoneDef.Role.JAIL:
+				or zone.role == ZoneDef.Role.JAIL or (ways_only and not zone.raid_way):
 			continue
 		var spot: Vector3 = nav.zone_point(world, zone, destination)
 		var to_room: float = nav.distance_by_hops(_hops, nav.stance_near(spot))
 		if to_room < 0.0:
 			continue
 		var extra: float = maxf(0.0, to_room + spot.distance_to(destination) - direct)
-		if extra > limit:
+		# A way in the level points out to raiders (ZoneDef.raid_way) is as likely as
+		# the direct one, and may be twice as far round (PT26-3).
+		if extra > (limit * 2.0 if zone.raid_way else limit):
 			continue
-		var weight: float = 1.0 - extra / limit
+		var weight: float = 1.0 if zone.raid_way else 1.0 - extra / limit
 		if weight <= 0.0:
 			continue
 		spots.append(spot)
@@ -893,6 +906,18 @@ func _steer(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[String
 		# step the geometry guarantees. It is a worse line than the route - one
 		# cell at a time, no smoothing - and it only has to last until the body
 		# is somewhere its route works from.
+		#
+		# PT26-3: unless it keeps ending up here. A waypoint counts as reached an
+		# arrival radius early, and beside a wall's end the next one may only be in
+		# reach from the waypoint itself. Measured at the foot of the suburban jail
+		# stairs: the step toward the goal led back UP the flight, the re-route led
+		# down again, and a rescuer paced there for the rest of the round. So a body
+		# astray in one place for a while finishes the leg it cut short.
+		if _is_astray(me, tick) and _leg > 0 and _flat_distance(me.position, _route[_leg - 1]) > ASTRAY_ARRIVE \
+				and nav.surface.is_reachable_between(me.position, _route[_leg - 1]):
+			var back: Vector3 = _route[_leg - 1] - me.position
+			back.y = 0.0
+			return _send_intent(back.normalized(), tick)
 		var detour: int = _stance_step_toward(me, _route[_leg])
 		if detour >= 0:
 			var step: Vector3 = nav.surface.nodes[detour] - me.position
@@ -908,6 +933,28 @@ func _steer(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[String
 		return _stop_if_moving(tick)
 
 	return _send_intent(heading.normalized().rotated(Vector3.UP, _wobble), tick)
+
+## How far a body may wander and still be astray in the same place, and how near
+## the last waypoint it goes back to (PT26-3).
+const ASTRAY_RADIUS: float = 120.0
+const ASTRAY_ARRIVE: float = 2.0
+
+## So many ticks astray in one place, none more than a second after the last, is
+## pacing. Ordinary slips past a corner are over long before, and are left alone:
+## on the house nothing gets here in the gate's matches.
+const ASTRAY_TICKS: int = 60
+const ASTRAY_GAP: int = 30
+
+## Counts a tick with no waypoint in reach; true once it is pacing. Kept across
+## re-routes: the pacing this catches re-routes every time round.
+func _is_astray(me: SimEntity, tick: int) -> bool:
+	if tick - _astray_last > ASTRAY_GAP \
+			or me.position.distance_squared_to(_astray_at) > ASTRAY_RADIUS * ASTRAY_RADIUS:
+		_astray_at = me.position
+		_astray_ticks = 0
+	_astray_last = tick
+	_astray_ticks += 1
+	return _astray_ticks > ASTRAY_TICKS
 
 ## The heading straight at a DEFEND target's lead point, or zero when the route
 ## should steer: the target is further than close_in_radius (flat), on another

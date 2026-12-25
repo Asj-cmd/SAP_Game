@@ -186,13 +186,33 @@ priority = 1
 
 [sub_resource type="Resource" id="Resource_nsyci"]
 script = ExtResource("6_cxn88")
+id = &"outside_stairs_a"
+role = 1
+outdoor = true
+raid_way = true
+owner_team = &"team_a"
+bounds = AABB(464, 330, 2395, 432, 360, 240)
+priority = 1
+
+[sub_resource type="Resource" id="Resource_ol4dk"]
+script = ExtResource("6_cxn88")
+id = &"outside_stairs_b"
+role = 1
+outdoor = true
+raid_way = true
+owner_team = &"team_b"
+bounds = AABB(6384, 330, 1085, 432, 360, 240)
+priority = 1
+
+[sub_resource type="Resource" id="Resource_r4elc"]
+script = ExtResource("6_cxn88")
 id = &"study_a"
 role = 2
 owner_team = &"team_a"
 bounds = AABB(1060, 660, 695, 660, 360, 820)
 priority = 1
 
-[sub_resource type="Resource" id="Resource_ol4dk"]
+[sub_resource type="Resource" id="Resource_7ov0l"]
 script = ExtResource("6_cxn88")
 id = &"study_b"
 role = 2
@@ -200,7 +220,7 @@ owner_team = &"team_b"
 bounds = AABB(5560, 660, 2205, 660, 360, 820)
 priority = 1
 
-[sub_resource type="Resource" id="Resource_r4elc"]
+[sub_resource type="Resource" id="Resource_wqh7j"]
 script = ExtResource("6_cxn88")
 id = &"yard_a"
 role = 1
@@ -208,7 +228,7 @@ outdoor = true
 owner_team = &"team_a"
 bounds = AABB(-320, 300, 0, 3960, 760, 3720)
 
-[sub_resource type="Resource" id="Resource_7ov0l"]
+[sub_resource type="Resource" id="Resource_oltio"]
 script = ExtResource("6_cxn88")
 id = &"yard_b"
 role = 1
@@ -220,7 +240,7 @@ bounds = AABB(3640, 300, 0, 3960, 760, 3720)
 script = ExtResource("3_um52h")
 id = &"suburban"
 display_name = "Suburban"
-zones = Array[ExtResource("6_cxn88")]([SubResource("Resource_w6032"), SubResource("Resource_jhrn2"), SubResource("Resource_s1p8f"), SubResource("Resource_outt2"), SubResource("Resource_i2vfp"), SubResource("Resource_v21q0"), SubResource("Resource_6i3oi"), SubResource("Resource_83aa7"), SubResource("Resource_47umg"), SubResource("Resource_3nyx1"), SubResource("Resource_xjc7g"), SubResource("Resource_dsv35"), SubResource("Resource_2xl7w"), SubResource("Resource_5nwnl"), SubResource("Resource_ubkd8"), SubResource("Resource_xhve0"), SubResource("Resource_3dsg7"), SubResource("Resource_j33kh"), SubResource("Resource_nsyci"), SubResource("Resource_ol4dk"), SubResource("Resource_r4elc"), SubResource("Resource_7ov0l")])
+zones = Array[ExtResource("6_cxn88")]([SubResource("Resource_w6032"), SubResource("Resource_jhrn2"), SubResource("Resource_s1p8f"), SubResource("Resource_outt2"), SubResource("Resource_i2vfp"), SubResource("Resource_v21q0"), SubResource("Resource_6i3oi"), SubResource("Resource_83aa7"), SubResource("Resource_47umg"), SubResource("Resource_3nyx1"), SubResource("Resource_xjc7g"), SubResource("Resource_dsv35"), SubResource("Resource_2xl7w"), SubResource("Resource_5nwnl"), SubResource("Resource_ubkd8"), SubResource("Resource_xhve0"), SubResource("Resource_3dsg7"), SubResource("Resource_j33kh"), SubResource("Resource_nsyci"), SubResource("Resource_ol4dk"), SubResource("Resource_r4elc"), SubResource("Resource_7ov0l"), SubResource("Resource_wqh7j"), SubResource("Resource_oltio")])
 teams = Array[ExtResource("5_win1i")]([SubResource("Resource_g3ckq"), SubResource("Resource_hyq5d")])
 collision = SubResource("Resource_48t1c")
 surface = SubResource("Resource_mich8")

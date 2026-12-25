@@ -15,6 +15,8 @@ extends MeshInstance3D
 @export var role: ZoneDef.Role = ZoneDef.Role.NEUTRAL
 ## Open ground rather than a room. See ZoneDef.outdoor.
 @export var outdoor: bool = false
+## A way in for raiders that is not the shortest. See ZoneDef.raid_way.
+@export var raid_way: bool = false
 ## Empty for neutral ground.
 @export var owner_team: StringName = &""
 ## Resolution order where zones overlap - higher wins.
@@ -33,6 +35,7 @@ func to_zone_def(bounds: AABB) -> ZoneDef:
 	zone.id = zone_id
 	zone.role = role
 	zone.outdoor = outdoor
+	zone.raid_way = raid_way
 	zone.owner_team = owner_team
 	zone.priority = priority
 	zone.bounds = bounds

@@ -73,8 +73,8 @@ static func build(level: MatchLevel) -> MinimapOutline:
 			continue
 		var flat: Rect2 = Rect2(zone.bounds.position.x, zone.bounds.position.z,
 			zone.bounds.size.x, zone.bounds.size.z)
-		if zone.outdoor and zone.bounds.position.y < ground_y - 1.0:
-			continue # an open pit in the yard, not a yard
+		if zone.outdoor and absf(zone.bounds.position.y - ground_y) > 1.0:
+			continue # an open pit in the yard or a platform over it, not a yard
 		if zone.outdoor:
 			outline.yards.append(flat.intersection(outline.lot))
 			continue

@@ -24,6 +24,10 @@ const TELEPORT: float = 80.0
 ## Two ways into a jail from the same zone are apart when no stance of one is this
 ## near a stance of the other.
 const SAME_WAY: float = 60.0
+## Body heights that only a flight outdoors has: above the yard props (120 high on
+## ground 300), below the upper floor (660).
+const OUTDOOR_STAIR_LOW: float = 500.0
+const OUTDOOR_STAIR_HIGH: float = 660.0
 
 var _on_enemy_ground: Dictionary[int, bool] = {}
 var _raid_began: Dictionary[int, int] = {}
@@ -38,6 +42,7 @@ var _still_for: Dictionary[int, int] = {}
 var _stuck: Array[String] = []
 var _zone_of: Dictionary[int, StringName] = {}
 var _was_at: Dictionary[int, Vector3] = {}
+var _on_outdoor_stairs: Dictionary[int, bool] = {}
 var _ways: Dictionary[String, int] = {}
 ## Per jail zone id: one walking-distance table (in hops, to that way in) per way in.
 var _entrances: Dictionary[StringName, Array] = {}
@@ -101,6 +106,12 @@ func _follow(world: SimWorld, body: SimEntity) -> void:
 		_ways[way] = _ways.get(way, 0) + 1
 	_zone_of[body.id] = here
 	_was_at[body.id] = body.position
+	# Half way up between the lawn and the upper floor, under the sky.
+	var on_outdoor_stairs: bool = zone != null and zone.outdoor and body.is_grounded \
+		and body.position.y > OUTDOOR_STAIR_LOW and body.position.y < OUTDOOR_STAIR_HIGH
+	if on_outdoor_stairs and not _on_outdoor_stairs.get(body.id, false):
+		_ways["outdoor stairs"] = _ways.get("outdoor stairs", 0) + 1
+	_on_outdoor_stairs[body.id] = on_outdoor_stairs
 
 	var theirs: bool = zone != null and zone.owner_team != &"" and zone.owner_team != body.team
 	var before: bool = _on_enemy_ground.get(body.id, false)
