@@ -17,8 +17,10 @@ Milestone: a friends playtest. Prefer a working, simple version over a polished 
 - Run the full `node autobuild/verify.mjs` ONCE per task, at the end, just before committing. Never
   at the start of a session. Run `node autobuild/verify.mjs --quick` only if you suspect you broke
   something.
-- No frame captures, contact sheets, sweeps or probes, unless the task is PT24-1, PT24-2, PT24-3, PT24-4 or PT24-5.
-  For those five (PT24-1: one swatch sheet of LOOK.md's palette; PT24-2: a sample board of every library material (each on a sphere and on a 1 m tile, same light, same camera), plus the kitchen and the street; PT24-3: before (taken first, at the start of the task) and after from the same spots: every room in both houses (PT18-8's camera spots), the back garden and the street; PT24-4: before and after of every asset the gate made you change; PT24-5: before (taken first) and after from the same spots: front hall, kitchen, bedroom, study, garden, street, the menu, and the ending's front page; where houses are compared, the same camera spot in both houses (mirrored); Save each task's FINAL pictures (after the last redo) in `autobuild/slice/pt24/<task id>/` (committed) and list every path in `PROGRESS.md`): ONE capture set, at the end, opened with the Read tool and described in
+- No frame captures, contact sheets, sweeps or probes, unless the task is PT26-4.
+  For that one (PT26-4: the grey suburban map: the street, each room, the basement, the back yard; save the
+  FINAL pictures (after the last redo) in `autobuild/slice/pt26/PT26-4/` (committed) and list every path in
+  `PROGRESS.md`): ONE capture set, at the end, opened with the Read tool and described in
   `PROGRESS.md` as what each frame actually showed (not what it should have shown), and up to TWO
   redo rounds of what looks wrong (a task may take several sessions: leave it `[~]` with a note rather
   than tick a picture that still looks wrong). Every other task is verified by tests and numbers only.
@@ -48,7 +50,7 @@ ticked, delete its section from `BRIEF.md` in the same commit. If there is no se
 - `verify.mjs` is the only match gate, and the one check allowed to run longer than 10 minutes. Never
   run any other check longer than 10 minutes.
 - Prefer what a player sees or feels (art, house, verbs, UI) over metrics.
-- For the four look tasks named in the testing diet, judge your own capture set yourself and use
+- For the picture task named in the testing diet, judge your own capture set yourself and use
   the one redo on what looks bad before ticking the task.
 
 5. Before finishing: the full `node autobuild/verify.mjs` must be healthy (this is the one full run,
