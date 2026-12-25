@@ -2452,6 +2452,169 @@ with a note of what is done, rather than ticked early.
   not drop. Pictures: before (taken first) and after from the same spots: front hall, kitchen, bedroom,
   study, garden, street, menu, plus the ending's front page.
 
+## Playtest 26 (user, 2026-12-25): grey suburban map, do these next, in this order
+
+There is no Playtest 25 (the number is skipped). This work lives on the branch `suburban-map` in its own
+folder (`C:\Users\Jampa\cashgrab-suburban`), never on `claude/autobuild-v2` unless the user asks (DECISIONS
+2026-12-25). The user approved an underground basement jail for this map and a second map (DECISIONS
+2026-12-25; the basement was in "Backlog: after the playtest"). Pictures: only PT26-4 takes them (one set);
+PT26-1 to PT26-3 are proved by tests and probe numbers. Nothing is deleted.
+
+Rules for all tasks (the user's words):
+  - The current house (content/levels/house.tres) stays the default map and must not change in layout,
+    looks or play. All existing tests stay green.
+  - The new map is a grey test version: plain boxes, flat colours by room purpose (cash yellow, jail
+    red, halls blue, kitchen teal, garage grey). Only the few plain furniture boxes needed for cover. No
+    models, dressing or texture work.
+  - Tune nothing for the new map without reporting it: speeds, jump, jail time and round time stay the
+    same.
+Plan notes for all four: "must not change" is checked, not assumed: re-running `tools/build_house.gd` must
+leave `godot/content/levels/house.tres` byte-identical, and the full verify's house numbers (render
+counters, bot_match, clip and style audits) stay inside their budgets. Any number the new map needs that
+differs from the house's (a tuning value, a stair size, a margin) goes in PROGRESS.md and DECISIONS.md with
+the reason. The grey map is a test map: it is exempt from LOOK.md and the style gate (PT24-4); run the gate
+on the house only and say so in DECISIONS. Words the player reads go through `Words.say` as the neighbouring
+lines do. Refresh the class list before each commit.
+
+- [ ] **PT26-1 Second map in the game.** Make the level a choice instead of the fixed MatchLevel.LEVEL_PATH:
+  "House" (default) and "Suburban (grey)". Add a Map picker to Play solo and to the host's lobby, beside the
+  bot difficulty. The host's choice reaches every guest before the match loads, and guests see the map name
+  in the lobby.
+  Plan notes: `MatchLevel.LEVEL_PATH` (`godot/game/match/match_level.gd` line 22) is read by
+  `game_main.gd` (about line 404), `menu_flow.gd` (about line 340), several tools and tests. Keep the
+  constant as the house's path (the tests and tools use it) and add one small list of maps in `MatchLevel`
+  (id, the name shown, level path), with House first and the default; the match and the menu backdrop load
+  the chosen one. The suburban entry's file is `res://content/levels/suburban.tres`, which PT26-2 makes:
+  until it exists the picker leaves that entry out, so test the plumbing with the list itself (a choice by
+  id gives its path; an unknown id falls back to House). The lobby: `godot/net/lobby_state.gd` is at wire
+  version 14; add the map as one byte after the bot difficulty (as PT14-8 did, version 15), clamped, House
+  when missing, and a guest that reads it shows the map's name in the lobby (`lobby_panel.gd` builds the
+  difficulty picker about line 217; the map picker goes beside it, host only, a plain label for guests). The
+  guest must load the host's map, not its own default: the match start that guests receive carries it. Play
+  solo gets the same picker beside its difficulty. Remember the last pick the way the difficulty is
+  remembered, if it is. `tools/bot_match.gd` already takes `--level=<path>`. Tests in `godot/tests/`: the
+  lobby round trip with the map byte (and an old version-14 message giving House), the list's default and
+  fallback, and that a host's pick reaches a guest's match start.
+
+- [ ] **PT26-2 Build the suburban level** with its own generator and its own level file; do not edit
+  build_house.gd's output. Allow floors below the ground (basement floor is 360 under the ground). Units are
+  cm. x and z are in the same frame as house.tres; y below is relative to the ground, so add the level's
+  ground height (300 today). House B is this house turned half round about x=3640, z=1860, like today. Keep
+  today's lot, fence, gate and crossings. Walls are 30 thick, centred on the room edges below. Storey 360,
+  ceilings 320, slabs 40.
+  - Rooms as x, z, width, depth (wall centre lines):
+  - Ground (y 0): Garage 1045,540,690,990. Front hall 1735,780,690,750. Kitchen 1735,1530,690,750.
+    Back hall 1045,1530,690,750.
+  - Upstairs (y 360): Study (cash) 1045,780,690,750. Landing 1735,780,690,750. Bedroom (cash)
+    1735,1530,690,750. Back landing 1045,1530,690,750.
+  - Basement (y -360): Jail 1045,1530,1000,750. One room, no other basement rooms.
+  - Doorways 240 wide, 240 high, centred at x,z:
+  - Ground: garage front 1390,540 (480 wide, 260 high, always open). Front door 1950,780. Garage/front
+    hall 1735,1150. Garage/back hall 1480,1530. Front hall/kitchen 1950,1530. Back hall/kitchen 1735,1900.
+    Kitchen side door 2425,1900. Back door 1180,2280.
+  - Upstairs: landing/study 1735,1150. Study/back landing 1480,1530. Landing/bedroom 1950,1530.
+    Bedroom/back landing 1735,1900. Outside stairs door 1180,2280. Study window 1390,780: passable, sill 60
+    above the floor, opening 220 high.
+  - Basement: cellar door 1570,2280.
+  - Stairs: 12 steps of 30 up and 40 along, 240 wide. Footprint x, z range, and the direction they
+    climb:
+  - Front stairs, ground to landing: x 2170-2410, z 915-1395, climbing +z.
+  - Back stairs, ground to back landing: x 1060-1300, z 1665-2145, climbing -z.
+  - Jail stairs, basement to back hall: same footprint and direction, directly under the back stairs,
+    with 300 headroom, walled along their open side.
+  - Outside stairs: x 560-1040, z 2295-2535, climbing +x to a platform x 1040-1320, z 2295-2535 at y
+    360.
+  - Cellar steps, basement to back yard: open pit x 1450-1690, z 2295-2875. Flat at the bottom to z
+    2395, then climbing +z to the ground.
+  - Low rails, 100 high, round the stair holes upstairs.
+  - Garage climb: bin x 892-1012, z 420-540, 120 high. Shed x 867-1017, z 550-790, 240 high. Flat
+    garage roof with its top at y 360, from z 522 to the study wall.
+  - Simple pitched roof, decoration only. Today's balcony and patio are not on this map.
+  Before ticking, prove by a test that a body can walk or climb: front door to each cash room by both
+  inner stairs, the outside stairs, the garage climb into the study, and the jail by both ways, in both
+  houses. If a size above cannot work with the game's own rules, make the smallest change that does and list
+  it in PROGRESS.md.
+  Plan notes: read the room numbers as the room's corner on its low-x and low-z wall centre lines,
+  then its width (x) and depth (z): the garage spans x 1045-1735, z 540-1530, and the doorways sit on those
+  lines (the front door at z 780, the side door at x 2425). That fits inside House A's 2090 square at (350,
+  350) (`tools/build_house.gd`: `HOUSE_A_X`/`HOUSE_A_Z` 350, outer face 2440), so the lot (7280 x 3720, a
+  whole number of 40-unit cells, WORLD_AUTHORING §11), the fence, the gate and the crossings can come from
+  the same code as today. World heights: ground floor at y 300, upstairs 660, basement floor -60. Write the
+  generator as `godot/tools/build_suburban.gd` writing `godot/content/levels/suburban.tres` (the same
+  `LevelDef`: zones, teams, collision, walkable surface, doorways, furniture boxes); reuse build_house.gd's
+  pieces by calling them or by moving shared code into a helper both use, as long as the house's output
+  stays byte-identical. House B stamped by the same turn as the house (`LOT - (A + local) - size`,
+  build_house.gd about line 1366), so both copies sample the grid at the same phase; check with
+  `tools/symmetry_probe.gd` (pointed at the new file) that both houses give the same stance count. Things to
+  check first, because the house never needed them: the ground today is one flat slab at y 300 everywhere
+  (`_ground()`), so the basement and the cellar pit need holes in it; the walkable fill, the zones and the
+  camera must accept floors below the ground and below y 0; the house's indoor flights are solid to the
+  floor below, but the back stairs here have the jail stairs under them, so their underside is open with 300
+  headroom over every jail tread. The stair run: the house uses 48 (`RUN`, build_house.gd line 26) and
+  WORLD_AUTHORING §11 says a tread is standable for `run - 20` and that must be at least one cell (40); at
+  40 that is 20, so the 40 run will probably not be climbable. Try it in the fill first; if it fails, the
+  smallest change that works (for example the house's 48, which makes each flight 576 long instead of 480,
+  still inside its room) goes in PROGRESS.md with the number before and after. The same for any doorway or
+  headroom that the body (radius 20, height 180) cannot pass. The look: plain boxes in flat colours by room
+  purpose (cash rooms yellow, jail red, halls and landings blue, kitchen teal, garage grey; walls, floors
+  and the roof plain), no models and no dressing; the house's builders (`shell_builder.gd`,
+  `exterior_builder.gd`, `furniture_dresser.gd`, `minimap_outline.gd`, `world_backdrop.gd` all know the
+  house) must not dress this map, so the world for this level is drawn by one small plain-box builder. The
+  few cover boxes are furniture boxes in the level file. The pitched roof and the rails are drawn; the rails
+  block, the roof has no collision. The proof: a test in `godot/tests/` that walks the level's own walkable
+  surface (the routes bots and the validator use, with the step, jump and vault the game allows) from each
+  front door to the study and the bedroom by the front stairs and the back stairs, by the outside stairs, by
+  the garage climb through the study window, and into the jail by the jail stairs and by the cellar steps,
+  for House A and House B; and the content validator passes on the new file (escapability: the jail has a
+  way out both ways).
+
+- [ ] **PT26-3 Rules and bots on the new map.** Cash, spawns, home, jail, capture and rescue all work there,
+  1v1 to 4v4. A jailed player is held in the basement and can be rescued by either way in. Bots raid,
+  defend, carry home, jail and rescue using the inner stairs, outside stairs and both jail entrances. Bots
+  do not need to use the garage climb yet. The camera must not go through the ground or get stuck in the
+  basement or on the stairs. Run bot matches on both maps and report in PROGRESS.md: wins per house, how
+  long raids last, how long rescues take, any stuck bots, and how often one guard covers both jail
+  entrances.
+  Plan notes: the rules read the level's zones and teams (`MatchLevel.new(variant, path, team_size)`),
+  so first list what the house hard-codes that this map lacks (safe variants, cash placement per team size,
+  spawns, the jail's door and pen, the home zone) and give the new level file its own; nothing in the
+  house's numbers moves. Jail: held in the basement room, released by a rescuer reaching it by the jail
+  stairs or the cellar door (both in the same test). Bots: the nav graph is built from the walkable surface
+  (`sim/ai/nav_graph.gd`), so the inner stairs, the outside stairs and both jail entrances should appear as
+  routes; if the bot director has house-specific picks (named rooms, a single jail door, the balcony), make
+  them read the level instead, and give the jail guard both entrances to choose from. Leaving the garage
+  climb out of bot routes is allowed. Camera: check the rig against the basement ceiling, the cellar pit and
+  the stair under-sides (the house's camera checks, `--capture-chase`, give the views; add the basement, the
+  jail stairs, the cellar steps and the outside stairs). Bot matches: `tools/bot_match.gd` headless as
+  `autobuild/verify.mjs` runs it (about line 135), with `--team-size=N` and
+  `--level=res://content/levels/suburban.tres`, for 1v1 to 4v4 on the new map and the same seeds on the
+  house, and report the five numbers per size and map in a table in PROGRESS.md; "one guard covers both jail
+  entrances" means one defender is the nearest to both doors at once, counted as a share of the time someone
+  is jailed; add the counters to bot_match if they are missing. Tests in `godot/tests/`: jail and rescue
+  both ways, capture in the basement, and a 1v1 and a 4v4 bot match on the new map that finish without a
+  stuck bot.
+
+- [ ] **PT26-4 Playable build.** Run the full verify on both maps, a host-and-guest network check on the new
+  map, and Low and High frame cost against the current house. Take one set of pictures of the grey map
+  (street, each room, basement, back yard), allow them in autobuild/PROMPT.md, look at them and fix anything
+  broken. Update PLAYTEST.md with how to pick the new map and what to look for.
+  Plan notes: planner: the user allows this task pictures (playtest 26) although the lists in
+  `autobuild/PROMPT.md`, `autobuild/PLANNER_PROMPT.md` (two places) and DECISIONS.md's testing-diet line
+  still name the PT24 tasks; name the views in the brief, and the worker's first step is to switch those
+  lists to PT26-4 only, folder `autobuild/slice/pt26/PT26-4/`. One set: the street, each room in House A
+  (and the same rooms in House B where the two could differ: at least the basement and the cash rooms), the
+  basement with the jail stairs and the cellar door, the back yard with the outside stairs, the cellar pit
+  and the garage climb; retake only a picture whose fix changed what it shows. Verify on both maps:
+  `node autobuild/verify.mjs` as today (the house), and the map-dependent parts again on the new map (a
+  level option for verify or for the steps it runs: bot_match, the content validator, net_smoke, the clip
+  audit); budgets for the new map are new entries, the house's stay as they are. Network: net_smoke or the
+  two-instance case with the host picking "Suburban (grey)", the guest loading it and reaching the match.
+  Frame cost: `render_stats.mjs` with `--args="--quality=low"` and with High, windowed, 3v3, the same
+  settings PT22-9 used, on the house and on the new map, both numbers in PROGRESS.md. PLAYTEST.md: the
+  players' handout `godot/PLAYTEST.md` gets a short section on picking the map in Play solo and in the
+  host's lobby, and what to look for (getting stuck, the stairs, the jail both ways, the garage climb, the
+  camera underground); say that `play-suburban.cmd` in the suburban folder starts this copy of the game.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
@@ -3084,7 +3247,8 @@ deferred.
 
 - Trial of simple hand-drawn faces (our own dot eyes and line mouth) as a switchable setting; it
   would change D2.
-- Underground basement jail (the user's idea from playtest 5; later, not v1).
+- Underground basement jail (the user's idea from playtest 5; later, not v1). Approved by the user 2026-12-25
+  for the grey suburban map only (PT26, branch `suburban-map`); the house keeps its jail as it is.
 - Family-typed end-sequence mottos (players type a motto shown in the end sequence; PT6-11 uses captions from a file instead).
 - The user may supply their own recorded "fahhh" for the jail sound: it replaces
   `godot/content/sfx/jailed.ogg` (PT2-4) and is logged in `ASSETS.md` as the user's own recording.
