@@ -35,6 +35,9 @@ const RELEASE: float = 1.6
 ## be read side by side.
 const ENCOUNTER_BUCKET: float = 400.0
 
+## PT26-3: raids, rescues, stuck bots and jail guards. Printed after everything else.
+const Counters: GDScript = preload("res://tools/match_counters.gd")
+
 var _lone: bool = false
 var _level_path: String = MatchLevel.LEVEL_PATH
 ## `--team-size=N` seats N a side instead of the level's own count; 0 keeps it.
@@ -169,6 +172,7 @@ func _initialize() -> void:
 	print("idle for    (the 8 longest)")
 	for i: int in mini(8, longest.size()):
 		print("              %4d s  %s" % [waits[longest[i]], longest[i]])
+	(first["counters"] as Counters).print_report()
 	quit(0 if first["digest"] == second["digest"] else 1)
 
 ## Finds the first tick two runs disagreed on, and shows what differed.
@@ -326,12 +330,17 @@ func _play(stop_at: int = -1) -> Dictionary:
 	var round_log: Array[String] = []
 	var round_began: int = 0
 
+	var counters: Counters = Counters.new()
+	counters.begin(world)
+
 	world.step([MatchCommand.start()])
 	var ticks: int = 0
 	while world.match_phase != SimWorld.MatchPhase.MATCH_END and ticks < tick_limit:
 		if stop_at >= 0 and ticks >= stop_at:
 			break
-		for event: SimEvent in world.step(crew.drain(world, world.tick)):
+		var events: Array[SimEvent] = world.step(crew.drain(world, world.tick))
+		counters.watch(world, crew, events)
+		for event: SimEvent in events:
 			tally[event.kind] = tally.get(event.kind, 0) + 1
 			var counted: String = _team_counter(event.kind)
 			var doer: SimEntity = world.get_entity(event.actor_id) if counted != "" else null
@@ -478,6 +487,7 @@ func _play(stop_at: int = -1) -> Dictionary:
 				anchor[actor_id] = body.position
 
 	return {
+		"counters": counters,
 		"round_log": round_log,
 		"team_size": world.mode.team_size,
 		"mode": "round %d s, jail %d s +%d s per repeat, target %d of %d, first to %d rounds, limit %d s" % [

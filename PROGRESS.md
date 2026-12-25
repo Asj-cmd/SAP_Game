@@ -1,5 +1,7 @@
 # Progress log
 
+**PT26-3 unfinished (cut off by the usage limit, 2026-12-25; no full verify yet):** done: DEPOSIT now aims at `NavGraph.zone_point`, because on the suburban map the stances nearest both cash room centres are furniture tops and no bot ever banked cash (3v3 0 -> 6 deposits; house 3v3 seed 1 replayed before the counters: still team_b, 43 captures, stall 30); new counters (`godot/tools/match_counters.gd`, printed by `bot_match`) and `node autobuild/map_compare.mjs` (table over sizes, maps and seeds), tried at 1v1 with one seed only. Left: the 32 matches (`--sizes=`/`--maps=` split them) and their table, the tests (seizure on three floors, rescue by both ways in, 1v1 and 4v4 matches with nobody stuck), the camera numbers, the DECISIONS rows (deposit point, counter definitions, and no jail guard post added: no bot role guards the jail, so the brief's item has nothing to change), then verify and the tick.
+
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
 ## 2026-12-25 — PT26-2 Build the suburban level (done)
