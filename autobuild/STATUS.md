@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: session 2 wrapping up: 5-hour usage reached 75% (stop at 75%)
 - Task: PT26-3
 - Model: opus
 - Session: 2
-- Usage: 5-hour 67%, weekly 7%
-- Last commit: PT26-2 Build the suburban level: generator, baked level, plain drawing, route tests in both houses
-- Updated: 2026-12-25T17:08:39.927Z (Fri, Dec 25, 12:08 PM, New York)
+- Usage: 5-hour 75%, weekly 8%
+- Last commit: PT26-3 (part): bots bank cash on a map whose cash room centres are over furniture
+- Updated: 2026-12-25T17:16:23.271Z (Fri, Dec 25, 12:16 PM, New York)
