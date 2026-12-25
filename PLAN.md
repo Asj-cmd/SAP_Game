@@ -2599,7 +2599,7 @@ lines do. Refresh the class list before each commit.
   both ways, capture in the basement, and a 1v1 and a 4v4 bot match on the new map that finish without a
   stuck bot.
 
-- [ ] **PT26-4 Playable build.** Run the full verify on both maps, a host-and-guest network check on the new
+- [x] **PT26-4 Playable build.** Run the full verify on both maps, a host-and-guest network check on the new
   map, and Low and High frame cost against the current house. Take one set of pictures of the grey map
   (street, each room, basement, back yard), allow them in autobuild/PROMPT.md, look at them and fix anything
   broken. Update PLAYTEST.md with how to pick the new map and what to look for.

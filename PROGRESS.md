@@ -2,6 +2,64 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-25 — PT26-4 Playable build of the new map (done)
+- **The suburban map is ready to play.** Start `play-suburban.cmd` and pick **Map > Suburban (grey)** on the Single player card or in the host's lobby. The House is still the default. `godot/PLAYTEST.md` has a short section on picking it and what to look for.
+- **Two wrong colours fixed, both found in the pictures** (`PlainBoxBuilder`, drawing only; the level file is unchanged):
+  - The sill between the garage and the front hall was lawn green. It is now grey like the other sills.
+  - A thin grey line crossed the lawn where the lot meets the land round it. The land is now level with the lawn. My first fix only turned the line dark green, so this took both redo rounds.
+- **Pictures:** 20 in `autobuild/slice/pt26/PT26-4/`, all opened. High quality, free camera unless said. What each showed:
+  - `sub_street.png`: both houses with pitched roofs, B from its back with its outside stairs. The fence is seen end-on, so the gate itself can't be made out here.
+  - `sub_a_front.png`: open garage with the car box, front door, study window above, bin and shed at the side.
+  - `sub_a_garage.png`: grey floor, car box, open front, grey sill to the hall.
+  - `sub_a_fronthall.png`: blue floor, front door, the front stairs from their closed side.
+  - `sub_a_kitchen.png`: teal floor, island, tall fridge box in the corner, side door to the yard.
+  - `sub_a_backhall.png`: blue floor, the back stairs with no gap beside them, the garage through the door.
+  - `sub_a_study.png`: yellow floor, desk, two bundles, the window.
+  - `sub_a_landing.png`: blue floor and the low rail round the stair hole; the hole itself is hidden behind the rail.
+  - `sub_a_bedroom.png`: yellow floor, bed box, two bundles.
+  - `sub_a_backlanding.png`: rails round the stair hole, sun through the outside door, the study beyond.
+  - `sub_a_jail.png`: red floor, the cellar door with the steps behind it, the jail stairs' side wall. Bright enough to read.
+  - `sub_a_jail_stairs.png`: the jail stairs from their foot, walled on both sides, open overhead.
+  - `sub_a_yard_back.png`: outside stairs, platform on its post, both back doors, the cellar pit with the red jail floor inside.
+  - `sub_a_pit.png`: the pit from above, down to the red floor, with no hole in the earth. In full sun the steps blend into one pale slope from this angle.
+  - `sub_a_climb.png`: bin, shed and garage roof stepping up to the study window; one girl of the family at the bottom edge.
+  - `sub_b_jail.png`, `sub_b_study.png`, `sub_b_bedroom.png`: the same rooms in House B, turned, nothing different but the light.
+  - `sub_cam_jail_stairs.png`, `sub_cam_cellar.png` (the player's camera): dad on the steps, whole body in view, nothing seen through the ground.
+- **Both maps checked.** `verify.mjs` has a new `--map=suburban` (only what depends on the map) and `--only=<steps>`. The full verify was run once in parts, every step once: the untimed steps side by side, the timed ones and the network alone. One step needed its rerun (tick budget, below).
+
+  | check | House | Suburban |
+  |---|---|---|
+  | suites, style gate | all 24 at their counts, 0 problems | (the suites cover both maps) |
+  | symmetry | exact, 191 of 191 | exact, 193 of 193 |
+  | bot match 3v3 | team_b, 43 captures, 401 s, stall 30 (as before) | team_a, 34 captures, 299 s, stall 54 (limit 63) |
+  | bot match 1v1 | no winner, 382 s, stall 13 (as before) | team_a, 224 s, stall 16 (limit 19) |
+  | ticks over 33 ms, of 600: 1v1 / 3v3 / 4v4 | 0 / 3 / 6 (4v4 not gated) | 0 / **9, then 1 on the rerun** / 0 |
+  | net_loopback, net_lobby | ok | ok |
+  | net_smoke, plain / 3 % loss | 1435 / 1445 ticks agree | 1215 / 1330 ticks agree |
+  | render counters | inside the limits | not gated |
+
+  - Suburban 3v3 went over the limit of 5 on its first run (9, worst tick 114 ms). The one rerun the brief allows gave 1 (worst 33.6 ms), and the bigger 4v4 had 0, so I read it as load on this laptop. The limit stays 5.
+- **Host and guest on the new map:** only the host is given the map, and both ends report the map they really built. All runs ended on suburban / suburban. `mp_cases --case=opposite_bots --map=suburban` (real lobby, 2v2, 100 ms lag, 2 % loss) played to the results on both ends in 2 raids.
+- **Frame cost: the new map is cheaper than the house everywhere** (GT 730M, windowed, 3v3, 120 frames, medians: frame ms / GPU ms / draws / triangles):
+
+  | view | Low | High |
+  |---|---|---|
+  | House: approach_from_south | 8.2 / 5.0 / 192 / 136k | 11.0 / 8.2 / 354 / 241k |
+  | House: room_a_gf_kitchen | 8.4 / 5.8 / 187 / 114k | 12.8 / 10.3 / 324 / 196k |
+  | House: room_a_up_bedroom | 8.3 / 5.7 / 192 / 117k | 12.2 / 9.7 / 330 / 200k |
+  | House: room_b_gf_kitchen | 8.5 / 5.9 / 186 / 117k | 12.8 / 10.3 / 321 / 201k |
+  | House: ext_street_along | 8.6 / 5.6 / 216 / 156k | 12.0 / 9.1 / 332 / 239k |
+  | Suburban: sub_street | 6.0 / 3.3 / 26 / 35k | 8.3 / 5.6 / 50 / 71k |
+  | Suburban: sub_a_kitchen | 6.4 / 4.2 / 17 / 20k | 9.1 / 6.8 / 29 / 26k |
+  | Suburban: sub_a_bedroom | 6.4 / 3.9 / 19 / 20k | 8.8 / 6.9 / 33 / 26k |
+  | Suburban: sub_a_jail | 6.1 / 3.9 / 4 / 4k | 8.8 / 6.6 / 8 / 8k |
+  | Suburban: sub_a_yard_back | 6.6 / 3.9 / 15 / 20k | 8.8 / 6.3 / 28 / 39k |
+
+  - The house at High now takes about 1 ms more GPU time a view than PT22-9 measured (kitchen 10.3 against 9.3), and four of its five views are over the 9 ms GPU budget, which is not gated. Nothing in this task touches the house's drawing. Not traced.
+- **Not checked:** the Map pickers on screen (not in the picture list), two real people playing on this map, and the map on another computer. The clip audit was not run on it (no models or doors; DECISIONS, REVIEW).
+- **Known and left alone:** 2v2 may drag, a bot can pace on the cellar steps, bots never use the garage climb (all from PT26-3).
+- **PLAN.md has no open task left**: every line is ticked, `[B]` or `[-]`.
+
 ## 2026-12-25 — PT26-3 Rules and bots on the new map (done)
 - **The rules needed no change.** `suburban_level_test` (50 -> 74 checks) seizes a raider on the landing, in the front hall and in the cellar pit of both houses. Each one lands on the basement floor and cannot walk off. A team-mate then walks in by the jail stairs, and by the cellar steps, and frees one each time.
 - **Three bot faults fixed:**
