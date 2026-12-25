@@ -8,8 +8,11 @@ extends SceneTree
 ## bots and the load gate use) with every other way closed off. The WALKED ones
 ## drive one body with move and jump commands through the movement system, which is
 ## the only proof the garage climb has: the surface knows no jumps.
+##
+## PT26-3 adds the jail: a raider seized on any storey is held in the basement, and
+## a team-mate who walks in by either way frees them.
 
-const EXPECTED_CHECKS: int = 50
+const EXPECTED_CHECKS: int = 74
 const PATH: String = "res://content/levels/suburban.tres"
 const LOT: Vector2 = Vector2(7280.0, 3720.0)
 const TICKS_PER_LEG: int = 150
@@ -45,6 +48,7 @@ func _initialize() -> void:
 	_test_loads()
 	_test_surface_routes()
 	_test_walked_routes()
+	_test_jail()
 	if _passed + _failed != EXPECTED_CHECKS:
 		_failed += 1
 		_failures.append("harness: ran %d checks, expected %d - a case was skipped"
@@ -118,14 +122,70 @@ func _test_walked_routes() -> void:
 	_check("walked/the study window is a way in", _level.zones.any(func(zone: ZoneDef) -> bool:
 		return zone.id == &"study_a" and zone.contains_point(Vector3(1390, 680, 800))), true)
 
-func _walk(legs: Array, turned: bool, may_jump: bool) -> String:
+## Seizures on every storey of both houses, by a member of the family that lives
+## there, then a rescue by each way in.
+func _test_jail() -> void:
+	var seizures: Dictionary[String, Vector3] = {
+		# Not in a cash room: that is the safe room until the raider grabs something.
+		"on the landing": Vector3(1850, 680, 1100),
+		"in the front hall": Vector3(1900, 320, 900),
+		"in the cellar pit": Vector3(1570, -40, 2440),
+	}
+	var ways_in: Dictionary[String, Array] = {
+		"jail stairs": [Vector2(1400, 1600), [1180, 1600, GROUND], [1180, 2310, BASEMENT], [1500, 2310, BASEMENT]],
+		"cellar": [Vector2(1570, 3150), [1570, 2200, BASEMENT]],
+	}
+	for turned: bool in [false, true]:
+		var house: String = "B" if turned else "A"
+		var home_team: StringName = &"team_b" if turned else &"team_a"
+		var world: SimWorld = _world()
+		world.add_system(CaptureSystem.new())
+		var owner: SimEntity = null
+		var raiders: Array[SimEntity] = []
+		for id: int in world.actor_ids():
+			var body: SimEntity = world.get_entity(id)
+			if body.team == home_team:
+				owner = body
+			else:
+				raiders.append(body)
+		var held: Array[SimEntity] = []
+		for where: String in seizures:
+			var raider: SimEntity = raiders[held.size()]
+			raider.position = _at(seizures[where], turned)
+			owner.position = raider.position + Vector3(50.0, 0.0, 0.0)
+			world.step([CaptureCommand.capture(owner.id, raider.id, world.tick)])
+			held.append(raider)
+			var cell: ZoneDef = world.zone_at(raider.position)
+			_check("jail/house %s: seized %s, held on the basement floor" % [house, where],
+				[raider.is_captured, cell.role, cell.owner_team, raider.position.y - world.tuning.actor_radius],
+				[true, ZoneDef.Role.JAIL, home_team, BASEMENT])
+			var kept_at: Vector3 = raider.position
+			for tick: int in 30:
+				world.step([MoveCommand.move(raider.id, Vector3(1.0, 0.0, 0.0), world.tick)])
+			_check("jail/house %s: seized %s, cannot walk off" % [house, where], raider.position, kept_at)
+		var next: int = 0
+		var rescuer: SimEntity = raiders[3]
+		for way: String in ways_in:
+			var prisoner: SimEntity = held[next]
+			next += 1
+			var cell_a: Vector3 = _at(prisoner.position, turned)
+			var legs: Array = ways_in[way].duplicate()
+			legs.append([cell_a.x, cell_a.z + 60.0, BASEMENT])
+			_check("rescue/house %s: a team-mate walks in by the %s" % [house, way],
+				_walk(legs, turned, false, world, rescuer), "arrived")
+			_check("rescue/house %s: still held until then (%s)" % [house, way], prisoner.is_captured, true)
+			world.step([CaptureCommand.release(rescuer.id, prisoner.id, world.tick)])
+			_check("rescue/house %s: and freed (%s)" % [house, way], prisoner.is_captured, false)
+
+## Drives one body along `legs`: the lone body of `_rig`, or `who` in `where`.
+func _walk(legs: Array, turned: bool, may_jump: bool, where: SimWorld = null, who: SimEntity = null) -> String:
 	if _rig == null:
 		_rig = _world()
 		for id: int in _rig.actor_ids().slice(1):
 			_rig.remove_entity(id)
-	var world: SimWorld = _rig
+	var world: SimWorld = where if where != null else _rig
 	var start: Vector3 = legs[0] if legs[0] is Vector3 else Vector3(legs[0].x, GROUND + 20.0, legs[0].y)
-	var body: SimEntity = world.get_entity(world.actor_ids()[0])
+	var body: SimEntity = who if who != null else world.get_entity(world.actor_ids()[0])
 	body.position = _at(start, turned)
 	body.velocity = Vector3.ZERO
 	body.move_intent = Vector3.ZERO
