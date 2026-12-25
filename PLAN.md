@@ -2573,7 +2573,7 @@ lines do. Refresh the class list before each commit.
   jail stairs and by the cellar steps, for House A and House B; and the content validator passes on the new
   file (escapability: the jail has a way out both ways).
 
-- [ ] **PT26-3 Rules and bots on the new map.** Cash, spawns, home, jail, capture and rescue all work there,
+- [x] **PT26-3 Rules and bots on the new map.** Cash, spawns, home, jail, capture and rescue all work there,
   1v1 to 4v4. A jailed player is held in the basement and can be rescued by either way in. Bots raid,
   defend, carry home, jail and rescue using the inner stairs, outside stairs and both jail entrances. Bots
   do not need to use the garage climb yet. The camera must not go through the ground or get stuck in the

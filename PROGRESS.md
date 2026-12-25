@@ -1,8 +1,39 @@
 # Progress log
 
-**PT26-3 unfinished (cut off by the usage limit, 2026-12-25; no full verify yet):** done: DEPOSIT now aims at `NavGraph.zone_point`, because on the suburban map the stances nearest both cash room centres are furniture tops and no bot ever banked cash (3v3 0 -> 6 deposits; house 3v3 seed 1 replayed before the counters: still team_b, 43 captures, stall 30); new counters (`godot/tools/match_counters.gd`, printed by `bot_match`) and `node autobuild/map_compare.mjs` (table over sizes, maps and seeds), tried at 1v1 with one seed only. Left: the 32 matches (`--sizes=`/`--maps=` split them) and their table, the tests (seizure on three floors, rescue by both ways in, 1v1 and 4v4 matches with nobody stuck), the camera numbers, the DECISIONS rows (deposit point, counter definitions, and no jail guard post added: no bot role guards the jail, so the brief's item has nothing to change), then verify and the tick.
-
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
+
+## 2026-12-25 — PT26-3 Rules and bots on the new map (done)
+- **The rules needed no change.** `suburban_level_test` (50 -> 74 checks) seizes a raider on the landing, in the front hall and in the cellar pit of both houses. Each one lands on the basement floor and cannot walk off. A team-mate then walks in by the jail stairs, and by the cellar steps, and frees one each time.
+- **Three bot faults fixed:**
+  - No bot ever banked cash: the point they carried it to was on top of a desk or bed.
+  - No bot ever used the outside stairs, which are never the shortest way. The level now marks them as a way in for raiders (`ZoneDef.raid_way`), and they were climbed or descended 107 times in the 16 matches.
+  - A rescuer paced up and down the foot of the jail stairs for over 10 s. It now finishes the step it cut short.
+- **Matches:** 4 seeds per size and map, one match per seed (32 in all, `node autobuild/map_compare.mjs`). Easy to be fooled by: 4 matches say little about who is favoured. "Raid" and the rest are defined in DECISIONS PT26-3.
+
+  | size | map | matches won A / B / none | rounds A / B / drawn | mean raid s | raids ending in a seizure | mean rescue s | freed / served in full | stuck bots | one guard nearest to both ways in |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 1v1 | Suburban | 2 / 2 / 0 | 5 / 4 / 1 | 9.9 | 26% | - | 0 / 26 | 0 | 100% |
+  | 1v1 | House | 1 / 0 / 3 | 4 / 3 / 3 | 8.6 | 46% | - | 0 / 35 | 0 | 100% |
+  | 2v2 | Suburban | 0 / 1 / 3 | 4 / 4 / 3 | 15.6 | 60% | 14.4 | 97 / 37 | 1 | 92% |
+  | 2v2 | House | 0 / 4 / 0 | 1 / 8 / 0 | 10.1 | 43% | 14.5 | 45 / 22 | 0 | 86% |
+  | 3v3 | Suburban | 3 / 1 / 0 | 6 / 4 / 0 | 11.4 | 61% | 10.7 | 152 / 21 | 0 | 85% |
+  | 3v3 | House | 3 / 1 / 0 | 6 / 3 / 0 | 10.5 | 58% | 14.8 | 75 / 20 | 0 | 76% |
+  | 4v4 | Suburban | 3 / 1 / 0 | 7 / 4 / 0 | 9.1 | 63% | 8.7 | 189 / 20 | 0 | 74% |
+  | 4v4 | House | 3 / 1 / 0 | 6 / 5 / 0 | 9.3 | 55% | 11.3 | 106 / 21 | 1 | 77% |
+
+- **What stands out:**
+  - 2v2 is slow on the new map: all four matches ran the full 562 s and three had no winner.
+  - About twice as many prisoners are freed there as on the house from 2v2 up, and at 3v3 and 4v4 sooner.
+  - One defender is nearest to both jail entrances about three quarters of the time or more, on both maps: the two ways in are close together. In 1v1 there is only one defender, so 100% says nothing.
+  - Both jail entrances are used: 707 crossings by the stairs, 585 by the cellar.
+  - Bots spend about three times as long pushing and getting nowhere as on the house (896 s against 324 s over 16 matches).
+- **Known, not fixed: a bot can still pace on the cellar steps** (2v2 seed 2: the one stuck bot above). At the top step it counts the waypoint as reached early, the pit's edge hides the next one, and the recovery step leads back down. Two wider fixes were tried. Both changed the house's matches and gave new jams on the back stairs at 4v4, so both were taken out.
+- **Camera, by numbers** (`node autobuild/run_tool.mjs camera_probe`): the real chase rig on every 7th standing place, 8 directions by 5 tilts, 121,680 views. None is under the level. None is inside a wall in the jail, the pit, or on any stairs. The only 20 inside a blocker are standing on top of the kitchen fridge; the house has 132 like that in 79,600. The camera is squeezed right up to the body in 14% of jail views (the house's jail: 14%) and 23% on the jail stairs. Not looked at on screen: PT26-4 takes the pictures.
+- **The house plays as before:** the gate's two matches came out the same, and `house.tres` is untouched.
+- **Found on the way, for the user to decide:** the bots' "sometimes raid by way of another room" (PT14-8) has never worked in a real match, on any map. Fixing it would change every bot match on the house, so it is only logged (DECISIONS PT26-3, REVIEW).
+- **Also seen:** on the new map the bots' yard patrol post is an upstairs doorway (the yard's box wraps the house, and its middle is in there).
+- **Full verify, one run:** healthy. House 3v3 team_b, 43 captures, 401 s, stall 30; 1v1 382 s, stall 13. 3v3 tick budget 1 of 600 over (4v4 6, not gated). Network, render counters and style gate all ok.
+- **Left for PT26-4:** the pictures, host and guest playing on this map, frame cost.
 
 ## 2026-12-25 — PT26-2 Build the suburban level (done)
 - **The level exists:** `godot/tools/build_suburban.gd` writes `game/blockout/suburban.tscn`, and the baker makes `content/levels/suburban.tres` (22 zones, 317 blockers, 21292 walkable stances). `node autobuild/build_levels.mjs [house] [suburban]` rebuilds and bakes. Now that the file exists, the Map pickers show in the game.
