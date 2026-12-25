@@ -2496,7 +2496,7 @@ lines do. Refresh the class list before each commit.
   lobby round trip with the map byte (and an old version-14 message giving House), the list's default and
   fallback, and that a host's pick reaches a guest's match start.
 
-- [~] **PT26-2 Build the suburban level** with its own generator and its own level file; do not edit
+- [x] **PT26-2 Build the suburban level** with its own generator and its own level file; do not edit
   build_house.gd's output. Allow floors below the ground (basement floor is 360 under the ground). Units are
   cm. x and z are in the same frame as house.tres; y below is relative to the ground, so add the level's
   ground height (300 today). House B is this house turned half round about x=3640, z=1860, like today. Keep

@@ -2,6 +2,22 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-25 — PT26-2 Build the suburban level (done)
+- **The level exists:** `godot/tools/build_suburban.gd` writes `game/blockout/suburban.tscn`, and the baker makes `content/levels/suburban.tres` (22 zones, 317 blockers, 21292 walkable stances). `node autobuild/build_levels.mjs [house] [suburban]` rebuilds and bakes. Now that the file exists, the Map pickers show in the game.
+- **Built to PLAN's numbers:** garage, front hall, kitchen and back hall; study, two landings and bedroom; one basement jail at y -60 with the jail stairs and an open cellar pit; the outside stairs; the garage climb. The lot, fence, gate and crossings are the house's.
+- **One size differs from PLAN:** the wall beside the jail stairs is 20 thick (was 30), and its top follows the back stairs' treads. As first built, its lower top was a second, hidden flight beside the back stairs; the route test found it.
+- **Cover (my choice):** a car-sized box in the garage, an island and a fridge in the kitchen, a desk in the study, a bed in the bedroom, and the bin and shed of the climb.
+- **Drawn plain:** `PlainBoxBuilder` (flat boxes, room colours, pitched roof), chosen by `LevelDef.plain`. The minimap now takes the ground floor from the yard, so the basement does not push the ground floor "upstairs".
+- **Proof (`suburban_level_test`, 50 checks, both houses):**
+  - On the baked surface, with every other way closed: front door to study and to bedroom by the front, back and outside stairs, and in and out of the jail by both ways.
+  - A driven body walks the front, back and jail stairs and the cellar steps both ways and the outside stairs up, without a jump, and gets into the study by the garage climb.
+  - The level passes the content gate, and `symmetry_probe --level=` says exact.
+- **The house is unchanged:** rebuilding it gave the same `house.tres`, line for line.
+- **In the real game (headless, 900 frames each):** a 3v3 match and the menu start on the new map with no script errors. One 1v1 `bot_match --once` ran through; the bots went out to steal and patrolled, with 10 s of stalls in all.
+- **Full verify, one run:** healthy. House bot match unchanged (3v3 team_b, 43 captures, 401 s, stall 30), 3v3 tick budget 2 of 600 over, render counters inside their limits.
+- **Not checked:** nobody has looked at the map yet (PT26-4 takes the pictures), and host and guest have not played on it over the network.
+- **Left for PT26-3:** the 1v1 bots stand idle for up to 55 s at a time on patrol, including in the cellar pit.
+
 ## 2026-12-25 — PT26-1 Second map in the game (done)
 - **The map is a choice.** `MatchLevel.MAPS` lists House (first, the default) and Suburban (grey). `LEVEL_PATH` still names the house, so the tools and tests that read it are untouched. An unknown id or index, or a map whose file is missing, plays House.
 - **Where it is picked:** a Map row under Team size on the Single player card, and a Map picker beside the bot difficulty in the host's lobby. Guests see the map's name there. All three stay hidden until `suburban.tres` exists (PT26-2), so today's screens look the same. The pick is saved as `[match] map`. `--map=house|suburban` wins over it, and Practice always plays House.
