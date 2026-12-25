@@ -378,8 +378,12 @@ func _candidates(world: SimWorld, me: SimEntity) -> Array[BotTask]:
 		for zone_id: StringName in world.zone_ids_in_resolution_order():
 			var zone: ZoneDef = world.zones[zone_id]
 			if zone.role == ZoneDef.Role.CASH_ROOM and zone.is_owned_by(me.team):
+				# A point that can be walked to (NavGraph.zone_point), which is the
+				# room's centre unless the stance nearest that is a furniture top. On
+				# the suburban map it is (a desk, a bed): no route led to either cash
+				# room, so a carrier never took its cash home (PT26-3).
 				tasks.append(BotTask.make(
-					BotTask.Kind.DEPOSIT, me.carrying_id, zone.bounds.get_center(), zone.id
+					BotTask.Kind.DEPOSIT, me.carrying_id, nav.zone_point(world, zone, me.position), zone.id
 				))
 	else:
 		for entity_id: int in world.sorted_entity_ids():
