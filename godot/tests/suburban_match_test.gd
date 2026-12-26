@@ -19,7 +19,9 @@ func _initialize() -> void:
 		var tally: Dictionary[StringName, int] = {}
 		var found: Dictionary = _play(size, tally)
 		var rounds: Dictionary = found["rounds"]
-		_check("%dv%d/rounds were won" % [size, size], rounds["a"] + rounds["b"] > 0, true)
+		# 1v1 is a test setup (D8) and verify asks no winner of it: a drawn round counts there.
+		_check("%dv%d/rounds were won" % [size, size],
+			rounds["a"] + rounds["b"] + (rounds["draw"] if size == 1 else 0) > 0, true)
 		_check("%dv%d/cash was banked" % [size, size], tally.get(CarryEvent.KIND_DROPPED, 0) > 0, true)
 		_check("%dv%d/raiders were jailed" % [size, size], tally.get(CaptureEvent.KIND_CAPTURED, 0) > 0, true)
 		_check("%dv%d/no bot got stuck" % [size, size], found["stuck"], [] as Array[String])

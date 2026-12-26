@@ -2,6 +2,26 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-26 — PT28-1 Change the rooms and entrances (done)
+- **The suburban houses have their final rooms, doors and covered cellar steps.** Both houses, House B still the half-turned copy. No pictures were taken (PT28-3 does that), so nobody has looked at the colours or panes yet.
+- **Sizes that differ from the PLAN: one.** The garage roof starts at x 1030, not 1018. At 1018 it hung 12 past the garage wall, and a body jumping up from the shed hit its underside.
+- **"Check these first":**
+  - *Sofa:* fits against the garage wall at full length (200), 70 deep, at z 828-1028.
+  - *Washers:* two fit, 70 x 70 each, between the kitchen door and the foot of the back stairs.
+  - *TV box:* 50 deep against the stair box, 10 clear of the wide door's 200.
+  - *Cellar cover:* the edge stays at x 1740, with 230 of headroom over the step under it. The camera there is for PT28-3.
+  - *Kitchen back door:* 40 past the pit's end, on solid lawn. A body walks from it onto the cover, along it and back without dropping.
+  - *Old pit:* lawn again.
+  - *Garage roof:* meets the study wall with no slit, and the climb works in both houses.
+- **New generator checks:** 14 openings, all with free floor on both sides; no nooks. Planted faults (a dead-end strip 60 wide, a blocked back door) were refused.
+- **Spaces left as they were**, wider than the nook limit or open at both ends:
+  - 130 deep between the front stairs' hole and the playroom's front wall, and the same behind the back stairs' hole in the kids' room.
+  - 40 between the bedroom bed and the outer wall, open at both ends.
+- **Tests:** `suburban_level_test` 93 checks (was 83). Routes replaced, and new cases for no doorway facing the fence, the kitchen back door to the jail, and the cover. Nobody in the jail can see into the garage or laundry.
+- **`suburban_match_test`:** its 1v1 seed now draws both rounds, so a drawn round counts there. Three other 1v1 seeds were all decided, and no bot got stuck in any.
+- **Verify:** healthy, run in parts. `suburban_match_test` timed out (180 s) beside two other jobs and passed alone in 124 s, 9 of 9. House bot matches as before (3v3 401 s with 30 s of stalls, 1v1 382 s with 13); ticks over budget 3 at 1v1, 1 at 3v3, 4 at 4v4 (limit 5). Also run on suburban: symmetry and bot matches, healthy (stalls 29 s at 3v3, 19 s at 1v1, which is exactly its limit). Suburban ticks and network were not run; they are in PT28-3.
+- **Left:** starts on the lawn (PT28-2); bots, camera, pictures and PLAYTEST.md (PT28-3).
+
 ## 2026-12-25 — PT27-2 Bots, camera and pictures (done)
 - **Bots get round the new suburban layout, and none got stuck** in 12 matches at 2v2, 3v3 and 4v4. The house plays exactly as before.
 - **Three jams fixed:**

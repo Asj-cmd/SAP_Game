@@ -2760,7 +2760,7 @@ start at the far end of the house, looking somewhere else. There is no real livi
 are identical splits. The user likes the basement and the rest. All the Playtest 26 rules still apply: House
 stays the default and unchanged, the map stays plain and grey, and nothing is tuned without reporting it.
 
-- [ ] **PT28-1 Change the rooms and entrances.** The houses stay turned as they are now: fronts to the
+- [x] **PT28-1 Change the rooms and entrances.** The houses stay turned as they are now: fronts to the
   streets, House B an exact half-turned copy, not a mirror. Same frame and units as PT27-1. Anything not
   listed stays as PT27 built it, including both inner stairs, the basement stairs, the floor holes and the
   jail room.
