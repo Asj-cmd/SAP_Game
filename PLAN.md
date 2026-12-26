@@ -17,6 +17,13 @@ roughly 60% of your turn budget.
   look at the frame, conventions), `godot/DESIGN_DIRECTION.md` (settled design — do not reopen
   without new evidence).
 
+## Playtest 29 (user, 2026-12-26): the suburban map gets its look, one room at a time
+
+The user picked look 2, "Classic American suburb". Rooms are made outside the loop. Do not start another room,
+the outside or the ceiling height until the user has played the living room.
+
+- [x] **PT29-1 The finished living room** in both houses, the other rooms still grey (see PROGRESS.md).
+
 ## Playtest 23 (user, 2026-12-22): do this before any other open task
 
 Multiplayer without Tailscale (testing until Steam). No pictures: tests, the two-window join and the text of

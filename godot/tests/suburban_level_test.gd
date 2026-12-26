@@ -14,7 +14,7 @@ extends SceneTree
 ## the study window is the only way upstairs from outside, and nobody standing in
 ## the jail can see a body in the garage or the laundry.
 
-const EXPECTED_CHECKS: int = 128
+const EXPECTED_CHECKS: int = 130
 const PATH: String = "res://content/levels/suburban.tres"
 const LOT: Vector2 = Vector2(7280.0, 3720.0)
 const TICKS_PER_LEG: int = 150
@@ -63,6 +63,7 @@ func _initialize() -> void:
 	print("=== Suburban level ===")
 	_level = MatchLevel.new(MatchLevel.SafeVariant.B, PATH, 4)
 	_test_loads()
+	_test_finished_room()
 	_test_starts()
 	_test_end_scenes()
 	_test_surface_routes()
@@ -83,6 +84,20 @@ func _test_loads() -> void:
 	var world: SimWorld = _world()
 	_check("load/passes the content gate", world.has_valid_content(), true)
 	_check("load/is map 1, drawn plain", [_level.map_index, _level.level.plain], [1, true])
+
+## PT29-1: both living rooms are drawn finished, inside their own walls, and stand
+## where the solid pieces they replace are.
+func _test_finished_room() -> void:
+	var rooms: Array[ZoneDef] = RoomArt.zones(_level)
+	_check("room/the finished ones", rooms.map(func(zone: ZoneDef) -> StringName: return zone.id),
+		[&"living_room_a", &"living_room_b"])
+	var parts: Array[MeshInstance3D] = RoomArt.build(_level)
+	var fits: Array[bool] = []
+	for i: int in parts.size():
+		# Its openings' white boards reach through the walls, 30 thick.
+		fits.append(rooms[i].bounds.grow(31.0).encloses(parts[i].transform * parts[i].mesh.get_aabb()))
+		parts[i].free()
+	_check("room/each inside its own walls", fits, [true, true])
 
 ## PT28-2: at every team size each family stands on its own lawn in a row centred on
 ## the main gate, turned to the other house, and the chase camera behind each body

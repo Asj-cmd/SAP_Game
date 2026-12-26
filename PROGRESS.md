@@ -2,6 +2,11 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-26 — PT29-1 The suburban living room is finished (made outside the loop)
+- Both houses' living rooms are drawn in the user's look 2; every other room is still grey. 29,111 triangles in 14 pieces a room, one 1024 px light image shared by both, about 870 KB of mesh.
+- To change it: edit `tools/rooms/living_room.py`, run it, `finish.py`, a Godot import, then `pack_room.gd` (each file's header has the command). A full bake takes about 8 minutes on two cores.
+- Left for the user: the ceiling height, and the speed on the laptop.
+
 ## 2026-12-26 — PT28-3 Bots, camera and pictures (done)
 - **The new suburban layout plays through on bots, and nobody got stuck** in 12 matches at 2v2, 3v3 and 4v4. Bots do lose more time than on PT27-2's layout: stalls about doubled (table below).
 - **Fixed:**

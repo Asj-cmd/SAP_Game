@@ -57,6 +57,13 @@ const COVER_EDGE: float = 1740.0
 ## A back-stair tread is a floating box this thick, leaving 330 over the basement stairs.
 const TREAD_THICK: float = 60.0
 const LOW_RAIL: float = 100.0
+## The front stairs' banister (PT29-1): on the steps' open edge, this wide, this high
+## over each step, so a hop clears it from the stairs but not from the floor.
+const BANISTER: float = 10.0
+const BANISTER_HIGH: float = 92.0
+## Kept out of the 200 clear in front of the 400-wide opening, at each side: what is
+## left (310) is still wider than any door.
+const WIDE_TRIM: float = 45.0
 ## The rails stop this short of the top step's far edge.
 const RAIL_STOP: float = 96.0
 ## Kept free of furniture in front of every door and at each end of every stair.
@@ -302,6 +309,13 @@ func _draw_front_stairs() -> void:
 		_column(Rect2(long_x, long_z + RUN * float(i), LONG_W, RUN), GROUND,
 			GROUND + PLATFORM + STEP * float(i + 1))
 	_column(Rect2(long_x, FRONT_STAIR.end.y, LONG_W, Z1 - HALF - FRONT_STAIR.end.y), GROUND, GROUND + CEILING)
+	# The banister. Its line is one no bot walks (20 mod 40, a body 20 wide each side).
+	for i: int in LOW_STEPS:
+		var step_top: float = GROUND + STEP * float(i + 1)
+		_column(Rect2(low.x + RUN * float(i), long_z - BANISTER, RUN, BANISTER), step_top, step_top + BANISTER_HIGH)
+	for i: int in HIGH_STEPS - 1:
+		var step_top: float = GROUND + PLATFORM + STEP * float(i + 1)
+		_column(Rect2(long_x, long_z + RUN * float(i), BANISTER, RUN), step_top, minf(step_top + BANISTER_HIGH, UPPER))
 
 ## The front stairs turned half round, but the long flight is floating treads over
 ## the basement stairs. Its first steps and platform are solid: a slot under them
@@ -348,9 +362,14 @@ func _draw_cover() -> void:
 	_cover(Rect2(1260.0, 660.0, 180.0, 420.0), GROUND, TOP) # garage: the car
 	# Bots walk on lines at 20 mod 40 with a radius of 20, so a face on a multiple of
 	# 40 just touches them (the PT27-2 island jam); faces avoid that where they can.
-	_cover(Rect2(1670.0, 828.0, 70.0, 200.0), GROUND, TOP) # living room: the sofa
-	_cover(Rect2(2010.0, 1050.0, 60.0, 100.0), GROUND, TOP) # the low table
-	_cover(Rect2(2140.0, 1315.0, 50.0, 200.0), GROUND, TOP) # the TV, against the stair box
+	# The living room (PT29-1), the finished one: these are the sizes of the pieces
+	# tools/rooms/living_room.py draws, so move both together.
+	_cover(Rect2(1670.0, 1284.0, 30.0, 231.0), GROUND, 96.0) # the sofa's back
+	_cover(Rect2(1700.0, 1284.0, 72.0, 231.0), GROUND, 56.0) # its seat
+	_cover(Rect2(1815.0, 1335.0, 90.0, 125.0), GROUND, STEP) # the coffee table: a step, never in the way
+	_cover(Rect2(2132.0, 1338.0, 58.0, 177.0), GROUND, TOP) # the chest under the TV, a plant beside it
+	_cover(Rect2(2066.0, 1052.0, 124.0, 116.0), GROUND, 78.0) # the armchair
+	_cover(Rect2(2132.0, 1168.0, 58.0, 68.0), GROUND, TOP) # the lamp table
 	_cover(Rect2(1570.0, 2025.0, 70.0, 70.0), GROUND, TOP) # laundry: two washers
 	_cover(Rect2(1570.0, 2095.0, 70.0, 70.0), GROUND, TOP)
 	_cover(Rect2(1990.0, 1860.0, 160.0, 80.0), GROUND, TOP) # kitchen: the island
@@ -365,6 +384,20 @@ func _cover(at: Rect2, base: float, height: float) -> void:
 	_furniture.append(AABB(Vector3(at.position.x, base, at.position.y), Vector3(at.size.x, height, at.size.y)))
 
 # ---- checks ----
+
+## LevelDef's own rule is about doors. The 400-wide opening has none and is wider than
+## any; `_ways_clear` keeps its middle 310 clear for 200, further than this rule asks.
+func _doorways_clear() -> bool:
+	var all: Array[AABB] = _doorways.duplicate()
+	var kinds: Array[StringName] = _doorway_kinds.duplicate()
+	for i: int in range(all.size() - 1, -1, -1):
+		if maxf(all[i].size.x, all[i].size.z) > DOOR + 1.0:
+			_doorways.remove_at(i)
+			_doorway_kinds.remove_at(i)
+	var clear: bool = super._doorways_clear()
+	_doorways = all
+	_doorway_kinds = kinds
+	return clear
 
 ## PLAN: 200 clear in front of every door and at the foot and top of every stair.
 ## (LevelDef's own rule, checked by `_doorways_clear`, asks 125 and only of doors.)
@@ -391,9 +424,14 @@ func _ways_clear() -> bool:
 			var thin: int = 0 if area.size.x < area.size.z else 2
 			area.position[thin] -= STAND_CLEAR
 			area.size[thin] += STAND_CLEAR * 2.0
+			if area.size[2 - thin] > DOOR + 1.0:
+				area.position[2 - thin] += WIDE_TRIM
+				area.size[2 - thin] -= WIDE_TRIM * 2.0
 			clear.append(area)
 	var clashes: int = 0
 	for box: AABB in _furniture:
+		if box.size.y <= STEP: # walked over like a stair
+			continue
 		for area: AABB in clear:
 			if _shared(box, area):
 				clashes += 1

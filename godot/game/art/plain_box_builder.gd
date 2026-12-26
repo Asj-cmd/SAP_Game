@@ -4,7 +4,8 @@ extends RefCounted
 ## blocker as a flat box, each room's floor in its purpose's colour, a plain
 ## pitched roof on each house, and the land round the lot. No models, textures,
 ## doors or lamps; LOOK.md and the style gate do not apply to it. Presentation
-## only: nothing here is collision and no rule reads it.
+## only: nothing here is collision and no rule reads it. PT29-1: a room that is
+## finished (RoomArt) draws its own floor, stairs and furniture, so they are left out.
 
 const WALLS: Color = Color(0.80, 0.80, 0.78)
 const COVER: Color = Color(0.62, 0.60, 0.57)
@@ -36,16 +37,19 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 	for box: AABB in level.level.furniture:
 		cover[box] = true
 
+	var finished: Array[ZoneDef] = RoomArt.zones(level)
 	var solids: SurfaceTool = _tool()
 	var lawn: SurfaceTool = _tool()
 	for box: AABB in blockers:
+		if RoomArt.draws(finished, box):
+			continue
 		if is_earth(box, level.collision.bounds, ground_y):
 			_box(lawn, box, WALLS, LAWN)
 		else:
 			_box(solids, box, COVER if cover.has(box) else WALLS, COVER if cover.has(box) else WALLS)
 	for zone: ZoneDef in level.zones:
 		var colour: Color = ROOMS.get(String(zone.id).left(-2), Color.TRANSPARENT)
-		if colour.a > 0.0:
+		if colour.a > 0.0 and not finished.has(zone):
 			for patch: Rect2 in floor_patches(zone, blockers):
 				_flat(solids, patch, zone.bounds.position.y + PAINT, colour)
 	# A doorway stands on the lot's earth where there is no basement: its sill is
@@ -56,9 +60,10 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 				ground_y + PAINT, WALLS)
 	for house: AABB in _houses(level):
 		_pitched_roof(solids, house)
-	for pane: AABB in window_panes(level):
+	for pane: AABB in window_panes(level) + RoomArt.panes(level):
 		_box(solids, pane, PANE, PANE)
 	parts.append(_instance(solids))
+	parts.append_array(RoomArt.build(level))
 
 	# The land round the lot, open over the lot itself: one sheet would cover the
 	# cellar pit and the jail stairs. Level with the lawn: any step shows as a line.
