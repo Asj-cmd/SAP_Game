@@ -14,8 +14,8 @@ const ROOF: Color = Color(0.52, 0.44, 0.40)
 const ROOMS: Dictionary[String, Color] = {
 	"study": Color(0.92, 0.78, 0.28), "bedroom": Color(0.92, 0.78, 0.28),
 	"jail": Color(0.78, 0.30, 0.27), "cellar": Color(0.78, 0.30, 0.27),
-	"front_hall": Color(0.42, 0.58, 0.80), "back_hall": Color(0.42, 0.58, 0.80),
-	"landing_a": Color(0.42, 0.58, 0.80), "landing_b": Color(0.42, 0.58, 0.80),
+	"living_room": Color(0.42, 0.58, 0.80), "laundry": Color(0.42, 0.58, 0.80),
+	"playroom": Color(0.42, 0.58, 0.80), "kids_room": Color(0.42, 0.58, 0.80),
 	"kitchen": Color(0.30, 0.66, 0.64), "garage": Color(0.55, 0.56, 0.58),
 }
 ## The painted floor lies this far over the slab it is on.
