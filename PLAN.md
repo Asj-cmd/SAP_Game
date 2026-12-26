@@ -2620,6 +2620,134 @@ lines do. Refresh the class list before each commit.
   host's lobby, and what to look for (getting stuck, the stairs, the jail both ways, the garage climb, the
   camera underground); say that `play-suburban.cmd` in the suburban folder starts this copy of the game.
 
+## Playtest 27 (user, 2026-12-25): suburban map, simpler stairs, do these next, in this order
+
+Branch `suburban-map` only, in `C:\Users\Jampa\cashgrab-suburban`; never `claude/autobuild-v2` (DECISIONS
+2026-12-25). Pictures: only PT27-2 takes them (one set plus one redo; the views are listed in
+`autobuild/PROMPT.md`); PT27-1 is proved by tests. Nothing is deleted from the repository (the old layout's
+pieces are taken out of the generator, not files removed).
+
+The user's feedback: the stairs stand in the middle and leave dead gaps, the way into the basement is a
+narrow squeeze, too many stairs share one corner, there should be only one way upstairs from outside, nobody
+in the jail should be able to see people in the house above, and rooms with stairs should have a use. All
+the Playtest 26 rules still apply: House stays the default and unchanged, the map stays plain and grey, and
+nothing is tuned without reporting it.
+
+- [ ] **PT27-1 Rebuild the suburban layout.** Same frame and units as PT26-2: cm, y relative to the ground,
+  walls 30 thick on the room lines, House B turned half round. The room lines stay as built, except the
+  jail. Anything not listed stays as it is.
+  - Room names and uses: Garage. Living room (was front hall). Kitchen. Laundry room (was back hall).
+    Upstairs: Study (cash), Playroom (was landing), Bedroom (cash), Kids' room (was back landing).
+  - Jail: 1045,1530,1100,850 (x, z, width, depth). Still one room.
+  - Remove: the outside stairs, their platform and door, the old straight inner stairs, the old jail
+    stairs and the old cellar pit.
+  - Doorways, 240 wide unless noted (x,z). This is the full list:
+  - Ground: garage front 1390,440 (480 wide). Front door 1910,680. Garage/living 1735,1150.
+    Garage/laundry 1480,1530. Living/kitchen 1950,1530. Laundry/kitchen 1735,1900. Kitchen side door
+    2425,1900. Laundry back door 1565,2380.
+  - Upstairs: study/playroom 1735,1150. Study/kids 1200,1530. Playroom/bedroom 2270,1530. Bedroom/kids
+    1735,1900. Study window 1390,680, as built. It is the only way upstairs from outside.
+  - Basement: cellar door 2000,2380.
+  - Front stairs, L-shaped, in the living room corner. Steps are 48 deep and 30 high:
+  - 3 steps climbing +x: x 2046-2190, z 695-895, tops 30, 60, 90.
+  - Corner platform: x 2190-2410, z 695-895, top 120.
+  - 8 steps climbing +z: x 2190-2410, z 895-1279, tops 150 to 360.
+  - Solid to the floor. The space behind, x 2190-2410, z 1279-1515, is a closed box up to the ceiling.
+  - Hole upstairs: x 2190-2410, z 835-1279.
+  - Back stairs, the same shape turned half round, in the laundry corner:
+  - 3 steps climbing -x: x 1424 down to 1280, z 2165-2365.
+  - Corner platform: x 1060-1280, z 2165-2365, top 120.
+  - 8 steps climbing -z: x 1060-1280, z 2165 down to 1781, tops 150 to 360. Open underneath, 60 thick,
+    with a 20 thick side wall x 1260-1280 from the floor up to the treads.
+  - Hole upstairs: x 1060-1280, z 1781-2225.
+  - Basement stairs, directly under the back stairs, closed in by walls:
+  - Doorway in the side wall, facing +x: x 1260-1280, z 1563-1763, 200 wide, 240 high. The rest of
+    that wall, z 1545-1781, goes up to the ceiling.
+  - Behind it a flat floor at y 0: x 1060-1260, z 1545-1781.
+  - 8 steps going down +z: x 1060-1260, z 1781-2165, tops -30 to -240.
+  - Corner platform: x 1060-1260, z 2165-2365, top -270.
+  - 2 steps down +x into the jail: x 1260-1356, z 2165-2365, tops -300 and -330.
+  - In the jail, a wall x 1260-1280, z 1545-2165, floor to ceiling, hides the stairs. The space under
+    the flat floor is solid.
+  - Hole in the laundry floor: x 1060-1260, z 1781-2165.
+  - Rails upstairs: 100 high on the open side and the low end of each hole, stopping 96 before the
+    top.
+  - Cellar steps: pit x 1880-2120, z 2395-3071. Flat at the bottom to z 2495, then climbing +z to the
+    ground.
+  - Garage climb: as built.
+  - Plain furniture boxes, clear of all routes: car in the garage x 1300-1480, z 600-1020. Sofa in the
+    living room against the garage wall. Island, fridge in the kitchen. Two washers in the laundry against
+    the kitchen wall, z 1610-1770. Shelf in the playroom. Bed in the kids' room. Desk in the study and bed
+    in the bedroom, as built if they still fit. Keep 200 clear in front of every door and stair.
+  - Appearance: no slivers, stray edges or see-through gaps where stairs, rails, walls and floors
+    meet. Stair sides and closed boxes are flush with the walls.
+  - Proof: update the route tests. In both houses a body walks, without jumping, front door to each
+    cash room by both stairs, and in and out of the jail both ways, and it gets into the study by the garage
+    climb. Also test that there is no other way upstairs from outside, and that no standing place in the
+    jail has a clear line to a body in the garage or laundry room. If a size cannot work with the game's
+    rules, make the smallest change that does and list it in PROGRESS.md.
+  Plan notes: the generator is `godot/tools/build_suburban.gd` (it writes
+  `game/blockout/suburban.tscn`; `node autobuild/build_levels.mjs suburban` rebuilds and bakes
+  `content/levels/suburban.tres`); `house.tres` must come out byte-identical, as PT26-2 checked. The proof
+  tests are `godot/tests/suburban_level_test.gd` (routes on the baked surface and a driven body) and
+  `suburban_match_test.gd`; replace the outside-stairs and old-stairs routes in them, do not just add. The
+  room names are the suburban level's zones and labels only (the house's names stay). "No other way upstairs
+  from outside": on the baked surface, with the study window closed, no upstairs stance is reachable from a
+  yard stance without passing through a ground-floor doorway; with it open, the garage climb is the only
+  route that does not pass through the front stairs or the back stairs. The jail sight test: from every
+  standing place in the jail at eye height, a ray to the head and chest of a body standing anywhere in the
+  garage and the laundry room is blocked (by the level's collision; drawn-only pieces do not count). The
+  outside stairs' zone (`outside_stairs_<side>`, a raid way, `build_suburban.gd` about line 324) goes with
+  them, as does the PT26-2 20-thick wall beside the old jail stairs. Read the numbers as written and check
+  these first, before building, because they are tight (say what was found in PROGRESS.md):
+  - the car (z 600) is 145 from the garage front's inside face (z 455), inside the 200 that must stay
+    clear in front of a door; if the garage front counts as a door, the smallest change is to move the car
+    back to start at z 655;
+  - the upstairs floor still covers the front stairs' corner platform from z 695 to 835 and the back
+    stairs' from z 2225 to 2365: headroom there is 200 over the 120 platform (the floor's underside at 320),
+    enough for the body (180) but check the camera there;
+  - the basement corner platform (top -270) and the two steps into the jail (tops -300 and -330) sit
+    under the laundry floor (underside -40) and the back stairs' first steps: headroom 230 to 260;
+  - the hole in the laundry floor is the space under the back stairs' flight, closed from the laundry
+    by the 20-thick side wall, so it must not show as a gap from the laundry or from above;
+  - the old pit's place (x 1450-1690) becomes lawn again, and the laundry back door (x 1445-1685)
+    opens onto it;
+  - the stair widths are 200 (the short flights and platforms, z 695-895 and 2165-2365) and 220 (the
+    long flights), not PT26's 240.
+  "Without jumping": the driven body uses walk and the step allowance only (the garage climb is the
+  one place a jump or vault is allowed, as built). Appearance: since there are no pictures in this task,
+  check the joins by numbers in the generator (each stair side, closed box and rail ends on a wall face or a
+  tread, no gap or overlap over 1 cm), and PT27-2's pictures look at them.
+
+- [ ] **PT27-2 Bots, camera and pictures.** Fix the bots for the new routes, including any that pace on the
+  cellar steps. Remove the outside stairs raid way. The camera must stay out of walls and the ground on
+  every stair, under the back stairs and in the jail. Repeat the PT26-3 match comparison at 2v2, 3v3 and 4v4
+  and show it beside the PT26 numbers: raid time, rescue time, how many prisoners are freed, stuck bots, one
+  guard nearest to both jail entrances, and how often each cash room is robbed. Run the full verify on both
+  maps and a host-and-guest check. Pictures are allowed for this task only, one set plus one redo: each
+  stair from its foot and its top, the basement doorway, the jail towards both ways in, every room, and the
+  back yard. Look at them and fix anything that looks broken. Update PLAYTEST.md.
+  Plan notes: the PT26-3 comparison is `node autobuild/map_compare.mjs` (4 seeds per size and map)
+  with its table in PROGRESS.md (PT26-3 entry): rerun it at 2v2, 3v3 and 4v4 with the same seeds and put the
+  new rows beside the PT26-3 ones, adding a column for how often each cash room (study, bedroom) is robbed
+  (add the counter to bot_match if it is missing), on both maps; the house's rows should not change, and if
+  they do, say why. The cellar-steps pacing is PT26-3's "known, not fixed" (the top step's waypoint counted
+  as reached early, the pit's edge hiding the next one); PT26-3 tried two wider fixes that changed the
+  house's matches, so a fix here must leave the house's bot matches as they are (the full verify's bot_match
+  numbers). The raid way: `ZoneDef.raid_way` on the outside stairs zone, read by `sim/ai/bot_director.gd`
+  about line 665; with that zone gone, check no bot code still names it. The camera:
+  `node autobuild/run_tool.mjs camera_probe` as PT26-3 ran it (the real chase rig over the standing places),
+  with the new stairs, the space under the back stairs and the basement stairs, and the jail; zero views
+  inside a wall or under the ground there. Full verify on both maps: `node autobuild/verify.mjs` and
+  `node autobuild/verify.mjs --map=suburban`. Host and guest: as PT26-4 ran it, on the new map. Pictures:
+  one set, then one redo round at most, saved in `autobuild/slice/pt27/PT27-2/`; each stair (front, back,
+  basement) from its foot and from its top, the basement doorway from the laundry, the jail looking towards
+  the basement stairs and towards the cellar door, every room in House A (and the same rooms in House B
+  where the two could differ), and the back yard with the cellar steps; look at the joins PT27-1 asks about.
+  PLAYTEST.md: the handout's section on the suburban map (`godot/PLAYTEST.md`, from PT26-4) gets the new
+  room names, the two stairs, the way into the basement, and that the study window is the only way up from
+  outside.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,
