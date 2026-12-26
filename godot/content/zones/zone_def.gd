@@ -28,10 +28,6 @@ enum Role {
 ## you own, so unowned ground is where the two sides meet and can do nothing
 ## about each other.
 @export var outdoor: bool = false
-## A way into the house worth raiding by although it is the longer one, such as
-## stairs up the outside: the bots pick it as often as the direct way
-## (BotDirector._via_point). No rule reads it.
-@export var raid_way: bool = false
 ## Empty for neutral ground.
 @export var owner_team: StringName = &""
 ## 3D from the first commit (§6) - a multi-storey house must not need a retrofit.

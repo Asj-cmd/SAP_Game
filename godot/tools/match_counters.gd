@@ -15,6 +15,8 @@ extends RefCounted
 ##             distance, to every way in.
 ##   ways      crossings between zones on foot, both families and both directions,
 ##             the houses added together.
+##   robbed    (PT27-2) pick-ups made standing in the other family's cash room,
+##             per room, the houses added together.
 
 const STUCK_SECONDS: int = 10
 const STUCK_RADIUS: float = 120.0
@@ -44,6 +46,7 @@ var _zone_of: Dictionary[int, StringName] = {}
 var _was_at: Dictionary[int, Vector3] = {}
 var _on_outdoor_stairs: Dictionary[int, bool] = {}
 var _ways: Dictionary[String, int] = {}
+var _robbed: Dictionary[String, int] = {}
 ## Per jail zone id: one walking-distance table (in hops, to that way in) per way in.
 var _entrances: Dictionary[StringName, Array] = {}
 var _entrance_names: Dictionary[StringName, PackedStringArray] = {}
@@ -77,6 +80,11 @@ func _note(world: SimWorld, event: SimEvent) -> void:
 	if event.kind == MatchEvent.KIND_ROUND_ENDED:
 		var winner: StringName = (event as MatchEvent).winner
 		_rounds[winner] = _rounds.get(winner, 0) + 1
+	elif event.kind == CarryEvent.KIND_PICKED_UP:
+		var thief: SimEntity = world.get_entity(event.actor_id)
+		var room: ZoneDef = world.zone_at(thief.position) if thief != null else null
+		if room != null and room.role == ZoneDef.Role.CASH_ROOM and room.is_enemy_of(thief.team):
+			_robbed[_kind(room.id)] = _robbed.get(_kind(room.id), 0) + 1
 	elif event.kind == CaptureEvent.KIND_CAPTURED:
 		_seized_at[event.actor_id] = event.tick
 		if _raid_began.has(event.actor_id):
@@ -237,6 +245,7 @@ func report() -> Dictionary:
 		"guard_samples": _guard_samples,
 		"guard_alone": _guard_alone,
 		"ways": _ways,
+		"robbed": _robbed,
 	}
 
 func print_report() -> void:

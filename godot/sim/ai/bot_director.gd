@@ -645,11 +645,11 @@ func _via_point(world: SimWorld, destination: Vector3) -> Vector3:
 		return destination
 	# In a match cash never carries its room (MovementSystem sets zone_id on actors
 	# only), so this found no zone and no raid ever took another room's way. Turning
-	# that on would replay every match on the house, so without a room on the task
-	# only a level's raid ways are offered; the house has none (PT26-3, REVIEW).
-	var ways_only: bool = _task.zone_id == &""
-	var target_zone: ZoneDef = world.zone_at(destination) if ways_only \
-		else world.zones.get(_task.zone_id, null)
+	# that on would replay every match on the house, so a task without a room goes
+	# direct (PT26-3, REVIEW).
+	if _task.zone_id == &"":
+		return destination
+	var target_zone: ZoneDef = world.zones.get(_task.zone_id, null)
 	if target_zone == null or target_zone.owner_team == &"":
 		return destination
 	var direct: float = nav.distance_by_hops(_hops, nav.stance_near(destination))
@@ -662,18 +662,16 @@ func _via_point(world: SimWorld, destination: Vector3) -> Vector3:
 	for zone_id: StringName in world.zone_ids_in_resolution_order():
 		var zone: ZoneDef = world.zones[zone_id]
 		if zone_id == target_zone.id or zone.owner_team != target_zone.owner_team \
-				or zone.role == ZoneDef.Role.JAIL or (ways_only and not zone.raid_way):
+				or zone.role == ZoneDef.Role.JAIL:
 			continue
 		var spot: Vector3 = nav.zone_point(world, zone, destination)
 		var to_room: float = nav.distance_by_hops(_hops, nav.stance_near(spot))
 		if to_room < 0.0:
 			continue
 		var extra: float = maxf(0.0, to_room + spot.distance_to(destination) - direct)
-		# A way in the level points out to raiders (ZoneDef.raid_way) is as likely as
-		# the direct one, and may be twice as far round (PT26-3).
-		if extra > (limit * 2.0 if zone.raid_way else limit):
+		if extra > limit:
 			continue
-		var weight: float = 1.0 if zone.raid_way else 1.0 - extra / limit
+		var weight: float = 1.0 - extra / limit
 		if weight <= 0.0:
 			continue
 		spots.append(spot)
@@ -919,6 +917,17 @@ func _steer(world: SimWorld, me: SimEntity, tick: int, claims: Dictionary[String
 			back.y = 0.0
 			return _send_intent(back.normalized(), tick)
 		var detour: int = _stance_step_toward(me, _route[_leg])
+		# PT27-2: no step leads on either, and it is still here. Measured at the
+		# suburban kitchen island: a carrier 10 off the line caught the island's end
+		# and pushed at it for 10 s, only its wobble moving it sideways. The middle
+		# of the stance it stands on is on the line, so it goes there first.
+		if _astray_ticks > JAMMED_TICKS and detour < 0:
+			var own: int = nav.surface.stance_under(me.position, nav.surface.cell_size)
+			if own >= 0 and _flat_distance(me.position, nav.surface.nodes[own]) > ASTRAY_ARRIVE \
+					and nav.surface.is_reachable_between(me.position, nav.surface.nodes[own]):
+				var centre: Vector3 = nav.surface.nodes[own] - me.position
+				centre.y = 0.0
+				return _send_intent(centre.normalized(), tick)
 		if detour >= 0:
 			var step: Vector3 = nav.surface.nodes[detour] - me.position
 			step.y = 0.0
@@ -944,6 +953,9 @@ const ASTRAY_ARRIVE: float = 2.0
 ## on the house nothing gets here in the gate's matches.
 const ASTRAY_TICKS: int = 60
 const ASTRAY_GAP: int = 30
+## And so many is a jam nothing else is going to free (PT27-2). At 60 the house's 3v3
+## gate match, which gets out by itself, played out differently.
+const JAMMED_TICKS: int = 120
 
 ## Counts a tick with no waypoint in reach; true once it is pacing. Kept across
 ## re-routes: the pacing this catches re-routes every time round.

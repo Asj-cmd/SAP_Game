@@ -48,8 +48,8 @@ await Promise.all(Array.from({ length: jobs }, async () => {
 
 const sum = (rows, f) => rows.reduce((t, r) => t + f(r), 0);
 const mean = (total, n) => (n ? (total / n).toFixed(1) : "-");
-console.log("\n| size | map | matches A / B / none | rounds A / B / drawn | raid s | seized | rescue s | freed / served | stuck | one guard | stall s |");
-console.log("|---|---|---|---|---|---|---|---|---|---|---|");
+console.log("\n| size | map | matches A / B / none | rounds A / B / drawn | raid s | seized | rescue s | freed / served | stuck | one guard | stall s | robbed per cash room |");
+console.log("|---|---|---|---|---|---|---|---|---|---|---|---|");
 const groups = [...new Set(runs.map((r) => `${r.size} ${r.map}`))];
 for (const key of groups) {
   const rows = done.filter((r) => r.ok && `${r.size} ${r.map}` === key);
@@ -61,7 +61,8 @@ for (const key of groups) {
   console.log(`| ${size}v${size} | ${map} | ${won("team_a")} / ${won("team_b")} / ${won("none")} | ${sum(rows, (r) => r.rounds.a)} / ${sum(rows, (r) => r.rounds.b)} / ${sum(rows, (r) => r.rounds.draw)}`
     + ` | ${mean(sum(rows, (r) => r.raid_total), raids)} | ${raids ? Math.round((100 * sum(rows, (r) => r.raids_seized)) / raids) : 0}%`
     + ` | ${mean(sum(rows, (r) => r.rescue_total), rescues)} | ${rescues} / ${sum(rows, (r) => r.served)}`
-    + ` | ${sum(rows, (r) => r.stuck.length)} | ${samples ? Math.round((100 * sum(rows, (r) => r.guard_alone)) / samples) + "%" : "-"} | ${sum(rows, (r) => r.stalls)} |`);
+    + ` | ${sum(rows, (r) => r.stuck.length)} | ${samples ? Math.round((100 * sum(rows, (r) => r.guard_alone)) / samples) + "%" : "-"} | ${sum(rows, (r) => r.stalls)}`
+    + ` | ${[...new Set(rows.flatMap((r) => Object.keys(r.robbed)))].sort().map((room) => `${room} ${sum(rows, (r) => r.robbed[room] ?? 0)}`).join(", ")} |`);
 }
 for (const map of maps) {
   const rows = done.filter((r) => r.ok && r.map === map);
