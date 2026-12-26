@@ -14,7 +14,7 @@ extends SceneTree
 ## the study window is the only way upstairs from outside, and nobody standing in
 ## the jail can see a body in the garage or the laundry.
 
-const EXPECTED_CHECKS: int = 83
+const EXPECTED_CHECKS: int = 93
 const PATH: String = "res://content/levels/suburban.tres"
 const LOT: Vector2 = Vector2(7280.0, 3720.0)
 const TICKS_PER_LEG: int = 150
@@ -28,9 +28,9 @@ const WAYS: Dictionary[String, AABB] = {
 	"front stairs": AABB(Vector3(2190, 440, 895), Vector3(220, 220, 380)),
 	"back stairs": AABB(Vector3(1060, 440, 1785), Vector3(220, 220, 380)),
 	"basement stairs": AABB(Vector3(1060, 40, 1785), Vector3(200, 255, 380)),
-	"cellar": AABB(Vector3(1880, -60, 2396), Vector3(240, 390, 675)),
+	"cellar": AABB(Vector3(1304, -60, 2396), Vector3(816, 355, 238)),
 }
-const FRONT_DOOR: Vector3 = Vector3(1910, 320, 600)
+const FRONT_DOOR: Vector3 = Vector3(1860, 320, 600)
 const STUDY: Vector3 = Vector3(1500, 680, 1200)
 const BEDROOM: Vector3 = Vector3(2000, 680, 2100)
 const HOUSE: AABB = AABB(Vector3(1030, -120, 425), Vector3(1410, 1180, 1970))
@@ -40,14 +40,17 @@ const EYES: float = 165.0
 const CHEST: float = 120.0
 
 ## Each leg: x, z, then the feet height expected on arriving. The first is the start.
-const TO_BACK_STAIRS: Array[Array] = [[1910, 560, GROUND], [1910, 1150, GROUND], [1950, 1400, GROUND],
-	[1950, 1650, GROUND], [1850, 1900, GROUND], [1560, 1900, GROUND]]
-const UP_FRONT: Array[Array] = [[1910, 560, GROUND], [1910, 795, GROUND], [2300, 795, 420.0], [2300, 1400, UPPER]]
-const UP_BACK: Array[Array] = [[1560, 2265, GROUND], [1170, 2265, 420.0], [1170, 1660, UPPER]]
+const TO_BACK_STAIRS: Array[Array] = [[1860, 560, GROUND], [1860, 1150, GROUND], [1930, 1400, GROUND],
+	[1930, 1650, GROUND], [1760, 1900, GROUND], [1520, 1900, GROUND]]
+const UP_FRONT: Array[Array] = [[1860, 560, GROUND], [1860, 795, GROUND], [2300, 795, 420.0], [2300, 1400, UPPER]]
+const UP_BACK: Array[Array] = [[1520, 2265, GROUND], [1170, 2265, 420.0], [1170, 1660, UPPER]]
 const DOWN_INSIDE: Array[Array] = [[1400, 1663, GROUND], [1160, 1663, GROUND], [1160, 2265, 30.0], [1500, 2265, BASEMENT]]
-const DOWN_CELLAR: Array[Array] = [[2000, 3150, GROUND], [2000, 2200, BASEMENT]]
+const DOWN_CELLAR: Array[Array] = [[1200, 2515, GROUND], [2000, 2515, BASEMENT], [2000, 2200, BASEMENT]]
 const CLIMB: Array[Array] = [[950, 200, GROUND], [950, 380, 420.0], [942, 570, 540.0], [1100, 570, UPPER],
-	[1390, 610, UPPER], [1390, 800, UPPER]]
+	[1350, 610, UPPER], [1350, 800, UPPER]]
+## Out of the kitchen's back door and over the cellar steps' cover, then back on it.
+const ON_COVER: Array[Array] = [[2270, 2100, GROUND], [2270, 2515, GROUND], [1770, 2515, GROUND], [1770, 2420, GROUND],
+	[2090, 2610, GROUND]]
 
 var _passed: int = 0
 var _failed: int = 0
@@ -61,6 +64,7 @@ func _initialize() -> void:
 	_level = MatchLevel.new(MatchLevel.SafeVariant.B, PATH, 4)
 	_test_loads()
 	_test_surface_routes()
+	_test_doors_face_away()
 	_test_walked_routes()
 	_test_sight()
 	_test_jail()
@@ -121,9 +125,28 @@ func _test_surface_routes() -> void:
 			ways_out.append(_level.level.doorway_kinds[i])
 	_check("surface/one window a house is the only way out upstairs", ways_out, [&"window", &"window"] as Array[StringName])
 
+## Every way out of a house opens on the street or the back yard: a doorway whose
+## thin side lies along x would face the fence or the side.
+func _test_doors_face_away() -> void:
+	for turned: bool in [false, true]:
+		var house: AABB = _turned_box(HOUSE) if turned else HOUSE
+		var kinds: Array[StringName] = []
+		var sideways: Array[AABB] = []
+		for i: int in _level.level.doorways.size():
+			var opening: AABB = _level.level.doorways[i]
+			if _level.level.doorway_kinds[i] == &"interior" or not house.intersects(opening):
+				continue
+			kinds.append(_level.level.doorway_kinds[i])
+			if opening.size.x < opening.size.z:
+				sideways.append(opening)
+		kinds.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+		_check("doors/house %s: front, kitchen back, cellar, study window" % ("B" if turned else "A"), kinds,
+			[&"front", &"outer", &"outer", &"window"] as Array[StringName])
+		_check("doors/house %s: none faces the fence" % ("B" if turned else "A"), sideways, [] as Array[AABB])
+
 ## The body presses jump only on the climb, when it is standing still against something.
 func _test_walked_routes() -> void:
-	var study_side: Array[Array] = [[1850, 1400, UPPER], [1850, 1150, UPPER], [1500, 1150, UPPER]]
+	var study_side: Array[Array] = [[2100, 1400, UPPER], [2100, 1150, UPPER], [1500, 1150, UPPER]]
 	var bedroom_side: Array[Array] = [[2270, 1650, UPPER], [2050, 1650, UPPER], [2050, 2100, UPPER]]
 	var there: Dictionary[String, Array] = {
 		"front door to study by the front stairs": UP_FRONT + study_side,
@@ -132,8 +155,10 @@ func _test_walked_routes() -> void:
 		"front door to bedroom by the back stairs": TO_BACK_STAIRS + UP_BACK
 			+ [[1450, 1660, UPPER], [1450, 1900, UPPER], [1950, 1900, UPPER]],
 		"front door to jail by the basement stairs": TO_BACK_STAIRS + DOWN_INSIDE,
-		"front door to jail by the cellar": [[1910, 560, GROUND], [2600, 560, GROUND], [2600, 1900, GROUND],
-			[2600, 3150, GROUND]] + DOWN_CELLAR,
+		"front door to jail by the cellar": [[1860, 560, GROUND], [2600, 560, GROUND], [2600, 1700, GROUND],
+			[2600, 2800, GROUND], [1900, 2800, GROUND], [1200, 2800, GROUND]] + DOWN_CELLAR,
+		"front door to jail by the kitchen back door": TO_BACK_STAIRS.slice(0, 4) + [[2250, 1650, GROUND], [2250, 2700, GROUND],
+			[1200, 2700, GROUND]] + DOWN_CELLAR,
 	}
 	var routes: Dictionary[String, Array] = {"garage climb": CLIMB}
 	for route: String in there:
@@ -146,13 +171,14 @@ func _test_walked_routes() -> void:
 			var legs: Array = routes[route]
 			_check("walked/house %s: %s" % ["B" if turned else "A", route],
 				_walk(legs, turned, route == "garage climb"), "arrived")
+		_check("walked/house %s: the cellar's cover holds" % ("B" if turned else "A"), _walk(ON_COVER, turned, false), "arrived")
 	# Nothing but the climb may need a jump: the walked rows above never press it.
 	for turned: bool in [false, true]:
 		_check("walked/house %s: the climb needs its jumps" % ("B" if turned else "A"),
 			_walk(CLIMB, turned, false) == "arrived", false)
-	_check("walked/every route in both houses", routes.size() * 2, 26)
+	_check("walked/every route in both houses", routes.size() * 2, 30)
 	_check("walked/the study window is a way in", _level.zones.any(func(zone: ZoneDef) -> bool:
-		return zone.id == &"study_a" and zone.contains_point(Vector3(1390, 680, 800))), true)
+		return zone.id == &"study_a" and zone.contains_point(Vector3(1350, 680, 800))), true)
 
 ## From every standing place on the jail's floor, a line to the head and chest of a
 ## body anywhere in the garage or the laundry meets something solid.
@@ -206,7 +232,7 @@ func _sees(eye: Vector3, body: Vector3, solids: Array[AABB]) -> bool:
 func _test_jail() -> void:
 	var seizures: Dictionary[String, Vector3] = {
 		# Not in a cash room: that is the safe room until the raider grabs something.
-		"in the playroom": Vector3(1850, 680, 1100),
+		"in the playroom": Vector3(1950, 680, 1100),
 		"in the living room": Vector3(1900, 320, 900),
 		"in the cellar pit": Vector3(2000, -40, 2440),
 	}

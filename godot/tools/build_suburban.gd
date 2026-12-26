@@ -1,5 +1,5 @@
 extends "res://tools/build_house.gd"
-## PT26-2, new layout PT27-1: writes the "Suburban (grey)" blockout, game/blockout/suburban.tscn.
+## PT26-2, new layout PT27-1, final rooms PT28-1: writes the "Suburban (grey)" blockout, game/blockout/suburban.tscn.
 ##
 ##   godot --headless --path godot --script res://tools/build_suburban.gd
 ##   godot --headless --path godot --script res://tools/bake_blockout_headless.gd -- \
@@ -7,7 +7,7 @@ extends "res://tools/build_house.gd"
 ##
 ## Shares the house's lot, fence, zones and scene primitives by extending
 ## build_house.gd, whose own output it never touches. Two differences matter:
-## coordinates here are LOT coordinates for House A (PLAN PT27-1's own numbers), so
+## coordinates here are LOT coordinates for House A (PLAN's own numbers), so
 ## `_place` adds no offset; and the lot's ground has holes, for the basement and the
 ## cellar pit. House B is the same half turn about the middle of the lot.
 
@@ -18,9 +18,11 @@ const BOTTOM: float = -120.0
 const CEILING: float = STOREY - SLAB ## 320
 const HALF: float = WALL * 0.5
 
-## Wall centre lines.
+## Wall centre lines. X1 is the middle wall, except upstairs between the study and
+## the playroom (X1_UP): the two floors are split differently.
 const X0: float = 1045.0
-const X1: float = 1735.0
+const X1: float = 1655.0
+const X1_UP: float = 1815.0
 const X2: float = 2425.0
 const Z_GARAGE: float = 440.0
 const Z0: float = 680.0
@@ -44,8 +46,14 @@ const HOLE_FOOT: float = 60.0
 ## The wall that closes the basement stairs in, under the back stairs' own edge.
 const STAIR_WALL: float = 20.0
 const STAIR_DOOR: Vector2 = Vector2(1563.0, 1763.0) ## the basement doorway, along z
-const PIT: Rect2 = Rect2(1880.0, 2395.0, 240.0, 676.0)
-const PIT_FLAT: float = 100.0
+const WIDE_DOOR: float = 400.0 ## between the living room and the kitchen
+const GARAGE_FRONT: float = 1350.0 ## its middle, and that of the study window over it
+const GARAGE_DOOR: float = 480.0
+## The cellar pit lies along the back wall: flat at its +x end, then steps up -x.
+const PIT: Rect2 = Rect2(1304.0, 2395.0, 816.0, 240.0)
+const PIT_FLAT: float = 240.0
+## The pit is covered at lawn level from here to its +x end.
+const COVER_EDGE: float = 1740.0
 ## A back-stair tread is a floating box this thick, leaving 330 over the basement stairs.
 const TREAD_THICK: float = 60.0
 const LOW_RAIL: float = 100.0
@@ -55,6 +63,8 @@ const RAIL_STOP: float = 96.0
 const STAND_CLEAR: float = 200.0
 ## Two pieces closer than this but not touching show as a slit.
 const SLIVER: float = 25.0
+## A dead-end strip of floor narrower than this is a nook.
+const NOOK: float = 100.0
 
 const SPAWNS: Array[Vector2] = [
 	Vector2(50.0, 200.0), Vector2(300.0, 200.0), Vector2(550.0, 200.0), Vector2(800.0, 200.0)]
@@ -68,7 +78,8 @@ func _initialize() -> void:
 	_draw_basement()
 	_draw_stairs()
 	_draw_cover()
-	if not _doorways_clear() or not _ways_clear() or not _joins_tight():
+	var sound: Array[bool] = [_doorways_clear(), _ways_clear(), _joins_tight(), _openings_lead(), _no_nooks()]
+	if sound.has(false):
 		quit(1)
 		return
 
@@ -174,48 +185,52 @@ func _wall_piece(along_x: bool, at: float, from: float, to: float, base: float, 
 	else:
 		_solid(AABB(Vector3(at - HALF, base, from), Vector3(WALL, top - base, to - from)))
 
-func _door(centre: float) -> Vector4:
-	return Vector4(centre, DOOR, 0.0, HEAD)
+func _door(centre: float, width: float = DOOR) -> Vector4:
+	return Vector4(centre, width, 0.0, HEAD)
 
 ## Walls along x own the corners, except that the middle wall (X1) runs through,
 ## so no two walls share a volume.
 func _draw_ground_floor() -> void:
 	var top: float = GROUND + CEILING
-	_wall(true, Z_GARAGE, X0 - HALF, X1 + HALF, GROUND, top, [Vector4(1390.0, 480.0, 0.0, 260.0)])
-	_wall(true, Z0, X1 + HALF, X2 + HALF, GROUND, top, [_door(1910.0)])
-	_wall(true, Z1, X0 + HALF, X1 - HALF, GROUND, top, [_door(1480.0)])
-	_wall(true, Z1, X1 + HALF, X2 - HALF, GROUND, top, [_door(1950.0)])
-	_wall(true, Z2, X0 - HALF, X2 + HALF, GROUND, top, [_door(1565.0)])
+	_wall(true, Z_GARAGE, X0 - HALF, X1 + HALF, GROUND, top, [Vector4(GARAGE_FRONT, GARAGE_DOOR, 0.0, 260.0)])
+	_wall(true, Z0, X1 + HALF, X2 + HALF, GROUND, top, [_door(1860.0)])
+	_wall(true, Z1, X0 + HALF, X1 - HALF, GROUND, top, [_door(1500.0)])
+	_wall(true, Z1, X1 + HALF, X2 - HALF, GROUND, top, [_door(1930.0, WIDE_DOOR)])
+	_wall(true, Z2, X0 - HALF, X2 + HALF, GROUND, top, [_door(2280.0)])
 	_wall(false, X0, Z_GARAGE + HALF, Z2 - HALF, GROUND, top)
 	_wall(false, X1, Z_GARAGE + HALF, Z2 - HALF, GROUND, top, [_door(1150.0), _door(1900.0)])
-	_wall(false, X2, Z0 + HALF, Z2 - HALF, GROUND, top, [_door(1900.0)])
-	_doorway(&"front", true, 1910.0, Z0, GROUND, DOOR)
-	_doorway(&"outer", true, 1565.0, Z2, GROUND, DOOR)
-	_doorway(&"outer", false, 1900.0, X2, GROUND, DOOR)
+	# The wall that faces the other family has no opening on either floor;
+	# PlainBoxBuilder paints its windows on.
+	_wall(false, X2, Z0 + HALF, Z2 - HALF, GROUND, top)
+	_doorway(&"front", true, 1860.0, Z0, GROUND, DOOR)
+	_doorway(&"outer", true, 2280.0, Z2, GROUND, DOOR)
 	_doorway(&"interior", false, 1150.0, X1, GROUND, DOOR)
-	_doorway(&"interior", true, 1480.0, Z1, GROUND, DOOR)
-	_doorway(&"interior", true, 1950.0, Z1, GROUND, DOOR)
+	_doorway(&"interior", true, 1500.0, Z1, GROUND, DOOR)
+	_doorway(&"interior", true, 1930.0, Z1, GROUND, WIDE_DOOR)
 	_doorway(&"interior", false, 1900.0, X1, GROUND, DOOR)
 	# The garage's flat roof, from its front to the study's outer wall.
-	_slab(UPPER, Rect2(X0 - HALF, Z_GARAGE - HALF - 3.0, X1 - X0 + WALL, Z0 - Z_GARAGE + 3.0), [])
+	# Flush with the garage's side wall (PLAN has x 1018): past it, whoever jumps from
+	# the shed hits their head on the roof's edge.
+	_slab(UPPER, Rect2(X0 - HALF, 422.0, 1672.0 - X0 + HALF, Z0 - HALF - 422.0), [])
 
 func _draw_upstairs() -> void:
 	var top: float = UPPER + CEILING
 	_slab(UPPER, _outline(), [_front_hole(), _back_hole()])
-	_wall(true, Z0, X0 - HALF, X2 + HALF, UPPER, top, [Vector4(1390.0, WINDOW, 60.0, 280.0)])
-	_wall(true, Z1, X0 + HALF, X1 - HALF, UPPER, top, [_door(1200.0)])
-	_wall(true, Z1, X1 + HALF, X2 - HALF, UPPER, top, [_door(2270.0)])
+	_wall(true, Z0, X0 - HALF, X2 + HALF, UPPER, top, [Vector4(GARAGE_FRONT, WINDOW, 60.0, 280.0)])
+	# In one piece: the two x walls that meet it stand on different lines.
+	_wall(true, Z1, X0 + HALF, X2 - HALF, UPPER, top, [_door(1200.0), _door(2270.0)])
 	_wall(true, Z2, X0 - HALF, X2 + HALF, UPPER, top)
 	_wall(false, X0, Z0 + HALF, Z2 - HALF, UPPER, top)
-	_wall(false, X1, Z0 + HALF, Z2 - HALF, UPPER, top, [_door(1150.0), _door(1900.0)])
+	_wall(false, X1_UP, Z0 + HALF, Z1 - HALF, UPPER, top, [_door(1150.0)])
+	_wall(false, X1, Z1 + HALF, Z2 - HALF, UPPER, top, [_door(1900.0)])
 	_wall(false, X2, Z0 + HALF, Z2 - HALF, UPPER, top)
 	_slab(ROOF, _outline(), [])
-	_doorway(&"interior", false, 1150.0, X1, UPPER, DOOR)
+	_doorway(&"interior", false, 1150.0, X1_UP, UPPER, DOOR)
 	_doorway(&"interior", true, 1200.0, Z1, UPPER, DOOR)
 	_doorway(&"interior", true, 2270.0, Z1, UPPER, DOOR)
 	_doorway(&"interior", false, 1900.0, X1, UPPER, DOOR)
 	# The only way up here from outside: the garage climb's window.
-	_doorways.append(AABB(Vector3(1390.0 - WINDOW * 0.5, UPPER + 60.0, Z0 - HALF), Vector3(WINDOW, 220.0, WALL)))
+	_doorways.append(AABB(Vector3(GARAGE_FRONT - WINDOW * 0.5, UPPER + 60.0, Z0 - HALF), Vector3(WINDOW, 220.0, WALL)))
 	_doorway_kinds.append(&"window")
 
 	# Low rails tight to the stair holes: the open flank, short of the top, and the
@@ -259,10 +274,11 @@ func _draw_stairs() -> void:
 	_draw_front_stairs()
 	_draw_back_stairs()
 	_draw_basement_stairs()
-	# Cellar steps, solid to the pit's floor.
+	# Cellar steps up -x, solid to the pit's floor. The last is level with the lawn.
 	for i: int in FLIGHT_STEPS:
-		_column(Rect2(PIT.position.x, PIT.position.y + PIT_FLAT + RUN * float(i), PIT.size.x, RUN),
+		_column(Rect2(PIT.end.x - PIT_FLAT - RUN * float(i + 1), PIT.position.y, RUN, PIT.size.y),
 			BASEMENT, BASEMENT + STEP * float(i + 1))
+	_column(Rect2(COVER_EDGE, PIT.position.y, PIT.end.x - COVER_EDGE, PIT.size.y), GROUND - SLAB, GROUND)
 
 ## A box standing on `base` up to `top`.
 func _column(at: Rect2, base: float, top: float) -> void:
@@ -323,18 +339,21 @@ func _draw_basement_stairs() -> void:
 func _draw_cover() -> void:
 	_cover(Rect2(892.0, 320.0, 120.0, 120.0), GROUND, TOP) # bin
 	_cover(Rect2(867.0, 450.0, 150.0, 240.0), GROUND, 240.0) # shed
-	_cover(Rect2(1300.0, 655.0, 180.0, 420.0), GROUND, TOP) # garage: the car
-	_cover(Rect2(1750.0, 1290.0, 80.0, 200.0), GROUND, TOP) # living room: the sofa
-	_cover(Rect2(1640.0, 1610.0, 80.0, 80.0), GROUND, TOP) # laundry: two washers
-	_cover(Rect2(1640.0, 1690.0, 80.0, 80.0), GROUND, TOP)
-	# kitchen: the island. Routes between the two doors run along z 1820 and 1980; at
-	# 120 deep a body on them just touched it, and carriers jammed on its corners.
-	_cover(Rect2(1980.0, 1860.0, 200.0, 80.0), GROUND, TOP)
-	_cover(Rect2(2330.0, 2265.0, 80.0, 100.0), GROUND, TALL) # kitchen: the fridge
+	_cover(Rect2(1260.0, 660.0, 180.0, 420.0), GROUND, TOP) # garage: the car
+	# Bots walk on lines at 20 mod 40 with a radius of 20, so a face on a multiple of
+	# 40 just touches them (the PT27-2 island jam); faces avoid that where they can.
+	_cover(Rect2(1670.0, 828.0, 70.0, 200.0), GROUND, TOP) # living room: the sofa
+	_cover(Rect2(2010.0, 1050.0, 60.0, 100.0), GROUND, TOP) # the low table
+	_cover(Rect2(2140.0, 1315.0, 50.0, 200.0), GROUND, TOP) # the TV, against the stair box
+	_cover(Rect2(1570.0, 2025.0, 70.0, 70.0), GROUND, TOP) # laundry: two washers
+	_cover(Rect2(1570.0, 2095.0, 70.0, 70.0), GROUND, TOP)
+	_cover(Rect2(1990.0, 1860.0, 160.0, 80.0), GROUND, TOP) # kitchen: the island
+	_cover(Rect2(2330.0, 1545.0, 80.0, 100.0), GROUND, TALL) # the fridge
+	_cover(Rect2(2330.0, 1645.0, 80.0, 360.0), GROUND, TOP) # the counter
 	_cover(Rect2(1240.0, 1000.0, 140.0, 100.0), UPPER, TOP) # study: the desk
 	_cover(Rect2(2170.0, 1760.0, 200.0, 160.0), UPPER, TOP) # bedroom: the bed
-	_cover(Rect2(1800.0, 695.0, 240.0, 40.0), UPPER, TALL) # playroom: the shelf
-	_cover(Rect2(1520.0, 2205.0, 200.0, 160.0), UPPER, TOP) # kids' room: the bed
+	_cover(Rect2(1830.0, 695.0, 240.0, 40.0), UPPER, TALL) # playroom: the shelf
+	_cover(Rect2(1450.0, 2210.0, 190.0, 155.0), UPPER, TOP) # kids' room: the bed
 
 func _cover(at: Rect2, base: float, height: float) -> void:
 	_furniture.append(AABB(Vector3(at.position.x, base, at.position.y), Vector3(at.size.x, height, at.size.y)))
@@ -349,7 +368,7 @@ func _ways_clear() -> bool:
 	var wall_x: float = BACK_STAIR.position.x + LONG_W
 	var clear: Array[AABB] = [
 		# The garage front and the basement doorway have no doorway marker.
-		AABB(Vector3(1150.0, GROUND, Z_GARAGE - HALF - STAND_CLEAR), Vector3(480.0, tall, WALL + STAND_CLEAR * 2.0)),
+		AABB(Vector3(GARAGE_FRONT - GARAGE_DOOR * 0.5, GROUND, Z_GARAGE - HALF - STAND_CLEAR), Vector3(GARAGE_DOOR, tall, WALL + STAND_CLEAR * 2.0)),
 		AABB(Vector3(wall_x, GROUND, STAIR_DOOR.x), Vector3(STAND_CLEAR, tall, STAIR_DOOR.y - STAIR_DOOR.x)),
 		# Foot and top of the front stairs, then the back stairs.
 		AABB(Vector3(FRONT_STAIR.position.x - STAND_CLEAR, GROUND, FRONT_STAIR.position.y), Vector3(STAND_CLEAR, tall, SHORT_W)),
@@ -358,7 +377,7 @@ func _ways_clear() -> bool:
 		AABB(Vector3(BACK_STAIR.position.x, UPPER, BACK_STAIR.position.y - STAND_CLEAR), Vector3(LONG_W, tall, STAND_CLEAR)),
 		# Foot of the basement stairs, top of the cellar steps.
 		AABB(Vector3(wall_x - STAIR_WALL + RUN * 2.0, BASEMENT, foot_z), Vector3(STAND_CLEAR, tall, SHORT_W)),
-		AABB(Vector3(PIT.position.x, GROUND, PIT.end.y), Vector3(PIT.size.x, tall, STAND_CLEAR)),
+		AABB(Vector3(PIT.position.x - STAND_CLEAR, GROUND, PIT.position.y), Vector3(STAND_CLEAR, tall, PIT.size.y)),
 	]
 	for i: int in _doorways.size():
 		if _doorway_kinds[i] != &"window":
@@ -427,7 +446,146 @@ func _slit(a: AABB, b: AABB) -> AABB:
 			return AABB()
 	return space if narrow else AABB()
 
+## Every opening leads somewhere: 60 out from each side, a body's height is free over
+## a floor that belongs to a room or to the yard.
+func _openings_lead() -> bool:
+	var ways: Array[AABB] = _doorways.duplicate()
+	# The two without a marker: the garage front and the basement doorway.
+	ways.append(AABB(Vector3(GARAGE_FRONT - GARAGE_DOOR * 0.5, GROUND, Z_GARAGE - HALF), Vector3(GARAGE_DOOR, HEAD, WALL)))
+	ways.append(AABB(Vector3(BACK_STAIR.position.x + LONG_W - STAIR_WALL, GROUND, STAIR_DOOR.x),
+		Vector3(STAIR_WALL, HEAD, STAIR_DOOR.y - STAIR_DOOR.x)))
+	var faults: int = 0
+	for way: AABB in ways:
+		var thin: int = 0 if way.size.x < way.size.z else 2
+		for out: float in [-60.0, 60.0]:
+			var at: Vector3 = way.get_center()
+			at[thin] = way.position[thin] + out if out < 0.0 else way.end[thin] + out
+			# A window's sill is over the floor it leads to.
+			at.y = BASEMENT if way.position.y < GROUND else (GROUND if way.position.y < UPPER else UPPER)
+			if not _is_floor(at):
+				faults += 1
+				push_error("openings: %s leads nowhere at %s" % [way, at])
+	print("openings: %d, %d sides lead nowhere" % [ways.size(), faults])
+	return faults == 0
+
+func _is_floor(at: Vector3) -> bool:
+	var body: AABB = AABB(at + Vector3(-1.0, 1.0, -1.0), Vector3(2.0, BODY_HEIGHT, 2.0))
+	var under: AABB = AABB(at + Vector3(-1.0, -5.0, -1.0), Vector3(2.0, 5.0, 2.0))
+	# The lawn is not one of the house's pieces.
+	var held: bool = at.y == GROUND and not PIT.has_point(Vector2(at.x, at.z))
+	for box: AABB in _solids + _furniture:
+		if box.intersects(body):
+			return false
+		held = held or (box.encloses(under) and absf(box.end.y - at.y) < 1.0)
+	var in_room: bool = _rooms().any(func(room: Array) -> bool: return _inside(room).has_point(at + Vector3.UP))
+	var in_house: bool = at.x > X0 - HALF and at.x < X2 + HALF and at.z > Z0 - HALF and at.z < Z2 + HALF
+	return held and (in_room or not in_house)
+
+## No dead-end strip of floor in any room: narrower than NOOK, longer than it is
+## wide, and shut at one end or both. Each storey is cut into cells on the edges of
+## everything standing on it, so no size is missed; runs are measured both ways.
+func _no_nooks() -> bool:
+	var faults: int = 0
+	for base: float in [BASEMENT, GROUND, UPPER]:
+		var shut: Array[Rect2] = []
+		for box: AABB in _solids + _furniture:
+			# A first step is floor; what a head passes under is not in the way.
+			if box.end.y > base + STEP + 1.0 and box.position.y < base + BODY_HEIGHT:
+				shut.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+		if base == UPPER:
+			shut.append_array([_front_hole(), _back_hole()])
+		for room: Array in _rooms():
+			if room[6] != base:
+				continue
+			var inside: AABB = _inside(room)
+			var area: Rect2 = Rect2(inside.position.x, inside.position.z, inside.size.x, inside.size.z)
+			for along_x: bool in [false, true]:
+				for nook: Rect2 in _nooks(area, shut, along_x):
+					faults += 1
+					push_error("nook: %s in the %s" % [nook, room[0]])
+	print("nooks: %d" % faults)
+	return faults == 0
+
+## The nooks in `area` that run along x, or along z.
+func _nooks(area: Rect2, shut: Array[Rect2], along_x: bool) -> Array[Rect2]:
+	var along: int = 0 if along_x else 1
+	var across: int = 1 - along
+	var cuts: Array[float] = [area.position[along], area.end[along]]
+	for box: Rect2 in shut:
+		for edge: float in [box.position[along], box.end[along]]:
+			if edge > area.position[along] and edge < area.end[along]:
+				cuts.append(edge)
+	cuts.sort()
+	var found: Array[Rect2] = []
+	var open: Array[Rect2] = [] # narrow strips that reach the current cut
+	for i: int in cuts.size() - 1:
+		if cuts[i + 1] - cuts[i] < 0.5:
+			continue
+		var middle: float = (cuts[i] + cuts[i + 1]) * 0.5
+		var next: Array[Rect2] = []
+		for gap: Vector2 in _gaps(area, shut, along, middle):
+			if gap.y - gap.x >= NOOK:
+				continue
+			var strip: Rect2 = Rect2()
+			strip.position[along] = cuts[i]
+			strip.position[across] = gap.x
+			strip.size[along] = cuts[i + 1] - cuts[i]
+			strip.size[across] = gap.y - gap.x
+			for before: Rect2 in open:
+				if minf(before.end[across], strip.end[across]) - maxf(before.position[across], strip.position[across]) > 1.0:
+					strip = strip.merge(before)
+			next.append(strip)
+		for before: Rect2 in open:
+			if not next.any(func(strip: Rect2) -> bool: return strip.encloses(before)):
+				found.append(before)
+		open = next
+	found.append_array(open)
+	return found.filter(func(strip: Rect2) -> bool:
+		if strip.size[along] <= strip.size[across]:
+			return false
+		var ends: Array[float] = [strip.position[along] - 1.0, strip.end[along] + 1.0]
+		return ends.any(func(end: float) -> bool:
+			var at: Vector2 = strip.get_center()
+			at[along] = end
+			return shut.any(func(box: Rect2) -> bool: return box.has_point(at))))
+
+## The free runs across `area` at `middle`, as (from, to). One that ends on the
+## room's edge with no wall there (a doorway) is not shut in, so it is left out.
+func _gaps(area: Rect2, shut: Array[Rect2], along: int, middle: float) -> Array[Vector2]:
+	var across: int = 1 - along
+	var spans: Array[Vector2] = []
+	for box: Rect2 in shut:
+		if box.position[along] < middle and box.end[along] > middle:
+			spans.append(Vector2(box.position[across], box.end[across]))
+	spans.sort()
+	var gaps: Array[Vector2] = []
+	var from: float = -INF
+	for span: Vector2 in spans:
+		if span.x - from > 1.0 and from >= area.position[across] - 1.0 and span.x <= area.end[across] + 1.0:
+			gaps.append(Vector2(from, span.x))
+		from = maxf(from, span.y)
+	return gaps
+
 # ---- placing it twice ----
+
+## id, role, wall lines x0, z0, x1, z1, floor.
+func _rooms() -> Array[Array]:
+	return [
+		[&"garage", ZoneDef.Role.HOME, X0, Z_GARAGE, X1, Z1, GROUND],
+		[&"living_room", ZoneDef.Role.HOME, X1, Z0, X2, Z1, GROUND],
+		[&"kitchen", ZoneDef.Role.HOME, X1, Z1, X2, Z2, GROUND],
+		[&"laundry", ZoneDef.Role.HOME, X0, Z1, X1, Z2, GROUND],
+		[&"study", ZoneDef.Role.CASH_ROOM, X0, Z0, X1_UP, Z1, UPPER],
+		[&"playroom", ZoneDef.Role.HOME, X1_UP, Z0, X2, Z1, UPPER],
+		[&"bedroom", ZoneDef.Role.CASH_ROOM, X1, Z1, X2, Z2, UPPER],
+		[&"kids_room", ZoneDef.Role.HOME, X0, Z1, X1, Z2, UPPER],
+		[&"jail", ZoneDef.Role.JAIL, X0, Z1, JAIL_X, Z2, BASEMENT],
+	]
+
+## A room between its walls, one storey high.
+func _inside(room: Array) -> AABB:
+	return AABB(Vector3(room[2] + HALF, room[6], room[3] + HALF),
+		Vector3(room[4] - room[2] - WALL, STOREY, room[5] - room[3] - WALL))
 
 func _stamp(turned: bool, team: StringName, side: String) -> void:
 	for box: AABB in _solids:
@@ -443,22 +601,8 @@ func _stamp(turned: bool, team: StringName, side: String) -> void:
 		opening.set_meta(&"kind", _doorway_kinds[i])
 		_root.add_child(opening)
 
-	var rooms: Array[Array] = [
-		# id, role, wall lines x0, z0, x1, z1, floor
-		[&"garage", ZoneDef.Role.HOME, X0, Z_GARAGE, X1, Z1, GROUND],
-		[&"living_room", ZoneDef.Role.HOME, X1, Z0, X2, Z1, GROUND],
-		[&"kitchen", ZoneDef.Role.HOME, X1, Z1, X2, Z2, GROUND],
-		[&"laundry", ZoneDef.Role.HOME, X0, Z1, X1, Z2, GROUND],
-		[&"study", ZoneDef.Role.CASH_ROOM, X0, Z0, X1, Z1, UPPER],
-		[&"playroom", ZoneDef.Role.HOME, X1, Z0, X2, Z1, UPPER],
-		[&"bedroom", ZoneDef.Role.CASH_ROOM, X1, Z1, X2, Z2, UPPER],
-		[&"kids_room", ZoneDef.Role.HOME, X0, Z1, X1, Z2, UPPER],
-		[&"jail", ZoneDef.Role.JAIL, X0, Z1, JAIL_X, Z2, BASEMENT],
-	]
-	for room: Array in rooms:
-		_zone(StringName("%s_%s" % [room[0], side]), room[1], team, 1, _place(AABB(
-			Vector3(room[2] + HALF, room[6], room[3] + HALF),
-			Vector3(room[4] - room[2] - WALL, STOREY, room[5] - room[3] - WALL)), turned), false)
+	for room: Array in _rooms():
+		_zone(StringName("%s_%s" % [room[0], side]), room[1], team, 1, _place(_inside(room), turned), false)
 	# The open cellar pit, with the doorway into the jail. Without it the pit would
 	# belong to nobody, and nobody could be seized there.
 	_zone(StringName("cellar_%s" % side), ZoneDef.Role.HOME, team, 1, _place(AABB(

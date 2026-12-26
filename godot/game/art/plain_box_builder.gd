@@ -14,10 +14,15 @@ const ROOF: Color = Color(0.52, 0.44, 0.40)
 const ROOMS: Dictionary[String, Color] = {
 	"study": Color(0.92, 0.78, 0.28), "bedroom": Color(0.92, 0.78, 0.28),
 	"jail": Color(0.78, 0.30, 0.27), "cellar": Color(0.78, 0.30, 0.27),
-	"living_room": Color(0.42, 0.58, 0.80), "laundry": Color(0.42, 0.58, 0.80),
-	"playroom": Color(0.42, 0.58, 0.80), "kids_room": Color(0.42, 0.58, 0.80),
+	"living_room": Color(0.42, 0.58, 0.80), "laundry": Color(0.60, 0.48, 0.80),
+	"playroom": Color(0.88, 0.55, 0.30), "kids_room": Color(0.90, 0.62, 0.72),
 	"kitchen": Color(0.30, 0.66, 0.64), "garage": Color(0.55, 0.56, 0.58),
 }
+## The windows on the wall that faces the other family: painted on, never an opening.
+const PANE: Color = Color(0.20, 0.24, 0.30)
+const PANE_WIDE: float = 160.0
+const PANE_FROM: float = 100.0 ## over the room's floor
+const PANE_TO: float = 220.0
 ## The painted floor lies this far over the slab it is on.
 const PAINT: float = 0.4
 const ROOF_RISE: float = 260.0
@@ -51,6 +56,8 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 				ground_y + PAINT, WALLS)
 	for house: AABB in _houses(level):
 		_pitched_roof(solids, house)
+	for pane: AABB in window_panes(level):
+		_box(solids, pane, PANE, PANE)
 	parts.append(_instance(solids))
 
 	# The land round the lot, open over the lot itself: one sheet would cover the
@@ -92,6 +99,33 @@ static func floor_patches(zone: ZoneDef, blockers: Array[AABB]) -> Array[Rect2]:
 		if part.size.x > 0.5 and part.size.y > 0.5:
 			found.append(part)
 	return found
+
+## One pane a room on the wall between it and the other family, thick enough to show
+## on both faces. The face inside is left bare where something stands against it.
+static func window_panes(level: MatchLevel) -> Array[AABB]:
+	var panes: Array[AABB] = []
+	var middle: float = level.collision.bounds.get_center().x
+	for house: AABB in _houses(level):
+		var walls: AABB = house.grow(-EAVES)
+		var side: float = signf(middle - walls.get_center().x)
+		var outer: float = walls.end.x if side > 0.0 else walls.position.x
+		var inner: float = outer - side * MinimapOutline.WALL
+		for zone: ZoneDef in level.zones:
+			var edge: float = zone.bounds.end.x if side > 0.0 else zone.bounds.position.x
+			if zone.outdoor or absf(edge - inner) > 1.0:
+				continue
+			var from: Vector3 = Vector3(minf(outer, inner), zone.bounds.position.y + PANE_FROM,
+				zone.bounds.get_center().z - PANE_WIDE * 0.5)
+			var pane: AABB = AABB(from, Vector3(MinimapOutline.WALL, PANE_TO - PANE_FROM, PANE_WIDE))
+			var against: AABB = pane
+			against.position.x -= side * 2.0
+			var hidden: bool = level.collision.blockers.any(func(box: AABB) -> bool:
+				return box.intersects(against) and not box.intersects(pane) and box.end.y > pane.get_center().y)
+			pane.size.x += PAINT if hidden else PAINT * 2.0
+			if side < 0.0 or not hidden:
+				pane.position.x -= PAINT
+			panes.append(pane)
+	return panes
 
 ## Each family's top storey, walls included: what its pitched roof covers.
 static func _houses(level: MatchLevel) -> Array[AABB]:
