@@ -240,7 +240,7 @@ for i in range(8):
 cyl((2197, 227, 895), (2197, 359, 895 + 132 / .625), 3.4, 'dark_wood', seg=8, cuts=4)
 for i in range(3):
     for f in (12, 34):
-        x = 2046 + i * 48 + f; y = 30 * (i + 1); cyl((x, y, 889), (x, y + 88, 889), 1.5, c=TRIM, seg=6, caps=False, cuts=1)
+        x = 2046 + i * 48 + f; y = 30 * (i + 1); cyl((x, y, 889), (x, 122 + (x - 2052) * .593, 889), 1.5, c=TRIM, seg=6, caps=False, cuts=1)
 cyl((2052, 122, 889), (2197, 208, 889), 3.4, 'dark_wood', seg=8, cuts=2)
 for x, z, y0, y1 in ((2197, 888, 120, 234), (2053, 888, 30, 134)):
     box(x - 6, y0, z - 6, x + 6, y1, z + 6, c=TRIM, cut=45); box(x - 8, y1, z - 8, x + 8, y1 + 4, z + 8, c=TRIM); cyl((x, y1 + 4, z), (x, y1 + 13, z), 5.5, 'dark_wood', seg=8, r2=1.5)
@@ -298,7 +298,16 @@ for x in (1823, 1897):
 random.seed(4); y = 30
 for i, c in enumerate(((.40, .13, .10), (.70, .64, .52), (.10, .16, .22))):
     h = random.uniform(2.6, 4); box(1848 + i * 1.5, y, 1408 - i, 1874 - i, y + h, 1430 + i * .5, c=c, bev=.4); y += h
-put('ceramic_vase_02', 'paint', 1862, 1372, 0, 1, gy=30, fit=22, tris=500, c=(.74, .70, .62))
+def vase(x, y, z, rings, c, seg=16):
+    bm = bmesh.new(); R = [[bm.verts.new(P(x + r * math.cos(2 * math.pi * k / seg), y + h, z + r * math.sin(2 * math.pi * k / seg))) for k in range(seg)] for h, r in rings]
+    for a, b in zip(R, R[1:]):
+        for k in range(seg): bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(f.normal.dot(f.calc_center_median() - P(x, y + 10, z)) for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    for f in bm.faces: f.smooth = True
+    finish(mesh('vase', bm), 'paint', c, 'V')
+vase(1862, 30, 1372, ((0, 4.6), (3, 6.8), (8, 8.6), (12, 8.4), (16, 6), (19, 4), (22, 4.2), (24, 5.2)), (.62, .60, .54))
+cyl((1862, 52.5, 1372), (1862, 53, 1372), 4.4, c=(.03, .03, .03), seg=12)
 put('GothicCommode_01', 'chest', 2160.5, 1398, -90, 1.0, fit=120, tris=2600)
 box(2187, 134, 1330, 2190, 210, 1466, c=BLACK, bev=.6, drop='x+'); quad([(2186.6, 135.5, 1331.5), (2186.6, 135.5, 1464.5), (2186.6, 208.5, 1464.5), (2186.6, 208.5, 1331.5)], (-1, 0, 0), c=(.010, .011, .013), kind='V')
 put('potted_plant_04', 'plant', 2161, 1488, 20, 1, fit=92, tris=2600)

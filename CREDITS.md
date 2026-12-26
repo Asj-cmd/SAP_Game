@@ -12,7 +12,7 @@ Furniture Kit by Kenney (kenney.nl), CC0 1.0 (also the ending's sofa, armchairs,
 Cars: Car Kit by Kenney (kenney.nl), CC0 1.0. Street sign: City Kit Roads by Kenney (kenney.nl), CC0 1.0.
 Props from Poly Haven (polyhaven.com), CC0 1.0: Wooden Display Shelves 01 (James Ray Cock), Wooden Table 02 (the kitchen table), and a sample, Arm Chair 01.
 More furniture from Poly Haven (polyhaven.com), CC0 1.0, credited with thanks: Sofa 02, Mid Century Lounge Chair, Modern Arm Chair 01, Modern Coffee Table 01, Modern Ceiling Lamp 01, Ceiling Fan, Throw Pillows 01, Dining Table, Dining Chair 02, Metal Office Desk, Desk Lamp Arm 01, Steel Frame Shelves 01, Drawer Cabinet, Potted Plant 04, Wall Clock, Standing Picture Frame 01, Street Lamp 01, Outdoor Table Chair Set 01, Planter Box 01, Shrub 03, Shrub Sorrel 01, Planter Pot Clay and Industrial Wall Sconce.
-The suburban map's living room uses more from Poly Haven (polyhaven.com), CC0 1.0: Gothic Commode 01, Arm Chair 01, Chandelier 02, Ceramic Vase 02, Potted Plant 04, the textures Wood Floor, Dark Wood and Rough Linen, and the view Meadow 2 in its windows.
+The suburban map's living room uses more from Poly Haven (polyhaven.com), CC0 1.0: Gothic Commode 01, Arm Chair 01, Chandelier 02, Potted Plant 04, the textures Wood Floor, Dark Wood and Rough Linen, and the view Meadow 2 in its windows.
 
 ## Models under CC BY 4.0
 These models from Sketchfab (sketchfab.com) are licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Changes made for the game: scaled to real size, simplified to fewer triangles, materials packed together; the bed's mattress is raised.
