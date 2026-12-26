@@ -2748,6 +2748,139 @@ nothing is tuned without reporting it.
   room names, the two stairs, the way into the basement, and that the study window is the only way up from
   outside.
 
+## Playtest 28 (user, 2026-12-26): suburban map, final layout, do these next, in this order
+
+Branch `suburban-map` only, in `C:\Users\Jampa\cashgrab-suburban`; never `claude/autobuild-v2` (DECISIONS
+2026-12-25). Pictures: only PT28-3 takes them (one set plus one redo; the views are listed in
+`autobuild/PROMPT.md`); PT28-1 and PT28-2 are proved by tests and numbers. Nothing is deleted from the
+repository.
+
+The user's feedback: the houses open towards each other through their kitchens, which looks odd. Players
+start at the far end of the house, looking somewhere else. There is no real living room, and the two floors
+are identical splits. The user likes the basement and the rest. All the Playtest 26 rules still apply: House
+stays the default and unchanged, the map stays plain and grey, and nothing is tuned without reporting it.
+
+- [ ] **PT28-1 Change the rooms and entrances.** The houses stay turned as they are now: fronts to the
+  streets, House B an exact half-turned copy, not a mirror. Same frame and units as PT27-1. Anything not
+  listed stays as PT27 built it, including both inner stairs, the basement stairs, the floor holes and the
+  jail room.
+  - Rooms (x, z, width, depth):
+  - Ground: Garage 1045,440,610,1090. Living room 1655,680,770,850. Kitchen 1655,1530,770,850. Laundry
+    1045,1530,610,850.
+  - Upstairs: Study (cash) 1045,680,770,850. Playroom 1815,680,610,850. Bedroom (cash)
+    1655,1530,770,850. Kids' room 1045,1530,610,850. The study and the bedroom share a short wall with no
+    door in it.
+  - Doorways, 240 wide unless noted (x,z). This is the full list:
+  - Ground: garage front 1350,440 (480 wide). Front door 1860,680. Garage/living 1655,1150.
+    Garage/laundry 1500,1530. Living/kitchen 1930,1530 (400 wide). Laundry/kitchen 1655,1900. Kitchen back
+    door 2280,2380.
+  - The kitchen side door at 2425,1900 and the laundry back door go. The wall facing the other family
+    has windows only, and none of them can be climbed through.
+  - Upstairs: study/playroom 1815,1150. Study/kids 1200,1530. Playroom/bedroom 2270,1530. Bedroom/kids
+    1655,1900. Study window 1350,680, still the only way upstairs from outside.
+  - Basement: cellar door 2000,2380, as built.
+  - Cellar steps: replace the old pit. New pit x 1304-2120, z 2395-2635. Flat at the bottom x
+    1880-2120, y -360. Then 12 steps of 30 up and 48 along, climbing -x, reaching the ground at x 1304. The
+    part over the flat bottom and the lowest steps, x 1740-2120, is covered at ground level by a slab 40
+    thick, so nobody can drop in there and the kitchen back door opens onto solid ground. Move the edge of
+    the cover if the headroom rule needs it, and keep it a clear step away from the back door.
+  - Garage climb: bin and shed as built. Garage roof x 1018-1672, from z 422 to the study wall.
+  - Furniture boxes, clear of all routes: car in the garage x 1260-1440, z 660-1080. Living room: sofa
+    against the garage wall, low table, TV box against the closed stair box. Kitchen: small island, fridge
+    and a counter on the outer wall. Laundry: washers against the kitchen wall. Playroom shelf, kids' bed,
+    study desk and bedroom bed where they fit. Keep 200 clear in front of every door and stair.
+  - No dead gaps, nooks or openings that lead nowhere in any room.
+  - Give each room its own floor colour, so the living room, laundry, playroom and kids' room no
+    longer all look like blue halls.
+  - Proof: update the route tests as in PT27-1 (each cash room by both stairs, the jail both ways, the
+    climb, no other way upstairs from outside, nobody in the jail can see into the garage or laundry). Also
+    test that no doorway faces the fence. If a size cannot work with the game's rules, make the smallest
+    change that does and list it in PROGRESS.md.
+  Plan notes: the generator is `godot/tools/build_suburban.gd`
+  (`node autobuild/build_levels.mjs suburban` rebuilds and bakes `content/levels/suburban.tres`); it already
+  refuses to write the level on an overlap, a slit under 25 (`SLIVER`) or furniture inside the 200 clear
+  (`STAND_CLEAR`), so keep those checks and add the new ones there. `house.tres` must come out
+  byte-identical. Tests: `godot/tests/suburban_level_test.gd` and `suburban_match_test.gd`; replace the
+  routes and doors that changed, do not just add. Read the room numbers as PT26-2 did (corner on the low-x
+  and low-z wall lines, then width and depth): the garage and laundry are now x 1045-1655, the living room
+  and kitchen x 1655-2425, the study x 1045-1815, the playroom x 1815-2425; the study and the bedroom share
+  the wall z 1530 from x 1655 to 1815. "The wall facing the other family" is House A's x 2425 wall (House
+  B's turned copy), on both floors; "no doorway faces the fence" read as: every outside doorway opens
+  towards the street or the back yard, none towards the fence between the two families. Check these first,
+  because they are tight (say what was found in PROGRESS.md):
+  - the sofa against the garage wall (x 1670): between the front door's 200 clear (to z 895) and the
+    garage/living door's (from z 1030) there are about 135, and between that door's (to z 1270) and the
+    living/kitchen door's (from z 1330) about 60; a full sofa may not fit there, so find the place nearest
+    to the user's words and list it;
+  - the laundry is 580 inside (x 1060-1640): the washers against the kitchen wall must keep the 200
+    clear of the garage/laundry door, the laundry/kitchen door, the back stairs' foot (x 1424) and the
+    basement doorway; if only one washer fits, say so;
+  - the TV box against the closed stair box (its face at x 2190) has about 60 between the
+    living/kitchen door's 200 clear (to x 2130) and the box;
+  - the cover over the cellar steps: under it the steps' tops are -270 to -330 near its edge (x 1740)
+    and the slab's underside is at -40, so the headroom is about 230 at the edge; check the camera there;
+    the kitchen back door (x 2160-2400) is 40 from the pit's end (x 2120);
+  - the rest of the old pit (x 1880-2120, z 2635-3071, beyond the new pit) becomes lawn again;
+  - the garage roof now spans x 1018-1672: check it still meets the study wall without a slit and that
+    the climb still works.
+  "No dead gaps, nooks or openings that lead nowhere": add a check in the generator that every opening
+  has a room or the yard on both sides and that no standing area inside a room is narrower than a body plus
+  a margin and leads nowhere (a nook); list any that the layout cannot avoid. Floor colours:
+  `game/art/plain_box_builder.gd` colours by purpose; give every room its own flat floor colour (cash
+  yellow, jail red, kitchen teal and garage grey stay; the living room, laundry, playroom and kids' room
+  each a distinct plain colour), still plain and grey-map, House B the same as House A.
+
+- [ ] **PT28-2 Starting positions.** On the suburban map each family starts in a row on its own lawn between
+  its house and the main gate, facing the other house: House A spawns at x 3000, z 1485, 1735, 1985, 2235;
+  House B is the half-turned copy. In every raid and at every team size the bodies and the player's camera
+  face the other house from the first frame, and the camera is not inside a wall or a body. Teams smaller
+  than 4 stay centred on the gate. Check everything that reads the spawn row or assumes the street is in
+  front of it: the raid 1 line-up at the gate, the later countdowns, the menu backdrop, the losers' kerb and
+  the winners' back yard scene. Fix them for this map. House keeps its own starts and scenes exactly as they
+  are.
+  Plan notes: the suburban spawns are `SPAWNS` in `build_suburban.gd` (about line 59, in the
+  generator's own house-local frame, placed by `_place_point` with House B turned); turn the user's world
+  numbers into that frame and check them by reading the baked `spawn_<team>_<i>` markers back (House A at x
+  3000; House B at x 4280, z 2235, 1985, 1735, 1485, the turn about x 3640, z 1860). "Centred on the gate":
+  the row's centre is z 1860; 3 players stand at z 1610, 1860, 2110, 2 at 1735 and 1985, 1 at 1860 (check
+  the gate's centre on the build is z 1860, and say if it is not). The facing: `game_main.gd` about line 921
+  says the bodies face out of their houses through every countdown, and the chase camera is snapped once per
+  countdown (about line 933); on this map both must face the other house (House A towards +x) from the first
+  frame. The scenes: the raid 1 line-up is `game/match/family_lineup.gd` (its `STAGE_OUT`, `WIDE_BACK` and
+  camera distances), the menu backdrop `game/match/menu_backdrop.gd` (`CAMERA_BACK`), the ending
+  `game/match/end_flow.gd` (`END_YARD_BACK` for the winners' back yard, `END_KERB_SIDE`/`END_KERB_OUT` for
+  the losers' kerb) with `end_set.gd`; each assumes the house's street and lawn. Make each read what it
+  needs from the level (or a per-map value next to the house's), so the house's numbers are not touched: the
+  house's spawns, line-up, backdrop and end scenes must come out exactly as today (the existing tests and
+  verify, and the house's spawn markers unchanged in `house.tres`). Tests in `godot/tests/`: for team sizes
+  1 to 4 and for raid 1 and a later raid, on the suburban map, each body's facing points at the other house
+  (within a few degrees), the chase camera's first frame is not inside a blocker or a body, and the row is
+  centred on z 1860; and the house's spawns and facings unchanged. No pictures in this task; PT28-3 shoots
+  raid 1 and raid 2's first frames and both end scenes.
+
+- [ ] **PT28-3 Bots, camera and pictures.** Fix the bots for the new routes. The camera must stay out of
+  walls and the ground everywhere a body can stand, including the covered part of the cellar steps. Repeat
+  the match comparison at 2v2, 3v3 and 4v4 beside the PT27-2 numbers: raid time, rescue time, prisoners
+  freed, stuck bots, one guard nearest to both jail entrances, and how often each cash room is robbed. Run
+  the full verify on both maps and a host-and-guest check. Pictures are allowed for this task only, one set
+  plus one redo: the lot from above, the first frame of raid 1 and raid 2, every room, the back yard with
+  the cellar steps, and both end scenes. Look at them and fix anything that looks broken. Update
+  PLAYTEST.md.
+  Plan notes: the comparison is `node autobuild/map_compare.mjs` with the same seeds as PT26-3 and
+  PT27-2, at 2v2, 3v3 and 4v4, the new rows beside PT27-2's table in PROGRESS.md (the robbed-per-cash-room
+  counter exists since PT27-2); the house's rows must not change, and if they do, say why. Bot fixes must
+  leave the house's bot matches as they are (the full verify's bot_match numbers); the new routes are the
+  moved doors (no kitchen side door, no laundry back door, the kitchen back door) and the new cellar steps.
+  Camera: `node autobuild/run_tool.mjs camera_probe` as PT26-3 and PT27-2 ran it, over every standing place,
+  with the covered part of the cellar steps, the stair corners and the jail; zero views inside a wall or
+  under the ground. Full verify: `node autobuild/verify.mjs` and `node autobuild/verify.mjs --map=suburban`.
+  Host and guest: as PT26-4 and PT27-2 ran it, on the new map. Pictures: one set, then one redo round at
+  most, saved in `autobuild/slice/pt28/PT28-3/`: the lot from above (both houses, the lawns, the gate), the
+  first frame of raid 1 and of raid 2 (the player's own view, facing the other house), every room in House A
+  (and House B where the two could differ), the back yard with the cellar steps and their cover, the
+  winners' back yard scene and the losers' kerb. PLAYTEST.md: the handout's suburban section
+  (`godot/PLAYTEST.md`) gets the new rooms and doors, the start on the lawn, and the covered cellar steps.
+
 ## Playtests 3 and 4 (user, 2026-11-18): do these first, in this order
 
 Written after the user's third and fourth playtests. Order: PT4-1, PT3-1, PT3-2, PT3-3, PT4-2, PT4-3,

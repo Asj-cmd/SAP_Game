@@ -17,10 +17,10 @@ Milestone: a friends playtest. Prefer a working, simple version over a polished 
 - Run the full `node autobuild/verify.mjs` ONCE per task, at the end, just before committing. Never
   at the start of a session. Run `node autobuild/verify.mjs --quick` only if you suspect you broke
   something.
-- No frame captures, contact sheets, sweeps or probes, unless the task is PT27-2.
-  For that one (PT27-2: the suburban map's new layout: each stair from its foot and its top, the basement
-  doorway, the jail towards both ways in, every room, the back yard; save the FINAL pictures (after the
-  redo) in `autobuild/slice/pt27/PT27-2/` (committed) and list every path in
+- No frame captures, contact sheets, sweeps or probes, unless the task is PT28-3.
+  For that one (PT28-3: the suburban map's final layout: the lot from above, the first frame of raid 1 and
+  raid 2, every room, the back yard with the cellar steps, both end scenes; save the FINAL pictures (after
+  the redo) in `autobuild/slice/pt28/PT28-3/` (committed) and list every path in
   `PROGRESS.md`): ONE capture set, at the end, opened with the Read tool and described in
   `PROGRESS.md` as what each frame actually showed (not what it should have shown), and up to ONE
   redo round of what looks wrong (a task may take several sessions: leave it `[~]` with a note rather
