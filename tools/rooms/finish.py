@@ -1,13 +1,13 @@
 """Cleans the baked light and writes what godot/tools/pack_room.gd reads (PT29-1).
 
-    python3 tools/rooms/finish.py <work folder> <name>      (after living_room.py)
+    python3 tools/rooms/finish.py <work folder> <name>      (after living_room.py or rooms.py)
 """
 import numpy as np, sys, json, os, cv2, oidn
 from scipy import ndimage
 from PIL import Image
 WORK, NAME = sys.argv[1], sys.argv[2]
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot/art/rooms')
-z = np.load(f'{WORK}/bake.npz'); px = z['px'].astype('f4'); H = px.shape[0]; tex = json.loads(str(z['tex']))
+z = np.load(f'{WORK}/{NAME}.npz'); px = z['px'].astype('f4'); H = px.shape[0]; tex = json.loads(str(z['tex']))
 cov = np.zeros((H, H), 'u1')
 for t in z['L_lm'].reshape(-1, 3, 2) * [H, -H] + [0, H]: cv2.fillPoly(cov, [np.round((t - .5) * 16).astype('i4')], 1, shift=4)
 cov = (cov > 0) & (px.sum(2) > 0); K = np.ones((3, 3))
@@ -52,7 +52,8 @@ for kind in 'LVG':
         def add(key, v):
             global blob
             v = np.ascontiguousarray(v); r[key] = [len(blob), v.nbytes]; blob += v.tobytes()
-        add('pos', u[:, :3].astype('<f4')); add('nor', u[:, 3:6].astype('<f4')); add('uv', u[:, 6:8].astype('<f4')); add('col', np.concatenate([u[:, 8:11], one], 1).astype('<f4'))
+        add('pos', u[:, :3].astype('<f4')); add('nor', u[:, 3:6].astype('<f4')); add('uv', u[:, 6:8].astype('<f4')); blue = np.abs(u[:, 8:11] - srgb(np.array([.50, .565, .57]))).max(1) < .004  # the wall paint the other family has in its own colour
+        add('col', np.concatenate([u[:, 8:11], np.where(blue[:, None], 0, one)], 1).astype('<f4'))
         if kind == 'L': add('uv2', np.stack([u[:, 11], 1 - u[:, 12]], 1).astype('<f4'))
         else: add('lit', np.concatenate([u[:, 11:14], one], 1).astype('<f4'))
         add('idx', inv.reshape(-1).astype('<i4')); G.append(r); print(kind, g, r['tris'], 'triangles')

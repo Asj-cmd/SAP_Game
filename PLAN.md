@@ -20,9 +20,12 @@ roughly 60% of your turn budget.
 ## Playtest 29 (user, 2026-12-26): the suburban map gets its look, one room at a time
 
 The user picked look 2, "Classic American suburb". Rooms are made outside the loop. Do not start another room,
-the outside or the ceiling height until the user has played the living room.
+the outside or the ceiling height until the user has played the living room. (Later the same day the user asked for
+all of it at once, to test when it is done.)
 
 - [x] **PT29-1 The finished living room** in both houses, the other rooms still grey (see PROGRESS.md).
+- [x] **PT29-2 Every other room**, both houses.
+- [x] **PT29-3 The outsides**, gardens, paths, street and doors.
 
 ## Playtest 23 (user, 2026-12-22): do this before any other open task
 

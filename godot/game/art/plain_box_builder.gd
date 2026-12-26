@@ -30,6 +30,8 @@ const ROOF_RISE: float = 260.0
 const EAVES: float = 40.0
 
 static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
+	if RoomArt.whole(level):
+		return _finished(level)
 	var parts: Array[MeshInstance3D] = []
 	var blockers: Array[AABB] = level.collision.blockers
 	var ground_y: float = ground_top(level.zones)
@@ -60,7 +62,7 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 				ground_y + PAINT, WALLS)
 	for house: AABB in _houses(level):
 		_pitched_roof(solids, house)
-	for pane: AABB in window_panes(level) + RoomArt.panes(level):
+	for pane: AABB in window_panes(level):
 		_box(solids, pane, PANE, PANE)
 	parts.append(_instance(solids))
 	parts.append_array(RoomArt.build(level))
@@ -77,6 +79,46 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 	var land: MeshInstance3D = _instance(lawn)
 	land.layers = WorldBackdrop.OUTDOOR_LAYER
 	parts.append(land)
+	return parts
+
+## PT29-3: a map with every room and both outsides finished: nothing of the plain boxes
+## is seen. They only throw the houses' shadow; the land is ExteriorBuilder's (GameMain).
+static func _finished(level: MatchLevel) -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = RoomArt.build(level) + RoomArt.houses(level)
+	var ground_y: float = ground_top(level.zones)
+	var solids: SurfaceTool = _tool()
+	var finished: Array[ZoneDef] = RoomArt.zones(level)
+	for box: AABB in level.collision.blockers:
+		if not RoomArt.draws(finished, box) and not is_earth(box, level.collision.bounds, ground_y) \
+				and box.end.y > ground_y + 1.0 and not level.level.furniture.has(box):
+			_box(solids, box, WALLS, WALLS)
+	for house: AABB in _houses(level):
+		_pitched_roof(solids, house)
+	var shadow: MeshInstance3D = _instance(solids)
+	shadow.name = "house_shadows"
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	parts.append(shadow)
+	# The same grass on to the horizon, round the lot, as WorldBackdrop.ground lays it
+	# under the house's: a whole sheet would cover the cellar pits.
+	var lot: AABB = level.collision.bounds
+	var reach: float = ChaseCamera.FAR_PLANE * 2.0
+	var land: SurfaceTool = _tool()
+	for strip: Rect2 in [Rect2(lot.position.x - reach, lot.position.z - reach, lot.size.x + reach * 2.0, reach),
+			Rect2(lot.position.x - reach, lot.end.z, lot.size.x + reach * 2.0, reach),
+			Rect2(lot.position.x - reach, lot.position.z, reach, lot.size.z),
+			Rect2(lot.end.x, lot.position.z, reach, lot.size.z)]:
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var at: Vector2 = strip.position + strip.size * corner
+			land.set_normal(Vector3.UP)
+			land.set_uv(at)
+			land.add_vertex(Vector3(at.x, ground_y - WorldBackdrop.GROUND_DROP, at.y))
+	var far: MeshInstance3D = MeshInstance3D.new()
+	land.set_material(ArtTheme.current().floors.get(&"yard", null))
+	far.mesh = land.commit()
+	far.name = "far_grass"
+	far.layers = WorldBackdrop.OUTDOOR_LAYER
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parts.append(far)
 	return parts
 
 ## The lawn's height: the floor of the widest outdoor zone (a yard, never a pit).

@@ -1386,6 +1386,20 @@ func _build_geometry() -> void:
 		_doors = null
 		for part: MeshInstance3D in PlainBoxBuilder.build(level, ChaseCamera.FAR_PLANE):
 			_geometry.add_child(part)
+		# PT29-3: a finished one has the same street, gardens and doors as the house.
+		if RoomArt.whole(level):
+			var leaves: bool = PlayerSettings.current().shows_small_props()
+			for part: Node3D in ExteriorBuilder.build(level, theme, PlainBoxBuilder.ground_top(level.zones)):
+				if not leaves and String(part.name).begins_with(ExteriorBuilder.CREST_NODE_PREFIX):
+					part.free()
+					continue
+				_geometry.add_child(part)
+			_doors = DOOR_SWINGER.build(level, theme) as DOOR_SWINGER
+			if _doors != null:
+				_geometry.add_child(_doors)
+			var culler: RoomCuller = RoomCuller.make(level, _geometry.get_children())
+			if culler != null:
+				_geometry.add_child(culler)
 		for blocker: AABB in blockers:
 			_camera_body(blocker)
 		_contact_shadows = ContactShadows.make(blockers, theme)

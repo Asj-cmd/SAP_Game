@@ -1,5 +1,5 @@
 extends SceneTree
-## PT26-3: a 1v1 and a 4v4 bot match on the baked "Suburban (grey)" level play out
+## PT26-3: a 1v1 and a 4v4 bot match on the baked "Suburban" level play out
 ## to a decision or the time limit, with cash banked, somebody jailed and no bot
 ## stuck (tools/match_counters.gd says what stuck means). See godot/CLAUDE.md.
 ##

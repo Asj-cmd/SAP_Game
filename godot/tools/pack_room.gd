@@ -8,13 +8,41 @@ extends SceneTree
 ## All the worked-out light, brighter or darker without baking again.
 const EXPOSURE: float = 1.5
 
+## An outside surface (tools/rooms/house.py) is lit by the game's own sun: name ->
+## roughness, specular. Its picture's normal image is <picture>_n when there is one.
+const FINISH: Dictionary[String, Vector2] = {
+	"paint": Vector2(0.7, 0.3), "glass": Vector2(0.08, 0.9), "door": Vector2(0.45, 0.5),
+	"siding": Vector2(0.75, 0.3), "shingle": Vector2(0.95, 0.15),
+}
+
+func _outside(g: Dictionary) -> StandardMaterial3D:
+	var look: StandardMaterial3D = StandardMaterial3D.new()
+	look.resource_name = g["name"]
+	look.vertex_color_use_as_albedo = true
+	look.vertex_color_is_srgb = true
+	var finish: Vector2 = FINISH.get(g["name"], Vector2(0.9, 0.2))
+	look.roughness = finish.x
+	look.metallic_specular = finish.y
+	look.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if g["name"] == "glow":
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if g["tex"] != "":
+		var path: String = g["tex"] if String(g["tex"]).begins_with("res://") else "res://art/rooms/%s.png" % g["tex"]
+		look.albedo_texture = load(path)
+		var bumps: String = path.get_basename() + "_n.png"
+		if ResourceLoader.exists(bumps):
+			look.normal_enabled = true
+			look.normal_texture = load(bumps)
+	return look
+
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var base: String = args[0].path_join(args[1])
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 	var blob: PackedByteArray = FileAccess.get_file_as_bytes(base + ".bin")
 	var shader: Shader = load("res://game/art/baked_room.gdshader")
-	var light: Texture2D = load("res://art/rooms/%s_light.png" % args[1])
+	var lit: String = "res://art/rooms/%s_light.png" % args[1]
+	var light: Texture2D = load(lit) if ResourceLoader.exists(lit) else null
 	var made: ImporterMesh = ImporterMesh.new()
 	for g: Dictionary in info["groups"]:
 		var part: Callable = func(key: String) -> PackedByteArray:
@@ -26,6 +54,9 @@ func _init() -> void:
 		arrays[Mesh.ARRAY_TEX_UV] = part.call("uv").to_vector2_array()
 		arrays[Mesh.ARRAY_COLOR] = part.call("col").to_color_array()
 		arrays[Mesh.ARRAY_INDEX] = part.call("idx").to_int32_array()
+		if g["kind"] == "X":
+			made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _outside(g), g["name"])
+			continue
 		var flags: int = 0
 		var look: ShaderMaterial = ShaderMaterial.new()
 		look.shader = shader

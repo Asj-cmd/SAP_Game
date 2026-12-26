@@ -279,29 +279,19 @@ it was annoying" is a better report than a theory.
 Press `F12` when something looks wrong. Screenshots land in
 `%APPDATA%\Godot\app_userdata\Cash Grab\`.
 
-### The new test map: Suburban (grey) (2026-12-25, final layout PT28-3)
+### The new map: Suburban (2026-12-26, finished PT29)
 
-A second map, built to try out a new floor plan. It is plain grey boxes with coloured
-floors **on purpose**. Please don't report how it looks. The old house is still there
-and is still what you get if you change nothing.
+A second map: two suburban family houses with real rooms, gardens and a street. The old
+house is still there and is still what you get if you change nothing.
 
 **To play it:** start this copy of the game with `play-suburban.cmd` in the suburban
-folder. Then pick **Map > Suburban (grey)** on the Single player card, or in the
+folder. Then pick **Map > Suburban** on the Single player card, or in the
 lobby if you host. Guests see the map's name in the lobby and need no setting, but
 everyone needs this version of the game.
 
-**Which floor is which:**
-
-| Colour | Room |
-|---|---|
-| Yellow | Study and bedroom (the cash) |
-| Red | Jail, and the cellar steps outside it |
-| Blue | Living room |
-| Teal | Kitchen |
-| Grey | Garage |
-| Violet | Laundry |
-| Orange | Playroom |
-| Pink | Kids' room |
+**Which house is which:** the green family's is pale green with green shutters and
+blue-grey walls inside; the orange family's is cream with orange shutters and warm walls.
+**The two cash rooms** (study and bedroom, upstairs) have honey-yellow walls and an iron safe.
 
 **The plan:**
 
@@ -326,7 +316,7 @@ What to look for:
 2. **Getting stuck**, anywhere, above all on the stairs and at the cellar steps.
 3. **The jail, both ways.** Can you find the doorway in the laundry? Can you find the open
    end of the cellar steps? Can you get a team-mate out by both?
-4. **The garage climb:** jump on the bin, then the shed, then the garage roof, and
+4. **The garage climb:** jump on the air conditioner, then the shed, then the garage roof, and
    go in at the study window. Bots never do this. Is it fun? Too easy?
 5. **The camera** in the basement, on the stairs and under the cellar steps' cover. It gets
    close to your back where the basement stairs turn, and you see through yourself there.

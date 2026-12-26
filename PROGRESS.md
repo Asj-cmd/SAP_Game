@@ -2,6 +2,13 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-26 — PT29-2, PT29-3 The whole suburban map is finished (made outside the loop)
+- Every room, both houses' outsides, gardens, paths and street. Nothing is grey any more; the map is called "Suburban".
+- Rooms: `python3 tools/rooms/rooms.py <poly haven> <work> <room>` (living room: `living_room.py`), then `finish.py <work> <room>`, a Godot import, `pack_room.gd -- <work> <room>`. Outside: `house.py`, then `pack_room.gd -- <work> house`. Inside doors: `door.py`, then `pack_room.gd -- <work> leaf`. About 5 minutes a room.
+- If walls or openings move: `build_levels.mjs suburban`, then `pack_sight.gd` (its header has the command).
+- Left for the user: the ceiling height, the speed on the laptop.
+- Known, not fixed: bots pause more than on PT27's layout, mostly on the stairs and the cellar steps while guarding; none gets stuck.
+
 ## 2026-12-26 — PT29-1 The suburban living room is finished (made outside the loop)
 - Both houses' living rooms are drawn in the user's look 2; every other room is still grey. 28,762 triangles in 14 pieces a room, one 1024 px light image shared by both, about 870 KB of mesh.
 - To change it: edit `tools/rooms/living_room.py`, run it, `finish.py`, a Godot import, then `pack_room.gd` (each file's header has the command). A full bake takes about 8 minutes on two cores.

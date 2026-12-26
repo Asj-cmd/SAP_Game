@@ -1,5 +1,5 @@
 extends SceneTree
-## PT26-2: the baked "Suburban (grey)" level can be played: every way up, down and
+## PT26-2: the baked "Suburban" level can be played: every way up, down and
 ## into the jail works for a real body, in both houses. See godot/CLAUDE.md.
 ##
 ##   godot --headless --path godot --script res://tests/suburban_level_test.gd
@@ -14,7 +14,7 @@ extends SceneTree
 ## the study window is the only way upstairs from outside, and nobody standing in
 ## the jail can see a body in the garage or the laundry.
 
-const EXPECTED_CHECKS: int = 130
+const EXPECTED_CHECKS: int = 132
 const PATH: String = "res://content/levels/suburban.tres"
 const LOT: Vector2 = Vector2(7280.0, 3720.0)
 const TICKS_PER_LEG: int = 150
@@ -89,15 +89,38 @@ func _test_loads() -> void:
 ## where the solid pieces they replace are.
 func _test_finished_room() -> void:
 	var rooms: Array[ZoneDef] = RoomArt.zones(_level)
-	_check("room/the finished ones", rooms.map(func(zone: ZoneDef) -> StringName: return zone.id),
-		[&"living_room_a", &"living_room_b"])
+	_check("room/all of them, and the outsides", [rooms.size(), RoomArt.whole(_level), RoomArt.houses(_level).map(
+		func(part: MeshInstance3D) -> String:
+			var name: String = part.name
+			part.free()
+			return name)], [18, true, ["house_a", "house_b"]])
 	var parts: Array[MeshInstance3D] = RoomArt.build(_level)
 	var fits: Array[bool] = []
 	for i: int in parts.size():
 		# Its openings' white boards reach through the walls, 30 thick.
-		fits.append(rooms[i].bounds.grow(31.0).encloses(parts[i].transform * parts[i].mesh.get_aabb()))
+		var walls: AABB = rooms[i].bounds.grow(31.0)
+		if RoomArt.kind(rooms[i]) == "jail":
+			walls.size.y += 360.0 # its stairs start a storey up, behind the laundry's door
+		fits.append(walls.encloses(parts[i].transform * parts[i].mesh.get_aabb()))
 		parts[i].free()
-	_check("room/each inside its own walls", fits, [true, true])
+	_check("room/each inside its own walls", fits.count(true), 18)
+	_test_sight_table(rooms)
+
+## PT29-3: the table of which rooms are drawn knows them all, and from the middle of a
+## room that room is drawn; from the front walk the living room; from the jail no bedroom.
+func _test_sight_table(rooms: Array[ZoneDef]) -> void:
+	var sight: RoomSight = load(RoomCuller.SIGHT["suburban"])
+	var unseen: Array[StringName] = []
+	for zone: ZoneDef in rooms:
+		var bit: int = sight.rooms.find(zone.id)
+		if bit < 0 or sight.from(zone.bounds.get_center()) & (1 << bit) == 0:
+			unseen.append(zone.id)
+	_check("sight/every room from inside itself", unseen, [] as Array[StringName])
+	var sees: Callable = func(at: Vector3, room: StringName) -> bool:
+		return sight.from(at) & (1 << sight.rooms.find(room)) != 0
+	_check("sight/in at the front door, not out of the jail", [sees.call(Vector3(1860, 420, 200), &"living_room_a"),
+		sees.call(Vector3(1800, 100, 1900), &"bedroom_a"), sees.call(Vector3(1860, 420, 200), &"living_room_b")],
+		[true, false, false])
 
 ## PT28-2: at every team size each family stands on its own lawn in a row centred on
 ## the main gate, turned to the other house, and the chase camera behind each body

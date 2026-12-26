@@ -25,7 +25,7 @@ const LEVEL_PATH: String = "res://content/levels/house.tres"
 ## any unknown map reads as. A map whose file is not in the build is not offered.
 const MAPS: Array[Dictionary] = [
 	{"id": "house", "name": "House", "path": LEVEL_PATH},
-	{"id": "suburban", "name": "Suburban (grey)", "path": "res://content/levels/suburban.tres"},
+	{"id": "suburban", "name": "Suburban", "path": "res://content/levels/suburban.tres"},
 ]
 const DEFAULT_MAP: int = 0
 ## One mode file per team size: round length, jail time and the rest scale with

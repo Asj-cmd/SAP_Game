@@ -26,6 +26,7 @@ extends Node3D
 ## from its own drawn bodies.
 
 const LEAF_MODEL: String = "res://art/props/sketchfab/door_interior_a.glb"
+const OWN_LEAF: String = "res://art/rooms/leaf.res"
 const FRONT_MODEL: String = "res://art/props/sketchfab/doors_front_double.glb"
 ## PT21-3: the sliding glass door, as two files of one model: the frame (with
 ## its fixed leaf, which is dropped) and the sliding leaf.
@@ -239,6 +240,9 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 		if arg.begins_with("--door-slow=") and float(arg.get_slice("=", 1)) > 0.0:
 			_rate_scale = 1.0 / float(arg.get_slice("=", 1))
 	var leaf_mesh: Mesh = _first_mesh(LEAF_MODEL)
+	# PT29-3: a finished map's own panelled leaf, its light already on it; the glazed
+	# outside doors are still cut out of the model.
+	var own_leaf: Mesh = load(OWN_LEAF) if level.level.plain and ResourceLoader.exists(OWN_LEAF) else null
 	if leaf_mesh != null:
 		leaf_mesh = ModelLod.reduced(leaf_mesh, LEAF_TRIS)
 		_leaf_mirror = _mirror_z(leaf_mesh)
@@ -252,7 +256,12 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 		_glazed_parts(leaf_mesh)
 	for i: int in defs.doorways.size():
 		var kind: StringName = defs.doorway_kinds[i] if i < defs.doorway_kinds.size() else &"interior"
+		if RoomArt.open_way(level, defs.doorways[i], kind):
+			continue
 		var hinged: bool = defs.doorway_hinged(i) and _glazed != null
+		# PT29-3: its inside doors hang in their openings and turn a quarter, as a front
+		# door does: some stand too near a corner to lie back on the wall.
+		var tight: bool = kind == &"interior" and own_leaf != null
 		if kind == &"window" or (kind == &"outer" and not hinged):
 			_slider(defs, i, theme)
 			continue
@@ -268,17 +277,18 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 			door.allowed = [door.allowed[0] and inside < 0.0, door.allowed[1] and inside > 0.0]
 			door.side = 0 if inside < 0.0 else 1
 			_hinged += 1
-		elif not front:
+		elif not front and not tight:
 			# PT21-3: into one room only, if its sweep is clear.
 			face = defs.doorway_rest_face(i)
 			var clear: bool = defs.doorway_swing_clear(i, face)
 			door.allowed = [face < 0.0 and clear, face > 0.0 and clear]
 			door.side = 0 if face < 0.0 else 1
 		for right: int in 2:
-			var mesh: Mesh = front_halves[right] if front else (_glazed if hinged else leaf_mesh)
+			var mesh: Mesh = front_halves[right] if front else (_glazed if hinged \
+				else (own_leaf if tight else leaf_mesh))
 			door.leaves.append(_leaf(door, mesh, right == 1, front, outward, theme,
-				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE, face, hinged))
-		if not front and not hinged:
+				INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE, face, hinged, tight))
+		if not front and not hinged and not tight:
 			_stops(door, face, theme)
 		_doors.append(door)
 	_stop_meshes(theme)
@@ -335,7 +345,8 @@ func _outside_sign(door: Door, level: MatchLevel) -> float:
 ## its pane goes with it, and like a front leaf it turns about the face it opens
 ## toward and stops the sun.
 func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, theme: ArtTheme,
-		range_end: float, face: float = 0.0, glazed: bool = false) -> Leaf:
+		range_end: float, face: float = 0.0, glazed: bool = false,
+		tight: bool = false) -> Leaf:
 	var leaf: Leaf = Leaf.new()
 	var along: int = 2 if door.thin == 0 else 0
 	var o0: float = door.box.position[along]
@@ -408,10 +419,11 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if front or glazed \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.visibility_range_end = range_end
-	theme.dress(view, theme.prop)
 	# PT24-3: the leaves in their library / graded materials (model_materials.cfg);
 	# an inside leaf's plain white paint has no texture to swim as it swings.
-	theme.apply_library(view, FRONT_MODEL if front else LEAF_MODEL)
+	if not tight:
+		theme.dress(view, theme.prop)
+		theme.apply_library(view, FRONT_MODEL if front else LEAF_MODEL)
 	if glazed and _pane != null:
 		# After dressing: the pane keeps its own glass, and casts nothing.
 		var pane: MeshInstance3D = MeshInstance3D.new()
@@ -429,7 +441,7 @@ func _leaf(door: Door, mesh: Mesh, right: bool, front: bool, outward: float, the
 	leaf.view_origin = view.position
 	leaf.built_at = hinge
 	leaf.pivots = [hinge, hinge]
-	if front or glazed:
+	if front or glazed or tight:
 		# Opening either way, it turns about the furthest its hinge stile reaches
 		# that way (the slab's face, its hinge knuckles): measured from the shut
 		# leaf's own vertices within EDGE_REACH of the hinge line.

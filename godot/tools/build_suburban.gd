@@ -335,6 +335,14 @@ func _draw_back_stairs() -> void:
 		# The side wall stops at each tread's underside: any higher and it is a
 		# second, hidden flight beside them.
 		_column(Rect2(wall_x, z, STAIR_WALL, RUN), GROUND, top - TREAD_THICK)
+	# The banister, as on the front stairs.
+	for i: int in LOW_STEPS:
+		var step_top: float = GROUND + STEP * float(i + 1)
+		_column(Rect2(BACK_STAIR.end.x - RUN * float(i + 1), foot_z, RUN, BANISTER), step_top, step_top + BANISTER_HIGH)
+	for i: int in HIGH_STEPS - 1:
+		var step_top: float = GROUND + PLATFORM + STEP * float(i + 1)
+		_column(Rect2(near + LONG_W - BANISTER, foot_z - RUN * float(i + 1), BANISTER, RUN),
+			step_top, minf(step_top + BANISTER_HIGH, UPPER))
 	# The rest of the side wall goes to the ceiling, with the basement doorway in it.
 	_column(Rect2(wall_x, Z1 + HALF, STAIR_WALL, STAIR_DOOR.x - Z1 - HALF), GROUND, GROUND + CEILING)
 	_column(Rect2(wall_x, STAIR_DOOR.x, STAIR_WALL, STAIR_DOOR.y - STAIR_DOOR.x), GROUND + HEAD, GROUND + CEILING)
@@ -362,6 +370,9 @@ func _draw_cover() -> void:
 	_cover(Rect2(1260.0, 660.0, 180.0, 420.0), GROUND, TOP) # garage: the car
 	# Bots walk on lines at 20 mod 40 with a radius of 20, so a face on a multiple of
 	# 40 just touches them (the PT27-2 island jam); faces avoid that where they can.
+	# A tree in the front garden and one in the back (RoomArt.TREES), to run round.
+	_cover(Rect2(502.0, 1682.0, 36.0, 36.0), GROUND, TALL)
+	_cover(Rect2(2432.0, 3232.0, 36.0, 36.0), GROUND, TALL)
 	# The living room (PT29-1), the finished one: these are the sizes of the pieces
 	# tools/rooms/living_room.py draws, so move both together.
 	_cover(Rect2(1670.0, 1284.0, 30.0, 231.0), GROUND, 96.0) # the sofa's back
@@ -370,15 +381,33 @@ func _draw_cover() -> void:
 	_cover(Rect2(2132.0, 1338.0, 58.0, 177.0), GROUND, TOP) # the chest under the TV, a plant beside it
 	_cover(Rect2(2066.0, 1052.0, 124.0, 116.0), GROUND, 78.0) # the armchair
 	_cover(Rect2(2132.0, 1168.0, 58.0, 68.0), GROUND, TOP) # the lamp table
-	_cover(Rect2(1570.0, 2025.0, 70.0, 70.0), GROUND, TOP) # laundry: two washers
+	# PT29-2, the other rooms: the pieces tools/rooms/rooms.py draws.
+	_cover(Rect2(1060.0, 1110.0, 62.0, 190.0), GROUND, 108.0) # garage: the workbench
+	_cover(Rect2(1060.0, 700.0, 52.0, 220.0), GROUND, TALL) # its shelves
+	_cover(Rect2(1570.0, 2025.0, 70.0, 70.0), GROUND, TOP) # laundry: washer and dryer
 	_cover(Rect2(1570.0, 2095.0, 70.0, 70.0), GROUND, TOP)
 	_cover(Rect2(1990.0, 1860.0, 160.0, 80.0), GROUND, TOP) # kitchen: the island
 	_cover(Rect2(2330.0, 1545.0, 80.0, 100.0), GROUND, TALL) # the fridge
 	_cover(Rect2(2330.0, 1645.0, 80.0, 360.0), GROUND, TOP) # the counter
+	_cover(Rect2(1670.0, 2313.0, 390.0, 52.0), GROUND, 54.0) # the breakfast bench
+	_cover(Rect2(1770.0, 2163.0, 220.0, 150.0), GROUND, 90.0) # its table and chairs
 	_cover(Rect2(1240.0, 1000.0, 140.0, 100.0), UPPER, TOP) # study: the desk
-	_cover(Rect2(2170.0, 1760.0, 200.0, 160.0), UPPER, TOP) # bedroom: the bed
+	_cover(Rect2(1275.0, 1100.0, 70.0, 62.0), UPPER, 110.0) # its chair
+	_cover(Rect2(1610.0, 695.0, 190.0, 40.0), UPPER, TALL) # bookcases
+	_cover(Rect2(1060.0, 760.0, 40.0, 194.0), UPPER, TOP) # low bookcases
+	_cover(Rect2(1716.0, 1431.0, 84.0, 84.0), UPPER, 108.0) # the safe
+	_cover(Rect2(2200.0, 1752.0, 210.0, 176.0), UPPER, 62.0) # bedroom: the bed
+	_cover(Rect2(2362.0, 1928.0, 48.0, 52.0), UPPER, 66.0) # the nightstand
+	_cover(Rect2(1670.0, 2313.0, 170.0, 52.0), UPPER, 108.0) # the dresser
+	_cover(Rect2(2326.0, 2281.0, 84.0, 84.0), UPPER, 108.0) # the safe
 	_cover(Rect2(1830.0, 695.0, 240.0, 40.0), UPPER, TALL) # playroom: the shelf
-	_cover(Rect2(1450.0, 2210.0, 190.0, 155.0), UPPER, TOP) # kids' room: the bed
+	_cover(Rect2(1960.0, 902.0, 78.0, 78.0), UPPER, 50.0) # the play table
+	_cover(Rect2(1830.0, 1405.0, 110.0, 110.0), UPPER, 60.0) # the bean bag
+	_cover(Rect2(1450.0, 2210.0, 190.0, 155.0), UPPER, 62.0) # kids' room: the bed
+	_cover(Rect2(1456.0, 1545.0, 184.0, 44.0), UPPER, 90.0) # the toy shelf
+	_cover(Rect2(2080.0, 1600.0, 50.0, 180.0), BASEMENT, TALL) # jail: shelves
+	_cover(Rect2(1390.0, 1545.0, 80.0, 80.0), BASEMENT, TALL) # the water heater
+	_cover(Rect2(1580.0, 1545.0, 190.0, 95.0), BASEMENT, 20.0) # a mattress, stepped over
 
 func _cover(at: Rect2, base: float, height: float) -> void:
 	_furniture.append(AABB(Vector3(at.position.x, base, at.position.y), Vector3(at.size.x, height, at.size.y)))

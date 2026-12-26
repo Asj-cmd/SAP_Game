@@ -53,3 +53,5 @@ autobuild/WRAP_UP
 autobuild/loop.lock
 autobuild/watchdog.log
 autobuild/watchdog.state.json
+
+__pycache__/

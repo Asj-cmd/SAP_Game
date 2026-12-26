@@ -164,8 +164,10 @@ func doorway_hinged(i: int) -> bool:
 	if i >= doorway_kinds.size() or doorway_kinds[i] != &"outer":
 		return false
 	var lowest: float = INF
-	for opening: AABB in doorways:
-		lowest = minf(lowest, opening.position.y)
+	for other: int in doorways.size():
+		# PT29-3: not a cellar's outside door, under the ground floor.
+		if doorway_kinds[other] != &"outer":
+			lowest = minf(lowest, doorways[other].position.y)
 	return doorways[i].position.y < lowest + 1.0
 
 ## Grid step (cm) for doorway_strip_floored.

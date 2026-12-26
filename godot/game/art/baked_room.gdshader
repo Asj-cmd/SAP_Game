@@ -7,6 +7,7 @@ uniform sampler2D light_map : filter_linear, repeat_disable, hint_default_white;
 uniform bool from_image = true; // else the light is in CUSTOM0
 uniform float light_max = 1.0;
 uniform float exposure = 1.0;
+uniform vec3 wall_tint = vec3(1.0); // the other family's walls (the paint finish.py marks)
 varying vec3 lit;
 
 void vertex() {
@@ -30,6 +31,7 @@ void fragment() {
 	vec3 c = texture(colour_map, UV).rgb;
 	// Compatibility's unshaded colours arrive as sRGB, and are taken as sRGB.
 	if (OUTPUT_IS_SRGB) c = pow(c, vec3(2.2));
+	c *= mix(wall_tint, vec3(1.0), COLOR.a);
 	c *= pow(COLOR.rgb, vec3(2.2)); // stored as sRGB: 8 bits are too few for dark linear ones
 	vec3 light = lit;
 	if (from_image) {

@@ -94,6 +94,7 @@ var _lot: Rect2
 var _ground: float
 var _yards: Array[Rect2] = []
 var _houses: Array[Rect2] = []
+var _pits: Array[Rect2] = []
 ## group -> material key -> SurfaceTool
 var _tools: Dictionary[StringName, Dictionary] = {}
 var _materials: Dictionary[StringName, Material] = {}
@@ -139,6 +140,7 @@ func _build(level: MatchLevel, theme: ArtTheme, ground_y: float) -> Array[Node3D
 	_lot_ground(south, north)
 	_patios()
 	_middle_fence()
+	_house_beds()
 	var streets: Array[Frame] = [south, north]
 	for i: int in streets.size():
 		_rng.seed = 71
@@ -168,7 +170,10 @@ func _find_yards_and_houses() -> void:
 			zone.bounds.size.x, zone.bounds.size.z)
 		if zone.owner_team == &"":
 			continue
-		if zone.outdoor:
+		if zone.outdoor and zone.bounds.position.y < _ground - 1.0:
+			# PT29-3: an open pit in a yard (the suburban cellar steps): no lawn over it.
+			_pits.append(flat)
+		elif zone.outdoor:
 			_yards.append(flat.intersection(_lot))
 		elif by_team.has(zone.owner_team):
 			by_team[zone.owner_team] = by_team[zone.owner_team].merge(flat)
@@ -187,7 +192,23 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 	# patches follow the walkable floor, so they have a hole round everything
 	# standing in a yard (yard props, the back stairs, P3-8); without this the
 	# plain lawn-coloured ground box showed through as a pale outline.
-	_flat(&"yard", _lot, LAWN_LIFT)
+	var green: Array[Rect2] = [_lot]
+	for pit: Rect2 in _pits + RoomArt.ways_down(_level):
+		var round: Array[Rect2] = []
+		for piece: Rect2 in green:
+			round.append_array(_minus(piece, pit))
+		green = round
+	for piece: Rect2 in green:
+		_flat(&"yard", piece, LAWN_LIFT)
+	# PT29-3: the suburban map says where its paths run (RoomArt.PAVING).
+	var paving: Array[Dictionary] = RoomArt.paving(_level)
+	for path: Dictionary in paving:
+		var at: Rect2 = path["rect"]
+		_flat(path["key"], at, path["lift"])
+		if path.get("gate", false):
+			var side: Frame = south if at.position.y < _lot.get_center().y else north
+			var along: float = (Vector3(at.get_center().x, _ground, 0.0) - side.origin).dot(side.dir)
+			(_gates_south if side == south else _gates_north).append(Vector2(along, at.size.x))
 	# Gravel on the neutral ground: the lot less both yards (none since P3-8).
 	var open: Array[Rect2] = [_lot]
 	for yard: Rect2 in _yards:
@@ -205,7 +226,7 @@ func _lot_ground(south: Frame, north: Frame) -> void:
 			_yard_edge(yard, edge)
 
 	# Doors: a path from each street-facing door to a gate, an apron elsewhere.
-	for house: Rect2 in _houses:
+	for house: Rect2 in _houses if paving.is_empty() else ([] as Array[Rect2]):
 		var to_south: float = house.position.y - _lot.position.y
 		var to_north: float = _lot.end.y - house.end.y
 		var street_face: int = 0 if to_south <= to_north else 1
@@ -507,7 +528,8 @@ func _middle_fence() -> void:
 	var middle_z: float = _lot.get_center().y
 	for opening: Vector2 in openings:
 		if opening.x < middle_z and opening.y > middle_z:
-			_gate_path(opening)
+			if RoomArt.paving(_level).is_empty():
+				_gate_path(opening)
 		else:
 			var centre_z: float = (opening.x + opening.y) * 0.5
 			for k: int in [-1, 0, 1]:
@@ -642,6 +664,37 @@ func _openings(house: Rect2, face: int) -> Array[Vector2]:
 			start = NAN
 		at += 10.0
 	return found
+
+## PT29-3: the planted beds along the suburban houses and the trees in their gardens
+## (RoomArt.BEDS, TREES). A bed and its twin are planted from one seed, turned.
+func _house_beds() -> void:
+	var beds: Array[Rect2] = RoomArt.beds(_level)
+	for i: int in beds.size():
+		var bed: Rect2 = beds[i]
+		var turned: bool = i % 2 == 1
+		_flat(&"soil", bed, PAVING_LIFT)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 91 + i / 2
+		var along_x: bool = bed.size.x > bed.size.y
+		var length: float = maxf(bed.size.x, bed.size.y)
+		var walked: float = 26.0
+		while walked < length - 18.0:
+			var share: Vector2 = Vector2(walked / length, rng.randf_range(0.38, 0.62))
+			if not along_x:
+				share = Vector2(share.y, share.x)
+			var spot: Vector2 = bed.end - bed.size * share if turned else bed.position + bed.size * share
+			# Clipped box balls, some small, in the hedges' green.
+			var size: float = rng.randf_range(15.0, 23.0)
+			_blob(&"solid", &"crown", Vector3(spot.x, _ground + size * 0.62, spot.y),
+				Vector3(size, size * 0.92, size), Vector3.ZERO, 1, rng.randf_range(0.8, 1.0))
+			walked += size * rng.randf_range(1.9, 2.7)
+	var garden_trees: Array[Vector2] = RoomArt.trees(_level)
+	for i: int in garden_trees.size():
+		var row: Array = TREE_MODELS[(i / 2) % 2] # the maple is too sparse close to
+		var turn: Basis = Basis(Vector3.UP, 1.3 * float(i / 2) + (PI if i % 2 == 1 else 0.0))
+		_append_textured(StringName("trees_garden%d" % i), row[0], Transform3D(
+			turn * Basis.from_scale(Vector3.ONE * float(row[1]) * 0.8),
+			Vector3(garden_trees[i].x, _ground, garden_trees[i].y)), row[2])
 
 ## A paved rectangle `depth` out from a house face, clipped to the lot.
 func _apron(house: Rect2, face: int, from: float, to: float, depth: float) -> Rect2:
