@@ -89,6 +89,8 @@ var _wobble: float = 0.0
 ## going nowhere. See the give-way rule in _steer.
 var _progress_mark: Vector3 = Vector3.ZERO
 var _stuck_ticks: int = 0
+## PT27-2: ticks in a row without progress, crowded or not (see _crowded).
+var _pressed_ticks: int = 0
 ## Ticks left of backing away to let somebody else through.
 var _yield_ticks: int = 0
 ## PT21-4: ticks a grounded body has hovered over a waypoint far below it
@@ -1080,7 +1082,14 @@ func _crowded(world: SimWorld, me: SimEntity) -> bool:
 	var moved: float = me.position.distance_to(_progress_mark)
 	_progress_mark = me.position
 	if moved > profile.arrive_radius * 0.25:
+		_pressed_ticks = 0
 		return false
+	# PT27-2: two bodies a step apart on a flight touch, yet are further apart than
+	# `reach` along the slope. Measured on the suburban basement stairs: 50.04 against
+	# 50, and neither gave way for the rest of the round. After a long press the
+	# step's height is left out.
+	_pressed_ticks += 1
+	var on_steps: bool = _pressed_ticks > JAMMED_TICKS
 	var reach: float = world.tuning.actor_radius * 2.5
 	for entity_id: int in world.sorted_entity_ids():
 		var other: SimEntity = world.entities[entity_id]
@@ -1089,6 +1098,9 @@ func _crowded(world: SimWorld, me: SimEntity) -> bool:
 		if actor_id < entity_id:
 			continue # the lower id holds its ground
 		if me.position.distance_to(other.position) <= reach:
+			return true
+		if on_steps and _flat_distance(me.position, other.position) <= reach \
+				and absf(me.position.y - other.position.y) <= nav.surface.step_up_height * 2.0:
 			return true
 	return false
 

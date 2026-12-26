@@ -327,7 +327,9 @@ func _draw_cover() -> void:
 	_cover(Rect2(1750.0, 1290.0, 80.0, 200.0), GROUND, TOP) # living room: the sofa
 	_cover(Rect2(1640.0, 1610.0, 80.0, 80.0), GROUND, TOP) # laundry: two washers
 	_cover(Rect2(1640.0, 1690.0, 80.0, 80.0), GROUND, TOP)
-	_cover(Rect2(1980.0, 1840.0, 200.0, 120.0), GROUND, TOP) # kitchen: the island
+	# kitchen: the island. Routes between the two doors run along z 1820 and 1980; at
+	# 120 deep a body on them just touched it, and carriers jammed on its corners.
+	_cover(Rect2(1980.0, 1860.0, 200.0, 80.0), GROUND, TOP)
 	_cover(Rect2(2330.0, 2265.0, 80.0, 100.0), GROUND, TALL) # kitchen: the fridge
 	_cover(Rect2(1240.0, 1000.0, 140.0, 100.0), UPPER, TOP) # study: the desk
 	_cover(Rect2(2170.0, 1760.0, 200.0, 160.0), UPPER, TOP) # bedroom: the bed
