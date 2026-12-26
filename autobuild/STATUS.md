@@ -2,10 +2,10 @@
 
 **State:** running
 
-- Doing: worker session
+- Doing: worker session 2 ended (exit 0, new commits)
 - Task: PT27-2
 - Model: opus
 - Session: 2
-- Usage: 5-hour 22%, weekly 25%
-- Last commit: PT27-1: suburban map rebuilt with L-shaped stairs, one way up from outside, hidden jail
-- Updated: 2026-12-26T03:09:25.375Z (Fri, Dec 25, 10:09 PM, New York)
+- Usage: 5-hour 36%, weekly 26%
+- Last commit: PT27-2: bots, camera and pictures for the new suburban layout
+- Updated: 2026-12-26T04:23:16.168Z (Fri, Dec 25, 11:23 PM, New York)
