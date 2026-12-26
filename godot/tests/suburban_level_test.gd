@@ -14,7 +14,7 @@ extends SceneTree
 ## the study window is the only way upstairs from outside, and nobody standing in
 ## the jail can see a body in the garage or the laundry.
 
-const EXPECTED_CHECKS: int = 93
+const EXPECTED_CHECKS: int = 128
 const PATH: String = "res://content/levels/suburban.tres"
 const LOT: Vector2 = Vector2(7280.0, 3720.0)
 const TICKS_PER_LEG: int = 150
@@ -63,6 +63,8 @@ func _initialize() -> void:
 	print("=== Suburban level ===")
 	_level = MatchLevel.new(MatchLevel.SafeVariant.B, PATH, 4)
 	_test_loads()
+	_test_starts()
+	_test_end_scenes()
 	_test_surface_routes()
 	_test_doors_face_away()
 	_test_walked_routes()
@@ -81,6 +83,87 @@ func _test_loads() -> void:
 	var world: SimWorld = _world()
 	_check("load/passes the content gate", world.has_valid_content(), true)
 	_check("load/is map 1, drawn plain", [_level.map_index, _level.level.plain], [1, true])
+
+## PT28-2: at every team size each family stands on its own lawn in a row centred on
+## the main gate, turned to the other house, and the chase camera behind each body
+## has a clear line to it. The facing and the camera's yaw are worked out as
+## GameMain._update_lineup does for every countdown, raid 1 and later alike.
+func _test_starts() -> void:
+	var rows: Dictionary[int, Array] = {1: [1860.0], 2: [1735.0, 1985.0], 3: [1610.0, 1860.0, 2110.0],
+		4: [1485.0, 1735.0, 1985.0, 2235.0]}
+	var gate: Array[float] = []
+	for box: AABB in _level.level.furniture:
+		if box.has_point(Vector3(LOT.x * 0.5, GROUND + 1.0, box.get_center().z)):
+			gate.append_array([box.position.z, box.end.z])
+	var before: Array[float] = gate.filter(func(z: float) -> bool: return z < LOT.y * 0.5)
+	var after: Array[float] = gate.filter(func(z: float) -> bool: return z > LOT.y * 0.5)
+	_check("starts/the main gate is centred on z 1860", (before.max() + after.min()) * 0.5, 1860.0)
+	for size: int in rows:
+		var level: MatchLevel = MatchLevel.new(MatchLevel.SafeVariant.B, PATH, size)
+		var bodies: Array[Vector3] = []
+		var middles: Array[Vector3] = []
+		var fronts: Array[Vector3] = []
+		for team: TeamDef in level.teams:
+			var row: Array[Vector3] = []
+			for slot: int in size:
+				row.append(team.spawn_point_for_slot(slot))
+			bodies.append_array(row)
+			var indoors: Vector3 = Vector3.ZERO
+			for point: Vector3 in team.cash_points:
+				indoors += point / float(team.cash_points.size())
+			var framed: Array[Vector3] = FamilyLineup.frame(row, indoors, level.tuning.actor_radius)
+			middles.append(framed[0])
+			fronts.append(framed[1])
+		for t: int in 2:
+			var label: String = "starts/%dv%d house %s" % [size, size, "B" if t == 1 else "A"]
+			var wanted: Array[Vector3] = []
+			for z: float in rows[size]:
+				wanted.append(_at(Vector3(3000.0, GROUND + 20.0, z), t == 1))
+			_check("%s: the row" % label, bodies.slice(t * size, (t + 1) * size), wanted)
+			var toward: Vector3 = (middles[1 - t] - middles[t]).normalized()
+			_check("%s: bodies face the other house" % label, fronts[t].angle_to(toward) < deg_to_rad(3.0), true)
+			_check("%s: outdoors, on its own side" % label, bodies.slice(t * size, (t + 1) * size).all(
+				func(at: Vector3) -> bool: return _zone_at(level, at) == (&"yard_b" if t == 1 else &"yard_a")), true)
+			var blocked: PackedStringArray = PackedStringArray()
+			var rig: ChaseCamera = ChaseCamera.new()
+			rig.face_at_start(atan2(-toward.x, -toward.z))
+			var look: Vector3 = rig.forward()
+			var pitch: float = rig._pitch_pivot.rotation.x
+			rig.rig.free()
+			for i: int in range(t * size, (t + 1) * size):
+				var pivot: Vector3 = bodies[i] + Vector3(0.0, ChaseCamera.PIVOT_HEIGHT - level.tuning.actor_radius, 0.0)
+				var eye: Vector3 = pivot + (-look * cos(pitch) - Vector3.UP * sin(pitch)) * ChaseCamera.ARM_LENGTH
+				for box: AABB in level.collision.blockers:
+					if box.grow(ChaseCamera.PROBE_RADIUS).intersects_segment(pivot, eye) != null:
+						blocked.append("%s behind %s" % [box, bodies[i]])
+				for other: int in bodies.size():
+					var stands: AABB = AABB(bodies[other] - Vector3(40.0, 20.0, 40.0), Vector3(80.0, 180.0, 80.0))
+					if other != i and stands.intersects_segment(pivot, eye) != null:
+						blocked.append("body %d before body %d" % [other, i])
+			_check("%s: a clear camera, looking at the other house" % label,
+				[blocked, look.angle_to(toward) < deg_to_rad(3.0)], [PackedStringArray(), true])
+
+func _zone_at(level: MatchLevel, at: Vector3) -> StringName:
+	for zone: ZoneDef in level.zones:
+		if not zone.outdoor and zone.contains_point(at):
+			return zone.id
+	for zone: ZoneDef in level.zones:
+		if zone.contains_point(at):
+			return zone.id
+	return &""
+
+## PT28-2: the winners' set in the back yard clear of the cellar pit, the losers' on
+## the kerb of their own street.
+func _test_end_scenes() -> void:
+	for t: int in 2:
+		var turned: bool = t == 1
+		var street: Vector3 = Vector3.BACK if turned else Vector3.FORWARD
+		var yard: Dictionary = EndFlow.end_frame(_level, _level.teams[t], EndSet.Kind.LUXURY)
+		var kerb: Dictionary = EndFlow.end_frame(_level, _level.teams[t], EndSet.Kind.SQUALOR)
+		_check("end/house %s: winners in the back yard, losers on the kerb" % ("B" if turned else "A"),
+			[yard["centre"], yard["out"], kerb["centre"], kerb["out"]],
+			[_at(Vector3(1400.0, GROUND, 3100.0), turned), -street,
+			_at(Vector3(1655.0, GROUND + ExteriorBuilder.PAVEMENT_RISE, -140.0), turned), street])
 
 func _test_surface_routes() -> void:
 	var walk: WalkableSurface = WalkableSurface.from_def(_level.surface, _level.collision)

@@ -48,7 +48,7 @@ const COIN_FRONT: float = 0.0
 const PHOTO_WALL_X: Vector2 = Vector2(-300.0, 620.0)
 const PHOTO_WALL_HEIGHT: float = 420.0
 
-## PT10-11: the losers' kerb set (see `_end_frame`): along the street from the
+## PT10-11: the losers' kerb set (see `end_frame`): along the street from the
 ## spawn row's middle, and out from the railings onto the pavement (220 wide,
 ## its kerb at 206 .. 220: EndSet.SQUALOR_KERB is measured from here).
 const END_KERB_SIDE: float = 1230.0
@@ -231,7 +231,7 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	for shot: int in families.size():
 		var team: TeamDef = families[shot]
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
-		var frame: Dictionary = _end_frame(team, kind)
+		var frame: Dictionary = end_frame(main.level, team, kind)
 		# PT19-6: the son's notes are drawn from the match seed (the same on a guest).
 		var made: EndSet = EndSet.build(kind, frame["centre"], frame["out"], bundle, null,
 			UiTheme.display_font(), Words.say(&"end_sold", "SOLD"), mini(size, 4), _receipt_seed())
@@ -305,6 +305,7 @@ func _receipt_seed() -> int:
 	return played if played != 0 else main.link.lineup_seed()
 
 ## Where a family's end set goes: {centre (feet), out (toward the camera)}, from
+## the level's own end point for the family (LevelDef.end_points, PT28-2), else from
 ## all four spawn markers so the set sits the same at any team size.
 ## LUXURY: in the back yard, `out` from the house's back wall into it.
 ## SQUALOR (PT10-11): on the pavement outside the family's own front railings,
@@ -312,21 +313,23 @@ func _receipt_seed() -> int:
 ## parked near-kerb car and the gate path, between the street's mailbox and
 ## hydrant), END_KERB_OUT out from the railings' line, at the pavement's top;
 ## `out` from the lot to the road.
-func _end_frame(team: TeamDef, kind: EndSet.Kind = EndSet.Kind.LUXURY) -> Dictionary:
+static func end_frame(level: MatchLevel, team: TeamDef, kind: EndSet.Kind = EndSet.Kind.LUXURY) -> Dictionary:
 	var feet: Array[Vector3] = []
 	for slot: int in 4:
-		feet.append(team.spawn_point_for_slot(slot) - Vector3(0.0, main.level.tuning.actor_radius, 0.0))
+		feet.append(team.spawn_point_for_slot(slot) - Vector3(0.0, level.tuning.actor_radius, 0.0))
 	var indoors: Vector3 = Vector3.ZERO
 	for point: Vector3 in team.cash_points:
 		indoors += point
 	if not team.cash_points.is_empty():
 		indoors /= float(team.cash_points.size())
 	var framed: Array[Vector3] = FamilyLineup.frame(feet, indoors, 0.0)
+	if level.level.end_points.has(team.id):
+		framed = [level.level.end_points[team.id], level.level.end_fronts[team.id]]
 	var front: Vector3 = framed[1]
 	var side: Vector3 = front.cross(Vector3.UP).normalized()
 	if kind == EndSet.Kind.SQUALOR:
 		# How far the spawn row's middle is from the lot's edge in front of it.
-		var bounds: AABB = main.level.collision.bounds
+		var bounds: AABB = level.collision.bounds
 		var row: Vector3 = framed[0]
 		var to_edge: float = 0.0
 		if absf(front.z) >= absf(front.x):

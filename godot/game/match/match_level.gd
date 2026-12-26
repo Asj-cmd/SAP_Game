@@ -127,6 +127,8 @@ func _init(safe_variant: SafeVariant = SafeVariant.B, level_path: String = LEVEL
 	collision = level.collision
 	surface = level.surface
 	mode = build_mode(_cash_per_team(), team_size)
+	if level.centre_spawns:
+		_centre_spawns()
 
 ## Numbers a designer dials, kept apart from the geometry a designer drags.
 ##
@@ -182,6 +184,19 @@ func _apply_variant() -> void:
 			zone.safe_duration_seconds = 5.0
 			zone.safe_ends_on_pickup = false
 
+## Moves each family's whole row along itself, so that the places a smaller team
+## fills (the first ones) are centred where the full row is (PT28-2).
+func _centre_spawns() -> void:
+	for team: TeamDef in teams:
+		if team.spawn_points.size() < 2:
+			continue
+		var step: Vector3 = team.spawn_points[1] - team.spawn_points[0]
+		var shift: Vector3 = step * float(team.spawn_points.size() - mode.team_size) * 0.5
+		var moved: Array[Vector3] = []
+		for point: Vector3 in team.spawn_points:
+			moved.append(point + shift)
+		team.spawn_points = moved # this level's own copy of the team
+
 ## Taken from the level rather than declared, so moving cash markers in the
 ## blockout cannot leave the win target describing a different game.
 func _cash_per_team() -> int:
@@ -210,6 +225,11 @@ func swap_houses() -> bool:
 	var other: StringName = teams[1].id
 	teams[0].id = other
 	teams[1].id = first
+	for by_team: Dictionary[StringName, Vector3] in [level.end_points, level.end_fronts]:
+		if by_team.size() == 2:
+			var kept: Vector3 = by_team[first]
+			by_team[first] = by_team[other]
+			by_team[other] = kept
 	for zone: ZoneDef in zones:
 		if zone.owner_team == first:
 			zone.owner_team = other

@@ -13,7 +13,7 @@ extends SceneTree
 ## also drives the sim the way the slice does, so "the grey box runs" is a
 ## claim with evidence rather than a screenshot nobody kept.
 
-const EXPECTED_CHECKS: int = 184 # +23 PT26-1 maps
+const EXPECTED_CHECKS: int = 188 # +23 PT26-1 maps, +4 PT28-2 the house's starts and end scenes
 ## PT10-6: rugs and doormats in the baked house (both houses), one row each.
 const RUG_COUNT: int = 28
 
@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_test_both_variants_load()
 	_test_playable()
 	_test_spawn_lineup()
+	_test_house_starts_unmoved()
 	_test_tuning_tracks_defaults()
 	_test_minimap_outline()
 	_test_rug_gaps()
@@ -696,6 +697,31 @@ func _test_spawn_lineup() -> void:
 		_check("%s no two bodies overlap" % label, ", ".join(crowded), "")
 		_check("%s no body starts in a blocker" % label, ", ".join(walled), "")
 		_check("%s same points on a second load" % label, _spawns(team_size), spawns)
+
+## PT28-2 moved the other map's starts and end scenes; the house keeps its own: the
+## first places of the row at every size, facing the street, and the same two sets.
+func _test_house_starts_unmoved() -> void:
+	for t: int in 2:
+		var front: Vector3 = Vector3.BACK if t == 1 else Vector3.FORWARD
+		var rows: Array[Array] = []
+		var fronts: Array[Vector3] = []
+		for size: int in [1, 2, 3, 4]:
+			var team: TeamDef = MatchLevel.new(MatchLevel.SafeVariant.B, MatchLevel.LEVEL_PATH, size).teams[t]
+			rows.append(team.spawn_points)
+			fronts.append(FamilyLineup.frame(team.spawn_points.slice(0, size), team.cash_points[0], 20.0)[1])
+		var baked: TeamDef = (load(MatchLevel.LEVEL_PATH) as LevelDef).teams[t]
+		_check("house starts/%s: the baked row at every size, facing its street" % baked.id, [rows, fronts],
+			[[baked.spawn_points, baked.spawn_points, baked.spawn_points, baked.spawn_points],
+			[front, front, front, front]])
+		var level: MatchLevel = MatchLevel.new()
+		var yard: Vector3 = EndFlow.end_frame(level, level.teams[t], EndSet.Kind.LUXURY)["centre"]
+		var kerb: Vector3 = EndFlow.end_frame(level, level.teams[t], EndSet.Kind.SQUALOR)["centre"]
+		var at: Array[Vector2] = [Vector2(yard.x, yard.z), Vector2(kerb.x, kerb.z)]
+		var wanted: Array[Vector2] = [Vector2(2000.0, 2950.0), Vector2(2255.0, -140.0)]
+		if t == 1:
+			for i: int in 2:
+				wanted[i] = 2.0 * LOT_CENTRE - wanted[i]
+		_check("house starts/%s: end scenes where they were" % baked.id, at, wanted)
 
 ## The grey box may only DIFFER from TuningDef's defaults on purpose.
 ##

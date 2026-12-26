@@ -66,8 +66,13 @@ const SLIVER: float = 25.0
 ## A dead-end strip of floor narrower than this is a nook.
 const NOOK: float = 100.0
 
+## On the lawn between the house and the main gate, centred on it (PT28-2).
 const SPAWNS: Array[Vector2] = [
-	Vector2(50.0, 200.0), Vector2(300.0, 200.0), Vector2(550.0, 200.0), Vector2(800.0, 200.0)]
+	Vector2(3000.0, 1485.0), Vector2(3000.0, 1735.0), Vector2(3000.0, 1985.0), Vector2(3000.0, 2235.0)]
+## What the end scenes are measured from (LevelDef.end_points), with the street in
+## front of it. The spawn row stood here, at z 200; at 350 the winners' set, which
+## reaches 456 towards the house, stands clear of the cellar pit.
+const END_POINT: Vector2 = Vector2(425.0, 350.0)
 ## Two in the bedroom, then two in the study, as in the house.
 const CASH: Array[Vector2] = [
 	Vector2(1960.0, 2200.0), Vector2(2280.0, 2140.0), Vector2(1200.0, 1260.0), Vector2(1540.0, 900.0)]
@@ -86,6 +91,7 @@ func _initialize() -> void:
 	_root = Node3D.new()
 	_root.name = "SuburbanBlockout"
 	_root.set_meta(&"plain", true)
+	_root.set_meta(&"centre_spawns", true)
 	_box("shell", Vector3(LOT_W * 0.5, (BOTTOM + LOT_H) * 0.5, LOT_D * 0.5),
 		Vector3(LOT_W + GARDEN_EXTRA * 2.0, LOT_H - BOTTOM, LOT_D))
 	_earth()
@@ -612,6 +618,11 @@ func _stamp(turned: bool, team: StringName, side: String) -> void:
 	for i: int in SPAWNS.size():
 		_marker("spawn_%s_%d" % [team, i],
 			_place_point(Vector3(SPAWNS[i].x, GROUND + BODY, SPAWNS[i].y), turned))
+	var end_point: Marker3D = Marker3D.new()
+	end_point.name = "endpoint_%s" % team
+	end_point.position = _place_point(Vector3(END_POINT.x, GROUND, END_POINT.y), turned)
+	end_point.set_meta(&"front", Vector3.BACK if turned else Vector3.FORWARD)
+	_root.add_child(end_point)
 	for i: int in CASH.size():
 		_marker("cash_%s_%d" % [team, i],
 			_place_point(Vector3(CASH[i].x, UPPER + BODY, CASH[i].y), turned))

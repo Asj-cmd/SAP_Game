@@ -21,6 +21,8 @@ extends RefCounted
 const BLOCKER_PREFIX: String = "blocker"
 const SHELL_NAME: String = "shell"
 const SPAWN_PREFIX: String = "spawn"
+## Optional, one a team: endpoint_<team>, with its `front` as metadata (PT28-2).
+const END_PREFIX: String = "endpoint_"
 const CASH_PREFIX: String = "cash"
 ## A blocker that is a piece of furniture: collision like any other, listed in
 ## LevelDef.furniture as well so the shell does not draw it as a wall.
@@ -53,6 +55,7 @@ func bake(
 	level.display_name = String(level_id).capitalize()
 	level.source_scene = source
 	level.plain = bool(root.get_meta(&"plain", false))
+	level.centre_spawns = bool(root.get_meta(&"centre_spawns", false))
 	level.collision = WorldCollisionDef.new()
 
 	var blockers: Array[AABB] = []
@@ -97,6 +100,10 @@ func bake(
 		elif node_name.begins_with(DOORWAY_PREFIX):
 			var opening: AABB = node.get_meta(&"box", AABB(world.origin, Vector3.ZERO))
 			doorways.append([opening, StringName(node.get_meta(&"kind", &"interior"))])
+		elif node_name.begins_with(END_PREFIX):
+			var owner: StringName = StringName(node_name.trim_prefix(END_PREFIX))
+			level.end_points[owner] = world.origin
+			level.end_fronts[owner] = node.get_meta(&"front", Vector3.FORWARD)
 		elif node_name.begins_with(SPAWN_PREFIX):
 			_record_marker(node, world, SPAWN_PREFIX, spawns)
 		elif node_name.begins_with(CASH_PREFIX):

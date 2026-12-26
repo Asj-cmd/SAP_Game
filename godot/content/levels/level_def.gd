@@ -39,6 +39,13 @@ extends Resource
 ## PT26-2: a grey test level, drawn by PlainBoxBuilder alone (flat boxes, no
 ## models). Presentation only. Off for the house, so its file does not carry it.
 @export var plain: bool = false
+## PT28-2: a team smaller than its spawn row stands in the row's middle, not at its
+## first places (MatchLevel shifts it). Off for the house.
+@export var centre_spawns: bool = false
+## PT28-2, presentation only: what each family's end scenes are measured from, a
+## point on the ground and the way to its street, by team id. Empty: its spawn row.
+@export var end_points: Dictionary[StringName, Vector3] = {}
+@export var end_fronts: Dictionary[StringName, Vector3] = {}
 
 ## PT19-3 (REVIEW): nothing that stands may enter this far in front of an
 ## opening, on either side of its wall, across its full width, floor to head. A
@@ -387,6 +394,9 @@ func duplicated() -> LevelDef:
 	copy.doorways = doorways
 	copy.doorway_kinds = doorway_kinds
 	copy.plain = plain
+	copy.centre_spawns = centre_spawns
+	copy.end_points = end_points.duplicate()
+	copy.end_fronts = end_fronts.duplicate()
 	var zone_copies: Array[ZoneDef] = []
 	for zone: ZoneDef in zones:
 		zone_copies.append(zone.duplicate())

@@ -28,14 +28,14 @@ fingerprint = "2379042680"
 script = ExtResource("5_win1i")
 id = &"team_a"
 display_name = "Team A"
-spawn_points = Array[Vector3]([Vector3(50, 320, 200), Vector3(300, 320, 200), Vector3(550, 320, 200), Vector3(800, 320, 200)])
+spawn_points = Array[Vector3]([Vector3(3000, 320, 1485), Vector3(3000, 320, 1735), Vector3(3000, 320, 1985), Vector3(3000, 320, 2235)])
 cash_points = Array[Vector3]([Vector3(1960, 680, 2200), Vector3(2280, 680, 2140), Vector3(1200, 680, 1260), Vector3(1540, 680, 900)])
 
 [sub_resource type="Resource" id="Resource_hyq5d"]
 script = ExtResource("5_win1i")
 id = &"team_b"
 display_name = "Team B"
-spawn_points = Array[Vector3]([Vector3(7230, 320, 3520), Vector3(6980, 320, 3520), Vector3(6730, 320, 3520), Vector3(6480, 320, 3520)])
+spawn_points = Array[Vector3]([Vector3(4280, 320, 2235), Vector3(4280, 320, 1985), Vector3(4280, 320, 1735), Vector3(4280, 320, 1485)])
 cash_points = Array[Vector3]([Vector3(5320, 680, 1520), Vector3(5000, 680, 1580), Vector3(6080, 680, 2460), Vector3(5740, 680, 2820)])
 
 [sub_resource type="Resource" id="Resource_w6032"]
@@ -229,3 +229,12 @@ furniture = Array[AABB]([AABB(867, 300, 450, 150, 240, 240), AABB(892, 300, 320,
 doorways = Array[AABB]([AABB(1080, 660, 1515, 240, 240, 30), AABB(1230, 720, 665, 240, 220, 30), AABB(1380, 300, 1515, 240, 240, 30), AABB(1640, 300, 1030, 30, 240, 240), AABB(1640, 300, 1780, 30, 240, 240), AABB(1640, 660, 1780, 30, 240, 240), AABB(1730, 300, 1515, 400, 240, 30), AABB(1740, 300, 665, 240, 240, 30), AABB(1800, 660, 1030, 30, 240, 240), AABB(1880, -60, 2365, 240, 240, 30), AABB(2150, 660, 1515, 240, 240, 30), AABB(2160, 300, 2365, 240, 240, 30), AABB(4880, 300, 1325, 240, 240, 30), AABB(4890, 660, 2175, 240, 240, 30), AABB(5150, 300, 2175, 400, 240, 30), AABB(5160, -60, 1325, 240, 240, 30), AABB(5300, 300, 3025, 240, 240, 30), AABB(5450, 660, 2450, 30, 240, 240), AABB(5610, 300, 1700, 30, 240, 240), AABB(5610, 300, 2450, 30, 240, 240), AABB(5610, 660, 1700, 30, 240, 240), AABB(5660, 300, 2175, 240, 240, 30), AABB(5810, 720, 3025, 240, 220, 30), AABB(5960, 660, 2175, 240, 240, 30)])
 doorway_kinds = Array[StringName]([&"interior", &"window", &"interior", &"interior", &"interior", &"interior", &"interior", &"front", &"interior", &"outer", &"interior", &"outer", &"outer", &"interior", &"interior", &"outer", &"front", &"interior", &"interior", &"interior", &"interior", &"interior", &"window", &"interior"])
 plain = true
+centre_spawns = true
+end_points = Dictionary[StringName, Vector3]({
+&"team_a": Vector3(425, 300, 350),
+&"team_b": Vector3(6855, 300, 3370)
+})
+end_fronts = Dictionary[StringName, Vector3]({
+&"team_a": Vector3(0, 0, -1),
+&"team_b": Vector3(0, 0, 1)
+})
