@@ -2830,7 +2830,7 @@ stays the default and unchanged, the map stays plain and grey, and nothing is tu
   yellow, jail red, kitchen teal and garage grey stay; the living room, laundry, playroom and kids' room
   each a distinct plain colour), still plain and grey-map, House B the same as House A.
 
-- [ ] **PT28-2 Starting positions.** On the suburban map each family starts in a row on its own lawn between
+- [x] **PT28-2 Starting positions.** On the suburban map each family starts in a row on its own lawn between
   its house and the main gate, facing the other house: House A spawns at x 3000, z 1485, 1735, 1985, 2235;
   House B is the half-turned copy. In every raid and at every team size the bodies and the player's camera
   face the other house from the first frame, and the camera is not inside a wall or a body. Teams smaller

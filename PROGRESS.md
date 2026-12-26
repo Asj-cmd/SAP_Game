@@ -2,6 +2,19 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-26 — PT28-2 Starting positions (done)
+- **On the suburban map both families start in a row on their own lawn, facing each other through the main gate.** House A stands at x 3000, House B is the turned copy at x 4280 (read back from the baked level). The gate's centre is z 1860, as the PLAN expected.
+- **Smaller teams stay centred:** 3 at z 1610, 1860, 2110; 2 at 1735 and 1985; 1 at 1860.
+- **Facing and camera** needed no change in the game's code: it already turns bodies away from their cash rooms, and the camera towards the other family. Tested for sizes 1 to 4 in both houses, with the inputs every countdown uses: both are within 3 degrees of the other house, and nothing stands between the camera and its body.
+- **Raid 1 line-up and menu backdrop** needed no change. Both are staged from the middle between the two rows, which is still (3640, 1860). The real bodies now stand close behind the line-up's stand-ins, but the game hides them and their shadows while it is up.
+- **End scenes** would have broken, because they were measured from the spawn row. The suburban level now carries its own point for them:
+  - the winners' set is in the back yard at (1400, 3100), 150 further out than before, to stay clear of the new cellar steps;
+  - the losers' set is on the kerb at (1655, -140), where it was.
+- **The house is unchanged:** `house.tres` is the same file, and new cases pin its rows, facings and both end scene places.
+- **Tests:** `suburban_level_test` 128 checks (was 93), `match_level_test` 188 (was 184).
+- **Verify:** healthy, run in parts. The tick budget failed the first time (9 of 600 ticks over at 3v3, limit 5; 88 at 4v4) and passed on one rerun, exactly at the limit (0 at 1v1, 5 at 3v3, 10 at 4v4, not gated). Machine load is the likely cause: the house bot matches are identical to before (3v3 401 s with 30 s of stalls, 1v1 382 s with 13). Also run on suburban: symmetry and bot matches, healthy (stalls 13 s at 3v3, 9 s at 1v1, both decided). Suburban ticks and network are in PT28-3.
+- **Left:** nobody has looked at any of this yet; PT28-3 shoots raid 1, raid 2 and both end scenes.
+
 ## 2026-12-26 — PT28-1 Change the rooms and entrances (done)
 - **The suburban houses have their final rooms, doors and covered cellar steps.** Both houses, House B still the half-turned copy. No pictures were taken (PT28-3 does that), so nobody has looked at the colours or panes yet.
 - **Sizes that differ from the PLAN: one.** The garage roof starts at x 1030, not 1018. At 1018 it hung 12 past the garage wall, and a body jumping up from the shed hit its underside.
