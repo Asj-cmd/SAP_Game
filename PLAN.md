@@ -2719,7 +2719,7 @@ nothing is tuned without reporting it.
   check the joins by numbers in the generator (each stair side, closed box and rail ends on a wall face or a
   tread, no gap or overlap over 1 cm), and PT27-2's pictures look at them.
 
-- [ ] **PT27-2 Bots, camera and pictures.** Fix the bots for the new routes, including any that pace on the
+- [x] **PT27-2 Bots, camera and pictures.** *(Done 2026-12-25: no stuck bots on the new map at 2v2-4v4, the house's matches unchanged; 28 pictures in `autobuild/slice/pt27/PT27-2/`. See PROGRESS.md.)* Fix the bots for the new routes, including any that pace on the
   cellar steps. Remove the outside stairs raid way. The camera must stay out of walls and the ground on
   every stair, under the back stairs and in the jail. Repeat the PT26-3 match comparison at 2v2, 3v3 and 4v4
   and show it beside the PT26 numbers: raid time, rescue time, how many prisoners are freed, stuck bots, one

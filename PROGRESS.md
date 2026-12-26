@@ -2,6 +2,81 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-25 — PT27-2 Bots, camera and pictures (done)
+- **Bots get round the new suburban layout, and none got stuck** in 12 matches at 2v2, 3v3 and 4v4. The house plays exactly as before.
+- **Three jams fixed:**
+  - *Kitchen island:* carriers pushed at its corner for up to 10 s and more. Its long sides lay exactly on the lines bots walk between the two doors. It is now 80 deep, was 120.
+  - *Same jam, anywhere:* a bot that has pushed at one spot for 200 ticks now steps back to the middle of its stance.
+  - *Basement stairs:* two bots meeting a step apart never gave way (50.04 apart against a reach of 50). After 200 ticks they now do.
+  - The cellar-steps pacing PT26-3 left did not come back in these matches. It was not fixed as such.
+- **The raid way is gone** from the code and the levels (it was only for the old outside stairs).
+- **Comparison with PT26-3's old layout** (4 seeds per size and map, same seeds; 4 matches say little about who is favoured):
+
+  | size | map | matches A / B / none | raid s | raids ending in a seizure | rescue s | freed / served | stuck | one guard nearest to both ways in | stall s | robbed: bedroom / study |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 2v2 | Suburban, new | 1 / 3 / 0 | 9.8 | 52% | 15.2 | 42 / 19 | 0 | 85% | 40 | 12 / 20 |
+  | 2v2 | Suburban, PT26-3 | 0 / 1 / 3 | 15.6 | 60% | 14.4 | 97 / 37 | 1 | 92% | - | - |
+  | 2v2 | House | 0 / 4 / 0 | 10.1 | 43% | 14.5 | 45 / 22 | 0 | 86% | 70 | 23 / 15 |
+  | 3v3 | Suburban, new | 2 / 2 / 0 | 9.6 | 54% | 11.8 | 109 / 17 | 0 | 80% | 116 | 28 / 35 |
+  | 3v3 | Suburban, PT26-3 | 3 / 1 / 0 | 11.4 | 61% | 10.7 | 152 / 21 | 0 | 85% | - | - |
+  | 3v3 | House | 3 / 1 / 0 | 10.5 | 58% | 14.8 | 75 / 20 | 0 | 76% | 89 | 22 / 28 |
+  | 4v4 | Suburban, new | 3 / 1 / 0 | 8.7 | 57% | 11.5 | 104 / 18 | 0 | 76% | 119 | 23 / 28 |
+  | 4v4 | Suburban, PT26-3 | 3 / 1 / 0 | 9.1 | 63% | 8.7 | 189 / 20 | 0 | 74% | - | - |
+  | 4v4 | House | 3 / 1 / 0 | 9.3 | 55% | 11.3 | 106 / 21 | 1 | 77% | 109 | 31 / 29 |
+
+  - The house's rows equal PT26-3's in every column that table had. Its one stuck bot is the old one: House B at (5795, 410, 1260), bringing cash home.
+  - 2v2 no longer drags: every match had a winner, in 253 to 314 s.
+  - The study is robbed more often than the bedroom at every size.
+- **Camera** (`camera_probe --stride=7`, 122000 views on the layout before the island change, then run again after it): 0 views under the level, and 0 inside a wall on any stair, under the back stairs or in the jail. The only 35 inside a wall in the first run are on top of the fridge and the playroom shelf. Those are 230 high, so the camera is up in the ceiling there.
+- **Pictures:** 28, all opened, all in `autobuild/slice/pt27/PT27-2/`. High quality, free camera unless said. One set and one redo round. What each showed:
+  - `sub_street.png`: both houses from the street, no outside stairs; the fence is seen end-on.
+  - `sub_a_front.png`: front door with a grey sill, open garage with the car box, study window above it, bin and shed at the side.
+  - `sub_a_climb.png`: bin, shed, garage roof and study window; the daughter at the bottom edge. A few dark one-pixel specks in the lawn.
+  - `sub_a_yard_back.png`: cellar steps down to red floor, the laundry back door onto lawn, no outside stairs, no old pit.
+  - `sub_a_garage.png`: grey floor, car box, open front, the door to the living room.
+  - `sub_a_living.png`: blue floor, sofa box in the foreground, front door, the front stairs in the far corner.
+  - `sub_a_kitchen.png`: teal floor, island, fridge box, side door with a grey sill.
+  - `sub_a_laundry.png`: the back stairs with their platform, the basement doorway past them, washers, the garage beyond.
+  - `sub_a_study.png`: yellow floor, desk box, two bundles, the window.
+  - `sub_a_playroom.png`: blue floor, the tall shelf box, low rail round the stair hole. The rail is the same grey as the wall and hard to see.
+  - `sub_a_bedroom.png`: yellow floor, bed box, two bundles.
+  - `sub_a_kids.png`: blue floor, bed box, rail and stair hole.
+  - `sub_a_front_stairs_foot.png`: three steps, platform and turn; the closed side is one flat wall up to the ceiling.
+  - `sub_a_front_stairs_top.png`: the hole tight to the wall, the rail on its open side, no slit at the top step.
+  - `sub_a_back_stairs_foot.png`: the same shape turned round; side wall solid, no slot under the platform.
+  - `sub_a_back_stairs_top.png`: as the front, with no view down into the basement.
+  - `sub_a_basement_door.png`: a clear opening in the side wall with blue floor behind it. The steps down are out of sight round the corner.
+  - `sub_a_basement_stairs_top.png`: steps down to the pale corner platform, the back stairs' underside overhead, no holes.
+  - `sub_a_basement_stairs_foot.png`: two steps up to the platform, the first step of the flight just showing.
+  - `sub_a_jail_to_stairs.png`: the hiding wall floor to ceiling, the two steps at its end, the cellar steps in daylight on the left.
+  - `sub_a_jail_to_cellar.png`: the cellar door with sun on the red floor and steps behind it.
+  - `sub_b_jail.png`, `sub_b_laundry.png`, `sub_b_living.png`: the same rooms in House B, turned, only the light differs.
+  - `sub_cam_back_stairs.png` (player's camera, like the next three): dad on the flight, whole view clear. His front foot is hidden in the step.
+  - `sub_cam_basement_down.png`: dad going down, his feet hidden by the floor's edge.
+  - `sub_cam_basement_corner.png`: on the corner platform with his back to the wall the camera is 83 away, so dad is drawn see-through and fills the middle. The jail reads through him.
+  - `sub_cam_cellar.png`: dad on the cellar steps, sky above, nothing seen through the ground.
+- **Fixed from the first set:** a strip of lawn between the walls at the front door and the kitchen side door is now a grey sill.
+- **Not as in the pictures:**
+  - The island was made 40 shallower after the redo round, so `sub_a_kitchen.png` and `sub_a_front.png` show it at its old depth. The new one has been checked by numbers only.
+  - The outdoor pictures, and those with a view out of a door, were shot with a trial fix for the lawn specks that did not work. It put a faint dotted line along the cellar pit's rim (`sub_cam_cellar.png`), so it was taken out again, which leaves the lawn drawn as in the first set.
+- **Left:** the dark one-pixel specks in the lawn, probably where its pieces meet. Not fixed: the redo round was used.
+- **PLAYTEST.md** describes the new rooms, the two stairs, the basement doorway, the moved cellar steps and the study window as the only way up from outside.
+- **New tool:** `node autobuild/run_parallel.mjs "<script args> ## <regex>" ...` runs several checks side by side.
+- **Verify, healthy on both maps** (in parts: untimed steps side by side, timed ones and network alone). The bot steps and suites ran twice, because a first pass showed 28 s of stalls in the suburban 1v1 match (budget 19): that was the kitchen island.
+
+  | check | House | Suburban |
+  |---|---|---|
+  | suites, style gate | all 24 at their counts, 0 problems | (the suites cover both maps) |
+  | symmetry | exact, 191 of 191 | exact, 191 of 191 |
+  | bot match 3v3 | team_b, 43 captures, 401 s, stall 30 (as before) | team_b, 60 captures, 478 s, stall 44 (limit 63) |
+  | bot match 1v1 | no winner, 382 s, stall 13 (as before) | team_a, 212 s, stall 10 (limit 19) |
+  | ticks over 33 ms, of 600: 1v1 / 3v3 / 4v4 | 0 / 1 / 6 (4v4 not gated) | 0 / 0 / 4 |
+  | net_smoke, plain / 3 % loss | 1498 / 1327 ticks agree | 1407 / 1369 ticks agree |
+  | render counters | inside the limits | not gated |
+
+  - `carry_pose_test` crashed at exit once in the first pass and passed on verify's own retry; clean in the second.
+  - Host and guest: `mp_cases --case=opposite_bots --map=suburban` reached the results on both ends, suburban / suburban, in 2 raids.
+
 ## 2026-12-25 — PT27-1 New suburban layout (done)
 - **The suburban map has its new layout, in both houses.** Not looked at on screen: the pictures are PT27-2's.
   - Two L-shaped inner stairs, one in the living room corner and one in the laundry corner. The basement stairs run under the back stairs, through a 200-wide doorway in the laundry's side wall.
