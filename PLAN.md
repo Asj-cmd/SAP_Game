@@ -2633,7 +2633,7 @@ in the jail should be able to see people in the house above, and rooms with stai
 the Playtest 26 rules still apply: House stays the default and unchanged, the map stays plain and grey, and
 nothing is tuned without reporting it.
 
-- [ ] **PT27-1 Rebuild the suburban layout.** Same frame and units as PT26-2: cm, y relative to the ground,
+- [x] **PT27-1 Rebuild the suburban layout.** Same frame and units as PT26-2: cm, y relative to the ground,
   walls 30 thick on the room lines, House B turned half round. The room lines stay as built, except the
   jail. Anything not listed stays as it is.
   - Room names and uses: Garage. Living room (was front hall). Kitchen. Laundry room (was back hall).

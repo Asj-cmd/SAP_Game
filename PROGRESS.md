@@ -2,6 +2,36 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-25 — PT27-1 New suburban layout (done)
+- **The suburban map has its new layout, in both houses.** Not looked at on screen: the pictures are PT27-2's.
+  - Two L-shaped inner stairs, one in the living room corner and one in the laundry corner. The basement stairs run under the back stairs, through a 200-wide doorway in the laundry's side wall.
+  - The outside stairs, their platform and their door are gone. The cellar steps moved to x 1880-2120, and the jail is 100 wider.
+  - Rooms are now garage, living room, kitchen, laundry, study, playroom, bedroom and kids' room. New boxes: sofa, two washers, playroom shelf, kids' bed.
+- **Sizes changed from PLAN: two, both furniture.** Every stair, doorway and hole is as PLAN wrote it.
+  - Car: z 655-1075 (was 600-1020), to leave 200 clear inside the garage front.
+  - Bedroom bed: z 1760-1920 (was 1720-1880), out of the 200 in front of the new playroom/bedroom door.
+- **Routes, proved by `suburban_level_test` (74 -> 83 checks, all pass):**
+  - A body walks, without jumping, from the front door to each cash room by both stairs, and to the jail by the basement stairs and by the cellar. Each is walked back too, in both houses.
+  - The garage climb still gets into the study, and still needs its jumps.
+  - With both inner stairs closed, nothing upstairs can be reached on foot, and the study window is the only opening in the upstairs outer walls.
+  - From every standing place on the jail's floor, at eye height, no line reaches the head or chest of a body standing anywhere in the garage or laundry. No places were thinned out: the whole suite takes about 8 s.
+  - Seizing, holding and rescuing by both ways in still work.
+- **`suburban_match_test` 9/9:** the 1v1 and 4v4 bot matches finish with cash banked, raiders jailed and no stuck bot, with no change to the bots.
+- **Joins, by numbers.** `build_suburban.gd` now refuses to write the level on a fault. Among the 128 pieces of a house: 0 overlaps over 1, and 0 unfilled slits under 25. It also keeps 200 clear in 20 places (doors, stair feet and tops): 0 pieces of furniture in the way. The check does not cover the lot's earth, whose holes are cut from the same numbers.
+- **PLAN's tight points:**
+  - Car: moved, as above.
+  - Floor over the corner platforms: 200 of headroom, and the body walks it both ways. The camera there is PT27-2's to check.
+  - Basement platform and last two steps: 230 to 260 of headroom, walked both ways.
+  - Hole in the laundry floor: closed off by the 20-thick wall, which stops at each tread's underside.
+  - Old pit: lawn again, and the laundry back door opens onto it.
+  - Stairs 200 and 220 wide: enough. The upstairs holes did not need widening.
+- **Verify** (the full gate once, in parts: untimed steps side by side, ticks and network alone):
+  - Bot matches unchanged: 3v3 team_b, 43 captures, 401 s, stall 30; 1v1 382 s, stall 13, no winner (not gated).
+  - Symmetry exact on both maps, 191 of 191. Style gate 0 problems. `house.tres` is byte-identical.
+  - Ticks over budget, of 600: 1v1 0, 3v3 2, 4v4 2. Network all ok (net_smoke 1472 ticks agree, 1447 at 3 % loss). Render counters inside their limits.
+  - Every suite at its count, with one fault: `carry_pose_test` passed 90/90 but crashed at exit (0xC0000005) on verify's run, on verify's own retry and once more alone. Three more runs alone: one crash, two clean exits. It is the crash known since PT19 and the suite loads no level, but four crashes in six runs is more than the "one in five" noted at PT21-4. Cause still unknown.
+- **Left for PT27-2:** the `raid_way` code (no level uses it now), the suburban bot budgets, camera, pictures and PLAYTEST.md, which still describes the old layout.
+
 ## 2026-12-25 — PT26-4 Playable build of the new map (done)
 - **The suburban map is ready to play.** Start `play-suburban.cmd` and pick **Map > Suburban (grey)** on the Single player card or in the host's lobby. The House is still the default. `godot/PLAYTEST.md` has a short section on picking it and what to look for.
 - **Two wrong colours fixed, both found in the pictures** (`PlainBoxBuilder`, drawing only; the level file is unchanged):
