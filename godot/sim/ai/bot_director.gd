@@ -958,6 +958,10 @@ const ASTRAY_GAP: int = 30
 ## And so many is a jam nothing else is going to free (PT27-2). At 60 and at 120 some of
 ## the house's 3v3 matches, whose bots get out by themselves, played out differently.
 const JAMMED_TICKS: int = 200
+## PT28-3: how long a bot presses against a body a step above or below it before the
+## step between them is left out of the reach (see _crowded). 2 s; 200 ticks showed
+## as pairs standing 7 s on the cellar steps and the front stairs.
+const STEP_PRESS_TICKS: int = 60
 
 ## Counts a tick with no waypoint in reach; true once it is pacing. Kept across
 ## re-routes: the pacing this catches re-routes every time round.
@@ -1089,7 +1093,7 @@ func _crowded(world: SimWorld, me: SimEntity) -> bool:
 	# 50, and neither gave way for the rest of the round. After a long press the
 	# step's height is left out.
 	_pressed_ticks += 1
-	var on_steps: bool = _pressed_ticks > JAMMED_TICKS
+	var on_steps: bool = _pressed_ticks > STEP_PRESS_TICKS
 	var reach: float = world.tuning.actor_radius * 2.5
 	for entity_id: int in world.sorted_entity_ids():
 		var other: SimEntity = world.entities[entity_id]

@@ -37,6 +37,15 @@ func _take_lineup_shots(elapsed: float) -> void:
 	if _lineup_shots.is_empty():
 		main.get_tree().quit()
 
+## `--capture-play-start=<path>` (PT28-3, debug): the player's own view in the first
+## frame after raid 1's lineup, then quits.
+func _shoot_play_start() -> void:
+	var path: String = main._argument("--capture-play-start=", "")
+	if path == "":
+		return
+	await _capture_frame(path)
+	main.get_tree().quit()
+
 ## Honours `--capture` on the command line: wait, save a PNG, exit.
 ##
 ## An unattended run that can produce a frame is the only way a claim about

@@ -279,40 +279,58 @@ it was annoying" is a better report than a theory.
 Press `F12` when something looks wrong. Screenshots land in
 `%APPDATA%\Godot\app_userdata\Cash Grab\`.
 
-### The new test map: Suburban (grey) (2026-12-25, new layout PT27-2)
+### The new test map: Suburban (grey) (2026-12-25, final layout PT28-3)
 
 A second map, built to try out a new floor plan. It is plain grey boxes with coloured
-floors **on purpose**: yellow = cash rooms, red = jail, teal = kitchen, grey = garage,
-blue = every other room. Please don't report how it looks. The old house is
-still there and is still what you get if you change nothing.
+floors **on purpose**. Please don't report how it looks. The old house is still there
+and is still what you get if you change nothing.
 
 **To play it:** start this copy of the game with `play-suburban.cmd` in the suburban
 folder. Then pick **Map > Suburban (grey)** on the Single player card, or in the
 lobby if you host. Guests see the map's name in the lobby and need no setting, but
 everyone needs this version of the game.
 
+**Which floor is which:**
+
+| Colour | Room |
+|---|---|
+| Yellow | Study and bedroom (the cash) |
+| Red | Jail, and the cellar steps outside it |
+| Blue | Living room |
+| Teal | Kitchen |
+| Grey | Garage |
+| Violet | Laundry |
+| Orange | Playroom |
+| Pink | Kids' room |
+
 **The plan:**
 
+- **You start on your own lawn,** in a row between your house and the main gate, looking
+  at the other family's house.
+- **Ways into a house:** the front door and the open garage on the street side, and the
+  kitchen door at the back. The wall facing the other family only has painted-on windows.
 - **Downstairs:** garage and living room at the front, laundry and kitchen behind them.
+  A wide opening joins the living room and the kitchen.
 - **Upstairs:** study and bedroom (the cash), playroom and kids' room.
 - **Two staircases inside,** both L-shaped: one in the living room corner up to the
   playroom, one in the laundry corner up to the kids' room.
 - **The jail is in the basement,** with two ways in: a doorway in the side of the laundry
-  stairs, with steps down behind it, and the open cellar steps in the back yard, behind
-  the kitchen.
+  stairs, with steps down behind it, and the cellar steps along the back wall of the
+  house. The deep end of those steps is covered, so go in from the open end, behind the
+  laundry.
 - **From outside, the only way upstairs is the study window,** over the garage.
 
 What to look for:
 
-1. **Getting stuck**, anywhere, above all on the stairs and at the cellar steps.
-2. **The jail, both ways.** Can you find the doorway in the laundry? Can you get a
-   team-mate out by the stairs and by the cellar?
-3. **The garage climb:** jump on the bin, then the shed, then the garage roof, and
+1. **The start.** Do you know at once where you are and where to go?
+2. **Getting stuck**, anywhere, above all on the stairs and at the cellar steps.
+3. **The jail, both ways.** Can you find the doorway in the laundry? Can you find the open
+   end of the cellar steps? Can you get a team-mate out by both?
+4. **The garage climb:** jump on the bin, then the shed, then the garage roof, and
    go in at the study window. Bots never do this. Is it fun? Too easy?
-4. **The camera** in the basement and on the stairs. It gets close to your back where the
-   basement stairs turn, and you see through yourself there. Is that annoying?
-5. **Is a 2v2 the right length?** Our four 2v2 bot matches here all had a winner, after
-   about 5 minutes.
+5. **The camera** in the basement, on the stairs and under the cellar steps' cover. It gets
+   close to your back where the basement stairs turn, and you see through yourself there.
+   Is that annoying?
 
 ### The ending (checked 2026-12-16, PT17-7)
 

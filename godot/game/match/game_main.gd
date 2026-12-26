@@ -797,6 +797,8 @@ func _process(delta: float) -> void:
 	if hud_driver.follow_jail(delta, watch_press) and not _cameras.is_empty():
 		_cameras[0].reset()
 	_track_cameras(delta)
+	if was_lineup and not _lineup.active:
+		posing._shoot_play_start()
 	# PT13-1: again here, after the lineup and the end sequence have started or
 	# stopped this frame. Set only in `_render` (which runs first), the flag was a
 	# frame late, so the first frame of each cut-away drew teammate marks through
