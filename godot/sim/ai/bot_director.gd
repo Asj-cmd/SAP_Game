@@ -953,9 +953,9 @@ const ASTRAY_ARRIVE: float = 2.0
 ## on the house nothing gets here in the gate's matches.
 const ASTRAY_TICKS: int = 60
 const ASTRAY_GAP: int = 30
-## And so many is a jam nothing else is going to free (PT27-2). At 60 the house's 3v3
-## gate match, which gets out by itself, played out differently.
-const JAMMED_TICKS: int = 120
+## And so many is a jam nothing else is going to free (PT27-2). At 60 and at 120 some of
+## the house's 3v3 matches, whose bots get out by themselves, played out differently.
+const JAMMED_TICKS: int = 200
 
 ## Counts a tick with no waypoint in reach; true once it is pacing. Kept across
 ## re-routes: the pacing this catches re-routes every time round.

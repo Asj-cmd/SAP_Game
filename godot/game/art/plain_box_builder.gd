@@ -43,11 +43,10 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 		if colour.a > 0.0:
 			for patch: Rect2 in floor_patches(zone, blockers):
 				_flat(solids, patch, zone.bounds.position.y + PAINT, colour)
-	# An inside doorway stands on the lot's earth where there is no basement: its
-	# sill is painted like the others, or a strip of lawn shows indoors.
-	for i: int in level.level.doorways.size():
-		var opening: AABB = level.level.doorways[i]
-		if level.level.doorway_kinds[i] == &"interior" and absf(opening.position.y - ground_y) < 1.0:
+	# A doorway stands on the lot's earth where there is no basement: its sill is
+	# painted like the others, or a strip of lawn shows between the walls.
+	for opening: AABB in level.level.doorways:
+		if absf(opening.position.y - ground_y) < 1.0:
 			_flat(solids, Rect2(opening.position.x, opening.position.z, opening.size.x, opening.size.z),
 				ground_y + PAINT, WALLS)
 	for house: AABB in _houses(level):
