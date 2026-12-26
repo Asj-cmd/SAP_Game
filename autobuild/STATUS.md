@@ -1,11 +1,11 @@
 # Autobuild status
 
-**State:** stopped: No open tasks left
+**State:** running
 
-- Doing: loop ended
-- Task: PT27-2
+- Doing: loop started
+- Task: PT28-1
 - Model: opus
-- Session: 2
-- Usage: 5-hour 36%, weekly 26%
-- Last commit: PT27-2: bots, camera and pictures for the new suburban layout
-- Updated: 2026-12-26T04:23:22.312Z (Fri, Dec 25, 11:23 PM, New York)
+- Session: -
+- Usage: 5-hour 0%, weekly 28%
+- Last commit: Plan: playtest 28 (suburban map, final layout), on suburban-map
+- Updated: 2026-12-26T13:09:19.428Z (Sat, Dec 26, 8:09 AM, New York)
