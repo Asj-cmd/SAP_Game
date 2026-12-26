@@ -255,9 +255,11 @@ static func base_clip(entity: SimEntity, carrying: bool, captured: bool, speed: 
 ## Advances the figure by `delta` seconds. `entity` gives the MOTION to draw
 ## (for your own body the predicted one, so a jump or crouch answers the key at
 ## once); `carrying` and `captured` are OUTCOMES and come from the confirmed
-## world (MatchRender._render: a guest never guesses at an outcome).
+## world (MatchRender._render: a guest never guesses at an outcome). `placed`:
+## the raid has not begun and the body only stands on its start spot. The sim has
+## not stepped it, so its is_grounded says nothing yet (PT28-3).
 func update(entity: SimEntity, carrying: bool, captured: bool, move_speed: float,
-		delta: float, crouch_scale: float = 0.55) -> void:
+		delta: float, crouch_scale: float = 0.55, placed: bool = false) -> void:
 	if tree == null:
 		return
 	var speed: float = Vector2(entity.velocity.x, entity.velocity.z).length()
@@ -285,7 +287,9 @@ func update(entity: SimEntity, carrying: bool, captured: bool, move_speed: float
 	else:
 		_still_for = 0.0
 		_moving_speed = speed
-	var airborne: bool = not entity.is_grounded and not captured
+	var airborne: bool = not entity.is_grounded and not captured and not placed
+	if placed:
+		_was_airborne = false # last raid's fall does not land on this one's start
 	if airborne:
 		_airborne_for += delta
 		if entity.velocity.y > 0.0 or _jump_for > 0.0:

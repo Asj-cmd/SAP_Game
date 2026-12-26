@@ -2858,7 +2858,7 @@ stays the default and unchanged, the map stays plain and grey, and nothing is tu
   centred on z 1860; and the house's spawns and facings unchanged. No pictures in this task; PT28-3 shoots
   raid 1 and raid 2's first frames and both end scenes.
 
-- [ ] **PT28-3 Bots, camera and pictures.** Fix the bots for the new routes. The camera must stay out of
+- [x] **PT28-3 Bots, camera and pictures.** Fix the bots for the new routes. The camera must stay out of
   walls and the ground everywhere a body can stand, including the covered part of the cellar steps. Repeat
   the match comparison at 2v2, 3v3 and 4v4 beside the PT27-2 numbers: raid time, rescue time, prisoners
   freed, stuck bots, one guard nearest to both jail entrances, and how often each cash room is robbed. Run

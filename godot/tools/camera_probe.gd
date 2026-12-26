@@ -96,8 +96,8 @@ func _read() -> void:
 		row["tight"] += int(reach < TIGHT)
 		row["inside"] += int(inside)
 		row["under"] += int(eye.y < _floor)
-		if (inside or eye.y < _floor) and _examples.size() < 10:
-			_examples.append("feet %s yaw %d pitch %d -> camera %s" % [_feet(view).round(),
+		if (inside or eye.y < _floor) and row["inside"] + row["under"] <= 3: # three a place
+			_examples.append(_place(_level.surface.nodes[int(view.x)]) + ": feet %s yaw %d pitch %d -> camera %s" % [_feet(view).round(),
 				int(rad_to_deg(view.y)), int(rad_to_deg(view.z)), eye.round()])
 
 ## The zone a stance is in, both houses together; a flight or pit apart from the

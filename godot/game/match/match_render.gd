@@ -529,6 +529,10 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 	if main._animators.is_empty():
 		return
 	var move_speed: float = main.level.tuning.move_speed
+	# Before a raid the sim holds the bodies unstepped, so nothing has set their
+	# is_grounded: they stand, they do not fall (PT28-3).
+	var placed: bool = truth.match_phase == SimWorld.MatchPhase.WAITING \
+		or truth.match_phase == SimWorld.MatchPhase.COUNTDOWN
 	var seized: Array[int] = []
 	var freed: Array[int] = []
 	for entity_id: int in main._animators:
@@ -576,7 +580,7 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 		_anim_captured[entity_id] = entity.is_captured
 		_anim_sentence[entity_id] = entity.capture_ticks_remaining
 		if entity_id == mine:
-			if motion.is_grounded:
+			if motion.is_grounded or placed:
 				if _fb_air > 8 and not entity.is_captured and not main._cameras.is_empty():
 					main._cameras[0].nudge(NUDGE_LANDING)
 				_fb_air = 0
@@ -585,10 +589,10 @@ func _animate(drawn: SimWorld, truth: SimWorld, mine: int, remote: bool, delta: 
 		# Sneaking (PT6-5): a crouched body's footsteps are silent.
 		var silent: bool = motion.stance == SimEntity.Stance.CROUCHED \
 			and GameModeDef.rule_of(truth.mode) == GameModeDef.CrouchRule.SNEAK
-		main.audio.body(entity_id, motion.position, motion.is_grounded,
+		main.audio.body(entity_id, motion.position, motion.is_grounded or placed,
 			not entity.is_captured and motion.velocity.length() > 1.0, entity_id == mine, silent)
 		animator.update(motion, entity.is_carrying(), entity.is_captured, move_speed, delta,
-			main.level.tuning.crouch_speed_scale)
+			main.level.tuning.crouch_speed_scale, placed)
 		_emote(animator, entity)
 	for victim: int in seized:
 		# The jail sound, the seize thump and the captor's reach are played from the

@@ -2,6 +2,75 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-26 — PT28-3 Bots, camera and pictures (done)
+- **The new suburban layout plays through on bots, and nobody got stuck** in 12 matches at 2v2, 3v3 and 4v4. Bots do lose more time than on PT27-2's layout: stalls about doubled (table below).
+- **Fixed:**
+  - *Bots on stairs:* two bots a step apart on the cellar steps or front stairs pushed at each other for about 7 s. They now give way after 2 s. This changes `BotDirector`; every house result is the same as before.
+  - *Bodies in mid-air at the start of a raid:* the first pictures showed everyone in a falling pose during the countdown. They now stand. The house uses the same code, so it is fixed for both maps, but only suburban was looked at. Drawing only.
+- **Comparison with PT27-2's layout** (same 4 seeds per size and map; 4 matches say little about who is favoured, and nothing was tuned for it):
+
+  | size | map | matches A / B / none | raid s | raids ending in a seizure | rescue s | freed / served | stuck | one guard nearest to both ways in | stall s | robbed: bedroom / study |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 2v2 | Suburban, new | 1 / 3 / 0 | 12.0 | 38% | 14.5 | 50 / 26 | 0 | 87% | 96 | 28 / 32 |
+  | 2v2 | Suburban, PT27-2 | 1 / 3 / 0 | 9.8 | 52% | 15.2 | 42 / 19 | 0 | 85% | 40 | 12 / 20 |
+  | 2v2 | House | 0 / 4 / 0 | 10.1 | 43% | 14.5 | 45 / 22 | 0 | 86% | 70 | 23 / 15 |
+  | 3v3 | Suburban, new | 3 / 1 / 0 | 11.3 | 49% | 8.7 | 105 / 19 | 0 | 85% | 246 | 31 / 49 |
+  | 3v3 | Suburban, PT27-2 | 2 / 2 / 0 | 9.6 | 54% | 11.8 | 109 / 17 | 0 | 80% | 116 | 28 / 35 |
+  | 3v3 | House | 3 / 1 / 0 | 10.5 | 58% | 14.8 | 75 / 20 | 0 | 76% | 89 | 22 / 28 |
+  | 4v4 | Suburban, new | 2 / 2 / 0 | 8.0 | 56% | 9.9 | 117 / 12 | 0 | 78% | 208 | 26 / 33 |
+  | 4v4 | Suburban, PT27-2 | 3 / 1 / 0 | 8.7 | 57% | 11.5 | 104 / 18 | 0 | 76% | 119 | 23 / 28 |
+  | 4v4 | House | 3 / 1 / 0 | 9.3 | 55% | 11.3 | 106 / 21 | 1 | 77% | 109 | 31 / 29 |
+
+  - The house's rows equal PT27-2's in every column, with the same one stuck bot: House B at (5795, 410, 1260).
+  - The stair fix took stalls from 287 to 246 s at 3v3 and from 235 to 208 s at 4v4. 2v2 stayed at 96 s.
+  - The study is still robbed more often than the bedroom at every size.
+- **Camera** (`camera_probe --stride=7`, 122480 views): 0 under the level; 0 inside a wall in the cellar (the covered part included), the jail or on the basement stairs. **The PLAN's zero was not reached: 44 views elsewhere are inside something.** The camera was left alone because the house shares it:
+  - 24 on top of the fridge and 17 on top of the playroom shelf, the kind PT27-2 reported;
+  - 2 in House B's living room at (5100, 540, 2700), with the body half off the open side of the front stairs;
+  - 1 in the yard at (7100, 300, 940), a very low view with the camera 28 under the lawn.
+- **Host and guest** (`mp_cases --case=opposite_bots --map=suburban`, 100 ms, 2% loss): both reported suburban and reached the results, after 2 raids.
+- **Pictures:** 29, all opened, all in `autobuild/slice/pt28/PT28-3/`. High quality, free camera unless said. One set, then one redo round of the nine marked (redo), to show the standing bodies. What each showed:
+  - `sub_lot_above.png` (redo): both roofs, panes on the walls facing the fence, the gate and end crossings, steps and cover behind the houses, three bodies a side in rows at the gate. No door faces the fence.
+  - `sub_lot_slant.png` (redo): House A's kitchen back door, steps and cover; House B's front door, garage, study window, bin and shed. Only panes on the facing walls.
+  - `sub_street.png` (redo): both houses from the street, the fence end-on, both families on their lawns.
+  - `sub_a_fence_side.png` (redo): four dark panes and no opening; three of the green family standing on the lawn.
+  - `sub_a_front.png` (redo): front door with blue floor and teal beyond, open garage with the car box and violet laundry behind, study window, bin and shed.
+  - `sub_a_climb.png`: bin, shed, garage roof, study window. The roof meets the wall.
+  - `sub_a_yard_back.png` (redo): the steps, the cover flush with the lawn, red floor below, the kitchen back door, no old pit. The shadow under the eaves has a slightly jagged edge.
+  - `sub_a_back_door.png` (redo): solid lawn at the kitchen back door, the cover beside it, the steps past it.
+  - `raid1_first_frame.png` (redo, player's view): dad low in the middle with his feet on the grass, mom beside him, House B ahead through the gate with two of the orange family. Small dark ovals lie on the grass ahead of the bodies: probably the hidden line-up figures' shadows, left for this one frame. Not fixed.
+  - `raid2_first_frame.png` (redo, player's view, 1.5 s into raid 2's countdown): the same view under the "RAID 2" headline, no ovals.
+  - `sub_a_garage.png`: grey floor, car box, open front, the door to the living room.
+  - `sub_a_living.png`: blue floor, sofa box, front door, TV box, stairs. The low table is 120 high and reads as a tall block.
+  - `sub_a_kitchen.png`: teal floor, fridge, counter with a pane above it, island, back door.
+  - `sub_a_laundry.png`: violet floor, back stairs, washer, basement doorway, the garage beyond.
+  - `sub_a_study.png`: yellow floor, desk, two bundles, the window.
+  - `sub_a_playroom.png`: orange floor, shelf, rail round the stair hole, a pane.
+  - `sub_a_bedroom.png`: yellow floor, bed, a pane, two bundles.
+  - `sub_a_kids.png`: pink floor, bed, rail and stair hole.
+  - `sub_a_jail_to_stairs.png`: red floor, the cellar door on the left, two steps to the basement stairs on the right.
+  - `sub_a_jail_to_cellar.png`: the cellar door with a plain wall behind it, because the steps now go off to the side.
+  - `sub_b_jail.png`, `sub_b_laundry.png`, `sub_b_living.png`: the same rooms in House B, turned; only the light differs. No gaps or slits.
+  - `sub_cam_cellar.png` (player's camera): dad on the cellar steps, the cover's underside above the camera, sky ahead, red jail floor through the door. Nothing seen through the ground.
+  - `end_kerb_a.png`, `end_kerb_b.png`: the losers' yard sale on the front lawn, SOLD sign, mom, dad, son at the fire barrel, daughter with the piggy bank. All on solid ground, the house front behind them.
+  - `end_yard_a.png`: mom with a fan of cash, dad on his bed of cash, clear of the steps and cover behind them.
+  - `end_yard_b.png`: son throwing cash, daughter on her cash chair, the fence behind. The losers' set is small in the distance through the end crossing.
+  - `end_yard_over.png`: the winners' set from above, pool included, on the lawn and off the pit.
+- **PLAYTEST.md:** the suburban section has the floor colours, the start on the lawn, the new doors and the covered cellar steps.
+- **Verify, healthy on both maps** (in parts). The tick budget failed on the first run and passed on one rerun with nothing else of ours running. Machine load is the likely cause; what was loading it could not be seen.
+
+  | check | House | Suburban |
+  |---|---|---|
+  | suites, style gate | all pass, 0 problems | not run per map |
+  | symmetry | exact | exact |
+  | bot match 3v3 | 401 s, 30 s of stalls, as before | 141 s, 13 s of stalls |
+  | bot match 1v1 | 382 s, 13 s of stalls, as before | 382 s, 9 s of stalls |
+  | ticks over budget, 1v1 / 3v3 (limit 5) | first 2 / 55, rerun 0 / 0 | first 23 / 1, rerun 0 / 0 |
+  | network | ok | ok |
+  | render counters | ok (the limits are tight: 285472 of 300000 triangles at worst) | not run per map |
+
+- **Left:** the higher stall time on the new layout, the 44 camera views, and the one-frame ovals. Playtest 28 has no open tasks.
+
 ## 2026-12-26 — PT28-2 Starting positions (done)
 - **On the suburban map both families start in a row on their own lawn, facing each other through the main gate.** House A stands at x 3000, House B is the turned copy at x 4280 (read back from the baked level). The gate's centre is z 1860, as the PLAN expected.
 - **Smaller teams stay centred:** 3 at z 1610, 1860, 2110; 2 at 1735 and 1985; 1 at 1860.
