@@ -23,6 +23,12 @@ camera (in its set's frame) with a slow push-in. No captions over the shots; the
 Space (or a pad's A) skips after 3 s; on the page Enter does too; a held page goes on by itself 30 s
 after it opens (PT17-1).
 
+## On the suburban map (PT30-3)
+
+The same gags, clips and timing in the map's own places and cameras (`godot/game/match/end_stage.gd`): L-A and L-B out on
+the road before the losers' shut gates, W-A on the winners' front lawn, W-B on their front path before the door, PHOTO in a
+row before the house itself (no brick wall). The table above is the house's.
+
 ## Drop rule (smaller families)
 
 - The ending shows each family's match roster: the members for seats 0 .. team_size-1. 2v2 = dad, mom;

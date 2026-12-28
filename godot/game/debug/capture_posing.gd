@@ -287,8 +287,48 @@ func _dump_geometry() -> void:
 	gone.sort()
 	for key: String in gone:
 		print("geometry hidden by distance: %s x%d" % [key, hidden[key]])
+	_dump_drawn(camera if camera != null else main._cameras[0].camera)
 	print("geometry: %d kinds, %d parts" % [keys.size(), main._geometry.find_children("*",
 		"GeometryInstance3D", true, false).size()])
+
+## PT30-2: what the camera's view draws, heaviest first: triangles, surfaces (draw
+## calls) and nodes by name, over the whole scene (bodies too), shadows not counted.
+## Full detail: a part drawn from its coarser levels far off counts more here than it costs.
+func _dump_drawn(camera: Camera3D) -> void:
+	if camera == null:
+		return
+	var planes: Array[Plane] = camera.get_frustum()
+	var cost: Dictionary[String, Vector3i] = {}
+	for node: Node in main.get_tree().root.find_children("*", "VisualInstance3D", true, false):
+		var view: MeshInstance3D = node as MeshInstance3D
+		var many: MultiMeshInstance3D = node as MultiMeshInstance3D
+		var mesh: Mesh = view.mesh if view != null else many.multimesh.mesh if many != null and many.multimesh != null else null
+		if mesh == null or not (node as Node3D).is_visible_in_tree():
+			continue
+		var shown: GeometryInstance3D = node as GeometryInstance3D
+		var box: AABB = shown.global_transform * shown.get_aabb()
+		var far: float = camera.global_position.distance_to(box.get_center())
+		if shown.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+				or shown.visibility_range_end > 0.0 and far > shown.visibility_range_end or far < shown.visibility_range_begin:
+			continue
+		var out: bool = false
+		for plane: Plane in planes:
+			out = out or plane.is_point_over(box.get_support(-plane.normal))
+		if out:
+			continue
+		var triangles: int = 0
+		for surface: int in mesh.get_surface_count():
+			var each: ArrayMesh = mesh as ArrayMesh
+			var corners: int = 0 if each == null else maxi(each.surface_get_array_index_len(surface), 0)
+			triangles += (corners if corners > 0 or each == null else each.surface_get_array_len(surface)) / 3
+		if many != null:
+			triangles *= many.multimesh.instance_count
+		var key: String = "%s/%s" % [String(shown.get_parent().name).rstrip("0123456789_"), String(shown.name).rstrip("0123456789_")]
+		cost[key] = cost.get(key, Vector3i.ZERO) + Vector3i(triangles, mesh.get_surface_count(), 1)
+	var keys: Array[String] = cost.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return cost[a].x > cost[b].x)
+	for key: String in keys:
+		print("geometry drawn: %7d triangles %4d calls  %s x%d" % [cost[key].x, cost[key].y, key, cost[key].z])
 
 ## `--capture-stage=jail:team_a:1,carry:team_b:0` (PT6-8). Debug, solo capture
 ## runs only, never in play: seizes that roster slot into its jail through

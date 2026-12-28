@@ -1397,7 +1397,7 @@ func _build_geometry() -> void:
 			_doors = DOOR_SWINGER.build(level, theme) as DOOR_SWINGER
 			if _doors != null:
 				_geometry.add_child(_doors)
-			var culler: RoomCuller = RoomCuller.make(level, _geometry.get_children())
+			var culler: RoomCuller = RoomCuller.make(level, _geometry.get_children(), _doors, _actor_views)
 			if culler != null:
 				_geometry.add_child(culler)
 		for blocker: AABB in blockers:

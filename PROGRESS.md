@@ -2,6 +2,13 @@
 
 Newest first. One entry per task: date, task id, what changed, what the frames showed, numbers, what is left.
 
+## 2026-12-28 — PT30-1 to PT30-4 Playtest 30 on the suburban map (done outside the loop)
+- **PT30-1** The hall behind the laundry's basement door is drawn with the basement, but the table of visible rooms only knew the jail's box, so from some places it was hidden. Both are known now. The flicker was two faces of the steps on one plane; that and the 0.7 cm slits in the basement are rebuilt and baked again. The solid walls are drawn behind the finished faces (`PlainBoxBuilder._cores`), so a slit anywhere else shows wall, not garden.
+- **PT30-2** `RoomCuller` looks through the openings each frame: a shut door hides what is behind it, the garden included, and bodies in rooms nobody sees are not drawn. Kitchen, triangles a frame (draw calls): towards the living room 242k (189) -> 87k (107); along the counter 233k (204) -> 70k (71); laundry 294k (231) -> 33k (73); towards the glazed back door, where the garden really shows, 216k (174) -> 194k (160). The rooms' material does less work for each pixel. The laptop's frame rate was not measured here.
+- `tools/cull_check.gd` draws random camera places with and without the hiding and compares the pictures: 0 of 1,500 wrong (it does find the old fault when that is put back). Run it after moving a wall, an opening or a door. Needs a window or xvfb.
+- **PT30-3** `EndStage` gives a map its own places and cameras for the ending; the house keeps its old ones.
+- **PT30-4** Bots' speeds over a 3v3 match: 540 and 583 cm/s (own ground), the same as before the suburban look (34e71eb) and on both maps.
+
 ## 2026-12-26 — PT29-2, PT29-3 The whole suburban map is finished (made outside the loop)
 - Every room, both houses' outsides, gardens, paths and street. Nothing is grey any more; the map is called "Suburban".
 - Rooms: `python3 tools/rooms/rooms.py <poly haven> <work> <room>` (living room: `living_room.py`), then `finish.py <work> <room>`, a Godot import, `pack_room.gd -- <work> <room>`. Outside: `house.py`, then `pack_room.gd -- <work> house`. Inside doors: `door.py`, then `pack_room.gd -- <work> leaf`. About 5 minutes a room.

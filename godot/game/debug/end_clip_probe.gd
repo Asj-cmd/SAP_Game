@@ -60,7 +60,7 @@ func sample(flow: EndFlow, t: float) -> void:
 	var bodies: Array[Dictionary] = []
 	for cast: Dictionary in shown:
 		bodies.append(ClipGeometry.solids(ClipGeometry.skinned_parts(cast["art"], Transform3D.IDENTITY), POINT_STEP))
-	var pieces: Dictionary = _set_pieces(flow._end_sets[on_screen]) if on_screen < flow._end_sets.size() else {}
+	var pieces: Dictionary = _set_pieces(flow._end_sets[EndSequence.frame_at(t, plan)])
 	for i: int in shown.size():
 		var who: String = _who(shown[i])
 		# Body into body (bodies sit, lie and lean on the set's seats, throne and

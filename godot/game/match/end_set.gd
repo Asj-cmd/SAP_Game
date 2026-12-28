@@ -476,6 +476,10 @@ var _slots: int = 4
 var _flyer_plan: Array[Dictionary] = []
 var _flyers: MultiMeshInstance3D = null
 ## PT19-6: the match seed the son's notes are drawn from (`note_rand`).
+## PT30-3 (EndStage): pieces this place leaves out, and the SOLD post's foot and size.
+var _without: Array[StringName] = []
+var _sold_foot: Vector3 = Vector3(SOLD_FOOT.x, -SOLD_LAWN_DROP, SOLD_FOOT.y)
+var _sold_scale: float = 1.0
 var _seed: int = 0
 
 ## A set of `kind` for a family whose row middle (feet) is `centre` and whose
@@ -486,8 +490,9 @@ var _seed: int = 0
 ## match's seed (PT19-6: the son's notes).
 static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Mesh,
 		bundle_material: Material, font: Font = null, sign_text: String = "SOLD", slots: int = 4,
-		seed_value: int = 0) -> EndSet:
+		seed_value: int = 0, place: Dictionary = {}) -> EndSet:
 	var made: EndSet = EndSet.new()
+	made._without.assign(place.get("without", []))
 	made.kind = set_kind
 	made._slots = slots
 	made._seed = seed_value
@@ -511,6 +516,9 @@ static func build(set_kind: Kind, centre: Vector3, out: Vector3, bundle_mesh: Me
 		if set_kind == Kind.LUXURY:
 			var photo: Transform3D = made.transform * photo_pose(i)
 			made.photo_spots.append({"at": photo.origin, "face": photo.basis.z, "role": PHOTO_ROLES[clampi(i, 0, PHOTO_ROLES.size() - 1)]})
+	if place.has("sold_at"):
+		made._sold_foot = made.transform.affine_inverse() * (place["sold_at"] as Vector3)
+		made._sold_scale = float(place["sold_scale"])
 	if set_kind == Kind.SQUALOR:
 		made._squalor()
 	else:
@@ -1568,10 +1576,11 @@ func _squalor() -> void:
 	# Noodle cups on the pavement, one tipped over in the gutter.
 	for at: Vector2 in CUPS:
 		_cup(Transform3D(Basis(), Vector3(at.x, 0.0, at.y)))
-	_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(95.0, -5.0, SQUALOR_KERB + 30.0)))
+	if not _without.has(&"gutter_cup"):
+		_cup(Transform3D(Basis(Vector3.FORWARD, deg_to_rad(90.0)), Vector3(95.0, -5.0, SQUALOR_KERB + 30.0)))
 	# SOLD on a tall post in their front lawn, behind the railings, its board
 	# above the railings and the family's heads, facing the street.
-	_sign(Vector3(SOLD_FOOT.x, -SOLD_LAWN_DROP, SOLD_FOOT.y))
+	_sign(_sold_foot, _sold_scale)
 	# PT17-5: the yard sale: a price tag on the TV and the lamp, and a cardboard
 	# "YARD SALE" sign leaning on the table's front (only with the table there).
 	var table: bool = false
@@ -1613,15 +1622,19 @@ func _billboard(what: String, path: String, size: Vector2, seed_value: float, at
 	return view
 
 func _luxury() -> void:
-	_pool()
+	if not _without.has(&"pool"):
+		_pool()
 	_place_props()
 	for pile: Dictionary in piles(kind):
+		if _without.has(StringName(pile["name"])):
+			continue
 		_pile(pile["at"], int(pile["base"]), int(pile["layers"]), int(pile["wide"]))
 	# PT17-5: no cash rain (the storyboard has none; it fell through W-A's lens).
 	# PT13-5 / PT18-4: the notes the winners' son throws (`flyers`), one
 	# multimesh of note cards in the shared cash material; each is parked out of
 	# sight until it is thrown. PT19-6: drawn from the match seed.
-	_flyer_plan = flyers(kind, _slots, _seed)
+	if not _without.has(&"flyers"):
+		_flyer_plan = flyers(kind, _slots, _seed)
 	if not _flyer_plan.is_empty():
 		_flyers = MultiMeshInstance3D.new()
 		_flyers.name = "Flyers"
@@ -1657,7 +1670,8 @@ func _luxury() -> void:
 ## Every prop of this set's table (`props`), merged into its meshes.
 func _place_props() -> void:
 	for prop: Dictionary in props(kind):
-		_kenney(prop["file"], prop["size"], prop["at"], prop["colours"])
+		if not _without.has(StringName(prop["name"])):
+			_kenney(prop["file"], prop["size"], prop["at"], prop["colours"])
 
 ## PT12-2: the role props (`role_prop`) of every slot of a set, as footprints in
 ## the set's frame (`footprints`), for a figure `height` tall in the defaults'
@@ -1774,29 +1788,31 @@ func _cup(at: Transform3D) -> void:
 ## The SOLD board (PT10-11) on a tall estate-agent post, its foot at `foot`: an
 ## arm from the post's top, the board hanging from it on two short rods, its
 ## bottom SOLD_BOARD_BOTTOM over the foot (clear of the railings), facing +Z.
-func _sign(foot: Vector3) -> void:
+func _sign(foot: Vector3, scale: float = 1.0) -> void:
+	var put: Callable = func(colour: StringName, size: Vector3, at: Vector3) -> void:
+		_box(colour, size * scale, Transform3D(Basis(), foot + at * scale))
 	var board_size: Vector2 = SOLD_BOARD
-	_box(&"wood", Vector3(9.0, SOLD_POST, 9.0), Transform3D(Basis(), foot + Vector3(0.0, SOLD_POST * 0.5, 0.0)))
+	put.call(&"wood", Vector3(9.0, SOLD_POST, 9.0), Vector3(0.0, SOLD_POST * 0.5, 0.0))
 	var reach: float = board_size.x + 16.0
 	var arm_y: float = SOLD_POST - 10.0
-	_box(&"wood", Vector3(reach, 8.0, 8.0), Transform3D(Basis(), foot + Vector3(reach * 0.5, arm_y, 0.0)))
+	put.call(&"wood", Vector3(reach, 8.0, 8.0), Vector3(reach * 0.5, arm_y, 0.0))
 	var middle_x: float = 12.0 + board_size.x * 0.5
-	var board: Vector3 = foot + Vector3(middle_x, SOLD_BOARD_BOTTOM + board_size.y * 0.5, 0.0)
-	_box(&"red", Vector3(board_size.x, board_size.y, 2.5), Transform3D(Basis(), board))
-	_box(&"white", Vector3(board_size.x - 12.0, board_size.y - 12.0, 2.9), Transform3D(Basis(), board + Vector3(0.0, 0.0, 0.4)))
+	var board: Vector3 = Vector3(middle_x, SOLD_BOARD_BOTTOM + board_size.y * 0.5, 0.0)
+	put.call(&"red", Vector3(board_size.x, board_size.y, 2.5), board)
+	put.call(&"white", Vector3(board_size.x - 12.0, board_size.y - 12.0, 2.9), board + Vector3(0.0, 0.0, 0.4))
 	var hang: float = arm_y - 4.0 - (SOLD_BOARD_BOTTOM + board_size.y)
 	for side: float in [-1.0, 1.0]:
-		_box(&"chrome", Vector3(1.0, hang, 1.0), Transform3D(Basis(), foot + Vector3(middle_x + side * board_size.x * 0.38,
-			SOLD_BOARD_BOTTOM + board_size.y + hang * 0.5, 0.0)))
+		put.call(&"chrome", Vector3(1.0, hang, 1.0), Vector3(middle_x + side * board_size.x * 0.38,
+			SOLD_BOARD_BOTTOM + board_size.y + hang * 0.5, 0.0))
 	var words: Label3D = Label3D.new()
 	words.text = _sign_text
 	words.font_size = 160
-	words.pixel_size = 0.3
+	words.pixel_size = 0.3 * scale
 	words.outline_size = 0
 	words.modulate = COLOURS[&"red"][0]
 	if _font != null:
 		words.font = _font
-	words.position = board + Vector3(0.0, 0.0, 2.2)
+	words.position = foot + (board + Vector3(0.0, 0.0, 2.2)) * scale
 	words.double_sided = false
 	add_child(words)
 

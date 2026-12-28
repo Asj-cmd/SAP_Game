@@ -11,8 +11,8 @@ func _init() -> void:
 	var bounds: AABB = level.collision.bounds
 	var sight: RoomSight = RoomSight.new()
 	sight.cell = Vector3(160.0, 180.0, 160.0)
-	sight.origin = Vector3(bounds.position.x - 400.0, -60.0, bounds.position.z - 400.0)
-	sight.counts = Vector3i(ceili((bounds.size.x + 800.0) / 160.0), 8, ceili((bounds.size.z + 800.0) / 160.0))
+	sight.origin = Vector3(bounds.position.x - 1120.0, -60.0, bounds.position.z - 1120.0)
+	sight.counts = Vector3i(ceili((bounds.size.x + 2240.0) / 160.0), 8, ceili((bounds.size.z + 2240.0) / 160.0))
 	var text: PackedStringArray = ["grid %f %f %f %f %d %d %d %f" % [sight.origin.x, sight.origin.y, sight.origin.z,
 		sight.cell.x, sight.counts.x, sight.counts.y, sight.counts.z, sight.cell.y], "rays 48 24"]
 	for box: AABB in level.collision.blockers:
@@ -22,7 +22,15 @@ func _init() -> void:
 	for zone: ZoneDef in RoomArt.zones(level):
 		sight.rooms.append(zone.id)
 		var room: AABB = zone.bounds
-		text.append(_line("room", room))
+		text.append(_line("room %d" % (sight.rooms.size() - 1), room))
+		# The basement also draws the little hall behind the laundry's door and the steps
+		# down from it (PT30-1): left out, they vanished when nothing else of it was in sight.
+		if RoomArt.kind(zone) == "jail":
+			var hall: AABB = AABB(Vector3(1060, 260, 1545), Vector3(220, 360, 620))
+			if String(zone.id).ends_with("_b"):
+				hall.position = Vector3(bounds.get_center().x * 2.0 - hall.end.x, hall.position.y,
+					bounds.get_center().z * 2.0 - hall.end.z)
+			text.append(_line("room %d" % (sight.rooms.size() - 1), hall))
 	for opening: AABB in level.level.doorways:
 		text.append(_line("gap", opening))
 	# Without a doorway marker: the garage front, the stairs' holes, the basement door.

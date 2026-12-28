@@ -198,8 +198,12 @@ class Door:
 	## PT21-6: the light patch inside this doorway (RoomShading), or null; its
 	## strength follows how far the leaves are open.
 	var light: StandardMaterial3D = null
+	## PT30-2: how far off its leaves are drawn, 0 when one sees through it even shut.
+	var hides_from: float = 0.0
 
 var _doors: Array[Door] = []
+## PT30-2: by its opening (RoomCuller asks).
+var _by_opening: Dictionary[AABB, Door] = {}
 ## PT21-3: the sliding door's pieces (null when the model is missing) and counts.
 var _panel: Mesh = null
 var _head: Mesh = null
@@ -291,6 +295,9 @@ func _build(level: MatchLevel, theme: ArtTheme) -> void:
 		if not front and not hinged and not tight:
 			_stops(door, face, theme)
 		_doors.append(door)
+		_by_opening[defs.doorways[i]] = door
+		if not hinged:
+			door.hides_from = (INSIDE_RANGE if kind == &"interior" else OUTSIDE_RANGE) * 0.95
 	_stop_meshes(theme)
 	var one_way: int = 0
 	var stuck: int = 0
@@ -1032,6 +1039,14 @@ func update(feet: PackedVector3Array, delta: float) -> void:
 	for door: Door in _doors:
 		_swing(door, feet, delta)
 		_shine(door)
+
+## PT30-2: nothing shows through the door in `opening` for a camera at `eye`: its leaves
+## are quite shut, solid, and drawn that far off.
+func is_shut(opening: AABB, eye: Vector3) -> bool:
+	var door: Door = _by_opening.get(opening, null)
+	if door == null or eye.distance_to(opening.get_center()) > door.hides_from:
+		return false
+	return door.leaves.all(func(leaf: Leaf) -> bool: return leaf.amount <= 0.001)
 
 func _swing(door: Door, feet: PackedVector3Array, delta: float) -> void:
 	var near: float = INF

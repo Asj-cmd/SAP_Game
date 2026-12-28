@@ -378,6 +378,14 @@ static func set_of(shot: int, shots: Array[Dictionary] = []) -> int:
 static func set_at(at: float, shots: Array[Dictionary] = []) -> int:
 	return set_of(shot_at(at, shots), shots)
 
+## PT30-3: which of `begin`'s places is on screen `at` seconds in: the shot's `frame`
+## (EndStage), else its set's. The front page holds the last shot's.
+static func frame_at(at: float, shots: Array[Dictionary] = []) -> int:
+	var p: Array[Dictionary] = _or_full(shots)
+	var shot: int = shot_at(at, p)
+	var row: Dictionary = p[p.size() - 1 if shot == PAGE else shot]
+	return int(row.get("frame", 1 if shot == PAGE else row["set"]))
+
 ## The scene clock of the set on screen `at` seconds in: the losers' set from 0,
 ## the winners' from `win_at` (EndSet's `pose_at` / `clip_at` / `advance` read it).
 static func scene_time(at: float, shots: Array[Dictionary] = []) -> float:
@@ -558,9 +566,10 @@ func _open_page() -> void:
 
 ## Where the camera is `elapsed` seconds in.
 func _place_camera() -> void:
-	if _camera == null or not is_instance_valid(_camera) or _shots.size() < 2:
+	var index: int = frame_at(elapsed, shots_plan)
+	if _camera == null or not is_instance_valid(_camera) or index >= _shots.size():
 		return
-	var frame: Dictionary = _shots[set_at(elapsed, shots_plan)]
+	var frame: Dictionary = _shots[index]
 	var centre: Vector3 = frame["centre"]
 	var out: Vector3 = (frame["out"] as Vector3).normalized()
 	var side: Vector3 = Vector3.UP.cross(out)

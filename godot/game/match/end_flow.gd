@@ -228,7 +228,13 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	_end_plan = EndSequence.plan(present[0], present[1])
 	if EndClipProbe.wanted():
 		_clip_probe = EndClipProbe.new()
+	var stage: Dictionary = EndStage.of(main.level)
+	if not stage.is_empty():
+		_end_plan = EndStage.dress(stage, _end_plan)
+		_build_stage(stage, families, bundle, mini(size, 4), shots)
 	for shot: int in families.size():
+		if not stage.is_empty():
+			break
 		var team: TeamDef = families[shot]
 		var kind: EndSet.Kind = EndSet.Kind.SQUALOR if shot == 0 else EndSet.Kind.LUXURY
 		var frame: Dictionary = end_frame(main.level, team, kind)
@@ -281,6 +287,29 @@ func _start_end_sequence(winner: StringName, own_team: StringName) -> void:
 	# PT13-2: the jingles follow the scene (`EndSequence.jingle_between`), so every
 	# viewer hears the losers' jingle now and the winners' one at the cut.
 	_play_end_jingle(EndSequence.jingle_between(-1.0, main._end.elapsed, _end_plan))
+
+## PT30-3: a map with its own places (EndStage): one set per place, each with the
+## members whose shots are played there; only the one on screen is drawn.
+func _build_stage(stage: Dictionary, families: Array[TeamDef], bundle: Mesh, slots: int,
+		frames: Array[Dictionary]) -> void:
+	for row: Dictionary in _end_plan:
+		var shot: int = int(row["set"])
+		var team: TeamDef = families[shot]
+		if int(row["frame"]) == _end_sets.size():
+			var place: Dictionary = EndStage.place(stage, main.level, row["place"], main.level.teams.find(team) == 1)
+			var built: EndSet = EndSet.build(place["kind"], place["centre"], place["out"], bundle, null,
+				UiTheme.display_font(), Words.say(&"end_sold", "SOLD"), slots, _receipt_seed(), place)
+			main.add_child(built)
+			_end_sets.append(built)
+			if shot == 1 and main.level.teams.find(team) == 0:
+				EndStage.fill(built, row)
+			frames.append({"centre": place["centre"], "out": place["out"],
+				"side": (place["out"] as Vector3).cross(Vector3.UP)})
+		var made: EndSet = _end_sets[int(row["frame"])]
+		for slot: int in row["present"]:
+			_cast_end_figure(team.id, slot, (made.photo_spots if row["name"] == &"PHOTO" else made.spots)[slot],
+				made, shot, bundle)
+			_end_cast[_end_cast.size() - 1]["frame"] = int(row["frame"])
 
 ## PT16-2: does member `slot` of `team_id` have a body in the confirmed world?
 func _has_body(team_id: StringName, slot: int) -> bool:
@@ -721,8 +750,9 @@ func _animate_end_cast() -> void:
 	var t: float = main._end.elapsed
 	var on_screen: int = EndSequence.set_at(t, _end_plan)
 	var scene: float = EndSequence.scene_time(t, _end_plan)
-	if on_screen < _end_sets.size():
-		_end_sets[on_screen].advance(scene)
+	var frame: int = EndSequence.frame_at(t, _end_plan)
+	if frame < _end_sets.size():
+		_end_sets[frame].advance(scene)
 	# PT17-5: the photo's row only in the PHOTO shot, the winners' gags only out of it.
 	# PT17-7: the page holds the photo's camera, so the row and its wall stay
 	# behind the page (the winners' gags showed there before).
@@ -741,8 +771,16 @@ func _animate_end_cast() -> void:
 		# rest) are hidden in the photo: cut off at the frame's edges they crowded it.
 		for pile: MultiMeshInstance3D in made.pile_nodes:
 			pile.visible = not photo
+	var staged: bool = _end_plan[0].has("frame")
+	if staged:
+		for i: int in _end_sets.size():
+			_end_sets[i].visible = i == frame
 	for cast: Dictionary in _end_cast:
-		if int(cast["shot"]) == 1:
+		if staged:
+			_end_show(cast, int(cast["frame"]) == frame and not on_page)
+			if int(cast["frame"]) != frame:
+				continue
+		elif int(cast["shot"]) == 1:
 			_end_show(cast, bool(cast["photo"]) == photo and not on_page)
 		if int(cast["shot"]) != on_screen:
 			continue

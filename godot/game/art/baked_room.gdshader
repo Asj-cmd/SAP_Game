@@ -9,9 +9,12 @@ uniform float light_max = 1.0;
 uniform float exposure = 1.0;
 uniform vec3 wall_tint = vec3(1.0); // the other family's walls (the paint finish.py marks)
 varying vec3 lit;
+varying vec3 tint; // the corner's colour with the other family's paint, linear
 
 void vertex() {
 	lit = CUSTOM0.rgb;
+	// Stored as sRGB: 8 bits are too few for dark linear ones.
+	tint = pow(COLOR.rgb, vec3(2.2)) * mix(wall_tint, vec3(1.0), COLOR.a);
 }
 
 // The picture's own curve, then the game's Filmic curve (white 6) undone, so the
@@ -30,9 +33,9 @@ vec3 graded(vec3 x) {
 void fragment() {
 	vec3 c = texture(colour_map, UV).rgb;
 	// Compatibility's unshaded colours arrive as sRGB, and are taken as sRGB.
-	if (OUTPUT_IS_SRGB) c = pow(c, vec3(2.2));
-	c *= mix(wall_tint, vec3(1.0), COLOR.a);
-	c *= pow(COLOR.rgb, vec3(2.2)); // stored as sRGB: 8 bits are too few for dark linear ones
+	// (PT30-2: this polynomial is within a shade of c^2.2 and far cheaper on an old card.)
+	if (OUTPUT_IS_SRGB) c *= c * (c * 0.305306 + 0.682171) + 0.012523;
+	c *= tint;
 	vec3 light = lit;
 	if (from_image) {
 		light = texture(light_map, UV2).rgb;

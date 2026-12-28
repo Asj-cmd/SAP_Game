@@ -14,7 +14,7 @@ extends SceneTree
 ## the study window is the only way upstairs from outside, and nobody standing in
 ## the jail can see a body in the garage or the laundry.
 
-const EXPECTED_CHECKS: int = 132
+const EXPECTED_CHECKS: int = 139
 const PATH: String = "res://content/levels/suburban.tres"
 const LOT: Vector2 = Vector2(7280.0, 3720.0)
 const TICKS_PER_LEG: int = 150
@@ -66,6 +66,7 @@ func _initialize() -> void:
 	_test_finished_room()
 	_test_starts()
 	_test_end_scenes()
+	_test_culler()
 	_test_surface_routes()
 	_test_doors_face_away()
 	_test_walked_routes()
@@ -121,6 +122,34 @@ func _test_sight_table(rooms: Array[ZoneDef]) -> void:
 	_check("sight/in at the front door, not out of the jail", [sees.call(Vector3(1860, 420, 200), &"living_room_a"),
 		sees.call(Vector3(1800, 100, 1900), &"bedroom_a"), sees.call(Vector3(1860, 420, 200), &"living_room_b")],
 		[true, false, false])
+
+## PT30-2: what a camera indoors sees (RoomCuller): the basement's hall from the laundry
+## (it vanished once), and past a door only while it stands open.
+func _test_culler() -> void:
+	var culler: RoomCuller = RoomCuller.make(_level, [] as Array[Node])
+	var sight: RoomSight = load(RoomCuller.SIGHT["suburban"])
+	var shut: Array[bool] = [true]
+	culler.is_shut = func(_box: AABB, _eye: Vector3) -> bool: return shut[0] and _box.size.x > 25.0 and _box.size.z > 25.0
+	var sees: Callable = func(eye: Vector3, look: Vector3, room: StringName, turned: bool) -> bool:
+		var from: Vector3 = _at(eye, turned)
+		var place: Transform3D = Transform3D(Basis(), from).looking_at(_at(look, turned))
+		var bits: int = culler.sees(from, Projection.create_perspective(75.0, 16.0 / 9.0, 10.0, 9000.0)
+			* Projection(place.affine_inverse()))
+		var bit: int = culler._out if room == &"" else sight.rooms.find(StringName(String(room) + ("_b" if turned else "_a")))
+		return bits & (1 << bit) != 0
+	for turned: bool in [false, true]:
+		var side: String = "B" if turned else "A"
+		shut[0] = false
+		_check("cull/house %s: the basement's hall from the laundry" % side,
+			sees.call(Vector3(1500, 440, 1870), Vector3(1200, 420, 1660), &"jail", turned), true)
+		_check("cull/house %s: the laundry past the open kitchen door" % side,
+			sees.call(Vector3(2200, 440, 1900), Vector3(1700, 420, 1900), &"laundry", turned), true)
+		shut[0] = true
+		_check("cull/house %s: nothing past the shut one" % side, [
+			sees.call(Vector3(2200, 440, 1900), Vector3(1700, 420, 1900), &"laundry", turned),
+			sees.call(Vector3(2200, 440, 1900), Vector3(1700, 420, 1900), &"", turned),
+			sees.call(Vector3(2200, 440, 1900), Vector3(2100, 420, 1400), &"kitchen", turned)], [false, false, true])
+	culler.free()
 
 ## PT28-2: at every team size each family stands on its own lawn in a row centred on
 ## the main gate, turned to the other house, and the chase camera behind each body
@@ -190,18 +219,44 @@ func _zone_at(level: MatchLevel, at: Vector3) -> StringName:
 			return zone.id
 	return &""
 
-## PT28-2: the winners' set in the back yard clear of the cellar pit, the losers' on
-## the kerb of their own street.
+## PT30-3: the ending's own places (EndStage). The losers are out on the road before their
+## house, the winners on their own front lawn between the railings and the house, for both
+## families; nobody stands in a wall and no camera looks through one.
 func _test_end_scenes() -> void:
+	var stage: Dictionary = EndStage.of(_level)
+	var plan: Array[Dictionary] = EndStage.dress(stage, EndSequence.full_plan())
+	_check("end/a place for each shot, one after the other",
+		plan.map(func(row: Dictionary) -> int: return row["frame"]), [0, 0, 1, 2, 3])
+	var lot: AABB = _level.collision.bounds
 	for t: int in 2:
 		var turned: bool = t == 1
 		var street: Vector3 = Vector3.BACK if turned else Vector3.FORWARD
-		var yard: Dictionary = EndFlow.end_frame(_level, _level.teams[t], EndSet.Kind.LUXURY)
-		var kerb: Dictionary = EndFlow.end_frame(_level, _level.teams[t], EndSet.Kind.SQUALOR)
-		_check("end/house %s: winners in the back yard, losers on the kerb" % ("B" if turned else "A"),
-			[yard["centre"], yard["out"], kerb["centre"], kerb["out"]],
-			[_at(Vector3(1400.0, GROUND, 3100.0), turned), -street,
-			_at(Vector3(1655.0, GROUND + ExteriorBuilder.PAVEMENT_RISE, -140.0), turned), street])
+		var wrong: PackedStringArray = PackedStringArray()
+		for row: Dictionary in plan:
+			var place: Dictionary = EndStage.place(stage, _level, row["place"], turned)
+			var set_at: EndSet = EndSet.build(place["kind"], place["centre"], place["out"], null, null, null,
+				"SOLD", 4, 1, place)
+			var spots: Array[Dictionary] = set_at.photo_spots if row["name"] == &"PHOTO" else set_at.spots
+			for slot: int in row["slots"]:
+				var at: Vector3 = spots[slot]["at"]
+				var from_house: Vector3 = _at(Vector3(at.x, at.y, at.z), turned)
+				var out_on_road: bool = from_house.z < -ExteriorBuilder.PAVEMENT_WIDTH \
+					and from_house.z > -ExteriorBuilder.PAVEMENT_WIDTH - ExteriorBuilder.ROAD_WIDTH
+				var before_house: bool = from_house.z > 60.0 and from_house.z < 640.0 and lot.has_point(at + Vector3.UP * 50.0)
+				if not (out_on_road if int(row["set"]) == 0 else before_house):
+					wrong.append("%s slot %d stands at %s" % [row["name"], slot, from_house])
+				var body: AABB = AABB(at + Vector3(-25.0, 10.0, -25.0), Vector3(50.0, 160.0, 50.0))
+				for eye: Vector3 in [row["eye"], row["eye_to"]]:
+					var lens: Vector3 = set_at.transform * eye
+					for box: AABB in _level.collision.blockers:
+						if box.intersects(body) or box.grow(12.0).has_point(lens) \
+								or box.intersects_segment(lens, at + Vector3.UP * 110.0) != null:
+							wrong.append("%s slot %d: %s in the way" % [row["name"], slot, box])
+			if (set_at.transform.basis * ((row["look"] as Vector3) - (row["eye_to"] as Vector3))).dot(street) > 0.0:
+				wrong.append("%s does not look at the house" % row["name"])
+			set_at.free()
+		_check("end/house %s: losers on the road, winners before their house" % ("B" if turned else "A"),
+			wrong, PackedStringArray())
 
 func _test_surface_routes() -> void:
 	var walk: WalkableSurface = WalkableSurface.from_def(_level.surface, _level.collision)

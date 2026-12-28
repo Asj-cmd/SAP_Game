@@ -262,24 +262,25 @@ def basement():
         f = ImageFont.truetype(glob.glob(f'{GODOT}/art/ui/fonts/LilitaOne*.ttf')[0], 150); d.text((256, 92), 'JAIL', font=f, fill=(226, 216, 192), anchor='mm'); im.save(f'{ART}/{n}.png')
     surface('sign', 'jail_sign', sign)
     room(1060, 1545, 2130, 2365, B, ('concrete', (.80, .80, .78), False), crown=0, skirt=None, walls='block', ceiling=(.74, .70, .62), trim=None, warm=(1, .84, .64), fill=.95,
-         doors=[('z+', 1880, 2120, 240, True, 90)], floor_holes=[(1060, 1545, 1280, 2365)], ceiling_holes=[(1060, 1545, 1280, 2165)], blank=[('x-', 1545, 2165, 0, H), ('z-', 1060, 1280, 0, H), ('x-', 2165, 2365, 0, 90), ('z+', 1060, 1260, 0, 90)])
-    q = 1280 + SKIN; quad([(q, 0, 1545), (q, 0, 2165), (q, H, 2165), (q, H, 1545)], (1, 0, 0), 'block', B); quad([(1260, 0, 2165 + SKIN), (1280, 0, 2165 + SKIN), (1280, H, 2165 + SKIN), (1260, H, 2165 + SKIN)], (0, 0, 1), 'block', B)
+         doors=[('z+', 1880, 2120, 240, True, 90)], floor_holes=[(1060, 1545, 1280, 2365)], ceiling_holes=[(1060, 1545, 1280, 2165 - SKIN)], blank=[('x-', 1545, 2165, 0, H), ('z-', 1060, 1280, 0, H), ('x-', 2165, 2365, 0, 90), ('z+', 1060, 1260, 0, 90)])
+    q = 1280 + SKIN; quad([(q, 0, 1545), (q, 0, 2165 + SKIN), (q, H, 2165 + SKIN), (q, H, 1545)], (1, 0, 0), 'block', B); quad([(1260 - SKIN, 0, 2165 + SKIN), (q, 0, 2165 + SKIN), (q, H, 2165 + SKIN), (1260 - SKIN, H, 2165 + SKIN)], (0, 0, 1), 'block', B)
     helper(1262, 0, 1545, 1278, 358, 2163); helper(1262, 602, 1545, 1278, 700, 2163); helper(1262, 358, 1545, 1278, 602, 1562); helper(1262, 358, 1764, 1278, 602, 2163)
     # the way down: a little hall behind the basement door, eight steps, a corner, two steps into the jail
     T = 360 + 320; helper(1030, 360 - 40, 1515, 1262, 358, 1781); helper(1030, T, 1515, 1290, T + 30, 2400); helper(1030, 0, 1515, 1058, T, 2400); helper(1030, 0, 1515, 1290, T, 1543); helper(1030, 0, 2367, 1290, T, 2395)
     flat(1060, 1545, 1260, 1781 + SKIN, 360 + SKIN, True, 'concrete', (.80, .80, .78)); flat(1060, 1545, 1260, 1781, T - SKIN, False, 'paint', CEIL); flat(1260, 1563, 1280, 1763, 360 + SKIN, True, 'concrete', (.80, .80, .78))
     HW = (.62, .62, .56); x0, x1 = 1060 + SKIN, 1260 - SKIN
     quad([(1060, 360, 1545 + SKIN), (1260, 360, 1545 + SKIN), (1260, T, 1545 + SKIN), (1060, T, 1545 + SKIN)], (0, 0, 1), c=HW); quad([(x0, 360, 1545), (x0, 360, 1781), (x0, T, 1781), (x0, T, 1545)], (1, 0, 0), c=HW)
-    for a, b, lo, hi in pieces(1545, 1781, 360, T, [(1563, 1763, 360, 600)]): quad([(x1, lo, a), (x1, lo, b), (x1, hi, b), (x1, hi, a)], (-1, 0, 0), c=HW)
-    reveal_at(1563, 1763, 1260, 1280, 360, 600)
+    for a, b, lo, hi in pieces(1545, 1781, 360, T, [(1563 + SKIN, 1763 - SKIN, 360, 600 - SKIN)]): quad([(x1, lo, a), (x1, lo, b), (x1, hi, b), (x1, hi, a)], (-1, 0, 0), c=HW)
+    reveal_at(1563, 1763, 1260 - SKIN, 1282.4, 360, 600)
     for i in range(8):
         z = 1781 + 48 * i; y = 360 - 30 * (i + 1); up = 360 + 360 - 30 * i - 60  # the floating tread of the back stairs over it
         quad([(1060, y, z + SKIN), (1260, y, z + SKIN), (1260, y + 30 + SKIN, z + SKIN), (1060, y + 30 + SKIN, z + SKIN)], (0, 0, 1), 'concrete', G); flat(1060, z, 1260, z + 48 + SKIN, y + SKIN, True, 'concrete', (.80, .80, .78))
-        flat(1060, z, 1280, z + 48, up - SKIN, False, 'paint', TRIM); helper(1060, up, z, 1262, up + 20, z + 48); helper(1060, 0, z, 1262, y - 3, z + 48)
-        quad([(1060, up - 30 if i < 7 else up - 30, z + 48 - SKIN), (1260, up - 30, z + 48 - SKIN), (1260, up, z + 48 - SKIN), (1060, up, z + 48 - SKIN)], (0, 0, -1), 'paint', TRIM)
-        for x, s in ((x0, 1), (x1, -1)): quad([(x, y, z), (x, y, z + 48), (x, up, z + 48), (x, up, z)], (s, 0, 0), 'block', B)
+        flat(1060, z - SKIN, 1280, z + 48, up - SKIN, False, 'paint', TRIM); helper(1060, up, z, 1262, up + 20, z + 48); helper(1060, 0, z, 1262, y - 3, z + 48)
+        if i < 7: quad([(1060, up - 30 - SKIN, z + 48 - SKIN), (1260, up - 30 - SKIN, z + 48 - SKIN), (1260, up, z + 48 - SKIN), (1060, up, z + 48 - SKIN)], (0, 0, -1), 'paint', TRIM)
+        e = z + 48 + (SKIN if i == 7 else 0)
+        for x, s in ((x0, 1), (x1, -1)): quad([(x, y, z), (x, y, e), (x, up, e), (x, up, z)], (s, 0, 0), 'block', B)
     flat(1060, 2165, 1260 + SKIN, 2365, 90 + SKIN, True, 'concrete', (.80, .80, .78)); quad([(1060, 90, 2165 + SKIN), (1260, 90, 2165 + SKIN), (1260, 120 + SKIN, 2165 + SKIN), (1060, 120 + SKIN, 2165 + SKIN)], (0, 0, 1), 'concrete', G)
-    quad([(1060, H, 2165 - SKIN), (1280, H, 2165 - SKIN), (1280, 452, 2165 - SKIN), (1060, 452, 2165 - SKIN)], (0, 0, -1), 'paint', TRIM); helper(1060, 0, 2165, 1258, 87, 2365)
+    quad([(1060, H - SKIN, 2165 - SKIN), (1280, H - SKIN, 2165 - SKIN), (1280, 452, 2165 - SKIN), (1060, 452, 2165 - SKIN)], (0, 0, -1), 'paint', TRIM); helper(1060, 0, 2165, 1258, 87, 2365)
     for i, y in enumerate((60, 30, 0)): x = 1260 + 48 * i + SKIN; quad([(x, y, 2165 - SKIN), (x, y, 2365), (x, y + 30 + SKIN, 2365), (x, y + 30 + SKIN, 2165 - SKIN)], (1, 0, 0), 'concrete', G)
     for i, y in enumerate((60, 30)):
         x = 1260 + 48 * i; flat(x, 2165 - SKIN, x + 48 + SKIN, 2365, y + SKIN, True, 'concrete', (.80, .80, .78)); quad([(max(x, 1280), 0, 2165 - SKIN), (x + 48 + SKIN, 0, 2165 - SKIN), (x + 48 + SKIN, y + SKIN, 2165 - SKIN), (max(x, 1280), y + SKIN, 2165 - SKIN)], (0, 0, -1), 'concrete', G)

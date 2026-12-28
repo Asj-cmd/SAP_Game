@@ -28,6 +28,10 @@ const PANE_TO: float = 220.0
 const PAINT: float = 0.4
 const ROOF_RISE: float = 260.0
 const EAVES: float = 40.0
+## The solid walls behind the finished rooms' faces (`_cores`), and how far inside them.
+const CORE: Color = Color(0.60, 0.59, 0.55)
+const CORE_BELOW: Color = Color(0.17, 0.16, 0.14)
+const CORE_INSET: float = 0.4
 
 static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 	if RoomArt.whole(level):
@@ -81,10 +85,28 @@ static func build(level: MatchLevel, far: float) -> Array[MeshInstance3D]:
 	parts.append(land)
 	return parts
 
+## PT30-1: the solid walls themselves, a hair inside their drawn faces, in one flat
+## colour: where two drawn faces meet at a corner a slit as thin as a thread showed the
+## garden behind the house. Lit by nothing, drawn after the rooms, so it costs little.
+static func _cores(level: MatchLevel, finished: Array[ZoneDef], ground_y: float) -> MeshInstance3D:
+	var inside: SurfaceTool = _tool()
+	for box: AABB in level.collision.blockers:
+		if RoomArt.draws(finished, box) or level.level.furniture.has(box):
+			continue
+		var below: bool = box.end.y <= ground_y + 1.0
+		_box(inside, box.grow(-CORE_INSET), CORE_BELOW if below else CORE, CORE_BELOW if below else CORE)
+	var cores: MeshInstance3D = _instance(inside)
+	cores.name = "wall_cores"
+	var look: StandardMaterial3D = cores.mesh.surface_get_material(0)
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.render_priority = 1
+	cores.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return cores
+
 ## PT29-3: a map with every room and both outsides finished: nothing of the plain boxes
 ## is seen. They only throw the houses' shadow; the land is ExteriorBuilder's (GameMain).
 static func _finished(level: MatchLevel) -> Array[MeshInstance3D]:
-	var parts: Array[MeshInstance3D] = RoomArt.build(level) + RoomArt.houses(level)
+	var parts: Array[MeshInstance3D] = RoomArt.build(level) + RoomArt.doorways(level) + RoomArt.houses(level)
 	var ground_y: float = ground_top(level.zones)
 	var solids: SurfaceTool = _tool()
 	var finished: Array[ZoneDef] = RoomArt.zones(level)
@@ -98,6 +120,7 @@ static func _finished(level: MatchLevel) -> Array[MeshInstance3D]:
 	shadow.name = "house_shadows"
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	parts.append(shadow)
+	parts.append(_cores(level, finished, ground_y))
 	# The same grass on to the horizon, round the lot, as WorldBackdrop.ground lays it
 	# under the house's: a whole sheet would cover the cellar pits.
 	var lot: AABB = level.collision.bounds

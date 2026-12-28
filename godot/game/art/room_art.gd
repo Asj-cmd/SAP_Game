@@ -64,12 +64,23 @@ static func kind(zone: ZoneDef) -> String:
 	return String(zone.id).left(-2)
 
 static func build(level: MatchLevel) -> Array[MeshInstance3D]:
+	return _drawn(level, "room", "")
+
+## PT30-2: the boards and thresholds in each room's doorways, apart from the room: they
+## show from the other side of a shut door as well.
+static func doorways(level: MatchLevel) -> Array[MeshInstance3D]:
+	return _drawn(level, "frames", "_doorways")
+
+static func _drawn(level: MatchLevel, what: String, suffix: String) -> Array[MeshInstance3D]:
 	var made: Array[MeshInstance3D] = []
 	var rooms: Dictionary = ROOMS.get(MatchLevel.MAPS[level.map_index]["id"], {})
 	for zone: ZoneDef in zones(level):
+		var path: String = String(rooms[kind(zone)]).replace(".res", suffix + ".res")
+		if not ResourceLoader.exists(path):
+			continue
 		var part: MeshInstance3D = MeshInstance3D.new()
-		part.name = "room_%s" % zone.id
-		part.mesh = load(rooms[kind(zone)])
+		part.name = "%s_%s" % [what, zone.id]
+		part.mesh = load(path)
 		part.transform = _placed(level, zone)
 		if String(zone.id).ends_with("_b"):
 			for s: int in part.mesh.get_surface_count():

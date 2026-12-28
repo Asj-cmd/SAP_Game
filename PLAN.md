@@ -17,6 +17,15 @@ roughly 60% of your turn budget.
   look at the frame, conventions), `godot/DESIGN_DIRECTION.md` (settled design — do not reopen
   without new evidence).
 
+## Playtest 30 (user, 2026-12-28): "You have no idea how much I like the graphics and this version"
+
+Done outside the loop (see PROGRESS.md). Do not start the ceiling height: the user has not decided.
+
+- [x] **PT30-1 Vanishing walls and flickering stairs** at the basement.
+- [x] **PT30-2 The kitchen dropped to 30 FPS**: draw only what can be seen through openings.
+- [x] **PT30-3 The ending on this map**: losers out on the street, winners in front of their house, new cameras.
+- [x] **PT30-4 "Bots run too fast"**: measured, no speed changed.
+
 ## Playtest 29 (user, 2026-12-26): the suburban map gets its look, one room at a time
 
 The user picked look 2, "Classic American suburb". Rooms are made outside the loop. Do not start another room,

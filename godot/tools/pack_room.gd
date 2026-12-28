@@ -35,6 +35,27 @@ func _outside(g: Dictionary) -> StandardMaterial3D:
 			look.normal_texture = load(bumps)
 	return look
 
+## `arrays` cut down to the corners `order` uses.
+func _only(arrays: Array, order: PackedInt32Array) -> Array:
+	var now: Dictionary[int, int] = {}
+	var index: PackedInt32Array = PackedInt32Array()
+	for at: int in order:
+		if not now.has(at):
+			now[at] = now.size()
+		index.append(now[at])
+	var out: Array = arrays.duplicate()
+	var many: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	for kind: int in Mesh.ARRAY_MAX:
+		if arrays[kind] == null or kind == Mesh.ARRAY_INDEX:
+			continue
+		var wide: int = arrays[kind].size() / many
+		var cut: Variant = arrays[kind].slice(0, 0)
+		for at: int in now:
+			cut.append_array(arrays[kind].slice(at * wide, at * wide + wide))
+		out[kind] = cut
+	out[Mesh.ARRAY_INDEX] = index
+	return out
+
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var base: String = args[0].path_join(args[1])
@@ -44,6 +65,11 @@ func _init() -> void:
 	var lit: String = "res://art/rooms/%s_light.png" % args[1]
 	var light: Texture2D = load(lit) if ResourceLoader.exists(lit) else null
 	var made: ImporterMesh = ImporterMesh.new()
+	# PT30-2: its doorways' boards and thresholds apart: they show from the next room too,
+	# where RoomCuller does not draw this one behind its shut door.
+	var frames: ImporterMesh = ImporterMesh.new()
+	var openings: Array[AABB] = [RoomCuller.OPENINGS[3]["box"]]
+	openings.append_array((load("res://content/levels/suburban.tres") as LevelDef).doorways)
 	for g: Dictionary in info["groups"]:
 		var part: Callable = func(key: String) -> PackedByteArray:
 			return blob.slice(int(g[key][0]), int(g[key][0]) + int(g[key][1]))
@@ -75,10 +101,35 @@ func _init() -> void:
 		if g["tex"] != "":
 			look.set_shader_parameter("colour_map", load(
 				g["tex"] if String(g["tex"]).begins_with("res://") else "res://art/rooms/%s.png" % g["tex"]))
+		var apart: PackedInt32Array = PackedInt32Array()
+		var kept: PackedInt32Array = PackedInt32Array()
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for t: int in range(0, order.size(), 3):
+			var three: PackedInt32Array = order.slice(t, t + 3)
+			if openings.any(func(box: AABB) -> bool:
+				return box.grow(1.5).has_point(points[three[0]]) and box.grow(1.5).has_point(points[three[1]]) \
+					and box.grow(1.5).has_point(points[three[2]])):
+				apart.append_array(three)
+			else:
+				kept.append_array(three)
+		if not apart.is_empty():
+			frames.add_surface(Mesh.PRIMITIVE_TRIANGLES, _only(arrays, apart), [], {}, look, g["name"], flags)
+		if kept.is_empty():
+			continue
+		arrays[Mesh.ARRAY_INDEX] = kept
 		made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, look, g["name"], flags)
 	made.generate_lods(60.0, 60.0, [])
 	var mesh: ArrayMesh = made.get_mesh()
 	var path: String = "res://art/rooms/%s.res" % args[1]
 	var wrote: int = ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %s, %d surfaces" % [path, error_string(wrote), mesh.get_surface_count()])
+	if frames.get_surface_count() > 0:
+		var around: ArrayMesh = frames.get_mesh()
+		var beside: String = "res://art/rooms/%s_doorways.res" % args[1]
+		var triangles: int = 0
+		for s: int in around.get_surface_count():
+			triangles += around.surface_get_array_index_len(s) / 3
+		print("%s: %s, %d triangles" % [beside, error_string(ResourceSaver.save(around, beside,
+			ResourceSaver.FLAG_COMPRESS)), triangles])
 	quit(0 if wrote == OK else 1)
